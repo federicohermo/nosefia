@@ -1,8 +1,10 @@
-## La pantalla de la cuenta: pide el email y el código de un solo uso, o, con la sesión iniciada,
-## muestra el email y los botones para cerrar la sesión y borrar la cuenta. Sigue el estilo de la
-## pantalla de logros. No decide nada ni habla con la nube: avisa lo que el jugador pidió.
+## La pantalla de la cuenta. Sin sesión, un mismo campo y un mismo botón piden el email y después
+## el código de un solo uso. Con sesión muestra el email y los botones para cerrarla y para borrar
+## la cuenta, que se confirma en un paso aparte. Mientras un pedido está en vuelo, su botón late y
+## no se puede mandar otro. Sigue el estilo de la pantalla de logros. No decide nada ni habla con la
+## nube: avisa lo que el jugador pidió.
 ##
-## Esc la cierra.
+## Esc cancela la confirmación del borrado, y si no, cierra la pantalla.
 class_name PantallaDeCuenta
 extends CanvasLayer
 
@@ -11,6 +13,9 @@ signal ingreso_pedido(email: String, codigo: String)
 signal cierre_de_sesion_pedido
 signal borrado_de_cuenta_pedido
 signal cerrada
+
+## Qué muestra la columna.
+enum Paso { EMAIL, CODIGO, CUENTA, BORRADO }
 
 const TEXTO_DEL_TITULO := "/ CUENTA:"
 const TEXTO_DE_VOLVER := "VOLVER"
@@ -21,70 +26,98 @@ const TEXTO_DE_ENTRAR := "ENTRAR"
 const TEXTO_DE_PEDIR_OTRO := "PEDIR OTRO CÓDIGO"
 const TEXTO_DE_CERRAR_LA_SESION := "CERRAR SESIÓN"
 const TEXTO_DE_BORRAR_LA_CUENTA := "BORRAR CUENTA"
-const TEXTO_DE_CONFIRMAR_EL_BORRADO := "¿SEGURO? BORRAR CUENTA"
+const TEXTO_DE_CANCELAR := "CANCELAR"
+const TEXTO_DE_CONFIRMAR_EL_BORRADO := "SÍ, BORRAR CUENTA"
+const TEXTO_DE_ENVIANDO := "ENVIANDO"
+const TEXTO_DE_ENTRANDO := "ENTRANDO"
+const TEXTO_DE_BORRANDO := "BORRANDO"
 const TEXTO_DE_LA_AYUDA := "Te mandamos un código de un solo uso. No hay contraseña."
 const TEXTO_DEL_CODIGO_ENVIADO := "Te mandamos el código. Escribilo para entrar."
 const TEXTO_DEL_CODIGO_RECHAZADO := "El código es incorrecto o venció. Pedí otro."
 const TEXTO_DEL_PEDIDO_RECHAZADO := "No pudimos mandar el código. Probá de nuevo en un rato."
+const TEXTO_DE_LA_CONFIRMACION := (
+	"¿Borrar tu cuenta de la nube? Se borra tu email, tu partida y tus logros de la nube."
+	+ " Lo de este dispositivo queda."
+)
 const TEXTO_DE_LA_FALLA := "No pudimos hablar con la nube. Probá de nuevo."
 const TEXTO_DE_LA_CUENTA_BORRADA := "Borramos tu cuenta de la nube. Lo de este dispositivo quedó."
 
 ## Supabase manda códigos de ocho dígitos; el campo no corta antes.
 const LARGO_MAXIMO_DEL_CODIGO := 12
+## En segundos: cuánto tarda la columna en aparecer al cambiar de paso.
+const DURACION_DE_LA_TRANSICION := 0.2
 
 @export var _marco: Control
 @export var _titulo: Label
+@export var _columna: Control
 @export var _mensaje: Label
-@export var _email: LineEdit
-@export var _codigo: LineEdit
-@export var _pedir: Button
-@export var _entrar: Button
+@export var _campo: LineEdit
+@export var _principal: Button
+@export var _pedir_otro: Button
 @export var _cuenta: Label
 @export var _cerrar_sesion: Button
 @export var _borrar_cuenta: Button
+@export var _cancelar: Button
+@export var _confirmar_el_borrado: Button
 @export var _volver: Button
 
-var _con_sesion: bool = false
-var _borrado_a_confirmar: bool = false
-var _codigo_pedido: bool = false
+var _paso := Paso.EMAIL
+## El email al que se pidió el código: el campo pasa a pedir el código y ya no lo tiene.
+var _email_guardado := ""
 ## Lo último que se le pidió a la nube fue un código, y no entrar con uno.
-var _pidiendo_el_codigo: bool = false
+var _pidiendo_el_codigo := false
+## El botón cuyo pedido está en vuelo, o `null`.
+var _en_vuelo: Button
+var _texto_en_vuelo := ""
+var _puntos: Array[ColorRect] = []
+var _tiempo_del_latido := 0.0
+var _transicion: Tween
 
 
 func _ready() -> void:
 	visible = false
 	_titulo.text = TEXTO_DEL_TITULO
 	_volver.text = TEXTO_DE_VOLVER
-	_email.placeholder_text = TEXTO_DEL_EMAIL
-	_codigo.placeholder_text = TEXTO_DEL_CODIGO
-	_codigo.max_length = LARGO_MAXIMO_DEL_CODIGO
-	_entrar.text = TEXTO_DE_ENTRAR
+	_pedir_otro.text = TEXTO_DE_PEDIR_OTRO
 	_cerrar_sesion.text = TEXTO_DE_CERRAR_LA_SESION
+	_borrar_cuenta.text = TEXTO_DE_BORRAR_LA_CUENTA
+	_cancelar.text = TEXTO_DE_CANCELAR
+	for indice: int in range(3):
+		var punto := ColorRect.new()
+		punto.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		punto.hide()
+		_principal.add_child(punto)
+		_puntos.append(punto)
 	_volver.pressed.connect(cerrar)
-	_pedir.pressed.connect(_al_pedir_el_codigo)
-	_email.text_submitted.connect(_al_pedir_el_codigo.unbind(1))
-	_entrar.pressed.connect(_al_entrar)
-	_codigo.text_submitted.connect(_al_entrar.unbind(1))
+	_principal.pressed.connect(_al_apretar_el_principal)
+	_campo.text_submitted.connect(_al_apretar_el_principal.unbind(1))
+	_pedir_otro.pressed.connect(_pedir_el_codigo.bind(_pedir_otro))
 	_cerrar_sesion.pressed.connect(cierre_de_sesion_pedido.emit)
 	_borrar_cuenta.pressed.connect(_al_borrar_la_cuenta)
+	_cancelar.pressed.connect(_al_cancelar_el_borrado)
+	_confirmar_el_borrado.pressed.connect(_al_confirmar_el_borrado)
+	set_process(false)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
 	_ajustar_al_viewport()
 
 
+func _process(delta: float) -> void:
+	_tiempo_del_latido += delta
+	_latir()
+
+
 ## Sin sesión pide el email, y después el código. Con sesión muestra la cuenta.
 func abrir(email: String, hay_sesion: bool) -> void:
-	_con_sesion = hay_sesion
 	_cuenta.text = email
-	_codigo_pedido = false
-	_borrado_a_confirmar = false
+	_campo.text = ""
 	_mensaje.text = "" if hay_sesion else TEXTO_DE_LA_AYUDA
-	_codigo.text = ""
-	_pintar()
+	_dejar_de_esperar()
 	visible = true
+	_ir_a(Paso.CUENTA if hay_sesion else Paso.EMAIL)
 	if hay_sesion:
 		enfocar()
 	else:
-		_email.grab_focus()
+		_campo.grab_focus()
 
 
 ## Deja el foco en «Volver»: ningún toque de más cierra la sesión ni borra la cuenta.
@@ -95,16 +128,21 @@ func enfocar() -> void:
 func cerrar() -> void:
 	if not visible:
 		return
+	_dejar_de_esperar()
 	visible = false
 	cerrada.emit()
 
 
 ## La nube mandó el código: ahora el jugador lo escribe.
 func codigo_enviado() -> void:
-	_codigo_pedido = true
 	_mensaje.text = TEXTO_DEL_CODIGO_ENVIADO
-	_pintar()
-	_codigo.grab_focus()
+	_campo.text = ""
+	_dejar_de_esperar()
+	if _paso != Paso.CODIGO:
+		_ir_a(Paso.CODIGO)
+	# La respuesta puede llegar con la pantalla cerrada, y el foco es entonces del menú.
+	if visible:
+		_campo.grab_focus()
 
 
 ## Con un pedido que no salió, o un código equivocado o vencido, el jugador sigue sin sesión.
@@ -112,16 +150,18 @@ func sesion_rechazada() -> void:
 	_mensaje.text = (
 		TEXTO_DEL_PEDIDO_RECHAZADO if _pidiendo_el_codigo else TEXTO_DEL_CODIGO_RECHAZADO
 	)
-	_codigo.text = ""
-	_pintar()
+	if _paso == Paso.CODIGO:
+		_campo.text = ""
+	_dejar_de_esperar()
 
 
 func sesion_iniciada(email: String) -> void:
-	_con_sesion = true
 	_cuenta.text = email
 	_mensaje.text = ""
-	_pintar()
-	enfocar()
+	_dejar_de_esperar()
+	_ir_a(Paso.CUENTA)
+	if visible:
+		enfocar()
 
 
 func sesion_cerrada() -> void:
@@ -129,16 +169,23 @@ func sesion_cerrada() -> void:
 
 
 func cuenta_borrada() -> void:
-	_con_sesion = false
-	_codigo_pedido = false
-	_borrado_a_confirmar = false
+	_campo.text = ""
 	_mensaje.text = TEXTO_DE_LA_CUENTA_BORRADA
-	_pintar()
-
-
-func sincronizacion_fallida() -> void:
+	_dejar_de_esperar()
+	_ir_a(Paso.EMAIL)
 	if visible:
-		_mensaje.text = TEXTO_DE_LA_FALLA
+		_campo.grab_focus()
+
+
+## Un borrado que falla vuelve a la cuenta: el mensaje no puede quedar donde va la pregunta.
+func sincronizacion_fallida() -> void:
+	_dejar_de_esperar()
+	if not visible:
+		return
+	_mensaje.text = TEXTO_DE_LA_FALLA
+	if _paso == Paso.BORRADO:
+		_ir_a(Paso.CUENTA)
+		enfocar()
 
 
 func marco() -> Control:
@@ -146,49 +193,135 @@ func marco() -> Control:
 
 
 func _unhandled_input(evento: InputEvent) -> void:
-	if visible and evento.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
+	if not visible or not evento.is_action_pressed("ui_cancel"):
+		return
+	get_viewport().set_input_as_handled()
+	if _paso == Paso.BORRADO and _en_vuelo == null:
+		_al_cancelar_el_borrado()
+	else:
 		cerrar()
 
 
+func _ir_a(paso: Paso) -> void:
+	_paso = paso
+	_pintar()
+	_aparecer()
+
+
 func _pintar() -> void:
-	_email.visible = not _con_sesion
-	_pedir.visible = not _con_sesion
-	_pedir.text = TEXTO_DE_PEDIR_OTRO if _codigo_pedido else TEXTO_DE_PEDIR_EL_CODIGO
-	_codigo.visible = not _con_sesion and _codigo_pedido
-	_entrar.visible = not _con_sesion and _codigo_pedido
-	_cuenta.visible = _con_sesion
-	_cerrar_sesion.visible = _con_sesion
-	_borrar_cuenta.visible = _con_sesion
-	_borrar_cuenta.text = (
-		TEXTO_DE_CONFIRMAR_EL_BORRADO if _borrado_a_confirmar else TEXTO_DE_BORRAR_LA_CUENTA
-	)
+	var en_el_codigo := _paso == Paso.CODIGO
+	var sin_sesion := _paso == Paso.EMAIL or en_el_codigo
+	var esperando := _en_vuelo != null
+	_campo.visible = sin_sesion
+	_campo.editable = not esperando
+	_campo.placeholder_text = TEXTO_DEL_CODIGO if en_el_codigo else TEXTO_DEL_EMAIL
+	_campo.max_length = LARGO_MAXIMO_DEL_CODIGO if en_el_codigo else 0
+	_principal.visible = sin_sesion
+	_principal.text = TEXTO_DE_ENTRAR if en_el_codigo else TEXTO_DE_PEDIR_EL_CODIGO
+	_pedir_otro.visible = en_el_codigo
+	_pedir_otro.text = TEXTO_DE_PEDIR_OTRO
+	_cuenta.visible = _paso == Paso.CUENTA
+	_cerrar_sesion.visible = _paso == Paso.CUENTA
+	_borrar_cuenta.visible = _paso == Paso.CUENTA
+	_cancelar.visible = _paso == Paso.BORRADO
+	_confirmar_el_borrado.visible = _paso == Paso.BORRADO
+	_confirmar_el_borrado.text = TEXTO_DE_CONFIRMAR_EL_BORRADO
+	for boton: Button in [
+		_principal, _pedir_otro, _cerrar_sesion, _borrar_cuenta, _cancelar, _confirmar_el_borrado
+	]:
+		boton.disabled = esperando
+	if esperando:
+		_en_vuelo.text = _texto_en_vuelo
 
 
-func _al_pedir_el_codigo() -> void:
-	var email := _email.text.strip_edges()
-	if email.is_empty():
+func _aparecer() -> void:
+	if _transicion != null:
+		_transicion.kill()
+	_columna.modulate.a = 0.0
+	_transicion = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_transicion.tween_property(_columna, "modulate:a", 1.0, DURACION_DE_LA_TRANSICION)
+
+
+## El botón dice qué está haciendo, con los puntos de la pantalla de carga, y todo lo que manda un
+## pedido se apaga. Se llama antes de avisar: la respuesta puede llegar en el mismo cuadro.
+func _esperar(boton: Button, texto: String) -> void:
+	_en_vuelo = boton
+	_texto_en_vuelo = texto
+	_tiempo_del_latido = 0.0
+	for punto: ColorRect in _puntos:
+		punto.reparent(boton, false)
+		punto.color = boton.get_theme_color("font_disabled_color")
+		punto.show()
+	_pintar()
+	_latir()
+	set_process(true)
+
+
+func _dejar_de_esperar() -> void:
+	_en_vuelo = null
+	for punto: ColorRect in _puntos:
+		punto.hide()
+	set_process(false)
+	_pintar()
+
+
+## Los puntos van donde termina el texto del botón, que está centrado.
+func _latir() -> void:
+	var letra := _en_vuelo.get_theme_font_size("font_size")
+	var fuente := _en_vuelo.get_theme_font("font")
+	var ancho := fuente.get_string_size(_en_vuelo.text, HORIZONTAL_ALIGNMENT_LEFT, -1, letra).x
+	var lado := letra * PantallaDeCarga.LADO_DEL_PUNTO
+	var renglon := (_en_vuelo.size.y - fuente.get_height(letra)) / 2.0
+	var base := renglon + fuente.get_ascent(letra) - lado
+	var inicio := Vector2((_en_vuelo.size.x + ancho) / 2.0 + lado * 0.6, base - lado / 2.0)
+	PantallaDeCarga.hacer_latir(_puntos, inicio, lado, _tiempo_del_latido)
+
+
+func _al_apretar_el_principal() -> void:
+	if _paso == Paso.CODIGO:
+		_al_entrar()
+	else:
+		_pedir_el_codigo(_principal)
+
+
+func _pedir_el_codigo(boton: Button) -> void:
+	if _en_vuelo != null:
+		return
+	if _paso == Paso.EMAIL:
+		_email_guardado = _campo.text.strip_edges()
+	if _email_guardado.is_empty():
 		return
 	_pidiendo_el_codigo = true
-	codigo_pedido.emit(email)
+	_esperar(boton, TEXTO_DE_ENVIANDO)
+	codigo_pedido.emit(_email_guardado)
 
 
 func _al_entrar() -> void:
-	var codigo := _codigo.text.strip_edges()
-	if codigo.is_empty():
+	var codigo := _campo.text.strip_edges()
+	if _en_vuelo != null or codigo.is_empty():
 		return
 	_pidiendo_el_codigo = false
-	ingreso_pedido.emit(_email.text.strip_edges(), codigo)
+	_esperar(_principal, TEXTO_DE_ENTRANDO)
+	ingreso_pedido.emit(_email_guardado, codigo)
 
 
-## Borrar la cuenta no se deshace: el primer toque pide confirmar y el segundo borra.
+## Borrar la cuenta no se deshace: se confirma en un paso aparte, con «Cancelar» elegido.
 func _al_borrar_la_cuenta() -> void:
-	if not _borrado_a_confirmar:
-		_borrado_a_confirmar = true
-		_pintar()
+	_mensaje.text = TEXTO_DE_LA_CONFIRMACION
+	_ir_a(Paso.BORRADO)
+	_cancelar.grab_focus(true)
+
+
+func _al_cancelar_el_borrado() -> void:
+	_mensaje.text = ""
+	_ir_a(Paso.CUENTA)
+	enfocar()
+
+
+func _al_confirmar_el_borrado() -> void:
+	if _en_vuelo != null:
 		return
-	_borrado_a_confirmar = false
-	_pintar()
+	_esperar(_confirmar_el_borrado, TEXTO_DE_BORRANDO)
 	borrado_de_cuenta_pedido.emit()
 
 

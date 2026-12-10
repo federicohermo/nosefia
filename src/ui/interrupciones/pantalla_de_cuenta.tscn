@@ -4,20 +4,22 @@
 [ext_resource type="Theme" path="res://assets/ui/manada/tema.tres" id="2_tema"]
 [ext_resource type="Script" path="res://src/ui/interrupciones/cabecera_con_solapa.gd" id="4_solapa"]
 
-[node name="PantallaDeCuenta" type="CanvasLayer" node_paths=PackedStringArray("_marco", "_titulo", "_mensaje", "_email", "_codigo", "_pedir", "_entrar", "_cuenta", "_cerrar_sesion", "_borrar_cuenta", "_volver")]
+[node name="PantallaDeCuenta" type="CanvasLayer" node_paths=PackedStringArray("_marco", "_titulo", "_columna", "_mensaje", "_campo", "_principal", "_pedir_otro", "_cuenta", "_cerrar_sesion", "_borrar_cuenta", "_cancelar", "_confirmar_el_borrado", "_volver")]
 process_mode = 3
 layer = 4
 script = ExtResource("1_pantalla")
 _marco = NodePath("Fondo/Panel")
 _titulo = NodePath("Fondo/Panel/Titulo")
+_columna = NodePath("Fondo/Panel/Columna")
 _mensaje = NodePath("Fondo/Panel/Columna/Mensaje")
-_email = NodePath("Fondo/Panel/Columna/Email")
-_codigo = NodePath("Fondo/Panel/Columna/Codigo")
-_pedir = NodePath("Fondo/Panel/Columna/Pedir")
-_entrar = NodePath("Fondo/Panel/Columna/Entrar")
+_campo = NodePath("Fondo/Panel/Columna/Campo")
+_principal = NodePath("Fondo/Panel/Columna/Principal")
+_pedir_otro = NodePath("Fondo/Panel/Columna/PedirOtro")
 _cuenta = NodePath("Fondo/Panel/Columna/Cuenta")
 _cerrar_sesion = NodePath("Fondo/Panel/Columna/CerrarSesion")
 _borrar_cuenta = NodePath("Fondo/Panel/Columna/BorrarCuenta")
+_cancelar = NodePath("Fondo/Panel/Columna/Cancelar")
+_confirmar_el_borrado = NodePath("Fondo/Panel/Columna/ConfirmarBorrado")
 _volver = NodePath("Fondo/Panel/Volver")
 
 [node name="Fondo" type="ColorRect" parent="."]
@@ -79,17 +81,14 @@ theme_type_variation = &"TextoDelMenu"
 autowrap_mode = 3
 horizontal_alignment = 1
 
-[node name="Email" type="LineEdit" parent="Fondo/Panel/Columna"]
+[node name="Campo" type="LineEdit" parent="Fondo/Panel/Columna"]
 layout_mode = 2
 
-[node name="Pedir" type="Button" parent="Fondo/Panel/Columna"]
+[node name="Principal" type="Button" parent="Fondo/Panel/Columna"]
 layout_mode = 2
 theme_type_variation = &"BotonDelMenu"
 
-[node name="Codigo" type="LineEdit" parent="Fondo/Panel/Columna"]
-layout_mode = 2
-
-[node name="Entrar" type="Button" parent="Fondo/Panel/Columna"]
+[node name="PedirOtro" type="Button" parent="Fondo/Panel/Columna"]
 layout_mode = 2
 theme_type_variation = &"BotonDelMenu"
 
@@ -103,6 +102,14 @@ layout_mode = 2
 theme_type_variation = &"BotonDelMenu"
 
 [node name="BorrarCuenta" type="Button" parent="Fondo/Panel/Columna"]
+layout_mode = 2
+theme_type_variation = &"BotonDelMenu"
+
+[node name="Cancelar" type="Button" parent="Fondo/Panel/Columna"]
+layout_mode = 2
+theme_type_variation = &"BotonDelMenu"
+
+[node name="ConfirmarBorrado" type="Button" parent="Fondo/Panel/Columna"]
 layout_mode = 2
 theme_type_variation = &"BotonDelMenu"
 

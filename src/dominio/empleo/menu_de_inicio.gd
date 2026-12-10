@@ -34,10 +34,13 @@ func opciones() -> Array[Opcion]:
 		Opcion.CONTINUAR,
 		Opcion.NUEVO_JUEGO,
 		Opcion.LOGROS,
-		Opcion.CONFIGURACIONES,
 	]
-	# La página no puede cerrar su pestaña, y sólo la web tiene cuenta.
-	todas.append(Opcion.SESION if _es_web else Opcion.SALIR)
+	# Sólo la web tiene cuenta, y su página no puede cerrar la pestaña.
+	if _es_web:
+		todas.append(Opcion.SESION)
+	todas.append(Opcion.CONFIGURACIONES)
+	if not _es_web:
+		todas.append(Opcion.SALIR)
 	return todas
 
 

@@ -20,9 +20,10 @@ func after_test() -> void:
 
 
 ## El guardado de la escena apunta a una carpeta temporal antes de entrar al árbol.
-func _menu() -> Control:
+func _menu(de_la_web: bool = false) -> Control:
 	var menu: Control = auto_free(load(ESCENA_DEL_MENU).instantiate())
 	(menu.get("_guardado") as Guardado).ruta = _ruta
+	menu.set("_menu_de_la_web", de_la_web)
 	add_child(menu)
 	return menu
 
@@ -105,3 +106,50 @@ func test_unir_logros_al_sincronizar_invalida_la_copia() -> void:  # AC-CLD-011
 	ArchivoDeLogros.new().escribir(unidos)
 	nube.sincronizado.emit()
 	assert_int(_camino(menu)).is_not_equal(EntradaAlAlmacen.Camino.LA_COPIA)
+
+
+func _textos_de(contenedor: Node) -> Array[String]:
+	var textos: Array[String] = []
+	for boton: Button in contenedor.get_children():
+		textos.append(boton.text)
+	return textos
+
+
+## La web se le avisa antes de entrar al árbol: los tests corren fuera de ella.
+func _sin_encimarse(menu: Control) -> void:
+	var columna: VBoxContainer = menu.get_node("Marco/Opciones")
+	var fila: HBoxContainer = menu.get_node("Marco/Fila")
+	var ultimo := (columna.get_children().back() as Button).get_global_rect()
+	var abajo := (fila.get_child(0) as Button).get_global_rect()
+	var pie := (menu.get_node("Marco/BarraInferior") as Control).get_global_rect()
+	var titulo := (menu.get_node("Marco/Titulo") as Control).get_global_rect()
+	var primero := (columna.get_child(0) as Button).get_global_rect()
+	assert_float(titulo.end.y).is_less_equal(primero.position.y)
+	assert_float(ultimo.end.y).is_less_equal(abajo.position.y)
+	assert_float(abajo.end.y).is_less_equal(pie.position.y)
+	var aviso: Label = menu.get("_aviso")
+	for boton: Button in menu.get_node("Marco").find_children("*", "Button", true, false):
+		assert_bool(aviso.get_global_rect().intersects(boton.get_global_rect())).is_false()
+	assert_float(aviso.get_global_rect().end.y).is_less_equal(pie.position.y)
+
+
+func test_en_la_web_la_sesion_sigue_la_columna_sin_encimarse() -> void:  # AC-SAV-053
+	var menu := _menu(true)
+	await await_idle_frame()
+	var columna: VBoxContainer = menu.get_node("Marco/Opciones")
+	var fila: HBoxContainer = menu.get_node("Marco/Fila")
+	assert_array(_textos_de(columna)).is_equal(
+		["CONTINUAR", "NUEVO JUEGO", "LOGROS", MenuDeInicio.TEXTO_DE_INICIAR_SESION]
+	)
+	assert_array(_textos_de(fila)).is_equal(["CONFIGURACIONES"])
+	(menu.get("_aviso") as Label).visible = true
+	await await_idle_frame()
+	_sin_encimarse(menu)
+	var grandes := Preferencias.new()
+	grandes.poner(Preferencias.Campo.TEXTOS, Preferencias.maximo(Preferencias.Campo.TEXTOS))
+	var ajuste: AjusteDePreferencias = auto_free(AjusteDePreferencias.new())
+	add_child(ajuste)
+	ajuste.aplicar(grandes)
+	await await_idle_frame()
+	await await_idle_frame()
+	_sin_encimarse(menu)

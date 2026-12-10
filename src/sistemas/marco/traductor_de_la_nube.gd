@@ -425,9 +425,9 @@ func _pedir(
 	cuerpo: String = "",
 	extra: PackedStringArray = PackedStringArray()
 ) -> RespuestaDeLaNube:
-	var cabeceras := PackedStringArray(
-		["apikey: " + ConfiguracionDeLaNube.CLAVE_PUBLICA, "Content-Type: application/json"]
-	)
+	var cabeceras := PackedStringArray(["apikey: " + ConfiguracionDeLaNube.CLAVE_PUBLICA])
+	if not cuerpo.is_empty():
+		cabeceras.append("Content-Type: application/json")
 	cabeceras.append_array(extra)
 	return await _transporte.pedir(
 		metodo, ConfiguracionDeLaNube.URL_DEL_PROYECTO + ruta, cabeceras, cuerpo

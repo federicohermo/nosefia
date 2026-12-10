@@ -23,7 +23,7 @@ func test_la_web_no_ofrece_salir() -> void:  # AC-SAV-016
 	assert_array(en_la_web).is_equal(fuera)
 
 
-func test_la_sesion_sale_al_final_y_solo_en_la_web() -> void:  # AC-SAV-053
+func test_la_sesion_va_despues_de_logros_y_solo_en_la_web() -> void:  # AC-SAV-053
 	var en_la_web := MenuDeInicio.new(true).opciones()
 	(
 		assert_array(en_la_web)
@@ -32,8 +32,8 @@ func test_la_sesion_sale_al_final_y_solo_en_la_web() -> void:  # AC-SAV-053
 				MenuDeInicio.Opcion.CONTINUAR,
 				MenuDeInicio.Opcion.NUEVO_JUEGO,
 				MenuDeInicio.Opcion.LOGROS,
-				MenuDeInicio.Opcion.CONFIGURACIONES,
 				MenuDeInicio.Opcion.SESION,
+				MenuDeInicio.Opcion.CONFIGURACIONES,
 			]
 		)
 	)

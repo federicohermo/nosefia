@@ -107,6 +107,21 @@ func _latir(prendido: bool) -> void:
 		)
 
 
+## Los puntos en fila desde `inicio`, cada uno latiendo un poco después del anterior.
+static func hacer_latir(
+	puntos: Array[ColorRect], inicio: Vector2, lado: float, tiempo: float
+) -> void:
+	for indice: int in puntos.size():
+		var punto := puntos[indice]
+		punto.size = Vector2.ONE * lado
+		punto.pivot_offset = punto.size / 2.0
+		punto.position = inicio + Vector2.RIGHT * indice * lado * 1.6
+		var propio := maxf(0.0, tiempo - indice * DESFASE_DEL_PUNTO)
+		var pulso := (1.0 - cos(TAU * propio / DURACION_DEL_LATIDO)) / 2.0
+		punto.scale = Vector2.ONE * lerpf(0.5, 1.0, pulso)
+		punto.modulate.a = lerpf(0.3, 1.0, pulso)
+
+
 ## Los puntos van donde termina la palabra. El navegador los ubica en píxeles de la página, y el
 ## lienzo puede medir otra cosa: la proporción la saca la página.
 func _process(delta: float) -> void:
@@ -122,15 +137,7 @@ func _process(delta: float) -> void:
 			(_texto.size.x - ancho) / 2.0 + palabra + lado_propio * 0.6, base - lado_propio / 2.0
 		)
 		_tiempo_del_latido += delta
-		for indice: int in _puntos.size():
-			var punto := _puntos[indice]
-			punto.size = Vector2.ONE * lado_propio
-			punto.pivot_offset = punto.size / 2.0
-			punto.position = inicio + Vector2.RIGHT * indice * lado_propio * 1.6
-			var tiempo := maxf(0.0, _tiempo_del_latido - indice * DESFASE_DEL_PUNTO)
-			var pulso := (1.0 - cos(TAU * tiempo / DURACION_DEL_LATIDO)) / 2.0
-			punto.scale = Vector2.ONE * lerpf(0.5, 1.0, pulso)
-			punto.modulate.a = lerpf(0.3, 1.0, pulso)
+		hacer_latir(_puntos, inicio, lado_propio, _tiempo_del_latido)
 		return
 	var lienzo := _texto.get_global_transform_with_canvas()
 	var final := lienzo * Vector2((_texto.size.x + ancho) / 2.0 + lado_propio * 0.6, base)

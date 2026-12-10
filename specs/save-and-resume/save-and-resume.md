@@ -97,8 +97,8 @@ El sistema DEBE tener un único camino para cerrar el juego, y sólo la opción 
 ### BR-SAV-014 — En la web, salir no se muestra
 
 SI el juego corre en la web, ENTONCES el menú NO DEBE mostrar la opción de salir. La página no
-puede cerrar su pestaña. Las otras cuatro opciones DEBEN quedar en el mismo orden, y la opción de sesión de BR-SAV-025 va
-al final.
+puede cerrar su pestaña. Las otras cuatro opciones DEBEN quedar en el mismo orden. La opción de
+sesión de BR-SAV-025 va después de la de logros.
 
 ### BR-SAV-015 — Retomar sigue desde lo guardado
 
@@ -244,8 +244,8 @@ pausar. CÍRCULO DEBE volver atrás aunque el celular se haya reasignado a otro 
 
 ### BR-SAV-025 — En la web, el menú ofrece la sesión
 
-SI el juego corre en la web, ENTONCES el menú DEBE mostrar una opción de sesión después de las
-otras, y SI no, NO DEBE mostrarla. La opción DEBE decir «Iniciar Sesión» sin sesión iniciada y
+SI el juego corre en la web, ENTONCES el menú DEBE mostrar una opción de sesión después de la de
+logros y antes de la de configuraciones, y SI no, NO DEBE mostrarla. La opción DEBE decir «Iniciar Sesión» sin sesión iniciada y
 «Cerrar Sesión» con sesión iniciada. La opción de sesión DEBE estar siempre disponible. CUANDO se
 elige, DEBE abrir lo que decide [`cloud-save`](../cloud-save/cloud-save.md) (BR-CLD-019) y NO DEBE
 trabar el menú.
@@ -331,7 +331,7 @@ opción de salir lo produce.
 ### AC-SAV-016 — La web no ofrece salir *(verifica BR-SAV-014)*
 
 DADO el juego en la web ENTONCES el menú muestra cuatro opciones, sin salir, en el mismo orden
-que fuera de la web, y después la opción de sesión de BR-SAV-025.
+que fuera de la web, con la opción de sesión de BR-SAV-025 entre logros y configuraciones.
 
 ### AC-SAV-017 — Retomar arranca donde quedó *(verifica BR-SAV-015)*
 
@@ -552,8 +552,8 @@ se aprieta CÍRCULO ENTONCES se cierra.
 ### AC-SAV-053 — La opción de sesión sólo está en la web *(verifica BR-SAV-025)*
 
 DADO el juego fuera de la web ENTONCES el menú muestra las cinco opciones y ninguna de sesión.
-DADO el juego en la web ENTONCES el menú muestra continuar, nuevo juego, logros, configuraciones
-y la opción de sesión, en ese orden. DADO que no hay sesión iniciada ENTONCES la opción dice
+DADO el juego en la web ENTONCES el menú muestra continuar, nuevo juego, logros, la opción de
+sesión y configuraciones, en ese orden. DADO que no hay sesión iniciada ENTONCES la opción dice
 «Iniciar Sesión». DADA una sesión iniciada ENTONCES dice «Cerrar Sesión». La opción está
 disponible con y sin guardado.
 

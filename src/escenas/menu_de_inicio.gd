@@ -34,7 +34,6 @@ const TEXTO_DEL_AVISO := "HAY CAMBIOS SIN SUBIR A LA NUBE"
 const EN_LA_FILA: Array[MenuDeInicio.Opcion] = [
 	MenuDeInicio.Opcion.CONFIGURACIONES,
 	MenuDeInicio.Opcion.SALIR,
-	MenuDeInicio.Opcion.SESION,
 ]
 
 @export var _opciones: VBoxContainer
@@ -45,6 +44,8 @@ const EN_LA_FILA: Array[MenuDeInicio.Opcion] = [
 @export var _logros_pantalla: PantallaDeLogros
 @export var _cuenta_pantalla: PantallaDeCuenta
 
+## Un test la prende antes de entrar al árbol para ver las opciones que sólo tiene la web.
+var _menu_de_la_web := OS.has_feature("web")
 var _guardado := Guardado.new()
 var _menu: MenuDeInicio
 var _nube: TraductorDeLaNube
@@ -109,7 +110,7 @@ func _ready() -> void:
 	# Antes de preguntar si hay guardado: la partida de prueba de la URL lo reemplaza.
 	ArranqueDePrueba.escribir_el_guardado(prueba, _guardado)
 	_preparar_la_nube(prueba)
-	var menu := MenuDeInicio.new(OS.has_feature("web"), _guardado.hay_guardado())
+	var menu := MenuDeInicio.new(_menu_de_la_web, _guardado.hay_guardado())
 	_menu = menu
 	menu.hay_sesion = _nube.hay_sesion()
 	menu.hay_cambios_pendientes = _nube.hay_pendiente()

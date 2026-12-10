@@ -204,3 +204,17 @@ func test_el_arranque_de_prueba_no_sube_ni_baja_con_la_sesion_iniciada() -> void
 	en_prueba.subir_los_logros(Logros.new())
 	assert_int(_transporte.pedidos.size()).is_equal(0)
 	assert_int(_jornada_local()).is_equal(3)
+
+
+func test_el_tipo_del_contenido_viaja_solo_con_un_cuerpo() -> void:  # AC-CLD-003, AC-CLD-009
+	_iniciar_la_sesion()
+	_la_nube_dice("[]")
+	await _traductor.al_abrir_el_juego()
+	await _traductor.pedir_el_codigo(CORREO)
+	assert_bool(_transporte.pedidos.is_empty()).is_false()
+	for pedido: Dictionary in _transporte.pedidos:
+		var con_cuerpo: bool = not (pedido["cuerpo"] as String).is_empty()
+		var declara := (
+			"Content-Type: application/json" in (pedido["cabeceras"] as PackedStringArray)
+		)
+		assert_bool(declara).is_equal(con_cuerpo)
