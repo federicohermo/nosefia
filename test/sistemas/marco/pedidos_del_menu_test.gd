@@ -11,6 +11,7 @@ var _salidas: int = 0
 var _continuaciones: int = 0
 var _configuraciones: int = 0
 var _logros: int = 0
+var _sesiones: int = 0
 var _guardado: Guardado
 
 
@@ -20,6 +21,7 @@ func _pedidos(hay_guardado: bool = false) -> PedidosDelMenu:
 	_continuaciones = 0
 	_configuraciones = 0
 	_logros = 0
+	_sesiones = 0
 	_guardado = Guardado.new()
 	_guardado.ruta = create_temp_dir("pedidos").path_join("partida.guardado")
 	_guardado.borrar()
@@ -73,6 +75,28 @@ func test_logros_se_pide_cada_vez_y_no_traba_el_menu() -> void:  # AC-ACH-014
 	assert_int(_logros).is_equal(2)
 	pedidos.elegir(MenuDeInicio.Opcion.NUEVO_JUEGO)
 	assert_int(_nuevos).is_equal(1)
+
+
+func test_la_sesion_se_pide_cada_vez_y_no_traba_el_menu() -> void:  # AC-SAV-054
+	var pedidos := _pedidos()
+	pedidos.sesion_pedida.connect(func() -> void: _sesiones += 1)
+	pedidos.elegir(MenuDeInicio.Opcion.SESION)
+	pedidos.elegir(MenuDeInicio.Opcion.SESION)
+	assert_int(_sesiones).is_equal(2)
+	assert_int(_nuevos + _continuaciones + _salidas).is_equal(0)
+	pedidos.elegir(MenuDeInicio.Opcion.NUEVO_JUEGO)
+	assert_int(_nuevos).is_equal(1)
+
+
+func test_mientras_la_nube_se_compara_nuevo_juego_no_pide_nada() -> void:  # AC-CLD-010
+	var pedidos := _pedidos(true)
+	var menu := MenuDeInicio.new(true, true)
+	menu.sincronizando = true
+	pedidos.preparar(menu, _guardado)
+	pedidos.elegir(MenuDeInicio.Opcion.NUEVO_JUEGO)
+	pedidos.elegir(MenuDeInicio.Opcion.CONTINUAR)
+	assert_int(_nuevos + _continuaciones).is_equal(0)
+	assert_bool(_guardado.hay_guardado()).is_true()
 
 
 func test_con_guardado_continuar_pide_una_sola_vez_con_doble_clic() -> void:

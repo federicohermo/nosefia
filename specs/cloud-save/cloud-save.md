@@ -38,7 +38,8 @@ comportarse igual que sin esta capacidad.
 ### BR-CLD-002 — Se entra con el email y un código de un solo uso
 
 El sistema DEBE iniciar sesión con el email del jugador y un código de un solo uso que le llega
-por email. NO DEBE haber contraseña. La pantalla de cuenta DEBE dejar pedir el código otra vez.
+por email. NO DEBE haber contraseña. El campo del código DEBE aceptar al menos ocho dígitos. La pantalla de cuenta DEBE dejar pedir el
+código otra vez.
 
 ### BR-CLD-003 — Un código equivocado o vencido deja sin sesión
 
@@ -66,6 +67,8 @@ fila con partida.
 | sí | fila sin partida | subir |
 | sí | fila con partida | preguntar |
 
+SI la nube no contesta bien al iniciar sesión, ENTONCES el sistema NO DEBE cambiar nada y DEBE
+repetir esta decisión la próxima vez que se abra el juego.
 ### BR-CLD-006 — El conflicto se pregunta una vez y no pisa nada
 
 SI al iniciar sesión los dos lados tienen partida, ENTONCES el sistema DEBE preguntar cuál
@@ -78,7 +81,7 @@ la página antes de elegir, ENTONCES la pregunta DEBE volver a aparecer.
 CUANDO el jugador inicia sesión, el sistema DEBE unir los logros, las pistas y los finales del
 dispositivo con los de la nube, y DEBE dejar la unión en los dos lados. NO DEBE perderse ningún
 logro, pista ni final. Unir un conjunto consigo mismo DEBE dejarlo igual. Esto vale también
-cuando no hay partida en ningún lado.
+cuando no hay partida en ningún lado, y se repite CUANDO el juego abre con sesión iniciada.
 
 ### BR-CLD-008 — Con sesión, lo que se escribe también sube
 
@@ -330,6 +333,12 @@ DADO que no hay sesión ENTONCES la pantalla pide un email y no muestra «Cerrar
 «Borrar cuenta». DADA una sesión ENTONCES muestra el email de la cuenta y los botones «Cerrar
 sesión» y «Borrar cuenta».
 
+### AC-CLD-031 — La nube que no contesta al iniciar sesión *(verifica BR-CLD-005)*
+
+DADA una partida local y una nube que responde error CUANDO se inicia sesión ENTONCES la partida y
+los logros locales quedan iguales, no se sube nada y se emite que la sincronización falló. CUANDO el
+juego abre de nuevo con la nube sana ENTONCES se decide como al iniciar sesión.
+
 ## No objetivos
 
 - Esta capacidad NO monta un servicio de correo propio: usa el que trae la nube.
@@ -349,8 +358,9 @@ sesión» y «Borrar cuenta».
 
 ## Señales
 
-- Sesión iniciada, sesión rechazada, sincronizado y sincronización fallida. Cada una se emite una
-  sola vez por suceso, en pasado.
+- Código enviado, sesión iniciada, sesión rechazada, sesión cerrada, cuenta borrada, conflicto
+  planteado, sincronizado y sincronización fallida. Cada una se emite una sola vez por suceso, en
+  pasado.
 
 ## Dependencias
 

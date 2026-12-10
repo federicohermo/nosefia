@@ -3,6 +3,7 @@ extends GdUnitTestSuite
 
 const ENLACE := "res://src/sistemas/marco/enlace_de_guardado.gd"
 const RelojDePrueba := preload("res://test/reloj_de_prueba.gd")
+const TransporteDePrueba := preload("res://test/transporte_de_prueba.gd")
 
 
 ## Un guardado de verdad que además cuenta cuántas veces lo llamaron.
@@ -36,10 +37,10 @@ func _guardado() -> GuardadoQueCuenta:
 	return guardado
 
 
-func _arrancar(partida: Partida, guardado: Guardado) -> void:
+func _arrancar(partida: Partida, guardado: Guardado, nube: TraductorDeLaNube = null) -> void:
 	_reloj = auto_free(RelojDelTurno.new())
 	_ciclo = auto_free(CicloDeJornadas.new())
-	auto_free(EnlaceDeGuardado.new(_ciclo, guardado))
+	auto_free(EnlaceDeGuardado.new(_ciclo, guardado, nube))
 	_ciclo.arrancar(partida, _reloj)
 
 
@@ -130,6 +131,65 @@ func test_un_disco_que_falla_no_frena_la_partida() -> void:  # AC-SAV-005
 	assert_bool(_ciclo.abrir_la_jornada()).is_true()
 	_jugar_la_noche_impecable()
 	assert_int(guardado.escrituras).is_equal(2)
+
+
+## Una nube de mentira con una sesión iniciada: cada pedido que llegue queda anotado.
+func _con_cuenta() -> Array:
+	var carpeta := create_temp_dir("enlace_nube")
+	var sesion := ArchivoDeSesion.new()
+	sesion.ruta = carpeta.path_join("sesion.datos")
+	var datos := ArchivoDeSesion.sanear({})
+	datos[ArchivoDeSesion.CLAVE_DEL_JUGADOR] = "jugador-1"
+	datos[ArchivoDeSesion.CLAVE_DEL_ACCESO] = "acceso"
+	datos[ArchivoDeSesion.CLAVE_DE_LA_RENOVACION] = "renovacion"
+	datos[ArchivoDeSesion.CLAVE_DEL_VENCIMIENTO] = int(Time.get_unix_time_from_system()) + 100000
+	sesion.escribir(datos)
+	var logros := ArchivoDeLogros.new()
+	logros.ruta = carpeta.path_join("logros.datos")
+	var transporte: TransporteDeLaNube = auto_free(TransporteDePrueba.new())
+	transporte.responder(HTTPClient.METHOD_POST, "guardado_en_la_nube", 201)
+	var nube: TraductorDeLaNube = auto_free(TraductorDeLaNube.new())
+	nube.preparar(transporte, sesion, _guardado(), logros, true)
+	return [nube, transporte]
+
+
+func test_con_cuenta_el_cierre_que_guarda_sube_la_partida() -> void:  # AC-CLD-013
+	var cuenta := _con_cuenta()
+	var guardado := _guardado()
+	_arrancar(_en_la_jornada(ReglasDeLaPartida.PRIMERA_JORNADA_COMPLETA), guardado, cuenta[0])
+	_agotar_la_noche()
+	assert_int(guardado.escrituras).is_equal(1)
+	assert_int(cuenta[1].cantidad(HTTPClient.METHOD_POST, "guardado_en_la_nube")).is_equal(1)
+	var cuerpo: Dictionary = cuenta[1].cuerpo_de(HTTPClient.METHOD_POST, "guardado_en_la_nube")
+	assert_bool(cuerpo.has("partida")).is_true()
+
+
+func test_con_cuenta_el_final_y_el_despido_borran_la_partida_de_la_nube() -> void:  # AC-CLD-016
+	var ultima := ReglasDeLaPartida.PRIMERA_JORNADA + ReglasDeLaPartida.JORNADAS_DE_LA_PARTIDA - 1
+	var cuenta := _con_cuenta()
+	_arrancar(_en_la_jornada(ultima), _guardado(), cuenta[0])
+	_jugar_la_noche_impecable()
+	assert_int(_ciclo.partida().final()).is_equal(Partida.Final.CONTRATO_CUMPLIDO)
+	assert_int(cuenta[1].cantidad(HTTPClient.METHOD_POST, "guardado_en_la_nube")).is_equal(1)
+	var cuerpo: Dictionary = cuenta[1].cuerpo_de(HTTPClient.METHOD_POST, "guardado_en_la_nube")
+	assert_object(cuerpo["partida"]).is_null()
+	assert_bool(cuerpo.has("logros")).is_false()
+	var con_despido := _con_cuenta()
+	_arrancar(
+		_en_la_jornada(ReglasDeLaPartida.PRIMERA_JORNADA_COMPLETA), _guardado(), con_despido[0]
+	)
+	_agotar_la_noche()
+	_ciclo.abrir_la_jornada()
+	_agotar_la_noche()
+	assert_int(_ciclo.partida().final()).is_equal(Partida.Final.DESPEDIDO)
+	var borrados: int = 0
+	for n in con_despido[1].cantidad(HTTPClient.METHOD_POST, "guardado_en_la_nube"):
+		var enviado: Dictionary = con_despido[1].cuerpo_de(
+			HTTPClient.METHOD_POST, "guardado_en_la_nube", n
+		)
+		if enviado.has("partida") and enviado["partida"] == null:
+			borrados += 1
+	assert_int(borrados).is_equal(1)
 
 
 func test_el_enlace_no_decide() -> void:
