@@ -26,6 +26,11 @@ func test_fuera_de_la_web_no_hay_cuenta_aunque_haya_un_archivo_de_sesion() -> vo
 	assert_int(_transporte.pedidos.size()).is_equal(0)
 
 
+func test_dice_si_esta_activo_para_que_la_pantalla_lo_avise() -> void:  # AC-CLD-028
+	assert_bool(_traductor.activa()).is_true()
+	assert_bool(_armar(false).activa()).is_false()
+
+
 func test_el_codigo_se_pide_con_el_email_y_sin_contrasena() -> void:  # AC-CLD-003
 	_transporte.responder(POST, "/auth/v1/otp", 200, "{}")
 	await _traductor.pedir_el_codigo(CORREO)

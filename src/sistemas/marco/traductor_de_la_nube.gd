@@ -62,6 +62,10 @@ func preparar(
 	_activa = activa
 
 
+func activa() -> bool:
+	return _activa
+
+
 func hay_sesion() -> bool:
 	return _activa and ArchivoDeSesion.hay_sesion(_sesion.cargar())
 

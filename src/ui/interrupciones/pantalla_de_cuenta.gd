@@ -19,7 +19,7 @@ signal cerrada
 signal conflicto_resuelto(conservar_la_local: bool)
 
 ## Qué muestra la columna.
-enum Paso { EMAIL, CODIGO, CUENTA, BORRADO, CONFLICTO }
+enum Paso { EMAIL, CODIGO, CUENTA, BORRADO, CONFLICTO, DESACTIVADA }
 
 const TEXTO_DEL_TITULO := "/ CUENTA:"
 const TEXTO_DE_VOLVER := "VOLVER"
@@ -50,6 +50,10 @@ const TEXTO_DEL_CONFLICTO := (
 )
 const TEXTO_DE_LA_LOCAL := "ESTE DISPOSITIVO — JORNADA %d"
 const TEXTO_DE_LA_NUBE := "EN LA NUBE — JORNADA %d"
+const TEXTO_DE_LA_NUBE_DESACTIVADA := (
+	"Modo de prueba por URL: la nube está desactivada para no pisar tus datos."
+	+ " Recargá la página sin datos de prueba en la URL para reactivar la nube."
+)
 
 ## Supabase manda códigos de ocho dígitos; el campo no corta antes.
 const LARGO_MAXIMO_DEL_CODIGO := 12
@@ -123,19 +127,24 @@ func _process(delta: float) -> void:
 	_latir()
 
 
-## Sin sesión pide el email, y después el código. Con sesión muestra la cuenta.
-func abrir(email: String, hay_sesion: bool) -> void:
+## Sin sesión pide el email, y después el código. Con sesión muestra la cuenta. Con la nube
+## desactivada sólo avisa cómo reactivarla: un pedido no tendría respuesta.
+func abrir(email: String, hay_sesion: bool, nube_activa: bool = true) -> void:
 	_cuenta.text = email
 	_campo.text = ""
 	_mensaje.text = "" if hay_sesion else TEXTO_DE_LA_AYUDA
 	_desde_el_menu = false
 	_dejar_de_esperar()
 	visible = true
-	_ir_a(Paso.CUENTA if hay_sesion else Paso.EMAIL)
-	if hay_sesion:
-		enfocar()
-	else:
+	var paso := Paso.CUENTA if hay_sesion else Paso.EMAIL
+	if not nube_activa:
+		_mensaje.text = TEXTO_DE_LA_NUBE_DESACTIVADA
+		paso = Paso.DESACTIVADA
+	_ir_a(paso)
+	if paso == Paso.EMAIL:
 		_campo.grab_focus()
+	else:
+		enfocar()
 
 
 ## Deja el foco en «Volver»: ningún toque de más cierra la sesión ni borra la cuenta.

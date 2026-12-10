@@ -98,6 +98,19 @@ func test_el_mensaje_de_falla_es_el_de_lo_que_se_pidio() -> void:  # AC-CLD-004
 	assert_str(_mensaje(pantalla)).is_equal(PantallaDeCuenta.TEXTO_DEL_PEDIDO_RECHAZADO)
 
 
+func test_sin_nube_avisa_como_reactivarla_y_solo_deja_volver() -> void:  # AC-CLD-028
+	var pantalla := _pantalla(false)
+	pantalla.abrir("", false, false)
+	assert_str(_mensaje(pantalla)).is_equal(PantallaDeCuenta.TEXTO_DE_LA_NUBE_DESACTIVADA)
+	assert_bool(_campo(pantalla).visible).is_false()
+	assert_bool((pantalla.find_child("Cuenta", true, false) as Label).visible).is_false()
+	for boton: Button in pantalla.find_children("*", "Button", true, false):
+		assert_bool(boton.visible).is_equal(boton == _boton(pantalla, "Volver"))
+	assert_bool(_boton(pantalla, "Volver").has_focus()).is_true()
+	pantalla._unhandled_input(_esc())
+	assert_int(_cierres).is_equal(1)
+
+
 func test_cerrar_la_sesion_avisa_una_vez() -> void:  # AC-CLD-024
 	var pantalla := _pantalla(true)
 	_boton(pantalla, "CerrarSesion").pressed.emit()

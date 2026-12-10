@@ -135,6 +135,18 @@ func test_la_pregunta_cierra_lo_que_estuviera_abierto() -> void:  # AC-CLD-009
 		assert_bool(_cuenta(menu).visible).is_true()
 
 
+## Fuera de la web el traductor está inactivo, igual que con datos de prueba en la URL.
+func test_sin_nube_la_cuenta_avisa_y_no_pide_el_email() -> void:  # AC-CLD-028
+	var menu := _menu(true)
+	_boton(menu, MenuDeInicio.TEXTO_DE_INICIAR_SESION).pressed.emit()
+	var cuenta := _cuenta(menu)
+	assert_str((cuenta.find_child("Mensaje", true, false) as Label).text).is_equal(
+		PantallaDeCuenta.TEXTO_DE_LA_NUBE_DESACTIVADA
+	)
+	assert_bool((cuenta.find_child("Campo", true, false) as LineEdit).visible).is_false()
+	assert_bool((cuenta.find_child("Principal", true, false) as Button).visible).is_false()
+
+
 func test_unir_logros_al_sincronizar_invalida_la_copia() -> void:  # AC-CLD-011
 	var menu := _menu()
 	menu.set_process(false)

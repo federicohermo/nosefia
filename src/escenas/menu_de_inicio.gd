@@ -335,7 +335,7 @@ func _al_cerrar_la_cuenta() -> void:
 
 func _abrir_la_cuenta() -> void:
 	_marco.hide()
-	_cuenta_pantalla.abrir(_nube.email(), _nube.hay_sesion())
+	_cuenta_pantalla.abrir(_nube.email(), _nube.hay_sesion(), _nube.activa())
 
 
 func _abrir_los_logros() -> void:
