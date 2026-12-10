@@ -2,13 +2,16 @@
 --
 -- La partida va como texto, tal como la escribe el juego en su guardado, y los logros como JSON.
 -- Una tabla nueva no se expone sola: acá se declara qué puede hacer cada rol, y las reglas por
--- fila dejan a cada jugador leer y escribir sólo la suya.
+-- fila dejan a cada jugador leer y escribir sólo la suya. Los topes de tamaño, en bytes, impiden
+-- usar la fila como depósito de otra cosa.
 
 create table public.guardado_en_la_nube (
   jugador_id uuid primary key references auth.users (id) on delete cascade,
   partida text,
   logros jsonb not null default '{}'::jsonb,
-  actualizada timestamptz not null default now()
+  actualizada timestamptz not null default now(),
+  constraint partida_acotada check (partida is null or octet_length(partida) <= 65536),
+  constraint logros_acotados check (octet_length(logros::text) <= 16384)
 );
 
 alter table public.guardado_en_la_nube enable row level security;

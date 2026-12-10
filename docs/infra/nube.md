@@ -8,6 +8,7 @@ habla por HTTP, sin backend propio.
 
 - **Una tabla**, `guardado_en_la_nube`, con una fila por jugador: la partida (texto), los logros
   (JSON) y la fecha de la última escritura. La crea la migración de `supabase/migrations/`.
+- **Un tope de tamaño por fila**: 64 KiB para la partida y 16 KiB para los logros.
 - **Reglas por fila**: cada jugador lee y escribe sólo la suya. Una tabla nueva no se expone sola
   (la Data API tiene apagada la exposición automática), así que la migración declara los permisos.
 - **Una función**, `borrar_mi_cuenta`, que borra la cuenta de quien la llama. La fila se va con ella.
