@@ -12,8 +12,8 @@ habla por HTTP, sin backend propio.
   (la Data API tiene apagada la exposición automática), así que la migración declara los permisos.
 - **Una función**, `borrar_mi_cuenta`, que borra la cuenta de quien la llama. La fila se va con ella.
 - **Ingreso por email con código de un solo uso.** El proyecto manda códigos de **ocho dígitos** y
-  los vence a la hora. El servicio de correo incluido tiene un límite bajo de envíos por hora, y
-  no se monta otro: la pantalla de cuenta deja pedir el código otra vez.
+  los vence a la hora. El servicio de correo incluido tiene un límite bajo de envíos por hora.
+  No se monta otro: la pantalla de cuenta deja pedir el código otra vez.
 
 ## Qué viaja en el juego
 

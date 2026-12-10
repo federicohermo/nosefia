@@ -156,7 +156,7 @@ Estos pares se confunden seguido, y cada uno tiene su regla escrita en los dos s
   preferencias son del jugador, viven en su propio archivo y ningún final las toca. Los menús
   son del guardado; lo que se ajusta adentro de Configuraciones, de `settings`.
 
-- **`cloud-save` y `save-and-resume`.** El guardado decide qué hay y lo escribe en disco; la nube
+- **`cloud-save` y `save-and-resume`.** El guardado decide qué hay y lo escribe en disco. La nube
   sólo lo sube, lo baja y lo borra, y decide cuál de los dos lados vale. Sin sesión, el guardado
   se comporta igual que antes. La nube que falla nunca interrumpe el cierre de la jornada.
 - **`cloud-save` y `achievements`.** Los logros se unen entre dispositivo y nube: ninguno se
