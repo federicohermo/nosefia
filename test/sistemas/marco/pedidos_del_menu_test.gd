@@ -3,6 +3,7 @@
 ## El nodo no entra al árbol: así el pedido de salir se afirma sin cerrar la corrida de tests.
 extends GdUnitTestSuite
 
+const TransporteDePrueba := preload("res://test/transporte_de_prueba.gd")
 const CIERRE_DEL_JUEGO := "get_tree().quit("
 const UNICO_LUGAR_DEL_CIERRE := "res://src/sistemas/marco/pedidos_del_menu.gd"
 
@@ -11,6 +12,7 @@ var _salidas: int = 0
 var _continuaciones: int = 0
 var _configuraciones: int = 0
 var _logros: int = 0
+var _sesiones: int = 0
 var _guardado: Guardado
 
 
@@ -20,6 +22,7 @@ func _pedidos(hay_guardado: bool = false) -> PedidosDelMenu:
 	_continuaciones = 0
 	_configuraciones = 0
 	_logros = 0
+	_sesiones = 0
 	_guardado = Guardado.new()
 	_guardado.ruta = create_temp_dir("pedidos").path_join("partida.guardado")
 	_guardado.borrar()
@@ -75,6 +78,28 @@ func test_logros_se_pide_cada_vez_y_no_traba_el_menu() -> void:  # AC-ACH-014
 	assert_int(_nuevos).is_equal(1)
 
 
+func test_la_sesion_se_pide_cada_vez_y_no_traba_el_menu() -> void:  # AC-SAV-054
+	var pedidos := _pedidos()
+	pedidos.sesion_pedida.connect(func() -> void: _sesiones += 1)
+	pedidos.elegir(MenuDeInicio.Opcion.SESION)
+	pedidos.elegir(MenuDeInicio.Opcion.SESION)
+	assert_int(_sesiones).is_equal(2)
+	assert_int(_nuevos + _continuaciones + _salidas).is_equal(0)
+	pedidos.elegir(MenuDeInicio.Opcion.NUEVO_JUEGO)
+	assert_int(_nuevos).is_equal(1)
+
+
+func test_mientras_la_nube_se_compara_nuevo_juego_no_pide_nada() -> void:  # AC-CLD-010
+	var pedidos := _pedidos(true)
+	var menu := MenuDeInicio.new(true, true)
+	menu.sincronizando = true
+	pedidos.preparar(menu, _guardado)
+	pedidos.elegir(MenuDeInicio.Opcion.NUEVO_JUEGO)
+	pedidos.elegir(MenuDeInicio.Opcion.CONTINUAR)
+	assert_int(_nuevos + _continuaciones).is_equal(0)
+	assert_bool(_guardado.hay_guardado()).is_true()
+
+
 func test_con_guardado_continuar_pide_una_sola_vez_con_doble_clic() -> void:
 	var pedidos := _pedidos(true)
 	pedidos.elegir(MenuDeInicio.Opcion.CONTINUAR)
@@ -117,6 +142,49 @@ func test_nuevo_juego_no_toca_las_preferencias() -> void:  # AC-CFG-011
 	_pedidos(true).elegir(MenuDeInicio.Opcion.NUEVO_JUEGO)
 	assert_bool(_guardado.hay_guardado()).is_false()
 	assert_float(archivo.cargar().valor(Preferencias.Campo.MUSICA)).is_equal_approx(30.0, 1e-6)
+
+
+## Los mismos pedidos, con una cuenta iniciada contra una nube de mentira.
+func _pedidos_con_cuenta(transporte: TransporteDePrueba) -> TraductorDeLaNube:
+	var carpeta := create_temp_dir("pedidos_nube")
+	var sesion := ArchivoDeSesion.new()
+	sesion.ruta = carpeta.path_join("sesion.datos")
+	var datos := ArchivoDeSesion.sanear({})
+	datos[ArchivoDeSesion.CLAVE_DEL_JUGADOR] = "jugador-1"
+	datos[ArchivoDeSesion.CLAVE_DEL_ACCESO] = "acceso"
+	datos[ArchivoDeSesion.CLAVE_DE_LA_RENOVACION] = "renovacion"
+	datos[ArchivoDeSesion.CLAVE_DEL_VENCIMIENTO] = int(Time.get_unix_time_from_system()) + 100000
+	sesion.escribir(datos)
+	var logros := ArchivoDeLogros.new()
+	logros.ruta = carpeta.path_join("logros.datos")
+	var nube: TraductorDeLaNube = auto_free(TraductorDeLaNube.new())
+	nube.preparar(transporte, sesion, _guardado, logros, true)
+	return nube
+
+
+func test_con_cuenta_nuevo_juego_borra_la_partida_de_la_nube() -> void:  # AC-CLD-016
+	var pedidos := _pedidos(true)
+	var transporte: TransporteDePrueba = auto_free(TransporteDePrueba.new())
+	transporte.responder(HTTPClient.METHOD_POST, ConfiguracionDeLaNube.TABLA, 201)
+	var nube := _pedidos_con_cuenta(transporte)
+	pedidos.preparar(MenuDeInicio.new(true, true), _guardado, nube)
+	pedidos.elegir(MenuDeInicio.Opcion.NUEVO_JUEGO)
+	assert_int(transporte.pedidos.size()).is_equal(1)
+	var cuerpo := transporte.cuerpo_de(HTTPClient.METHOD_POST, ConfiguracionDeLaNube.TABLA)
+	assert_bool(cuerpo.has("partida")).is_true()
+	assert_object(cuerpo["partida"]).is_null()
+	assert_bool(cuerpo.has("logros")).is_false()
+	assert_bool(nube.hay_pendiente()).is_false()
+
+
+func test_con_la_nube_caida_nuevo_juego_sigue_y_deja_el_borrado_pendiente() -> void:  # AC-CLD-021
+	var pedidos := _pedidos(true)
+	var nube := _pedidos_con_cuenta(auto_free(TransporteDePrueba.new()))
+	pedidos.preparar(MenuDeInicio.new(true, true), _guardado, nube)
+	pedidos.elegir(MenuDeInicio.Opcion.NUEVO_JUEGO)
+	assert_int(_nuevos).is_equal(1)
+	assert_bool(_guardado.hay_guardado()).is_false()
+	assert_bool(nube.hay_pendiente()).is_true()
 
 
 func test_salir_es_el_unico_cierre_del_juego() -> void:  # AC-SAV-015

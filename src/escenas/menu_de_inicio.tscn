@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://src/escenas/menu_de_inicio.gd" id="1"]
 [ext_resource type="Theme" path="res://assets/ui/manada/tema.tres" id="2"]
@@ -8,8 +8,9 @@
 [ext_resource type="Texture2D" path="res://assets/ui/manada/titulo_inicio.png" id="6"]
 [ext_resource type="PackedScene" path="res://src/ui/interrupciones/pantalla_de_configuraciones.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://src/ui/interrupciones/pantalla_de_logros.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://src/ui/interrupciones/pantalla_de_cuenta.tscn" id="9"]
 
-[node name="MenuDeInicio" type="Control" node_paths=PackedStringArray("_opciones", "_pedidos", "_marco", "_fila", "_configuraciones", "_logros_pantalla")]
+[node name="MenuDeInicio" type="Control" node_paths=PackedStringArray("_opciones", "_pedidos", "_marco", "_fila", "_configuraciones", "_logros_pantalla", "_cuenta_pantalla")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -24,6 +25,7 @@ _marco = NodePath("Marco")
 _fila = NodePath("Marco/Fila")
 _configuraciones = NodePath("Configuraciones")
 _logros_pantalla = NodePath("Logros")
+_cuenta_pantalla = NodePath("Cuenta")
 
 [node name="Fondo" type="TextureRect" parent="."]
 layout_mode = 1
@@ -74,17 +76,18 @@ expand_mode = 1
 [node name="Opciones" type="VBoxContainer" parent="Marco"]
 layout_mode = 0
 offset_left = 746.0
-offset_top = 507.0
+offset_top = 440.0
 offset_right = 1173.0
-offset_bottom = 715.0
+offset_bottom = 800.0
 theme_type_variation = &"ColumnaDelMenu"
+alignment = 1
 
 [node name="Fila" type="HBoxContainer" parent="Marco"]
 layout_mode = 0
 offset_left = 517.0
-offset_top = 768.0
+offset_top = 816.0
 offset_right = 1403.0
-offset_bottom = 828.0
+offset_bottom = 876.0
 theme_type_variation = &"FilaDelMenu"
 alignment = 1
 
@@ -94,3 +97,5 @@ script = ExtResource("4")
 [node name="Configuraciones" parent="." instance=ExtResource("7")]
 
 [node name="Logros" parent="." instance=ExtResource("8")]
+
+[node name="Cuenta" parent="." instance=ExtResource("9")]

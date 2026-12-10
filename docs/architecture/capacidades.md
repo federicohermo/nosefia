@@ -35,6 +35,7 @@ flowchart TD
   CFG["settings<br/><i>cómo suena, se ve y responde</i>"]
   SUB["subtitles<br/><i>qué piensa el protagonista</i>"]
   ACH["achievements<br/><i>lo que se gana y dura entre partidas</i>"]
+  CLD["cloud-save<br/><i>la copia en la nube</i>"]
 
   CTR -- "obligatoria cumplida" --> SHF
   STK -- "obligatorias cumplidas y descumplidas" --> SHF
@@ -81,6 +82,10 @@ flowchart TD
   INV -- "pista aceptada" --> ACH
   ACH -- "logro ganado" --> NTF
   SAV -- "los dos menús abren la pantalla de logros" --> ACH
+  SAV -- "la partida guardada y el botón de sesión" --> CLD
+  ACH -- "logros, pistas y finales" --> CLD
+  CLD -- "partida bajada" --> SAV
+  CLD -- "logros unidos" --> ACH
 ```
 
 La línea punteada expresa escucha sin respuesta. `ambience` escucha las señales de las demás.
@@ -103,6 +108,7 @@ es la resta**, y las capacidades que le apuntan son lo que cada lado compra.
 | **El cuerpo** | `player-actions`, `subtitles` | no consume por sí mismo: el precio son los metros |
 | **Lo que dura más que la noche** | `employment-record`, `save-and-resume` | no consumen: reciben el cierre |
 | **Lo que dura entre partidas** | `achievements` | no consume ni cumple: premia lo hecho, nunca cambia el resultado de una noche |
+| **Lo que se copia fuera del dispositivo** | `cloud-save` | no consume ni cumple: sube y baja lo que otros guardaron, y nunca interrumpe la noche |
 | **Lo que ajusta el jugador** | `settings` | no consume ni cumple: cambia cómo se oye, se ve y se gira, nunca la resta |
 
 Al evaluar una feature, la pregunta es de qué lado cae. Una que no toca esa resta es contenido,
@@ -151,6 +157,11 @@ Estos pares se confunden seguido, y cada uno tiene su regla escrita en los dos s
   preferencias son del jugador, viven en su propio archivo y ningún final las toca. Los menús
   son del guardado; lo que se ajusta adentro de Configuraciones, de `settings`.
 
+- **`cloud-save` y `save-and-resume`.** El guardado decide qué hay y lo escribe en disco. La nube
+  sólo lo sube, lo baja y lo borra, y decide cuál de los dos lados vale. Sin sesión, el guardado
+  se comporta igual que antes. La nube que falla nunca interrumpe el cierre de la jornada.
+- **`cloud-save` y `achievements`.** Los logros se unen entre dispositivo y nube: ninguno se
+  pierde. Borrar la partida, local o en la nube, no los toca.
 - **`anomalies` y `store-cleanup`.** La anomalía decide qué útil falta y qué sustituto queda
   habilitado por jornada; limpieza decide el efecto y sus rechazos. La segunda noche deja
   ausente el azul y habilita Poético para preparar esa mezcla, conservando la mercadería.

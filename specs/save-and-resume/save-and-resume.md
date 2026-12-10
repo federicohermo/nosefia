@@ -3,7 +3,7 @@ schema_version: 1
 capability_id: CAP-SAV
 status: ratified
 owner: por definir
-provenance: GDD «checkpoint al final de cada noche»; ficha «Pantalla entre jornadas» y decisiones de #374; fichas «2. Menú de inicio» y «Pausa y menú de pausa» y decisiones de #378 y #381; decisión del 2026-09-28 de #299; decisiones de #375; migración de los specs 019, 020, 036; historial de devoluciones fechado y compatibilidad con textos legados de #430; checkpoint del cierre, expediente, notas y elección de #436; decisión del usuario del 2026-10-18 sobre la reanudación del cierre; ocho jornadas de #526; instrucciones por jornada de #527; pose de las cajas del depósito de #555; mensajes de Yasmín de la jornada 6 de #458; sorteo del camino de #787; pausa con el joystick de #380; el final 4 de #790; el final 5 de #810
+provenance: GDD «checkpoint al final de cada noche»; ficha «Pantalla entre jornadas» y decisiones de #374; fichas «2. Menú de inicio» y «Pausa y menú de pausa» y decisiones de #378 y #381; decisión del 2026-09-28 de #299; decisiones de #375; migración de los specs 019, 020, 036; historial de devoluciones fechado y compatibilidad con textos legados de #430; checkpoint del cierre, expediente, notas y elección de #436; decisión del usuario del 2026-10-18 sobre la reanudación del cierre; ocho jornadas de #526; instrucciones por jornada de #527; pose de las cajas del depósito de #555; mensajes de Yasmín de la jornada 6 de #458; sorteo del camino de #787; pausa con el joystick de #380; el final 4 de #790; el final 5 de #810; el botón de sesión de #953
 ---
 
 # Capacidad: guardar y retomar
@@ -97,7 +97,8 @@ El sistema DEBE tener un único camino para cerrar el juego, y sólo la opción 
 ### BR-SAV-014 — En la web, salir no se muestra
 
 SI el juego corre en la web, ENTONCES el menú NO DEBE mostrar la opción de salir. La página no
-puede cerrar su pestaña. Las otras cuatro opciones DEBEN quedar en el mismo orden.
+puede cerrar su pestaña. Las otras cuatro opciones DEBEN quedar en el mismo orden. La opción de
+sesión de BR-SAV-025 va después de la de logros.
 
 ### BR-SAV-015 — Retomar sigue desde lo guardado
 
@@ -241,6 +242,14 @@ pausa, cerrar Configuraciones y volver al menú que la abrió, cerrar la pantall
 volver a Configuraciones—, sin pausar en ningún caso. Sin ninguna interfaz abierta, CÍRCULO NO DEBE
 pausar. CÍRCULO DEBE volver atrás aunque el celular se haya reasignado a otro botón.
 
+### BR-SAV-025 — En la web, el menú ofrece la sesión
+
+SI el juego corre en la web, ENTONCES el menú DEBE mostrar una opción de sesión después de la de
+logros y antes de la de configuraciones, y SI no, NO DEBE mostrarla. La opción DEBE decir «Iniciar Sesión» sin sesión iniciada y
+«Cerrar Sesión» con sesión iniciada. La opción de sesión DEBE estar siempre disponible. CUANDO se
+elige, DEBE abrir lo que decide [`cloud-save`](../cloud-save/cloud-save.md) (BR-CLD-019) y NO DEBE
+trabar el menú.
+
 ## Criterios de aceptación
 
 ### AC-SAV-001 — El cierre guarda una vez *(verifica BR-SAV-001)*
@@ -321,8 +330,8 @@ opción de salir lo produce.
 
 ### AC-SAV-016 — La web no ofrece salir *(verifica BR-SAV-014)*
 
-DADO el juego en la web ENTONCES el menú muestra cuatro opciones, sin salir, y en el mismo orden
-que fuera de la web.
+DADO el juego en la web ENTONCES el menú muestra cuatro opciones, sin salir, en el mismo orden
+que fuera de la web, con la opción de sesión de BR-SAV-025 entre logros y configuraciones.
 
 ### AC-SAV-017 — Retomar arranca donde quedó *(verifica BR-SAV-015)*
 
@@ -540,13 +549,28 @@ ENTONCES se cierra sin pausa. DADO ninguna interfaz abierta CUANDO se aprieta C�
 juego no queda en pausa. DADO el celular reasignado a otro botón y Configuraciones abierta CUANDO
 se aprieta CÍRCULO ENTONCES se cierra.
 
+### AC-SAV-053 — La opción de sesión sólo está en la web *(verifica BR-SAV-025)*
+
+DADO el juego fuera de la web ENTONCES el menú muestra las cinco opciones y ninguna de sesión.
+DADO el juego en la web ENTONCES el menú muestra continuar, nuevo juego, logros, la opción de
+sesión y configuraciones, en ese orden. DADO que no hay sesión iniciada ENTONCES la opción dice
+«Iniciar Sesión». DADA una sesión iniciada ENTONCES dice «Cerrar Sesión». La opción está
+disponible con y sin guardado.
+
+### AC-SAV-054 — Elegir la sesión no traba el menú *(verifica BR-SAV-025)*
+
+DADO el juego en la web CUANDO se elige la opción de sesión dos veces seguidas ENTONCES cada
+elección emite un pedido de sesión, ninguna emite un pedido de nuevo juego, de continuar ni de
+salir, y el menú sigue aceptando un pedido de nuevo juego después.
+
 ## No objetivos
 
 - Esta capacidad NO decide **qué** guarda cada sistema: define el sobre. El inventario entra
   como campo cuando su dueño lo declare.
 - Esta capacidad NO reconstruye fechas ausentes del legado ni guarda los guiones o sus
   marcas de lectura; acepta las listas antiguas según BR-SAV-020.
-- Esta capacidad NO ofrece ranuras, autoguardado ni nube.
+- Esta capacidad NO ofrece ranuras ni autoguardado. La copia en la nube es de
+  [`cloud-save`](../cloud-save/cloud-save.md).
 - Esta capacidad NO avisa en pantalla que la escritura falló.
 - Esta capacidad NO guarda los logros, los finales alcanzados ni las pistas descubiertas: viven
   aparte, en [`achievements`](../achievements/achievements.md), y borrar el guardado no los toca.
@@ -582,6 +606,8 @@ se aprieta CÍRCULO ENTONCES se cierra.
   la cierra.
 - [`achievements`](../achievements/achievements.md) (alimenta): los dos menús abren la pantalla de
   logros, y Esc la cierra.
+- [`cloud-save`](../cloud-save/cloud-save.md) (alimenta y consume): el menú de la web abre la
+  cuenta (BR-SAV-025), y la partida guardada es lo que sube y baja.
 - [`store-stock`](../store-stock/store-stock.md) (consume y alimenta): la pose de cada caja al
   cierre, y la que la apertura de la jornada siguiente le pide al retomar (BR-STK-051).
 

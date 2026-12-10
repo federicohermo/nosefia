@@ -111,6 +111,22 @@ static func completos(caso: CasoDeInvestigacion) -> Logros:
 	return todos
 
 
+## Todo lo que está en alguno de los dos. Es una instancia aparte: ninguno de los dos cambia, y
+## unir un conjunto consigo mismo lo deja igual.
+func unir(otros: Logros) -> Logros:
+	var unidos := Logros.new()
+	for origen: Logros in [self, otros]:
+		unidos._logros.merge(origen._logros)
+		unidos._finales.merge(origen._finales)
+		unidos._pistas.merge(origen._pistas)
+	return unidos
+
+
+## Cuántos logros, finales y pistas lleva ganados.
+func cantidad() -> int:
+	return _logros.size() + _finales.size() + _pistas.size()
+
+
 ## Devuelve si lo ganó ahora: `false` si ya lo tenía.
 func desbloquear(logro: Logro) -> bool:
 	if _logros.has(logro):
