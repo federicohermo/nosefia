@@ -4,7 +4,7 @@
 [ext_resource type="Theme" path="res://assets/ui/manada/tema.tres" id="2_tema"]
 [ext_resource type="Script" path="res://src/ui/interrupciones/cabecera_con_solapa.gd" id="4_solapa"]
 
-[node name="PantallaDeCuenta" type="CanvasLayer" node_paths=PackedStringArray("_marco", "_titulo", "_columna", "_mensaje", "_campo", "_principal", "_pedir_otro", "_cuenta", "_cerrar_sesion", "_borrar_cuenta", "_cancelar", "_confirmar_el_borrado", "_volver")]
+[node name="PantallaDeCuenta" type="CanvasLayer" node_paths=PackedStringArray("_marco", "_titulo", "_columna", "_mensaje", "_campo", "_principal", "_pedir_otro", "_cuenta", "_cerrar_sesion", "_borrar_cuenta", "_cancelar", "_confirmar_el_borrado", "_local", "_nube", "_volver")]
 process_mode = 3
 layer = 4
 script = ExtResource("1_pantalla")
@@ -20,6 +20,8 @@ _cerrar_sesion = NodePath("Fondo/Panel/Columna/CerrarSesion")
 _borrar_cuenta = NodePath("Fondo/Panel/Columna/BorrarCuenta")
 _cancelar = NodePath("Fondo/Panel/Columna/Cancelar")
 _confirmar_el_borrado = NodePath("Fondo/Panel/Columna/ConfirmarBorrado")
+_local = NodePath("Fondo/Panel/Columna/Local")
+_nube = NodePath("Fondo/Panel/Columna/Nube")
 _volver = NodePath("Fondo/Panel/Volver")
 
 [node name="Fondo" type="ColorRect" parent="."]
@@ -110,6 +112,14 @@ layout_mode = 2
 theme_type_variation = &"BotonDelMenu"
 
 [node name="ConfirmarBorrado" type="Button" parent="Fondo/Panel/Columna"]
+layout_mode = 2
+theme_type_variation = &"BotonDelMenu"
+
+[node name="Local" type="Button" parent="Fondo/Panel/Columna"]
+layout_mode = 2
+theme_type_variation = &"BotonDelMenu"
+
+[node name="Nube" type="Button" parent="Fondo/Panel/Columna"]
 layout_mode = 2
 theme_type_variation = &"BotonDelMenu"
 

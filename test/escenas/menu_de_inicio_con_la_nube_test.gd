@@ -49,8 +49,8 @@ func _esc() -> InputEventAction:
 	return esc
 
 
-## El menú en medio de una comparación con la nube, con la pregunta de conflicto abierta.
-func _preguntando() -> Control:
+## El menú en medio de una comparación con la nube, antes de que ésta pregunte.
+func _comparando() -> Control:
 	var guardado := Guardado.new()
 	guardado.ruta = _ruta
 	guardado.escribir(PartidaSerializada.sanear({}))
@@ -58,40 +58,81 @@ func _preguntando() -> Control:
 	menu.set_process(false)
 	(menu.get("_menu") as MenuDeInicio).sincronizando = true
 	menu.call("_pintar_los_botones")
-	(menu.get("_pregunta") as PreguntaDeConflicto).preguntar(2, 5)
 	return menu
+
+
+## Como al abrir el juego con una decisión sin resolver: la nube pregunta con la cuenta cerrada.
+func _preguntando() -> Control:
+	var menu := _comparando()
+	(menu.get("_nube") as TraductorDeLaNube).conflicto_planteado.emit(2, 5)
+	return menu
+
+
+func _cuenta(menu: Control) -> PantallaDeCuenta:
+	return menu.get("_cuenta_pantalla")
+
+
+func _marco(menu: Control) -> Control:
+	return menu.get("_marco")
+
+
+func _elegir_la_local(menu: Control) -> void:
+	(_cuenta(menu).find_child("Local", true, false) as Button).pressed.emit()
 
 
 func test_cerrar_la_sesion_cierra_la_pregunta_y_devuelve_el_menu() -> void:  # AC-CLD-024
 	var menu := _preguntando()
 	assert_bool(_boton(menu, "CONTINUAR").disabled).is_true()
 	(menu.get("_nube") as TraductorDeLaNube).sesion_cerrada.emit()
-	assert_bool((menu.get("_pregunta") as PreguntaDeConflicto).visible).is_false()
+	assert_bool(_cuenta(menu).visible).is_false()
+	assert_bool(_marco(menu).visible).is_true()
 	assert_bool(_boton(menu, "CONTINUAR").disabled).is_false()
 	assert_bool(_boton(menu, "NUEVO JUEGO").disabled).is_false()
 
 
-func test_esc_no_cierra_la_cuenta_con_la_pregunta_abierta() -> void:  # AC-CLD-009
+func test_esc_no_cierra_la_pregunta() -> void:  # AC-CLD-009
 	var menu := _preguntando()
-	var cuenta: PantallaDeCuenta = menu.get("_cuenta_pantalla")
-	cuenta.abrir("jugador@correo.com", true)
 	get_viewport().push_input(_esc())
-	assert_bool(cuenta.visible).is_true()
-	assert_bool((menu.get("_pregunta") as PreguntaDeConflicto).visible).is_true()
+	assert_bool(_cuenta(menu).visible).is_true()
+	assert_bool(_marco(menu).visible).is_false()
 
 
-func test_elegir_en_la_pregunta_deja_el_foco_en_el_menu_o_en_la_cuenta() -> void:  # AC-CLD-009
+func test_resuelta_al_abrir_el_juego_vuelve_al_primer_boton_del_menu() -> void:  # AC-CLD-009
 	var menu := _preguntando()
-	var pregunta: PreguntaDeConflicto = menu.get("_pregunta")
-	var elegir: Button = pregunta.find_children("*", "Button", true, false)[0]
-	elegir.pressed.emit()
+	var nube: TraductorDeLaNube = menu.get("_nube")
+	assert_bool(_cuenta(menu).conflicto_resuelto.is_connected(nube.resolver_el_conflicto)).is_true()
+	_elegir_la_local(menu)
+	nube.sincronizado.emit()
+	await await_millis(400)
+	assert_bool(_cuenta(menu).visible).is_false()
+	assert_bool(_marco(menu).visible).is_true()
+	assert_object(get_viewport().gui_get_focus_owner()).is_same(_boton(menu, "CONTINUAR"))
+
+
+func test_resuelta_al_iniciar_sesion_queda_en_la_cuenta() -> void:  # AC-CLD-009
+	var menu := _comparando()
+	var nube: TraductorDeLaNube = menu.get("_nube")
+	_marco(menu).hide()
+	_cuenta(menu).abrir("jugador@correo.com", true)
+	nube.conflicto_planteado.emit(2, 5)
+	_elegir_la_local(menu)
+	nube.sincronizado.emit()
+	await await_millis(400)
+	assert_bool(_cuenta(menu).visible).is_true()
+	assert_bool(_marco(menu).visible).is_false()
 	var foco := get_viewport().gui_get_focus_owner()
-	assert_bool((menu.get("_marco") as Control).is_ancestor_of(foco)).is_true()
-	var cuenta: PantallaDeCuenta = menu.get("_cuenta_pantalla")
-	cuenta.abrir("jugador@correo.com", true)
-	pregunta.preguntar(2, 5)
-	elegir.pressed.emit()
-	assert_bool(cuenta.marco().is_ancestor_of(get_viewport().gui_get_focus_owner())).is_true()
+	assert_bool(_cuenta(menu).marco().is_ancestor_of(foco)).is_true()
+
+
+func test_la_pregunta_cierra_lo_que_estuviera_abierto() -> void:  # AC-CLD-009
+	for pedido: String in ["_abrir_los_logros", "_abrir_las_configuraciones"]:
+		var menu := _comparando()
+		menu.call(pedido)
+		(menu.get("_nube") as TraductorDeLaNube).conflicto_planteado.emit(2, 5)
+		assert_bool((menu.get("_logros_pantalla") as PantallaDeLogros).visible).is_false()
+		assert_bool((menu.get("_configuraciones") as PantallaDeConfiguraciones).visible).is_false()
+		assert_bool(_marco(menu).visible).is_false()
+		assert_bool(_cuenta(menu).visible).is_true()
 
 
 func test_unir_logros_al_sincronizar_invalida_la_copia() -> void:  # AC-CLD-011

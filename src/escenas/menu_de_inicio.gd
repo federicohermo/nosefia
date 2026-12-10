@@ -49,7 +49,6 @@ var _menu_de_la_web := OS.has_feature("web")
 var _guardado := Guardado.new()
 var _menu: MenuDeInicio
 var _nube: TraductorDeLaNube
-var _pregunta: PreguntaDeConflicto
 var _aviso: Label
 ## El almacén cargó mientras la nube se comparaba: se lo calienta cuando termine.
 var _calentamiento_diferido := false
@@ -174,11 +173,8 @@ func _preparar_la_nube(prueba: PartidaDePrueba) -> void:
 		ArchivoDeLogros.new(),
 		OS.has_feature("web") and prueba == null
 	)
-	_pregunta = PreguntaDeConflicto.new()
-	add_child(_pregunta)
-	_pregunta.elegida.connect(_nube.resolver_el_conflicto)
-	_pregunta.elegida.connect(_devolver_el_foco.unbind(1))
-	_nube.conflicto_planteado.connect(_pregunta.preguntar)
+	_cuenta_pantalla.conflicto_resuelto.connect(_nube.resolver_el_conflicto)
+	_nube.conflicto_planteado.connect(_al_plantear_el_conflicto)
 	_nube.sesion_iniciada.connect(_al_iniciar_la_sesion)
 	_nube.sesion_cerrada.connect(_al_cambiar_la_cuenta)
 	_nube.cuenta_borrada.connect(_al_cambiar_la_cuenta)
@@ -193,6 +189,7 @@ func _preparar_la_nube(prueba: PartidaDePrueba) -> void:
 	_nube.sesion_iniciada.connect(_cuenta_pantalla.sesion_iniciada)
 	_nube.sesion_cerrada.connect(_cuenta_pantalla.sesion_cerrada)
 	_nube.cuenta_borrada.connect(_cuenta_pantalla.cuenta_borrada)
+	_nube.sincronizado.connect(_cuenta_pantalla.sincronizado)
 	_nube.sincronizacion_fallida.connect(_cuenta_pantalla.sincronizacion_fallida)
 
 
@@ -225,17 +222,20 @@ func _al_iniciar_la_sesion(_email: String) -> void:
 
 
 func _al_cambiar_la_cuenta() -> void:
-	# Sin sesión no queda nada que comparar ni que preguntar.
-	_pregunta.cerrar()
+	# Sin sesión no queda nada que comparar.
 	_terminar_de_sincronizar()
 
 
-## La pregunta se cerró: el teclado y el joystick siguen desde lo que quedó a la vista.
-func _devolver_el_foco() -> void:
-	if _cuenta_pantalla.visible:
-		_cuenta_pantalla.enfocar()
-	else:
-		FocoDeLaInterfaz.en_el_primero(_marco)
+## La pregunta es un paso de la pantalla de la cuenta. Si estaba cerrada se abre sola, y lo que el
+## jugador tuviera abierto se cierra: las dos pantallas se dibujarían encimadas.
+func _al_plantear_el_conflicto(jornada_local: int, jornada_de_la_nube: int) -> void:
+	var desde_el_menu := not _cuenta_pantalla.visible
+	_logros_pantalla.cerrar()
+	# Con los controles abiertos, cada cierre da un solo paso atrás.
+	while _configuraciones.visible:
+		_configuraciones.cerrar()
+	_marco.hide()
+	_cuenta_pantalla.preguntar_conflicto(jornada_local, jornada_de_la_nube, desde_el_menu)
 
 
 ## La nube pudo bajar o borrar la partida del dispositivo: lo que el menú dice y lo que lee el
@@ -323,10 +323,14 @@ func _al_cerrar_los_logros() -> void:
 	_botones[MenuDeInicio.Opcion.LOGROS].grab_focus(true)
 
 
-## Esc la cierra sola; el foco vuelve al botón que la abrió.
+## Esc la cierra sola; el foco vuelve al botón que la abrió. Si se abrió para la pregunta no la
+## abrió ningún botón, y el foco va al primero.
 func _al_cerrar_la_cuenta() -> void:
 	_marco.show()
-	_botones[MenuDeInicio.Opcion.SESION].grab_focus(true)
+	if _cuenta_pantalla.se_abrio_sola():
+		FocoDeLaInterfaz.en_el_primero(_marco)
+	else:
+		_botones[MenuDeInicio.Opcion.SESION].grab_focus(true)
 
 
 func _abrir_la_cuenta() -> void:

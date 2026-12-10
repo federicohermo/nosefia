@@ -109,3 +109,33 @@ func test_volver_cierra_y_avisa() -> void:
 	_boton(pantalla, "Volver").pressed.emit()
 	assert_int(_cierres).is_equal(1)
 	assert_bool(pantalla.visible).is_false()
+
+
+func test_el_conflicto_muestra_las_dos_jornadas_y_no_deja_volver() -> void:  # AC-CLD-009
+	var pantalla := _preguntando()
+	assert_str(_boton(pantalla, "Local").text).is_equal(PantallaDeCuenta.TEXTO_DE_LA_LOCAL % 2)
+	assert_str(_boton(pantalla, "Nube").text).is_equal(PantallaDeCuenta.TEXTO_DE_LA_NUBE % 5)
+	assert_str(_mensaje(pantalla)).is_equal(PantallaDeCuenta.TEXTO_DEL_CONFLICTO)
+	assert_bool(_boton(pantalla, "Local").has_focus()).is_true()
+	assert_bool(_campo(pantalla).visible).is_false()
+	for oculto: String in ["Volver", "CerrarSesion", "BorrarCuenta", "Principal", "Cancelar"]:
+		assert_bool(_boton(pantalla, oculto).visible).is_false()
+
+
+func test_esc_no_cierra_el_conflicto_ni_elige() -> void:  # AC-CLD-009
+	var pantalla := _preguntando()
+	pantalla._unhandled_input(_esc())
+	assert_bool(pantalla.visible).is_true()
+	assert_bool(_boton(pantalla, "Local").visible).is_true()
+	assert_int(_cierres).is_equal(0)
+	assert_array(_resueltos).is_empty()
+
+
+func test_volver_a_abrir_despues_del_conflicto_recupera_volver() -> void:  # AC-CLD-030
+	var pantalla := _preguntando()
+	pantalla.sesion_cerrada()
+	assert_bool(pantalla.visible).is_false()
+	pantalla.abrir("", false)
+	assert_bool(_boton(pantalla, "Volver").visible).is_true()
+	assert_bool(_boton(pantalla, "Local").visible).is_false()
+	assert_bool(_boton(pantalla, "Nube").visible).is_false()

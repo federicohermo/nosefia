@@ -11,6 +11,7 @@ var _ingresos: Array[Array] = []
 var _cierres_de_sesion := 0
 var _borrados := 0
 var _cierres := 0
+var _resueltos: Array[bool] = []
 
 
 func before_test() -> void:
@@ -19,6 +20,7 @@ func before_test() -> void:
 	_cierres_de_sesion = 0
 	_borrados = 0
 	_cierres = 0
+	_resueltos = []
 
 
 func _pantalla(hay_sesion: bool) -> PantallaDeCuenta:
@@ -31,6 +33,7 @@ func _pantalla(hay_sesion: bool) -> PantallaDeCuenta:
 	pantalla.cierre_de_sesion_pedido.connect(func() -> void: _cierres_de_sesion += 1)
 	pantalla.borrado_de_cuenta_pedido.connect(func() -> void: _borrados += 1)
 	pantalla.cerrada.connect(func() -> void: _cierres += 1)
+	pantalla.conflicto_resuelto.connect(func(local: bool) -> void: _resueltos.append(local))
 	pantalla.abrir(CORREO if hay_sesion else "", hay_sesion)
 	return pantalla
 
@@ -44,9 +47,24 @@ func _esperando_el_codigo() -> PantallaDeCuenta:
 	return pantalla
 
 
+## La pantalla con el código mandado y el ingreso en vuelo.
+func _entrando() -> PantallaDeCuenta:
+	var pantalla := _esperando_el_codigo()
+	_campo(pantalla).text = CODIGO
+	_boton(pantalla, "Principal").pressed.emit()
+	return pantalla
+
+
 func _confirmando() -> PantallaDeCuenta:
 	var pantalla := _pantalla(true)
 	_boton(pantalla, "BorrarCuenta").pressed.emit()
+	return pantalla
+
+
+## La pantalla con la pregunta de conflicto, abierta sola o sobre la cuenta.
+func _preguntando(desde_el_menu: bool = false) -> PantallaDeCuenta:
+	var pantalla := _pantalla(true)
+	pantalla.preguntar_conflicto(2, 5, desde_el_menu)
 	return pantalla
 
 

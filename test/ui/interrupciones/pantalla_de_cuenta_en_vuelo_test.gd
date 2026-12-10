@@ -24,15 +24,90 @@ func test_pidiendo_otro_codigo_late_ese_boton() -> void:  # AC-CLD-004
 	assert_str(_boton(pantalla, "PedirOtro").text).is_equal(PantallaDeCuenta.TEXTO_DE_PEDIR_OTRO)
 
 
-func test_entrando_late_hasta_que_hay_sesion() -> void:  # AC-CLD-003
-	var pantalla := _esperando_el_codigo()
-	_campo(pantalla).text = CODIGO
-	_boton(pantalla, "Principal").pressed.emit()
-	_esta_en_espera(pantalla, "Principal", PantallaDeCuenta.TEXTO_DE_ENTRANDO)
+func test_entrando_late_hasta_que_la_nube_decide() -> void:  # AC-CLD-003
+	var pantalla := _entrando()
 	assert_bool(_boton(pantalla, "PedirOtro").disabled).is_true()
 	pantalla.sesion_iniciada(CORREO)
+	_esta_en_espera(pantalla, "Principal", PantallaDeCuenta.TEXTO_DE_ENTRANDO)
+	assert_bool(_boton(pantalla, "CerrarSesion").visible).is_false()
+	pantalla.sincronizado()
 	_no_espera_nada(pantalla)
 	assert_bool(_boton(pantalla, "CerrarSesion").visible).is_true()
+	assert_str(_mensaje(pantalla)).is_empty()
+
+
+func test_con_conflicto_pasa_de_entrando_a_la_pregunta() -> void:  # AC-CLD-009
+	var pantalla := _entrando()
+	pantalla.sesion_iniciada(CORREO)
+	pantalla.preguntar_conflicto(2, 5)
+	_no_espera_nada(pantalla)
+	assert_bool(_boton(pantalla, "Local").visible).is_true()
+	assert_bool(_boton(pantalla, "CerrarSesion").visible).is_false()
+
+
+func test_si_la_nube_falla_entrando_queda_en_la_cuenta_con_el_aviso() -> void:  # AC-CLD-031
+	var pantalla := _entrando()
+	pantalla.sesion_iniciada(CORREO)
+	pantalla.sincronizacion_fallida()
+	_no_espera_nada(pantalla)
+	assert_str(_mensaje(pantalla)).is_equal(PantallaDeCuenta.TEXTO_DE_LA_FALLA)
+	assert_bool(_boton(pantalla, "CerrarSesion").visible).is_true()
+
+
+func test_elegir_en_el_conflicto_avisa_una_vez_y_late_en_ese_boton() -> void:  # AC-CLD-009
+	for elegido: Array in [["Local", true], ["Nube", false]]:
+		_resueltos = []
+		var pantalla := _preguntando()
+		var texto: String = _boton(pantalla, elegido[0]).text
+		_boton(pantalla, elegido[0]).pressed.emit()
+		_boton(pantalla, "Local").pressed.emit()
+		_boton(pantalla, "Nube").pressed.emit()
+		assert_array(_resueltos).is_equal([elegido[1]])
+		_esta_en_espera(pantalla, elegido[0], texto)
+		assert_bool(_boton(pantalla, "Local").disabled).is_true()
+		assert_bool(_boton(pantalla, "Nube").disabled).is_true()
+
+
+func test_una_eleccion_que_falla_deja_elegir_de_nuevo() -> void:  # AC-CLD-009
+	var pantalla := _preguntando(true)
+	_boton(pantalla, "Nube").pressed.emit()
+	pantalla.sincronizacion_fallida()
+	_no_espera_nada(pantalla)
+	assert_str(_mensaje(pantalla)).is_equal(PantallaDeCuenta.TEXTO_DE_LA_FALLA)
+	assert_bool(_boton(pantalla, "Local").visible).is_true()
+	_boton(pantalla, "Nube").pressed.emit()
+	assert_array(_resueltos).is_equal([false, false])
+	assert_str(_mensaje(pantalla)).is_equal(PantallaDeCuenta.TEXTO_DEL_CONFLICTO)
+
+
+func test_resuelto_el_conflicto_sobre_la_cuenta_muestra_la_cuenta() -> void:  # AC-CLD-009
+	var pantalla := _preguntando()
+	_boton(pantalla, "Local").pressed.emit()
+	pantalla.sincronizado()
+	_no_espera_nada(pantalla)
+	assert_bool(pantalla.visible).is_true()
+	assert_bool(_boton(pantalla, "CerrarSesion").visible).is_true()
+	assert_bool(_boton(pantalla, "Volver").has_focus()).is_true()
+
+
+func test_resuelto_el_conflicto_que_la_abrio_se_va_con_un_fundido() -> void:  # AC-CLD-009
+	var pantalla := _preguntando(true)
+	_boton(pantalla, "Local").pressed.emit()
+	pantalla.sincronizado()
+	assert_bool(pantalla.visible).is_true()
+	await await_millis(400)
+	assert_bool(pantalla.visible).is_false()
+	assert_int(_cierres).is_equal(1)
+	assert_bool(pantalla.se_abrio_sola()).is_true()
+	pantalla.abrir(CORREO, true)
+	assert_float(pantalla.marco().modulate.a).is_equal(1.0)
+
+
+func test_sincronizar_sin_estar_esperandolo_no_toca_la_pantalla() -> void:  # AC-CLD-025
+	var pantalla := _confirmando()
+	_boton(pantalla, "ConfirmarBorrado").pressed.emit()
+	pantalla.sincronizado()
+	_esta_en_espera(pantalla, "ConfirmarBorrado", PantallaDeCuenta.TEXTO_DE_BORRANDO)
 
 
 func test_los_puntos_laten_desfasados() -> void:  # AC-CLD-003
