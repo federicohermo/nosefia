@@ -25,7 +25,10 @@ const TEXTOS: Dictionary[MenuDeInicio.Opcion, String] = {
 	MenuDeInicio.Opcion.CONFIGURACIONES: MenuDePausa.TEXTO_DE_CONFIGURACIONES,
 	MenuDeInicio.Opcion.LOGROS: MenuDePausa.TEXTO_DE_LOGROS,
 	MenuDeInicio.Opcion.SALIR: "SALIR",
+	MenuDeInicio.Opcion.SESION: "",
 }
+
+const TEXTO_DEL_AVISO := "HAY CAMBIOS SIN SUBIR A LA NUBE"
 
 ## El frame de Figma pone estas dos en una fila debajo de la columna.
 const EN_LA_FILA: Array[MenuDeInicio.Opcion] = [
@@ -39,8 +42,16 @@ const EN_LA_FILA: Array[MenuDeInicio.Opcion] = [
 @export var _fila: HBoxContainer
 @export var _configuraciones: PantallaDeConfiguraciones
 @export var _logros_pantalla: PantallaDeLogros
+@export var _cuenta_pantalla: PantallaDeCuenta
 
+## Un test la prende antes de entrar al árbol para ver las opciones que sólo tiene la web.
+var _menu_de_la_web := OS.has_feature("web")
 var _guardado := Guardado.new()
+var _menu: MenuDeInicio
+var _nube: TraductorDeLaNube
+var _aviso: Label
+## El almacén cargó mientras la nube se comparaba: se lo calienta cuando termine.
+var _calentamiento_diferido := false
 var _ajuste: AjusteDePreferencias
 var _botones: Dictionary[MenuDeInicio.Opcion, Button] = {}
 
@@ -55,6 +66,8 @@ var _capas_de_la_copia: Array[CanvasLayer] = []
 var _siempre_de_la_copia: Array[Node] = []
 var _copia_leyo_un_guardado := false
 var _copia_con_las_preferencias := true
+## Cuántos logros leyó la copia: la nube puede unir más después de armarla.
+var _logros_de_la_copia := 0
 var _nuevo_juego: bool = false
 var _fundiendo: bool = false
 var _fundido: ColorRect
@@ -91,15 +104,20 @@ func _ready() -> void:
 		ArranqueDePrueba.logros_a_mostrar(prueba, ArchivoDeLogros.new().cargar(), caso), caso
 	)
 	_logros_pantalla.cerrada.connect(_al_cerrar_los_logros)
+	_cuenta_pantalla.cerrada.connect(_al_cerrar_la_cuenta)
 	_sonar_el_tema()
 	# Antes de preguntar si hay guardado: la partida de prueba de la URL lo reemplaza.
 	ArranqueDePrueba.escribir_el_guardado(prueba, _guardado)
-	var menu := MenuDeInicio.new(OS.has_feature("web"), _guardado.hay_guardado())
-	_pedidos.preparar(menu, _guardado)
+	_preparar_la_nube(prueba)
+	var menu := MenuDeInicio.new(_menu_de_la_web, _guardado.hay_guardado())
+	_menu = menu
+	menu.hay_sesion = _nube.hay_sesion()
+	menu.hay_cambios_pendientes = _nube.hay_pendiente()
+	# Con cuenta, la nube se compara con el dispositivo antes de empezar o seguir una partida.
+	menu.sincronizando = _nube.hay_sesion()
+	_pedidos.preparar(menu, _guardado, _nube)
 	for opcion: MenuDeInicio.Opcion in menu.opciones():
 		var boton := Button.new()
-		boton.text = TEXTOS[opcion]
-		boton.disabled = not menu.habilitada(opcion)
 		boton.pressed.connect(_pedidos.elegir.bind(opcion))
 		boton.theme_type_variation = &"BotonDelMenu"
 		_botones[opcion] = boton
@@ -108,12 +126,15 @@ func _ready() -> void:
 			_fila.add_child(boton)
 		else:
 			_opciones.add_child(boton)
+	_aviso = _aviso_de_pendientes()
+	_pintar_los_botones()
 	# El menú arranca con un botón elegido: con joystick no hay otro modo de empezar.
 	FocoDeLaInterfaz.en_el_primero.bind(_marco).call_deferred()
 	_pedidos.nuevo_juego_pedido.connect(empezar_partida_nueva)
 	_pedidos.continuar_pedido.connect(entrar_al_almacen)
 	_pedidos.configuraciones_pedida.connect(_abrir_las_configuraciones)
 	_pedidos.logros_pedida.connect(_abrir_los_logros)
+	_pedidos.sesion_pedida.connect(_abrir_la_cuenta)
 	# Se crean acá y no al declararlos: una instancia que nunca entra al árbol los dejaría
 	# colgados.
 	_carga = CargaEnSegundoPlano.new()
@@ -135,6 +156,120 @@ func _ready() -> void:
 	_carga.fallo.connect(_al_fallar_la_carga)
 	_carga.pedir(ESCENA_DEL_ALMACEN)
 	print("[carga] menú visible")
+	_nube.al_abrir_el_juego()
+
+
+## El traductor de la nube y la cuenta: sólo la web tiene cuenta, y el arranque de prueba de la
+## URL no sube ni baja nada.
+func _preparar_la_nube(prueba: PartidaDePrueba) -> void:
+	var transporte := TransporteDeLaNube.new()
+	add_child(transporte)
+	_nube = TraductorDeLaNube.new()
+	add_child(_nube)
+	_nube.preparar(
+		transporte,
+		ArchivoDeSesion.new(),
+		_guardado,
+		ArchivoDeLogros.new(),
+		OS.has_feature("web") and prueba == null
+	)
+	_cuenta_pantalla.conflicto_resuelto.connect(_nube.resolver_el_conflicto)
+	_nube.conflicto_planteado.connect(_al_plantear_el_conflicto)
+	_nube.sesion_iniciada.connect(_al_iniciar_la_sesion)
+	_nube.sesion_cerrada.connect(_al_cambiar_la_cuenta)
+	_nube.cuenta_borrada.connect(_al_cambiar_la_cuenta)
+	_nube.sincronizado.connect(_al_sincronizar)
+	_nube.sincronizacion_fallida.connect(_al_fallar_la_sincronizacion)
+	_cuenta_pantalla.codigo_pedido.connect(_nube.pedir_el_codigo)
+	_cuenta_pantalla.ingreso_pedido.connect(_nube.iniciar_sesion)
+	_cuenta_pantalla.cierre_de_sesion_pedido.connect(_nube.cerrar_sesion)
+	_cuenta_pantalla.borrado_de_cuenta_pedido.connect(_nube.borrar_la_cuenta)
+	_nube.codigo_enviado.connect(_cuenta_pantalla.codigo_enviado)
+	_nube.sesion_rechazada.connect(_cuenta_pantalla.sesion_rechazada)
+	_nube.sesion_iniciada.connect(_cuenta_pantalla.sesion_iniciada)
+	_nube.sesion_cerrada.connect(_cuenta_pantalla.sesion_cerrada)
+	_nube.cuenta_borrada.connect(_cuenta_pantalla.cuenta_borrada)
+	_nube.sincronizado.connect(_cuenta_pantalla.sincronizado)
+	_nube.sincronizacion_fallida.connect(_cuenta_pantalla.sincronizacion_fallida)
+
+
+func _aviso_de_pendientes() -> Label:
+	var aviso := Label.new()
+	aviso.text = TEXTO_DEL_AVISO
+	aviso.theme_type_variation = &"TextoDelMenu"
+	aviso.position = Vector2(104.0, 900.0)
+	aviso.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_marco.add_child(aviso)
+	return aviso
+
+
+## Los botones muestran lo que contesta el menú: el texto de la sesión, qué está habilitado, y el
+## aviso de lo que falta subir.
+func _pintar_los_botones() -> void:
+	for opcion: MenuDeInicio.Opcion in _botones:
+		var boton := _botones[opcion]
+		boton.text = (
+			_menu.texto_de_la_sesion() if opcion == MenuDeInicio.Opcion.SESION else TEXTOS[opcion]
+		)
+		boton.disabled = not _menu.habilitada(opcion)
+	_aviso.visible = _menu.muestra_el_aviso()
+
+
+func _al_iniciar_la_sesion(_email: String) -> void:
+	_menu.hay_sesion = true
+	_menu.sincronizando = true
+	_pintar_los_botones()
+
+
+func _al_cambiar_la_cuenta() -> void:
+	# Sin sesión no queda nada que comparar.
+	_terminar_de_sincronizar()
+
+
+## La pregunta es un paso de la pantalla de la cuenta. Si estaba cerrada se abre sola, y lo que el
+## jugador tuviera abierto se cierra: las dos pantallas se dibujarían encimadas.
+func _al_plantear_el_conflicto(jornada_local: int, jornada_de_la_nube: int) -> void:
+	var desde_el_menu := not _cuenta_pantalla.visible
+	_logros_pantalla.cerrar()
+	# Con los controles abiertos, cada cierre da un solo paso atrás.
+	while _configuraciones.visible:
+		_configuraciones.cerrar()
+	_marco.hide()
+	_cuenta_pantalla.preguntar_conflicto(jornada_local, jornada_de_la_nube, desde_el_menu)
+
+
+## La nube pudo bajar o borrar la partida del dispositivo: lo que el menú dice y lo que lee el
+## almacén de abajo se ponen al día.
+func _al_sincronizar() -> void:
+	var cambio_lo_local := (
+		_nube.ultima_accion == SincronizacionDeLaNube.Accion.BAJAR
+		or _nube.ultima_accion == SincronizacionDeLaNube.Accion.BORRAR_LO_LOCAL
+	)
+	if cambio_lo_local and _copia != null:
+		# La copia leyó otra partida: entrar la descarta y arma un almacén nuevo.
+		_copia_con_las_preferencias = false
+	_terminar_de_sincronizar()
+
+
+func _al_fallar_la_sincronizacion() -> void:
+	_terminar_de_sincronizar()
+
+
+func _terminar_de_sincronizar() -> void:
+	# También una sincronización que falló pudo dejar logros unidos en el dispositivo.
+	var logros := ArchivoDeLogros.new().cargar()
+	_logros_pantalla.preparar(logros, CasoDeInvestigacion.de_la_partida())
+	if _copia != null and logros.cantidad() != _logros_de_la_copia:
+		_copia_con_las_preferencias = false
+	_menu.hay_guardado = _guardado.hay_guardado()
+	_menu.sincronizando = false
+	_menu.hay_sesion = _nube.hay_sesion()
+	_menu.hay_cambios_pendientes = _nube.hay_pendiente()
+	_pintar_los_botones()
+	# El almacén de abajo se calienta después de comparar: lee la partida que quedó.
+	if _calentamiento_diferido:
+		_calentamiento_diferido = false
+		_calentar_debajo_del_menu()
 
 
 ## Una sola voz para todo el menú y la carga: abrir configuraciones o reintentar no la tocan.
@@ -186,6 +321,21 @@ func _al_cerrar_las_configuraciones() -> void:
 func _al_cerrar_los_logros() -> void:
 	_marco.show()
 	_botones[MenuDeInicio.Opcion.LOGROS].grab_focus(true)
+
+
+## Esc la cierra sola; el foco vuelve al botón que la abrió. Si se abrió para la pregunta no la
+## abrió ningún botón, y el foco va al primero.
+func _al_cerrar_la_cuenta() -> void:
+	_marco.show()
+	if _cuenta_pantalla.se_abrio_sola():
+		FocoDeLaInterfaz.en_el_primero(_marco)
+	else:
+		_botones[MenuDeInicio.Opcion.SESION].grab_focus(true)
+
+
+func _abrir_la_cuenta() -> void:
+	_marco.hide()
+	_cuenta_pantalla.abrir(_nube.email(), _nube.hay_sesion(), _nube.activa())
 
 
 func _abrir_los_logros() -> void:
@@ -292,12 +442,15 @@ func _al_cargar_el_almacen(escena: PackedScene) -> void:
 	if _espera != null:
 		_espera.terminar_carga()
 	elif OS.has_feature("web"):
-		_calentar_debajo_del_menu()
+		_calentamiento_diferido = _menu.sincronizando
+		if not _calentamiento_diferido:
+			_calentar_debajo_del_menu()
 
 
 func _calentar_debajo_del_menu() -> void:
 	_copia = _almacen.instantiate()
 	_copia_leyo_un_guardado = _guardado.hay_guardado()
+	_logros_de_la_copia = ArchivoDeLogros.new().cargar().cantidad()
 	get_tree().root.add_child(_copia)
 	_copia.process_mode = Node.PROCESS_MODE_DISABLED
 	# Lo que corre siempre, como la pausa, escucharía Esc en el menú aunque la copia esté detenida.

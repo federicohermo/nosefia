@@ -1,5 +1,5 @@
-## Aparta el guardado, las preferencias y los logros de la corrida de tests: ningún caso lee ni
-## escribe la partida, las preferencias ni los logros del usuario.
+## Aparta el guardado, las preferencias, los logros y la sesión de la corrida de tests: ningún caso
+## lee ni escribe la partida, las preferencias, los logros ni la sesión del usuario.
 ##
 ## Las escenas arman su guardado solas, con la ruta por defecto. Esta ruta se fija una vez,
 ## antes de la primera suite, y la carpeta se borra al terminar. Lo registra `project.godot`,
@@ -30,6 +30,7 @@ func startup(session: GdUnitTestSession) -> GdUnitResult:
 	Guardado.ruta_por_defecto = carpeta.path_join("partida.guardado")
 	ArchivoDePreferencias.ruta_por_defecto = carpeta.path_join("preferencias.datos")
 	ArchivoDeLogros.ruta_por_defecto = carpeta.path_join("logros.datos")
+	ArchivoDeSesion.ruta_por_defecto = carpeta.path_join("sesion.datos")
 	session.test_event.connect(_al_llegar_un_evento)
 	return GdUnitResult.success()
 
@@ -44,6 +45,7 @@ func _al_llegar_un_evento(evento: GdUnitEvent) -> void:
 		Guardado.new().borrar()
 		ArchivoDePreferencias.new().borrar()
 		ArchivoDeLogros.new().borrar()
+		ArchivoDeSesion.new().borrar()
 
 
 func _borrar_la_carpeta() -> void:

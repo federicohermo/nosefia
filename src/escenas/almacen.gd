@@ -123,6 +123,8 @@ var _arranque_de_prueba: ArranqueDePrueba
 ## Lo que dura más que la partida: se lee al abrir y se escribe en el momento de cada desbloqueo.
 var _archivo_de_logros := ArchivoDeLogros.new()
 var _logros := _archivo_de_logros.cargar()
+## Con una cuenta iniciada, lo que se guarda y se gana también viaja a la nube.
+var _nube: TraductorDeLaNube
 ## La jornada para la que están preparados los útiles: la de la carga, y después la de cada
 ## transición que los preparó.
 var _jornada_preparada := 0
@@ -402,7 +404,8 @@ func _ready() -> void:
 	_cablear_las_preferencias(pausa)
 	_cablear_los_logros(pausa)
 	_arranque = _jugador.global_transform
-	_enlace_de_guardado = EnlaceDeGuardado.new(_ciclo, Guardado.new())
+	_nube = _armar_la_nube()
+	_enlace_de_guardado = EnlaceDeGuardado.new(_ciclo, Guardado.new(), _nube)
 	add_child(_enlace_de_guardado)
 	var reservados: Array[PhysicsBody3D] = _muebles_con_contorno.duplicate()
 	for heladera: String in ["heladeranueva", "heladeranueva_001", "heladera_fuera_de_servicio"]:
@@ -1022,6 +1025,9 @@ func _terminar_la_reflexion() -> void:
 
 
 func empezar_partida_nueva() -> void:
+	# La copia de la nube la borra el almacén que empieza. El menú y el almacén que se van se liberan,
+	# y un pedido en vuelo muere con ellos.
+	_nube.borrar_la_partida()
 	_entrar_a_la_jornada()
 
 
@@ -1343,7 +1349,7 @@ func _al_actualizar_el_registro() -> void:
 
 func _al_descubrir_una_pista(pista: Pista) -> void:
 	if _logros.descubrir_pista(pista.identidad):
-		_archivo_de_logros.escribir(_logros)
+		_guardar_los_logros()
 
 
 ## Los logros que decide el cierre de la noche, y el final si la partida terminó. Un logro ganado
@@ -1362,14 +1368,35 @@ func _anotar_el_final() -> void:
 	if Logros.empleado_ejemplar(final, _partida.legajo().medios()):
 		_desbloquear(Logros.Logro.EMPLEADO_EJEMPLAR)
 	if _logros.alcanzar_final(final):
-		_archivo_de_logros.escribir(_logros)
+		_guardar_los_logros()
+
+
+## Sólo la web tiene cuenta, y el arranque de prueba de la URL no sincroniza nada.
+func _armar_la_nube() -> TraductorDeLaNube:
+	var transporte := TransporteDeLaNube.new()
+	add_child(transporte)
+	var nube := TraductorDeLaNube.new()
+	add_child(nube)
+	nube.preparar(
+		transporte,
+		ArchivoDeSesion.new(),
+		Guardado.new(),
+		_archivo_de_logros,
+		OS.has_feature("web") and _prueba == null
+	)
+	return nube
+
+
+func _guardar_los_logros() -> void:
+	_archivo_de_logros.escribir(_logros)
+	_nube.subir_los_logros(_logros)
 
 
 ## Una sola vez por logro: lo ya ganado no avisa ni escribe.
 func _desbloquear(logro: Logros.Logro) -> void:
 	if not _logros.desbloquear(logro):
 		return
-	_archivo_de_logros.escribir(_logros)
+	_guardar_los_logros()
 	var avisos: PilaDeNotificaciones = get_node("Interfaz/PilaDeNotificaciones")
 	avisos.avisar_logro(logro)
 

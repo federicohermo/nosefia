@@ -1,0 +1,132 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/ui/interrupciones/pantalla_de_cuenta.gd" id="1_pantalla"]
+[ext_resource type="Theme" path="res://assets/ui/manada/tema.tres" id="2_tema"]
+[ext_resource type="Script" path="res://src/ui/interrupciones/cabecera_con_solapa.gd" id="4_solapa"]
+
+[node name="PantallaDeCuenta" type="CanvasLayer" node_paths=PackedStringArray("_marco", "_titulo", "_columna", "_mensaje", "_campo", "_principal", "_pedir_otro", "_cuenta", "_cerrar_sesion", "_borrar_cuenta", "_cancelar", "_confirmar_el_borrado", "_local", "_nube", "_volver")]
+process_mode = 3
+layer = 4
+script = ExtResource("1_pantalla")
+_marco = NodePath("Fondo/Panel")
+_titulo = NodePath("Fondo/Panel/Titulo")
+_columna = NodePath("Fondo/Panel/Columna")
+_mensaje = NodePath("Fondo/Panel/Columna/Mensaje")
+_campo = NodePath("Fondo/Panel/Columna/Campo")
+_principal = NodePath("Fondo/Panel/Columna/Principal")
+_pedir_otro = NodePath("Fondo/Panel/Columna/PedirOtro")
+_cuenta = NodePath("Fondo/Panel/Columna/Cuenta")
+_cerrar_sesion = NodePath("Fondo/Panel/Columna/CerrarSesion")
+_borrar_cuenta = NodePath("Fondo/Panel/Columna/BorrarCuenta")
+_cancelar = NodePath("Fondo/Panel/Columna/Cancelar")
+_confirmar_el_borrado = NodePath("Fondo/Panel/Columna/ConfirmarBorrado")
+_local = NodePath("Fondo/Panel/Columna/Local")
+_nube = NodePath("Fondo/Panel/Columna/Nube")
+_volver = NodePath("Fondo/Panel/Volver")
+
+[node name="Fondo" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0)
+
+[node name="Panel" type="Control" parent="Fondo"]
+layout_mode = 0
+offset_right = 1920.0
+offset_bottom = 1080.0
+theme = ExtResource("2_tema")
+mouse_filter = 2
+
+[node name="Cabecera" type="Control" parent="Fondo/Panel" node_paths=PackedStringArray("contenido")]
+layout_mode = 0
+offset_left = 104.0
+offset_top = 46.0
+offset_right = 1816.0
+offset_bottom = 116.3
+mouse_filter = 2
+script = ExtResource("4_solapa")
+contenido = NodePath("../Titulo")
+
+[node name="Pie" type="Control" parent="Fondo/Panel" node_paths=PackedStringArray("contenido")]
+layout_mode = 0
+offset_left = 104.0
+offset_top = 963.7
+offset_right = 1816.0
+offset_bottom = 1034.0
+mouse_filter = 2
+script = ExtResource("4_solapa")
+contenido = NodePath("../Volver")
+volteada = true
+
+[node name="Titulo" type="Label" parent="Fondo/Panel"]
+layout_mode = 0
+offset_left = 155.0
+offset_top = 61.0
+offset_right = 700.0
+offset_bottom = 103.0
+theme_type_variation = &"TextoDelMenu"
+vertical_alignment = 1
+
+[node name="Columna" type="VBoxContainer" parent="Fondo/Panel"]
+layout_mode = 0
+offset_left = 560.0
+offset_top = 300.0
+offset_right = 1360.0
+offset_bottom = 760.0
+theme_override_constants/separation = 24
+
+[node name="Mensaje" type="Label" parent="Fondo/Panel/Columna"]
+layout_mode = 2
+theme_type_variation = &"TextoDelMenu"
+autowrap_mode = 3
+horizontal_alignment = 1
+
+[node name="Campo" type="LineEdit" parent="Fondo/Panel/Columna"]
+layout_mode = 2
+
+[node name="Principal" type="Button" parent="Fondo/Panel/Columna"]
+layout_mode = 2
+theme_type_variation = &"BotonDelMenu"
+
+[node name="PedirOtro" type="Button" parent="Fondo/Panel/Columna"]
+layout_mode = 2
+theme_type_variation = &"BotonDelMenu"
+
+[node name="Cuenta" type="Label" parent="Fondo/Panel/Columna"]
+layout_mode = 2
+theme_type_variation = &"TextoDelMenu"
+horizontal_alignment = 1
+
+[node name="CerrarSesion" type="Button" parent="Fondo/Panel/Columna"]
+layout_mode = 2
+theme_type_variation = &"BotonDelMenu"
+
+[node name="BorrarCuenta" type="Button" parent="Fondo/Panel/Columna"]
+layout_mode = 2
+theme_type_variation = &"BotonDelMenu"
+
+[node name="Cancelar" type="Button" parent="Fondo/Panel/Columna"]
+layout_mode = 2
+theme_type_variation = &"BotonDelMenu"
+
+[node name="ConfirmarBorrado" type="Button" parent="Fondo/Panel/Columna"]
+layout_mode = 2
+theme_type_variation = &"BotonDelMenu"
+
+[node name="Local" type="Button" parent="Fondo/Panel/Columna"]
+layout_mode = 2
+theme_type_variation = &"BotonDelMenu"
+
+[node name="Nube" type="Button" parent="Fondo/Panel/Columna"]
+layout_mode = 2
+theme_type_variation = &"BotonDelMenu"
+
+[node name="Volver" type="Button" parent="Fondo/Panel"]
+layout_mode = 0
+offset_left = 1510.0
+offset_top = 958.0
+offset_right = 1750.0
+offset_bottom = 1018.0
+theme_type_variation = &"BotonDelMenu"

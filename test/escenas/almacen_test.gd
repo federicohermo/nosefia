@@ -20,6 +20,7 @@ extends GdUnitTestSuite
 const AvanceDeDevolucion := preload("res://test/avance_de_devolucion.gd")
 
 const ESCENA_DEL_ALMACEN := "res://src/escenas/almacen.tscn"
+const TransporteDePrueba := preload("res://test/transporte_de_prueba.gd")
 
 ## El cableado se lee como texto en un solo caso, el que afirma lo que **ya no** está: una
 ## ausencia no se puede instanciar.
@@ -577,6 +578,40 @@ func test_con_el_despido_el_jugador_sigue_suspendido_tras_un_cuadro_fisico() -> 
 	assert_bool((almacen.get_node("Jugador") as Node).call("suspendido")).is_true()
 	assert_int(Input.mouse_mode).is_equal(Input.MOUSE_MODE_VISIBLE)
 	Input.mouse_mode = modo_anterior
+
+
+## Le da al almacén una cuenta iniciada contra una nube de mentira que acepta todo.
+func _con_cuenta(almacen: Node3D) -> TransporteDePrueba:
+	var sesion := ArchivoDeSesion.new()
+	var datos := ArchivoDeSesion.sanear({})
+	datos[ArchivoDeSesion.CLAVE_DEL_JUGADOR] = "jugador-1"
+	datos[ArchivoDeSesion.CLAVE_DEL_ACCESO] = "acceso"
+	datos[ArchivoDeSesion.CLAVE_DE_LA_RENOVACION] = "renovacion"
+	datos[ArchivoDeSesion.CLAVE_DEL_VENCIMIENTO] = int(Time.get_unix_time_from_system()) + 100000
+	sesion.escribir(datos)
+	var transporte: TransporteDePrueba = auto_free(TransporteDePrueba.new())
+	transporte.responder(HTTPClient.METHOD_POST, ConfiguracionDeLaNube.TABLA, 201)
+	var nube: TraductorDeLaNube = almacen.get("_nube")
+	nube.preparar(transporte, sesion, Guardado.new(), ArchivoDeLogros.new(), true)
+	return transporte
+
+
+func test_con_cuenta_la_partida_nueva_la_borra_el_almacen_que_empieza() -> void:  # AC-CLD-016
+	var viejo: Node3D = auto_free(load(ESCENA_DEL_ALMACEN).instantiate())
+	var final := await _hasta_la_pantalla_del_despido(viejo, {})
+	var del_viejo := _con_cuenta(viejo)
+	final.boton_de_nueva_partida().pressed.emit()
+	# El almacén que se va no deja un pedido en vuelo: moriría con él.
+	assert_int(del_viejo.pedidos.size()).is_equal(0)
+	var nuevo: Node3D = auto_free(load(ESCENA_DEL_ALMACEN).instantiate())
+	add_child(nuevo)
+	var del_nuevo := _con_cuenta(nuevo)
+	nuevo.call("empezar_partida_nueva")
+	assert_int(del_nuevo.pedidos.size()).is_equal(1)
+	var cuerpo := del_nuevo.cuerpo_de(HTTPClient.METHOD_POST, ConfiguracionDeLaNube.TABLA)
+	assert_bool(cuerpo.has("partida")).is_true()
+	assert_object(cuerpo["partida"]).is_null()
+	assert_bool((nuevo.get("_nube") as TraductorDeLaNube).hay_pendiente()).is_false()
 
 
 func test_comenzar_nueva_partida_borra_el_guardado_y_abre_la_jornada_1() -> void:  # AC-SHF-128
