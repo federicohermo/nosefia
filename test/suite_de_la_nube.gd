@@ -13,7 +13,7 @@ const SESION_BUENA := (
 	+ ' "user": {"id": "jugador-1", "email": "jugador@correo.com"}}'
 )
 
-var _transporte
+var _transporte: TransporteDePrueba
 var _guardado: Guardado
 var _logros: ArchivoDeLogros
 var _sesion: ArchivoDeSesion
@@ -40,6 +40,10 @@ func before_test() -> void:
 	_logros.ruta = carpeta.path_join("logros.datos")
 	_sesion = ArchivoDeSesion.new()
 	_sesion.ruta = carpeta.path_join("sesion.datos")
+	# La carpeta temporal dura toda la suite: lo que dejó el caso anterior no puede decidir éste.
+	for archivo: String in [_guardado.ruta, _logros.ruta, _sesion.ruta]:
+		if FileAccess.file_exists(archivo):
+			DirAccess.remove_absolute(archivo)
 	_transporte = auto_free(TransporteDePrueba.new())
 	_traductor = _armar(true)
 

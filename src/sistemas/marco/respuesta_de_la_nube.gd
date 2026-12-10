@@ -27,4 +27,8 @@ func exitosa() -> bool:
 func datos() -> Variant:
 	if not exitosa():
 		return null
-	return JSON.parse_string(cuerpo)
+	# `parse_string` imprime un error del motor con un texto ilegible; `parse` lo calla.
+	var lector := JSON.new()
+	if lector.parse(cuerpo) != OK:
+		return null
+	return lector.data

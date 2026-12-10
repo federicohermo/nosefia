@@ -146,7 +146,7 @@ func _con_cuenta() -> Array:
 	sesion.escribir(datos)
 	var logros := ArchivoDeLogros.new()
 	logros.ruta = carpeta.path_join("logros.datos")
-	var transporte: TransporteDeLaNube = auto_free(TransporteDePrueba.new())
+	var transporte: TransporteDePrueba = auto_free(TransporteDePrueba.new())
 	transporte.responder(HTTPClient.METHOD_POST, "guardado_en_la_nube", 201)
 	var nube: TraductorDeLaNube = auto_free(TraductorDeLaNube.new())
 	nube.preparar(transporte, sesion, _guardado(), logros, true)
@@ -183,7 +183,7 @@ func test_con_cuenta_el_final_y_el_despido_borran_la_partida_de_la_nube() -> voi
 	_agotar_la_noche()
 	assert_int(_ciclo.partida().final()).is_equal(Partida.Final.DESPEDIDO)
 	var borrados: int = 0
-	for n in con_despido[1].cantidad(HTTPClient.METHOD_POST, "guardado_en_la_nube"):
+	for n: int in con_despido[1].cantidad(HTTPClient.METHOD_POST, "guardado_en_la_nube"):
 		var enviado: Dictionary = con_despido[1].cuerpo_de(
 			HTTPClient.METHOD_POST, "guardado_en_la_nube", n
 		)

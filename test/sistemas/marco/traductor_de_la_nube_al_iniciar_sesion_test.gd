@@ -124,7 +124,7 @@ func test_una_nube_muda_al_iniciar_sesion_no_cambia_nada_y_se_repite() -> void: 
 	assert_int(_jornada_local()).is_equal(3)
 	assert_int(_transporte.cantidad(POST, TABLA)).is_equal(0)
 	var sano := _armar(true)
-	var nube_sana := auto_free(TransporteDePrueba.new())
+	var nube_sana: TransporteDePrueba = auto_free(TransporteDePrueba.new())
 	sano._transporte = nube_sana
 	nube_sana.responder(GET, TABLA, 200, _fila_con_partida(5))
 	await sano.al_abrir_el_juego()

@@ -178,7 +178,7 @@ func test_ningun_pedido_lleva_las_preferencias() -> void:  # AC-CLD-029
 	_traductor.subir_los_logros(Logros.new())
 	_traductor.borrar_la_partida()
 	var permitidas := ["jugador_id", "actualizada", "partida", "logros"]
-	for n in 3:
+	for n: int in 3:
 		for clave: String in _transporte.cuerpo_de(POST, TABLA, n):
 			assert_array(permitidas).contains([clave])
 
