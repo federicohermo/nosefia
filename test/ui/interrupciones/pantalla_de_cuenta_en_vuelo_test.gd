@@ -107,6 +107,7 @@ func test_sincronizar_sin_estar_esperandolo_no_toca_la_pantalla() -> void:  # AC
 	var pantalla := _confirmando()
 	_boton(pantalla, "ConfirmarBorrado").pressed.emit()
 	pantalla.sincronizado()
+	assert_bool(_boton(pantalla, "BorrarCuenta").visible).is_false()
 	_esta_en_espera(pantalla, "ConfirmarBorrado", PantallaDeCuenta.TEXTO_DE_BORRANDO)
 
 
