@@ -49,8 +49,9 @@ mostrar un mensaje en la pantalla de cuenta y NO DEBE tocar lo local.
 ### BR-CLD-004 — La sesión sobrevive
 
 La sesión DEBE sobrevivir a recargar la página. SI la sesión venció, ENTONCES el sistema DEBE
-renovarla sin intervención del jugador. SI no puede renovarla, ENTONCES el jugador DEBE quedar
-sin sesión y lo local NO DEBE cambiar.
+renovarla sin intervención del jugador. SI la nube rechaza la renovación, ENTONCES el jugador
+DEBE quedar sin sesión y lo local NO DEBE cambiar. SI la renovación no llega o la nube contesta
+con un error propio, ENTONCES la sesión DEBE seguir y el pedido cuenta como falla (BR-CLD-012).
 
 ### BR-CLD-005 — Qué se hace al iniciar sesión
 
@@ -111,6 +112,9 @@ por el estado de los dos lados.
 | no | no | fila con partida | bajar |
 | no | no | sin fila o fila sin partida | nada |
 
+«Pendiente», en esta tabla, es el de la partida. Los logros pendientes se unen aparte
+(BR-CLD-007) y no deciden qué partida vale.
+
 «Fila sin partida» con partida local y sin pendientes es que la partida terminó en otro
 dispositivo: se borra la local y no se vuelve a subir.
 
@@ -126,7 +130,7 @@ SI una subida o un borrado falla, ENTONCES el sistema DEBE dejar los cambios mar
 pendientes y NO DEBE interrumpir la jornada ni el cierre. Una respuesta de error, un tiempo
 agotado y una respuesta ilegible DEBEN dar el mismo resultado: falló. El guardado local DEBE
 escribirse igual. La marca de pendiente DEBE sobrevivir a recargar la página y a cerrar la
-pestaña a mitad de una subida.
+pestaña a mitad de una subida. Subir los logros NO DEBE limpiar lo pendiente de la partida.
 
 ### BR-CLD-013 — Los cambios pendientes se avisan
 
@@ -193,7 +197,8 @@ resultado es el mismo.
 
 DADO una sesión iniciada CUANDO el juego se arranca de nuevo ENTONCES sigue iniciada. DADO una
 sesión vencida cuya renovación sale bien ENTONCES sigue iniciada. DADO una sesión vencida cuya
-renovación falla ENTONCES no hay sesión y la partida y los logros locales quedan iguales.
+renovación la nube rechaza ENTONCES no hay sesión y la partida y los logros locales quedan
+iguales. DADO una sesión vencida cuya renovación no llega ENTONCES sigue iniciada.
 
 ### AC-CLD-006 — Al iniciar sesión, las seis combinaciones *(verifica BR-CLD-005)*
 

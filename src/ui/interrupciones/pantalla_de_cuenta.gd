@@ -47,6 +47,8 @@ const LARGO_MAXIMO_DEL_CODIGO := 12
 var _con_sesion: bool = false
 var _borrado_a_confirmar: bool = false
 var _codigo_pedido: bool = false
+## Lo último que se le pidió a la nube fue un código, y no entrar con uno.
+var _pidiendo_el_codigo: bool = false
 
 
 func _ready() -> void:
@@ -80,9 +82,14 @@ func abrir(email: String, hay_sesion: bool) -> void:
 	_pintar()
 	visible = true
 	if hay_sesion:
-		_volver.grab_focus(true)
+		enfocar()
 	else:
 		_email.grab_focus()
+
+
+## Deja el foco en «Volver»: ningún toque de más cierra la sesión ni borra la cuenta.
+func enfocar() -> void:
+	_volver.grab_focus(true)
 
 
 func cerrar() -> void:
@@ -102,7 +109,9 @@ func codigo_enviado() -> void:
 
 ## Con un pedido que no salió, o un código equivocado o vencido, el jugador sigue sin sesión.
 func sesion_rechazada() -> void:
-	_mensaje.text = TEXTO_DEL_CODIGO_RECHAZADO if _codigo_pedido else TEXTO_DEL_PEDIDO_RECHAZADO
+	_mensaje.text = (
+		TEXTO_DEL_PEDIDO_RECHAZADO if _pidiendo_el_codigo else TEXTO_DEL_CODIGO_RECHAZADO
+	)
 	_codigo.text = ""
 	_pintar()
 
@@ -112,7 +121,7 @@ func sesion_iniciada(email: String) -> void:
 	_cuenta.text = email
 	_mensaje.text = ""
 	_pintar()
-	_volver.grab_focus(true)
+	enfocar()
 
 
 func sesion_cerrada() -> void:
@@ -160,6 +169,7 @@ func _al_pedir_el_codigo() -> void:
 	var email := _email.text.strip_edges()
 	if email.is_empty():
 		return
+	_pidiendo_el_codigo = true
 	codigo_pedido.emit(email)
 
 
@@ -167,6 +177,7 @@ func _al_entrar() -> void:
 	var codigo := _codigo.text.strip_edges()
 	if codigo.is_empty():
 		return
+	_pidiendo_el_codigo = false
 	ingreso_pedido.emit(_email.text.strip_edges(), codigo)
 
 

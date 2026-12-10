@@ -84,7 +84,8 @@ flowchart TD
   SAV -- "los dos menús abren la pantalla de logros" --> ACH
   SAV -- "la partida guardada y el botón de sesión" --> CLD
   ACH -- "logros, pistas y finales" --> CLD
-  CLD -- "partida bajada y logros unidos" --> SAV
+  CLD -- "partida bajada" --> SAV
+  CLD -- "logros unidos" --> ACH
 ```
 
 La línea punteada expresa escucha sin respuesta. `ambience` escucha las señales de las demás.

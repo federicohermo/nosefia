@@ -29,6 +29,12 @@ func test_un_logro_pista_o_final_nuevo_sube_una_vez_cada_uno() -> void:  # AC-CL
 	assert_int(_transporte.cantidad(POST, TABLA)).is_equal(3)
 	var ultimos := Logros.desde(_transporte.cuerpo_de(POST, TABLA, 2)["logros"])
 	assert_int(ultimos.cantidad()).is_equal(3)
+	_transporte.olvidar_las_respuestas()
+	_la_nube_dice(JSON.stringify([{"partida": null, "logros": logros.datos()}]))
+	_la_nube_acepta()
+	_traductor.subir_los_logros(logros)
+	assert_int(_transporte.cantidad(POST, TABLA)).is_equal(3)
+	assert_bool(_traductor.hay_pendiente()).is_false()
 
 
 func test_dos_subidas_seguidas_de_la_misma_partida_dejan_la_nube_igual() -> void:  # AC-CLD-015
@@ -198,3 +204,53 @@ func test_al_abrir_con_sesion_los_logros_tambien_se_unen() -> void:  # AC-CLD-01
 	assert_bool(locales.desbloqueado(Logros.Logro.REBELDE)).is_true()
 	var subidos := Logros.desde(_transporte.cuerpo_de(POST, TABLA)["logros"])
 	assert_bool(subidos.desbloqueado(Logros.Logro.REBELDE)).is_true()
+
+
+func _fallar_y_despues_subir_un_logro(operacion: Callable) -> void:
+	_transporte.responder(POST, TABLA, 500, "{}")
+	operacion.call()
+	_transporte.olvidar_las_respuestas()
+	_la_nube_dice("[]")
+	_la_nube_acepta()
+	var logros := Logros.new()
+	logros.desbloquear(Logros.Logro.REBELDE)
+	_traductor.subir_los_logros(logros)
+	_transporte.olvidar_las_respuestas()
+
+
+func test_unos_logros_subidos_no_limpian_la_partida_que_falto_subir() -> void:  # AC-CLD-023
+	_guardar_local(3)
+	_iniciar_la_sesion()
+	_fallar_y_despues_subir_un_logro(_traductor.subir_la_partida.bind({}))
+	assert_bool(_traductor.hay_pendiente()).is_true()
+	_la_nube_dice(_fila_con_partida(5))
+	_la_nube_acepta()
+	await _traductor.al_abrir_el_juego()
+	assert_int(_jornada_local()).is_equal(3)
+	assert_bool(_traductor.hay_pendiente()).is_false()
+
+
+func test_unos_logros_subidos_no_resucitan_una_partida_borrada() -> void:  # AC-CLD-023
+	_iniciar_la_sesion()
+	_fallar_y_despues_subir_un_logro(_traductor.borrar_la_partida)
+	_la_nube_dice(_fila_con_partida(5))
+	_la_nube_acepta()
+	await _traductor.al_abrir_el_juego()
+	assert_bool(_guardado.hay_guardado()).is_false()
+
+
+func test_un_logro_sin_subir_no_pisa_la_partida_de_la_nube() -> void:  # AC-CLD-017
+	_guardar_local(3)
+	_iniciar_la_sesion()
+	_transporte.responder(POST, TABLA, 500, "{}")
+	_traductor.subir_los_logros(Logros.new())
+	var logros := Logros.new()
+	logros.desbloquear(Logros.Logro.REBELDE)
+	_la_nube_dice("[]")
+	_traductor.subir_los_logros(logros)
+	assert_bool(_traductor.hay_pendiente()).is_true()
+	_transporte.olvidar_las_respuestas()
+	_la_nube_dice(_fila_con_partida(5))
+	_la_nube_acepta()
+	await _traductor.al_abrir_el_juego()
+	assert_int(_jornada_local()).is_equal(5)

@@ -4,6 +4,10 @@
 ## Sin una respuesta cargada para el pedido, contesta que no llegó, como un tiempo agotado.
 extends TransporteDeLaNube
 
+signal soltado
+
+## Con `retiene`, cada pedido queda en vuelo hasta que el test llama a `soltar`.
+var retiene := false
 ## Cada pedido que llegó: método, url, cuerpo y cabeceras.
 var pedidos: Array[Dictionary] = []
 
@@ -27,10 +31,22 @@ func pedir(
 	metodo: HTTPClient.Method, url: String, cabeceras: PackedStringArray, cuerpo: String = ""
 ) -> RespuestaDeLaNube:
 	pedidos.append({"metodo": metodo, "url": url, "cuerpo": cuerpo, "cabeceras": cabeceras})
+	if retiene:
+		await soltado
 	for cargada: Dictionary in _respuestas:
 		if cargada["metodo"] == metodo and url.contains(cargada["fragmento"]):
 			return cargada["respuesta"]
 	return RespuestaDeLaNube.fallida()
+
+
+func soltar() -> void:
+	retiene = false
+	soltado.emit()
+
+
+## La nube cambió de humor: lo cargado antes deja de contestar.
+func olvidar_las_respuestas() -> void:
+	_respuestas.clear()
 
 
 func cantidad(metodo: HTTPClient.Method, fragmento: String) -> int:

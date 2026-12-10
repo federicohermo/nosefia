@@ -62,6 +62,12 @@ func cerrar() -> void:
 	visible = false
 
 
+## Va después de las demás pantallas en el árbol, así que escucha antes: Esc no cierra lo de abajo.
+func _unhandled_input(evento: InputEvent) -> void:
+	if visible and evento.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+
+
 func _boton(columna: VBoxContainer, conservar_la_local: bool) -> Button:
 	var boton := Button.new()
 	boton.theme_type_variation = &"BotonDelMenu"

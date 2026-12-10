@@ -23,6 +23,7 @@ var _sincronizados: int = 0
 var _rechazos: int = 0
 var _codigos: int = 0
 var _iniciadas: int = 0
+var _cerradas: int = 0
 var _conflictos: Array[Vector2i] = []
 
 
@@ -32,6 +33,7 @@ func before_test() -> void:
 	_rechazos = 0
 	_codigos = 0
 	_iniciadas = 0
+	_cerradas = 0
 	_conflictos = []
 	var carpeta := create_temp_dir("nube")
 	_guardado = Guardado.new()
@@ -53,6 +55,7 @@ func _armar(activa: bool) -> TraductorDeLaNube:
 	traductor.preparar(_transporte, _sesion, _guardado, _logros, activa)
 	traductor.sincronizacion_fallida.connect(func() -> void: _fallos += 1)
 	traductor.sincronizado.connect(func() -> void: _sincronizados += 1)
+	traductor.sesion_cerrada.connect(func() -> void: _cerradas += 1)
 	traductor.sesion_rechazada.connect(func() -> void: _rechazos += 1)
 	traductor.codigo_enviado.connect(func() -> void: _codigos += 1)
 	traductor.sesion_iniciada.connect(func(_email: String) -> void: _iniciadas += 1)

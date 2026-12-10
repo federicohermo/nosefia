@@ -14,8 +14,10 @@ const CLAVE_DEL_ACCESO := "acceso"
 const CLAVE_DE_LA_RENOVACION := "renovacion"
 ## En segundos desde 1970: cuándo vence el acceso.
 const CLAVE_DEL_VENCIMIENTO := "vencimiento"
-## Lo local cambió y la nube todavía no lo sabe.
+## La partida cambió y la nube todavía no lo sabe.
 const CLAVE_DEL_PENDIENTE := "pendiente"
+## Lo mismo para los logros. Va aparte: subirlos no pone al día la partida.
+const CLAVE_DE_LOS_LOGROS_PENDIENTES := "logros_pendientes"
 ## Iniciar sesión no terminó de decidir qué lado vale: falta que la nube conteste o que el jugador
 ## elija. Al abrir de nuevo, la decisión se repite sin pisar nada.
 const CLAVE_DE_LO_SIN_RESOLVER := "sin_resolver"
@@ -28,6 +30,7 @@ const DEFECTOS: Dictionary[String, Variant] = {
 	CLAVE_DE_LA_RENOVACION: "",
 	CLAVE_DEL_VENCIMIENTO: 0,
 	CLAVE_DEL_PENDIENTE: false,
+	CLAVE_DE_LOS_LOGROS_PENDIENTES: false,
 	CLAVE_DE_LO_SIN_RESOLVER: false,
 }
 

@@ -94,6 +94,21 @@ func test_un_codigo_rechazado_deja_un_mensaje_y_pide_otro() -> void:  # AC-CLD-0
 	assert_str(_campo(pantalla, "Codigo").text).is_empty()
 
 
+func test_el_mensaje_de_falla_es_el_de_lo_que_se_pidio() -> void:  # AC-CLD-004
+	var pantalla := _pantalla(false)
+	var mensaje: Label = pantalla.find_child("Mensaje", true, false)
+	_campo(pantalla, "Email").text = CORREO
+	_boton(pantalla, "Pedir").pressed.emit()
+	pantalla.codigo_enviado()
+	_boton(pantalla, "Pedir").pressed.emit()
+	pantalla.sesion_rechazada()
+	assert_str(mensaje.text).is_equal(PantallaDeCuenta.TEXTO_DEL_PEDIDO_RECHAZADO)
+	_campo(pantalla, "Codigo").text = "00000000"
+	_boton(pantalla, "Entrar").pressed.emit()
+	pantalla.sesion_rechazada()
+	assert_str(mensaje.text).is_equal(PantallaDeCuenta.TEXTO_DEL_CODIGO_RECHAZADO)
+
+
 func test_cerrar_la_sesion_avisa_una_vez() -> void:  # AC-CLD-024
 	var pantalla := _pantalla(true)
 	_boton(pantalla, "CerrarSesion").pressed.emit()

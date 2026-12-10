@@ -88,6 +88,70 @@ func test_una_sesion_que_no_se_renueva_deja_sin_sesion_y_lo_local_igual() -> voi
 	assert_int(_transporte.cantidad(GET, TABLA)).is_equal(0)
 
 
+func test_renovar_sin_nube_no_cierra_la_sesion() -> void:  # AC-CLD-005, AC-CLD-020
+	_iniciar_la_sesion(true)
+	_guardar_local(4)
+	# Sin una respuesta cargada, el doble contesta que no llegó.
+	_traductor.subir_la_partida({})
+	_transporte.responder(POST, "grant_type=refresh_token", 503, "{}")
+	await _traductor.al_abrir_el_juego()
+	assert_bool(_traductor.hay_sesion()).is_true()
+	assert_bool(_traductor.hay_pendiente()).is_true()
+	assert_int(_cerradas).is_equal(0)
+	assert_int(_fallos).is_equal(2)
+	assert_int(_jornada_local()).is_equal(4)
+	assert_int(_transporte.cantidad(POST, TABLA)).is_equal(0)
+
+
+func test_cerrar_la_sesion_mientras_se_lee_la_nube_no_toca_nada() -> void:  # AC-CLD-001
+	_guardar_local(3)
+	_iniciar_la_sesion()
+	var de_la_nube := Logros.new()
+	de_la_nube.desbloquear(Logros.Logro.A_LA_BASURA)
+	_la_nube_dice(_fila_con_partida(5, de_la_nube.datos()))
+	_la_nube_acepta()
+	for operacion: Callable in [
+		_traductor.al_abrir_el_juego,
+		_traductor.resolver_el_conflicto.bind(false),
+	]:
+		_iniciar_la_sesion()
+		_transporte.retiene = true
+		operacion.call()
+		_traductor.cerrar_sesion()
+		_transporte.soltar()
+	assert_int(_jornada_local()).is_equal(3)
+	assert_int(_logros.cargar().cantidad()).is_equal(0)
+	assert_int(_transporte.cantidad(POST, TABLA)).is_equal(0)
+	assert_int(_sincronizados + _fallos).is_equal(0)
+
+
+func test_cerrar_la_sesion_mientras_se_decide_el_ingreso_no_toca_nada() -> void:  # AC-CLD-001
+	_transporte.responder(POST, "/auth/v1/verify", 200, SESION_BUENA)
+	_la_nube_dice(_fila_con_partida(5))
+	await _traductor.iniciar_sesion(CORREO, "12345678")
+	_guardado.borrar()
+	var datos := _sesion.cargar()
+	datos[ArchivoDeSesion.CLAVE_DE_LO_SIN_RESOLVER] = true
+	_sesion.escribir(datos)
+	_transporte.retiene = true
+	_traductor.al_abrir_el_juego()
+	_traductor.cerrar_sesion()
+	_transporte.soltar()
+	assert_bool(_guardado.hay_guardado()).is_false()
+
+
+func test_con_la_sesion_cerrada_lo_que_quedaba_en_cola_no_pide_nada() -> void:  # AC-CLD-001
+	_iniciar_la_sesion()
+	_la_nube_acepta()
+	_transporte.retiene = true
+	_traductor.subir_la_partida({})
+	_traductor.borrar_la_partida()
+	_traductor.cerrar_sesion()
+	_transporte.soltar()
+	assert_int(_transporte.pedidos.size()).is_equal(1)
+	assert_int(_cerradas).is_equal(1)
+
+
 func test_cerrar_la_sesion_no_borra_nada_de_la_nube_ni_del_dispositivo() -> void:  # AC-CLD-024
 	_guardar_local(3)
 	var logros := Logros.new()

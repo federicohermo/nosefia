@@ -1025,6 +1025,9 @@ func _terminar_la_reflexion() -> void:
 
 
 func empezar_partida_nueva() -> void:
+	# La copia de la nube la borra el almacén que empieza. El menú y el almacén que se van se liberan,
+	# y un pedido en vuelo muere con ellos.
+	_nube.borrar_la_partida()
 	_entrar_a_la_jornada()
 
 
@@ -1075,7 +1078,7 @@ func volver_al_menu() -> void:
 
 ## Lo mismo que «Nuevo juego» del menú: borra el guardado y arranca en la jornada 1.
 func _comenzar_nueva_partida() -> void:
-	_enlace_de_guardado.borrar()
+	Guardado.new().borrar()
 	_ir_a_la_partida_nueva.call()
 
 

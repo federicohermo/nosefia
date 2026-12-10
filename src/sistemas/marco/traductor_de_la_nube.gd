@@ -42,9 +42,9 @@ var _guardado: Guardado
 var _archivo_de_logros: ArchivoDeLogros
 var _activa: bool = false
 var _ahora: Callable = Time.get_unix_time_from_system
-var _cola: Array[Callable] = []
+## Cada cambio con su marca de pendiente: la de la partida o la de los logros.
+var _cola: Array[Array] = []
 var _corriendo: bool = false
-var _fallo: bool = false
 
 
 ## `activa`: sólo la web tiene cuenta, y el arranque de prueba de la URL no sincroniza nada.
@@ -72,7 +72,13 @@ func email() -> String:
 
 
 func hay_pendiente() -> bool:
-	return hay_sesion() and _sesion.cargar()[ArchivoDeSesion.CLAVE_DEL_PENDIENTE]
+	if not hay_sesion():
+		return false
+	var datos := _sesion.cargar()
+	return (
+		datos[ArchivoDeSesion.CLAVE_DEL_PENDIENTE]
+		or datos[ArchivoDeSesion.CLAVE_DE_LOS_LOGROS_PENDIENTES]
+	)
 
 
 ## Pide el código de un solo uso. No hay contraseña.
@@ -135,13 +141,12 @@ func al_abrir_el_juego() -> void:
 	if _sesion.cargar()[ArchivoDeSesion.CLAVE_DE_LO_SIN_RESOLVER]:
 		await _decidir_al_iniciar_sesion()
 		return
-	var lectura := await _leer_la_nube()
-	if lectura == null or not await _unir_los_logros(lectura):
-		sincronizacion_fallida.emit()
+	var lectura := await _leer_y_unir()
+	if lectura == null:
 		return
+	var pendiente: bool = _sesion.cargar()[ArchivoDeSesion.CLAVE_DEL_PENDIENTE]
 	var accion := _permitida(
-		SincronizacionDeLaNube.al_abrir(hay_pendiente(), _hay_partida_local(), lectura.estado),
-		lectura
+		SincronizacionDeLaNube.al_abrir(pendiente, _hay_partida_local(), lectura.estado), lectura
 	)
 	await _terminar(accion, lectura)
 
@@ -151,6 +156,8 @@ func resolver_el_conflicto(conservar_la_local: bool) -> void:
 	if not hay_sesion():
 		return
 	var lectura := await _leer_la_nube()
+	if not hay_sesion():
+		return
 	if lectura == null:
 		sincronizacion_fallida.emit()
 		return
@@ -162,29 +169,52 @@ func resolver_el_conflicto(conservar_la_local: bool) -> void:
 
 ## Con sesión, cada cierre que guarda sube la partida.
 func subir_la_partida(datos: Dictionary) -> void:
-	_encolar(func() -> bool: return await _escribir_la_fila({"partida": var_to_str(datos)}))
+	_encolar(
+		ArchivoDeSesion.CLAVE_DEL_PENDIENTE,
+		func() -> bool: return await _escribir_la_fila({"partida": var_to_str(datos)})
+	)
 
 
 ## Con sesión, todo borrado de la partida local borra también la de la nube.
 func borrar_la_partida() -> void:
-	_encolar(func() -> bool: return await _escribir_la_fila({"partida": null}))
+	_encolar(
+		ArchivoDeSesion.CLAVE_DEL_PENDIENTE,
+		func() -> bool: return await _escribir_la_fila({"partida": null})
+	)
 
 
 ## Con sesión, cada logro, pista o final nuevo sube. Se une con lo que la nube ya tiene: otro
 ## dispositivo pudo ganar algo mientras tanto.
 func subir_los_logros(logros: Logros) -> void:
-	_encolar(func() -> bool: return await _subir_los_logros(logros))
+	_encolar(
+		ArchivoDeSesion.CLAVE_DE_LOS_LOGROS_PENDIENTES,
+		func() -> bool: return await _subir_los_logros(logros)
+	)
 
 
 func _decidir_al_iniciar_sesion() -> void:
-	var lectura := await _leer_la_nube()
-	if lectura == null or not await _unir_los_logros(lectura):
-		sincronizacion_fallida.emit()
+	var lectura := await _leer_y_unir()
+	if lectura == null:
 		return
 	var accion := _permitida(
 		SincronizacionDeLaNube.al_iniciar_sesion(_hay_partida_local(), lectura.estado), lectura
 	)
 	await _terminar(accion, lectura)
+
+
+## La nube ya leída y con los logros unidos, o `null` si no se puede seguir. Cada `await` puede
+## volver con la sesión cerrada, y entonces no se toca nada ni se avisa.
+func _leer_y_unir() -> Lectura:
+	var lectura := await _leer_la_nube()
+	if not hay_sesion():
+		return null
+	var unida := lectura != null and await _unir_los_logros(lectura)
+	if not hay_sesion():
+		return null
+	if not unida:
+		sincronizacion_fallida.emit()
+		return null
+	return lectura
 
 
 ## Ejecuta la acción y, si salió bien, deja la sesión sin nada pendiente. Preguntar no termina nada:
@@ -201,7 +231,13 @@ func _terminar(accion: SincronizacionDeLaNube.Accion, lectura: Lectura) -> void:
 		return
 	if accion == SincronizacionDeLaNube.Accion.PREGUNTAR:
 		return
-	_marcar(false, false)
+	_marcar(
+		{
+			ArchivoDeSesion.CLAVE_DEL_PENDIENTE: false,
+			ArchivoDeSesion.CLAVE_DE_LOS_LOGROS_PENDIENTES: false,
+			ArchivoDeSesion.CLAVE_DE_LO_SIN_RESOLVER: false,
+		}
+	)
 	sincronizado.emit()
 
 
@@ -270,7 +306,10 @@ func _subir_los_logros(logros: Logros) -> bool:
 	var lectura := await _leer_la_nube()
 	if lectura == null:
 		return false
-	return await _escribir_la_fila({"logros": logros.unir(lectura.logros).datos()})
+	var unidos := logros.unir(lectura.logros)
+	if unidos.cantidad() == lectura.logros.cantidad():
+		return true
+	return await _escribir_la_fila({"logros": unidos.datos()})
 
 
 ## Una fila por jugador: se escribe sólo lo que cambia y el resto queda como está.
@@ -331,41 +370,40 @@ func _leer_la_partida(lectura: Lectura, texto: String) -> void:
 		lectura.datos_de_la_partida = PartidaSerializada.sanear(crudo)
 
 
-## Los cambios se hacen de a uno: cada uno marca pendiente al encolarse, y la marca se limpia
-## cuando la cola se vacía sin que ninguno haya fallado.
-func _encolar(operacion: Callable) -> void:
+## Los cambios se hacen de a uno: cada uno marca lo suyo como pendiente al encolarse. La marca se
+## limpia cuando la cola se vacía, y sólo si el último cambio de esa clase salió bien.
+func _encolar(marca: String, operacion: Callable) -> void:
 	if not hay_sesion():
 		return
-	_marcar(true, null)
-	_cola.append(operacion)
+	_marcar({marca: true})
+	_cola.append([marca, operacion])
 	if not _corriendo:
 		_correr()
 
 
 func _correr() -> void:
 	_corriendo = true
-	_fallo = false
+	var resultados := {}
 	while not _cola.is_empty():
-		var operacion: Callable = _cola.pop_front()
-		if not await operacion.call():
-			_fallo = true
+		var cambio: Array = _cola.pop_front()
+		var operacion: Callable = cambio[1]
+		resultados[cambio[0]] = await operacion.call()
 	_corriendo = false
-	if _fallo:
+	for marca: String in resultados:
+		if resultados[marca]:
+			_marcar({marca: false})
+	if false in resultados.values():
 		sincronizacion_fallida.emit()
 		return
-	_marcar(false, null)
 	sincronizado.emit()
 
 
-## `sin_resolver` en `null` deja la marca como está. Sin sesión no escribe nada: el archivo es el
-## de la sesión, y cerrarla lo borró.
-func _marcar(pendiente: bool, sin_resolver: Variant) -> void:
+## Sin sesión no escribe nada: el archivo es el de la sesión, y cerrarla lo borró.
+func _marcar(cambios: Dictionary) -> void:
 	if not hay_sesion():
 		return
 	var datos := _sesion.cargar()
-	datos[ArchivoDeSesion.CLAVE_DEL_PENDIENTE] = pendiente
-	if sin_resolver is bool:
-		datos[ArchivoDeSesion.CLAVE_DE_LO_SIN_RESOLVER] = sin_resolver
+	datos.merge(cambios, true)
 	_sesion.escribir(datos)
 
 
@@ -396,10 +434,12 @@ func _pedir(
 	)
 
 
-## El acceso vigente. Si venció, se renueva; si no se puede renovar, el jugador queda sin sesión y
-## lo local no cambia.
+## El acceso vigente, o vacío si no hay. Si venció, se renueva. Sólo un rechazo de la nube deja al
+## jugador sin sesión: sin red o con la nube caída, la sesión y lo pendiente quedan para después.
 func _acceso() -> String:
 	var datos := _sesion.cargar()
+	if not ArchivoDeSesion.hay_sesion(datos):
+		return ""
 	var vencimiento: int = datos[ArchivoDeSesion.CLAVE_DEL_VENCIMIENTO]
 	if vencimiento - int(_ahora.call()) > MARGEN_DE_RENOVACION:
 		return datos[ArchivoDeSesion.CLAVE_DEL_ACCESO]
@@ -407,16 +447,23 @@ func _acceso() -> String:
 	var respuesta := await _pedir(
 		HTTPClient.METHOD_POST, "/auth/v1/token?grant_type=refresh_token", cuerpo
 	)
+	# Mientras se renovaba, el jugador pudo cerrar la sesión o cambiar lo pendiente.
+	datos = _sesion.cargar()
+	if not ArchivoDeSesion.hay_sesion(datos):
+		return ""
 	var renovada := _sesion_de(respuesta)
 	if renovada.is_empty():
-		_sesion.borrar()
-		sesion_cerrada.emit()
+		if respuesta.rechazada():
+			_sesion.borrar()
+			sesion_cerrada.emit()
 		return ""
-	renovada[ArchivoDeSesion.CLAVE_DEL_EMAIL] = datos[ArchivoDeSesion.CLAVE_DEL_EMAIL]
-	renovada[ArchivoDeSesion.CLAVE_DEL_PENDIENTE] = datos[ArchivoDeSesion.CLAVE_DEL_PENDIENTE]
-	renovada[ArchivoDeSesion.CLAVE_DE_LO_SIN_RESOLVER] = datos[
-		ArchivoDeSesion.CLAVE_DE_LO_SIN_RESOLVER
-	]
+	for clave: String in [
+		ArchivoDeSesion.CLAVE_DEL_EMAIL,
+		ArchivoDeSesion.CLAVE_DEL_PENDIENTE,
+		ArchivoDeSesion.CLAVE_DE_LOS_LOGROS_PENDIENTES,
+		ArchivoDeSesion.CLAVE_DE_LO_SIN_RESOLVER,
+	]:
+		renovada[clave] = datos[clave]
 	_sesion.escribir(renovada)
 	return renovada[ArchivoDeSesion.CLAVE_DEL_ACCESO]
 

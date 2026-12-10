@@ -66,6 +66,8 @@ var _capas_de_la_copia: Array[CanvasLayer] = []
 var _siempre_de_la_copia: Array[Node] = []
 var _copia_leyo_un_guardado := false
 var _copia_con_las_preferencias := true
+## Cuántos logros leyó la copia: la nube puede unir más después de armarla.
+var _logros_de_la_copia := 0
 var _nuevo_juego: bool = false
 var _fundiendo: bool = false
 var _fundido: ColorRect
@@ -174,6 +176,7 @@ func _preparar_la_nube(prueba: PartidaDePrueba) -> void:
 	_pregunta = PreguntaDeConflicto.new()
 	add_child(_pregunta)
 	_pregunta.elegida.connect(_nube.resolver_el_conflicto)
+	_pregunta.elegida.connect(_devolver_el_foco.unbind(1))
 	_nube.conflicto_planteado.connect(_pregunta.preguntar)
 	_nube.sesion_iniciada.connect(_al_iniciar_la_sesion)
 	_nube.sesion_cerrada.connect(_al_cambiar_la_cuenta)
@@ -221,9 +224,17 @@ func _al_iniciar_la_sesion(_email: String) -> void:
 
 
 func _al_cambiar_la_cuenta() -> void:
-	_menu.hay_sesion = _nube.hay_sesion()
-	_menu.hay_cambios_pendientes = _nube.hay_pendiente()
-	_pintar_los_botones()
+	# Sin sesión no queda nada que comparar ni que preguntar.
+	_pregunta.cerrar()
+	_terminar_de_sincronizar()
+
+
+## La pregunta se cerró: el teclado y el joystick siguen desde lo que quedó a la vista.
+func _devolver_el_foco() -> void:
+	if _cuenta_pantalla.visible:
+		_cuenta_pantalla.enfocar()
+	else:
+		FocoDeLaInterfaz.en_el_primero(_marco)
 
 
 ## La nube pudo bajar o borrar la partida del dispositivo: lo que el menú dice y lo que lee el
@@ -236,7 +247,6 @@ func _al_sincronizar() -> void:
 	if cambio_lo_local and _copia != null:
 		# La copia leyó otra partida: entrar la descarta y arma un almacén nuevo.
 		_copia_con_las_preferencias = false
-	_logros_pantalla.preparar(ArchivoDeLogros.new().cargar(), CasoDeInvestigacion.de_la_partida())
 	_terminar_de_sincronizar()
 
 
@@ -245,6 +255,11 @@ func _al_fallar_la_sincronizacion() -> void:
 
 
 func _terminar_de_sincronizar() -> void:
+	# También una sincronización que falló pudo dejar logros unidos en el dispositivo.
+	var logros := ArchivoDeLogros.new().cargar()
+	_logros_pantalla.preparar(logros, CasoDeInvestigacion.de_la_partida())
+	if _copia != null and logros.cantidad() != _logros_de_la_copia:
+		_copia_con_las_preferencias = false
 	_menu.hay_guardado = _guardado.hay_guardado()
 	_menu.sincronizando = false
 	_menu.hay_sesion = _nube.hay_sesion()
@@ -430,6 +445,7 @@ func _al_cargar_el_almacen(escena: PackedScene) -> void:
 func _calentar_debajo_del_menu() -> void:
 	_copia = _almacen.instantiate()
 	_copia_leyo_un_guardado = _guardado.hay_guardado()
+	_logros_de_la_copia = ArchivoDeLogros.new().cargar().cantidad()
 	get_tree().root.add_child(_copia)
 	_copia.process_mode = Node.PROCESS_MODE_DISABLED
 	# Lo que corre siempre, como la pausa, escucharía Esc en el menú aunque la copia esté detenida.
