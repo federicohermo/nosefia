@@ -51,5 +51,5 @@ Camila Dos Santos · Federico Hermo · Martín Páez Gerez · Tiago Picolo · M�
 ## Licencia
 
 - **Código propio:** [MIT](./LICENSE) (`src/`, `test/`, `addons/hornear/`, `mcp-server/`, `.claude/`, `.agents/`, `.github/`).
-- **Assets, audio, narrativa y marca propios:** todos los derechos reservados ([LICENSE](./LICENSE)).
+- **Assets, audio, narrativa, documentación y marca propios:** todos los derechos reservados ([LICENSE](./LICENSE)) (`assets/`, `docs/`, `specs/`).
 - **Componentes de terceros:** ver [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
