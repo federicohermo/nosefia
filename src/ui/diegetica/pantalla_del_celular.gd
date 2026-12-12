@@ -3,6 +3,9 @@
 ## El chat entra y sale deslizándose por la derecha. La vista de destino se arma de una vez en los
 ## nodos reales; lo que se desliza es el chat, y lo que queda quieto debajo es la lista. Una copia
 ## congelada de la vista que se va ocupa el lugar que los nodos reales ya no pueden tener.
+##
+## En vertical el teléfono deja el lugar del lienzo y ocupa todo lo que hay debajo de los botones
+## táctiles.
 class_name PantallaDelCelular
 extends CanvasLayer
 
@@ -34,6 +37,11 @@ const CENTRO_A_LA_IZQUIERDA := Vector2(356.0, 540.0)
 const CENTRO_A_LA_DERECHA := Vector2(1624.0, 540.0)
 ## Cuánto sobresale la funda del teléfono por la izquierda y por la derecha.
 const SOBRESALE_LA_FUNDA := 24.5
+const SOBRESALE_LA_FUNDA_ARRIBA := 24.0
+## Lo que mide por lado, como mínimo, lo que se aprieta en vertical, en las unidades del teléfono:
+## en una pantalla de 390×844 son más de 44 puntos.
+const LADO_PARA_UN_DEDO := 66.0
+const MINIMO_DE_DISENO := &"minimo_de_diseno"
 const TEXTO_DE_DAR_LA_RAZON := "DARLE LA RAZÓN"
 const TEXTO_DE_RECHAZAR := "RECHAZAR QUEJA"
 ## La captura de la transferencia: el tamaño del diseño y dónde va cada texto sobre la imagen.
@@ -86,6 +94,7 @@ const AVISO_EN_EL_BOTON := 1.6
 const FOTO := "Foto"
 const MENSAJE := "Mensaje..."
 const AYUDA := "ARRASTRÁ EL FONDO O USÁ LA RUEDA"
+const AYUDA_TACTIL := "ARRASTRÁ EL FONDO"
 const UMBRAL_DEL_ARRASTRE := 6.0
 const DIAS: Array[String] = [
 	"HOY",
@@ -174,6 +183,9 @@ var _arrastrando: bool = false
 var _posicion_del_arrastre: float = 0.0
 var _desplazamiento_del_arrastre: float = 0.0
 var _umbral_de_arrastre_superado: bool = false
+var _inercia := InerciaDelArrastre.new()
+## El último toque fue un arrastre: no vale como pulsación de un tramo de pista.
+var _se_deslizo: bool = false
 var _con_velo: bool = true
 var _respuestas: VBoxContainer = null
 var _capturas: Dictionary[String, Texture2D] = {}
@@ -210,7 +222,11 @@ func _ready() -> void:
 	_agregar_los_botones_del_pedido()
 	_agregar_la_funda()
 	_agregar_la_barra_de_estado()
-	_ayuda.text = AYUDA
+	LienzoDeManada.admitir_vertical(_lienzo)
+	_mensajes.child_entered_tree.connect(_para_el_dedo)
+	_mensajes.child_entered_tree.connect(_escuchar_el_dedo)
+	_pie.child_entered_tree.connect(_para_el_dedo)
+	_pintar_la_ayuda()
 	_scroll.gui_input.connect(_al_tocar_el_historial)
 	_scroll.get_v_scroll_bar().changed.connect(_actualizar_desplazamiento)
 	_telefono.visibility_changed.connect(
@@ -246,6 +262,8 @@ func _process(_delta: float) -> void:
 	var puede_correrse := _sube_antes_de_correrse()
 	_recorrido.avanzar(segundos)
 	_deslizamiento.avanzar(segundos)
+	if _inercia.en_curso() and not _correr_el_historial(_inercia.avanzar(segundos)):
+		_inercia.detener()
 	if puede_correrse:
 		_lateral = move_toward(_lateral, _destino_lateral, segundos / RECORRIDO_COMPLETO)
 	_pintar_posicion()
@@ -255,8 +273,11 @@ func _process(_delta: float) -> void:
 	if not llegaba and is_equal_approx(_lateral, 1.0):
 		celular_desplazado.emit()
 	if _recorrido.llego() and is_equal_approx(_lateral, _destino_lateral) and not _desliza():
-		set_process(false)
-		if _recorrido.destino() == 0.0:
+		var abajo := _recorrido.destino() == 0.0
+		if abajo:
+			_inercia.detener()
+		set_process(_inercia.en_curso())
+		if abajo:
 			_lateral = 0.0
 			_destino_lateral = 0.0
 			_con_velo = true
@@ -270,6 +291,9 @@ func subir() -> void:
 
 
 func bajar() -> void:
+	_inercia.detener()
+	# Con el buscador sin foco se cierra también el teclado en pantalla.
+	_busqueda.release_focus()
 	if _desliza():
 		_asentar(_hay_chat())
 	_mover_hacia(0.0)
@@ -408,7 +432,8 @@ func recibir(mensaje: Mensaje, indice: int, primer_nuevo: int = Celular.AL_FINAL
 	if opcion() != null:
 		_mensajes.move_child(_opcion, _mensajes.get_child_count() - 1)
 	_pintar_el_pedido()
-	if al_final and not _foto_ampliada.visible:
+	var quieto := not _arrastrando and not _inercia.en_curso()
+	if al_final and quieto and not _foto_ampliada.visible:
 		_acomodar_la_lectura.call_deferred(true)
 
 
@@ -488,6 +513,8 @@ func _acomodar_el_boton() -> void:
 	_aviso.scale = Vector2.ONE * (AVISO_EN_EL_BOTON if como_boton else 1.0)
 	_pintar_el_recordatorio()
 	_ubicar_el_recordatorio()
+	# En vertical el teléfono empieza debajo del botón.
+	_pintar_posicion()
 
 
 func _crear_el_redondel() -> void:
@@ -621,12 +648,16 @@ func _crear_el_aviso() -> void:
 
 
 func _input(evento: InputEvent) -> void:
+	_pintar_la_ayuda()
+	var clic := evento as InputEventMouseButton
+	if clic != null and clic.pressed:
+		_inercia.detener()
+		_se_deslizo = false
 	if _arrastrando:
 		_arrastrar(evento)
 		return
 	if not _telefono.visible:
 		return
-	var clic := evento as InputEventMouseButton
 	if clic == null or not clic.pressed or clic.button_index != MOUSE_BUTTON_LEFT:
 		return
 	if _foto_ampliada.visible:
@@ -635,19 +666,38 @@ func _input(evento: InputEvent) -> void:
 
 
 func _al_tocar_el_historial(evento: InputEvent) -> void:
-	if _empezar_arrastre(evento):
+	# Aceptar también impide que el motor desplace el historial por su cuenta.
+	if _es_un_clic(evento) and _empezar_arrastre():
 		_scroll.accept_event()
 
 
-func _empezar_arrastre(evento: InputEvent) -> bool:
+## Lo que se queda con el toque no se lo pasa al historial: con el dedo se arrastra igual desde
+## una fila, una foto, una casilla o un tramo, así que se escucha en cada uno.
+func _escuchar_el_dedo(raiz: Node) -> void:
+	var controles := raiz.find_children("*", "Control", true, false)
+	controles.append(raiz)
+	for control: Control in controles:
+		if control.mouse_filter == Control.MOUSE_FILTER_STOP:
+			control.gui_input.connect(_al_tocar_lo_apretable)
+
+
+## No acepta el toque: quien lo tiene debajo lo recibe entero y recién deja de apretarse si el
+## dedo se mueve.
+func _al_tocar_lo_apretable(evento: InputEvent) -> void:
+	if DetectorDeModoDeEntrada.tactil_activo() and _es_un_clic(evento):
+		_empezar_arrastre()
+
+
+static func _es_un_clic(evento: InputEvent) -> bool:
 	var clic := evento as InputEventMouseButton
-	if clic == null or not clic.pressed or clic.button_index != MOUSE_BUTTON_LEFT:
+	return clic != null and clic.pressed and clic.button_index == MOUSE_BUTTON_LEFT
+
+
+## Con el dedo empieza aunque no haya qué desplazar: un arrastre tampoco aprieta nada ahí.
+func _empezar_arrastre() -> bool:
+	if not _telefono.is_visible_in_tree() or _foto_ampliada.visible:
 		return false
-	if (
-		not _telefono.is_visible_in_tree()
-		or _foto_ampliada.visible
-		or not _hay_historial_desplazable()
-	):
+	if not _hay_historial_desplazable() and not DetectorDeModoDeEntrada.tactil_activo():
 		return false
 	_arrastrando = true
 	_umbral_de_arrastre_superado = false
@@ -658,10 +708,16 @@ func _empezar_arrastre(evento: InputEvent) -> bool:
 
 
 func _arrastrar(evento: InputEvent) -> void:
+	var tactil := DetectorDeModoDeEntrada.tactil_activo()
 	if evento is InputEventMouseButton and evento.button_index == MOUSE_BUTTON_LEFT:
 		if not evento.pressed:
 			if _umbral_de_arrastre_superado:
-				get_viewport().set_input_as_handled()
+				# Con el dedo el soltado sigue su camino: quien tomó el toque tiene que enterarse
+				# de que terminó, o el toque siguiente va otra vez a él.
+				if tactil:
+					_empezar_la_inercia()
+				else:
+					get_viewport().set_input_as_handled()
 			_terminar_arrastre()
 	elif evento is InputEventMouseMotion:
 		var escala := _scroll.get_global_transform_with_canvas().get_scale().y
@@ -672,14 +728,36 @@ func _arrastrar(evento: InputEvent) -> void:
 				return
 			desplazamiento = _desplazamiento_del_arrastre
 			_umbral_de_arrastre_superado = true
-		var barra := _scroll.get_v_scroll_bar()
-		_posicion_del_arrastre = clampf(
-			_posicion_del_arrastre - desplazamiento,
-			barra.min_value,
-			maxf(barra.min_value, barra.max_value - barra.page)
-		)
-		_scroll.scroll_vertical = roundi(_posicion_del_arrastre)
+			if tactil:
+				_se_deslizo = true
+				# El aviso con el que el motor deja de dar por apretado lo que hay bajo el dedo.
+				_scroll.propagate_notification(Control.NOTIFICATION_SCROLL_BEGIN)
+		_correr_el_historial(-desplazamiento)
+		_inercia.anotar(-desplazamiento, _segundos())
 		get_viewport().set_input_as_handled()
+
+
+## Contesta `false` si no entraba entero: llegó a un extremo.
+func _correr_el_historial(cuanto: float) -> bool:
+	var barra := _scroll.get_v_scroll_bar()
+	var destino := _posicion_del_arrastre + cuanto
+	_posicion_del_arrastre = clampf(
+		destino, barra.min_value, maxf(barra.min_value, barra.max_value - barra.page)
+	)
+	_scroll.scroll_vertical = roundi(_posicion_del_arrastre)
+	return is_equal_approx(destino, _posicion_del_arrastre)
+
+
+func _empezar_la_inercia() -> void:
+	_inercia.soltar(_segundos())
+	if _inercia.en_curso():
+		_ultimo = _ahora.call()
+		set_process(true)
+
+
+func _segundos() -> float:
+	var microsegundos: int = _ahora.call()
+	return microsegundos / 1000000.0
 
 
 func _terminar_arrastre() -> void:
@@ -691,16 +769,26 @@ func _terminar_arrastre() -> void:
 	_actualizar_desplazamiento()
 
 
+## Con el dedo se desplaza también la lista de conversaciones, que no tiene pie.
 func _hay_historial_desplazable() -> bool:
 	var barra := _scroll.get_v_scroll_bar()
-	return _pie.visible and barra.max_value - barra.page > barra.min_value
+	var con_arrastre := _pie.visible or DetectorDeModoDeEntrada.tactil_activo()
+	return con_arrastre and barra.max_value - barra.page > barra.min_value
+
+
+func _pintar_la_ayuda() -> void:
+	_ayuda.text = AYUDA_TACTIL if DetectorDeModoDeEntrada.tactil_activo() else AYUDA
 
 
 func _actualizar_desplazamiento() -> void:
 	var desplazable := _hay_historial_desplazable() and not _foto_ampliada.visible
-	if _arrastrando and (not desplazable or not _telefono.is_visible_in_tree()):
+	var sigue := desplazable
+	if DetectorDeModoDeEntrada.tactil_activo():
+		sigue = not _foto_ampliada.visible
+	if _arrastrando and (not sigue or not _telefono.is_visible_in_tree()):
 		_terminar_arrastre()
 		return
+	_pintar_la_ayuda()
 	_ayuda.modulate.a = 1.0 if desplazable else 0.0
 	var forma: Control.CursorShape = (
 		Control.CURSOR_POINTING_HAND if desplazable else Control.CURSOR_ARROW
@@ -820,12 +908,52 @@ func _copiar_contenido() -> Control:
 func _ajustar() -> void:
 	var encuadre := get_viewport().get_visible_rect().size
 	LienzoDeManada.ajustar(_lienzo, encuadre)
+	_para_el_dedo(_telefono)
 	_ubicar_el_recordatorio()
 	_pintar_posicion()
 
 
+func _en_vertical() -> bool:
+	var encuadre := get_viewport().get_visible_rect().size
+	return LienzoDeManada.tamano_del_diseno(encuadre) == LienzoDeManada.TAMANO_VERTICAL
+
+
+## Los botones de `raiz` crecen en vertical hasta donde un dedo acierta, y vuelven en apaisado.
+func _para_el_dedo(raiz: Node) -> void:
+	var botones := raiz.find_children("*", "BaseButton", true, false)
+	if raiz is BaseButton:
+		botones.append(raiz)
+	var vertical := _en_vertical()
+	for boton: BaseButton in botones:
+		if not boton.has_meta(MINIMO_DE_DISENO):
+			boton.set_meta(MINIMO_DE_DISENO, boton.custom_minimum_size)
+		var minimo: Vector2 = boton.get_meta(MINIMO_DE_DISENO)
+		boton.custom_minimum_size = (
+			minimo.max(Vector2.ONE * LADO_PARA_UN_DEDO) if vertical else minimo
+		)
+
+
+## El teléfono con su funda, tan grande como entre debajo de los botones táctiles y centrado: a
+## su costado no hay lugar para el registro ni para las notas.
+func _posar_en_vertical() -> void:
+	var encuadre := get_viewport().get_visible_rect().size
+	var arriba := zona_del_boton.end.y
+	var funda := Vector2(SOBRESALE_LA_FUNDA, SOBRESALE_LA_FUNDA_ARRIBA)
+	var entero := TAMANO + funda * 2.0
+	var escala := minf(encuadre.x / entero.x, (encuadre.y - arriba) / entero.y)
+	var centro := Vector2(encuadre.x, arriba + encuadre.y) / 2.0
+	var a_la_vista := centro - TAMANO * escala / 2.0
+	var y := lerpf(encuadre.y + funda.y * escala, a_la_vista.y, _recorrido.posicion())
+	_telefono.scale = Vector2.ONE * escala / _lienzo.scale
+	_telefono.position = (Vector2(a_la_vista.x, y) - _lienzo.position) / _lienzo.scale
+
+
 func _pintar_posicion() -> void:
 	_telefono.size = TAMANO
+	if _en_vertical():
+		_posar_en_vertical()
+		return
+	_telefono.scale = Vector2.ONE
 	var arriba := CENTRO.y - TAMANO.y / 2.0
 	var centro := (
 		lerpf(CENTRO.x, CENTRO_A_LA_IZQUIERDA.x, _lateral)
@@ -1025,7 +1153,9 @@ func _burbuja_de(mensaje: Mensaje, indice: int) -> PanelContainer:
 			texto.meta_underlined = false
 			texto.mouse_filter = Control.MOUSE_FILTER_STOP
 			texto.meta_clicked.connect(
-				func(tramo: Variant) -> void: tramo_pedido.emit(mensaje.identidad, str(tramo))
+				func(tramo: Variant) -> void:
+					if not _se_deslizo:
+						tramo_pedido.emit(mensaje.identidad, str(tramo))
 			)
 		contenido.add_child(texto)
 	if mensaje.con_error:
@@ -1160,8 +1290,8 @@ func _agregar_la_funda() -> void:
 	estilo.border_color = BORDE_DE_LA_FUNDA
 	estilo.expand_margin_left = SOBRESALE_LA_FUNDA
 	estilo.expand_margin_right = SOBRESALE_LA_FUNDA
-	estilo.expand_margin_top = 24.0
-	estilo.expand_margin_bottom = 24.0
+	estilo.expand_margin_top = SOBRESALE_LA_FUNDA_ARRIBA
+	estilo.expand_margin_bottom = SOBRESALE_LA_FUNDA_ARRIBA
 	estilo.shadow_color = Color(0.0, 0.0, 0.0, 0.42)
 	estilo.shadow_size = 22
 	estilo.shadow_offset = Vector2(0.0, 12.0)
@@ -1253,6 +1383,7 @@ func _poner_el_relleno(alto: float) -> void:
 
 func _limpiar() -> void:
 	_terminar_arrastre()
+	_inercia.detener()
 	_ancla = Celular.AL_FINAL
 	_relleno = null
 	_historial.clear()
