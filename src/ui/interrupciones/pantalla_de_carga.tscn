@@ -6,7 +6,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/manada/puntos_de_carga_izquierda.svg" id="4_puntos_izquierda"]
 [ext_resource type="Texture2D" path="res://assets/ui/manada/puntos_de_carga_derecha.svg" id="5_puntos_derecha"]
 
-[node name="PantallaDeCarga" type="Control" node_paths=PackedStringArray("_marco", "_barra", "_texto", "_detalle", "_fondo", "_adornos")]
+[node name="PantallaDeCarga" type="Control" node_paths=PackedStringArray("_marco", "_centro", "_barra", "_texto", "_detalle", "_fondo", "_adornos")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -16,6 +16,7 @@ grow_vertical = 2
 theme = ExtResource("2_tema")
 script = ExtResource("1_pantalla")
 _marco = NodePath("Marco")
+_centro = NodePath("Marco/Centro")
 _barra = NodePath("Marco/Centro/Borde/Barra")
 _texto = NodePath("Marco/Centro/Texto")
 _detalle = NodePath("Marco/Centro/Detalle")
@@ -38,21 +39,25 @@ offset_bottom = 1080.0
 mouse_filter = 2
 
 [node name="BarraSuperior" type="TextureRect" parent="Marco"]
-layout_mode = 0
+layout_mode = 1
+anchor_right = 1.0
 offset_left = 104.0
 offset_top = 46.0
-offset_right = 1816.0
+offset_right = -104.0
 offset_bottom = 116.3
 mouse_filter = 2
 texture = ExtResource("3_cabecera")
 expand_mode = 1
 
 [node name="BarraInferior" type="TextureRect" parent="Marco"]
-layout_mode = 0
+layout_mode = 1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
 offset_left = 104.0
-offset_top = 963.7
-offset_right = 1816.0
-offset_bottom = 1034.0
+offset_top = -116.3
+offset_right = -104.0
+offset_bottom = -46.0
 mouse_filter = 2
 texture = ExtResource("3_cabecera")
 expand_mode = 1
@@ -70,21 +75,27 @@ texture = ExtResource("4_puntos_izquierda")
 expand_mode = 1
 
 [node name="PuntosDerecha" type="TextureRect" parent="Marco"]
-layout_mode = 0
-offset_left = 1643.0
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -277.0
 offset_top = 127.0
-offset_right = 1800.0
+offset_right = -120.0
 offset_bottom = 149.0
 mouse_filter = 2
 texture = ExtResource("5_puntos_derecha")
 expand_mode = 1
 
 [node name="Centro" type="VBoxContainer" parent="Marco"]
-layout_mode = 0
-offset_left = 566.0
-offset_top = 525.0
-offset_right = 1328.0
-offset_bottom = 605.0
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -394.0
+offset_top = -15.0
+offset_right = 368.0
+offset_bottom = 65.0
 theme_type_variation = &"Placa"
 
 [node name="Borde" type="PanelContainer" parent="Marco/Centro"]

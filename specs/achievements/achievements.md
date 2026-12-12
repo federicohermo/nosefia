@@ -114,7 +114,8 @@ conoce, ENTONCES el sistema DEBE ignorarlo.
 La pantalla de logros DEBE mostrar tres columnas, en este orden: **pistas, finales y logros**. La de
 pistas DEBE listar las pistas del caso que dejan una nota, con foto y texto: una pista de acción,
 sin foto ni texto, NO DEBE aparecer, porque nunca se descubre como las demás. La de finales DEBE
-listar todos los finales de la partida, entre ellos «Locura paranoica», con su nombre. La de logros DEBE listar los nueve.
+listar todos los finales de la partida, entre ellos «Locura paranoica», con su nombre. La de logros DEBE listar los nueve. Las tres columnas van una al lado de la otra en apaisado; en
+vertical las acomoda `BR-ACH-016`.
 
 ### BR-ACH-014 — Una entrada desbloqueada muestra, una bloqueada pregunta
 
@@ -127,6 +128,14 @@ texto «?????» en lugar de su nombre. Los nombres con «¿», «¡» y «…» 
 CUANDO el jugador elige «logros» en el menú de inicio o en el menú de pausa, el sistema DEBE abrir
 la pantalla de logros. La pantalla DEBE correr también con la partida en pausa, y NO DEBE cambiar
 nada de la partida. El cierre y el regreso a cada menú los fija BR-SAV-016.
+
+### BR-ACH-016 — En vertical las tres columnas se apilan
+
+MIENTRAS la pantalla está en vertical, el sistema DEBE apilar las tres columnas, una debajo de
+otra y en el mismo orden, en una sola lista. SI la lista no entra, ENTONCES arrastrar el dedo DEBE
+desplazarla. En un teléfono de 390×844 puntos, «Volver» DEBE medir al menos 44×44 puntos y nada
+DEBE salirse a lo ancho. CUANDO la pantalla gira, DEBE reacomodarse sin cerrarse y sin perder el
+lugar de la lista.
 
 ## Criterios de aceptación
 
@@ -218,6 +227,14 @@ ENTONCES lo mismo. Los nombres con «¿», «¡» y «…» se ven enteros con l
 DADO el menú de inicio CUANDO se elige «logros» ENTONCES se abre la pantalla. DADO el menú de pausa
 CUANDO se elige «logros» ENTONCES se abre, con el árbol en pausa, y abrirla y cerrarla no cambia la
 jornada, el reloj ni el guardado.
+
+### AC-ACH-015 — La pantalla en vertical *(verifica BR-ACH-016, BR-ACH-013)*
+
+DADO la pantalla de logros en 390×844 ENTONCES pistas, finales y logros quedan una debajo de otra,
+nada se sale a lo ancho y «Volver» mide al menos 44×44 puntos. DADO la pantalla táctil CUANDO se
+arrastra la lista hasta el final ENTONCES se ve el último logro. DADO la lista desplazada CUANDO la
+pantalla pasa a 844×390 ENTONCES las tres columnas quedan una al lado de la otra, y CUANDO vuelve a
+390×844 ENTONCES la lista está en el mismo lugar.
 
 ## No objetivos
 

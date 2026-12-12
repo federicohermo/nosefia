@@ -47,15 +47,30 @@ const _IMAGEN_DE_LOS_FINALES: Dictionary[Partida.Final, Texture2D] = {
 ## Medidas del lienzo de 1920 × 1080.
 const LADO_DE_LA_IMAGEN := 72.0
 const ANCHO_DE_LA_COLUMNA := 480.0
+## Los costados de la lista y su pie, desde los bordes del lienzo.
+const COSTADO_DE_LA_LISTA := 210.0
+const COSTADO_DE_LA_LISTA_VERTICAL := 40.0
+const PIE_DE_LA_LISTA := -140.0
+const PIE_DE_LA_LISTA_VERTICAL := -210.0
+## Las medidas del diseño vertical, en píxeles de su lienzo.
+const ANCHO_DE_LA_COLUMNA_VERTICAL := 960.0
+const LADO_DE_LA_IMAGEN_VERTICAL := 120.0
+const TAMANO_DE_VOLVER_VERTICAL := Vector2(400, 130)
+const LETRA_VERTICAL := 44
+const LETRA_DEL_TITULO_VERTICAL := 56
 
 @export var _marco: Control
 @export var _titulo: Label
-@export var _columnas: HBoxContainer
+@export var _desplazador: ScrollContainer
+@export var _columnas: BoxContainer
 @export var _volver: Button
 
 var _logros := Logros.new()
 var _caso: CasoDeInvestigacion = null
 var _listas: Dictionary[StringName, VBoxContainer] = {}
+var _en_vertical := false
+## Dónde estaba la lista en vertical: en apaisado entra entera y ese lugar se pierde.
+var _lugar_de_la_lista := 0
 
 
 func _ready() -> void:
@@ -65,6 +80,7 @@ func _ready() -> void:
 	_volver.pressed.connect(cerrar)
 	for titulo: String in [TEXTO_DE_LAS_PISTAS, TEXTO_DE_LOS_FINALES, TEXTO_DE_LOS_LOGROS]:
 		_columnas.add_child(_columna(titulo))
+	LienzoDeManada.admitir_vertical(_marco)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
 	_ajustar_al_viewport()
 
@@ -78,7 +94,10 @@ func preparar(logros: Logros, caso: CasoDeInvestigacion) -> void:
 
 func abrir() -> void:
 	_pintar()
+	_acomodar_las_entradas(get_viewport().get_visible_rect().size)
 	visible = true
+	_lugar_de_la_lista = 0
+	_desplazador.scroll_vertical = 0
 	_volver.grab_focus(true)
 
 
@@ -125,6 +144,8 @@ func _columna(titulo: String) -> VBoxContainer:
 	var desplazable := ScrollContainer.new()
 	desplazable.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	desplazable.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	# En vertical el arrastre tiene que llegar a la lista de las tres columnas.
+	desplazable.mouse_filter = Control.MOUSE_FILTER_PASS
 	var lista := VBoxContainer.new()
 	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	desplazable.add_child(lista)
@@ -184,4 +205,59 @@ func _agregar(columna: StringName, alcanzada: bool, imagen: Texture2D, nombre: S
 
 
 func _ajustar_al_viewport() -> void:
-	LienzoDeManada.ajustar(_marco, get_viewport().get_visible_rect().size)
+	var disponible := get_viewport().get_visible_rect().size
+	var vertical := LienzoDeManada.tamano_del_diseno(disponible) == LienzoDeManada.TAMANO_VERTICAL
+	if _en_vertical and not vertical:
+		_lugar_de_la_lista = _desplazador.scroll_vertical
+	LienzoDeManada.ajustar(_marco, disponible)
+	_acomodar(disponible, vertical)
+	if vertical and not _en_vertical:
+		_volver_al_lugar()
+	_en_vertical = vertical
+
+
+## En vertical las columnas se apilan y dejan de desplazarse solas: se desplaza la lista entera.
+func _acomodar(disponible: Vector2, vertical: bool) -> void:
+	var costado := COSTADO_DE_LA_LISTA_VERTICAL if vertical else COSTADO_DE_LA_LISTA
+	_desplazador.offset_left = costado
+	_desplazador.offset_right = -costado
+	_desplazador.offset_bottom = PIE_DE_LA_LISTA_VERTICAL if vertical else PIE_DE_LA_LISTA
+	_columnas.vertical = vertical
+	var ancho := ANCHO_DE_LA_COLUMNA_VERTICAL if vertical else ANCHO_DE_LA_COLUMNA
+	for columna: Control in _columnas.get_children():
+		columna.custom_minimum_size.x = ancho
+		var encabezado := columna.get_child(0) as Label
+		LienzoDeManada.agrandar_en_vertical(
+			encabezado, disponible, Vector2.ZERO, LETRA_DEL_TITULO_VERTICAL
+		)
+		var desplazable := columna.get_child(1) as ScrollContainer
+		desplazable.vertical_scroll_mode = (
+			ScrollContainer.SCROLL_MODE_DISABLED if vertical else ScrollContainer.SCROLL_MODE_AUTO
+		)
+	_acomodar_las_entradas(disponible)
+	LienzoDeManada.agrandar_en_vertical(
+		_volver, disponible, TAMANO_DE_VOLVER_VERTICAL, LETRA_DEL_TITULO_VERTICAL
+	)
+	LienzoDeManada.agrandar_en_vertical(
+		_titulo, disponible, Vector2.ZERO, LETRA_DEL_TITULO_VERTICAL
+	)
+
+
+func _acomodar_las_entradas(disponible: Vector2) -> void:
+	var vertical := LienzoDeManada.tamano_del_diseno(disponible) == LienzoDeManada.TAMANO_VERTICAL
+	var lado := LADO_DE_LA_IMAGEN_VERTICAL if vertical else LADO_DE_LA_IMAGEN
+	for lista: VBoxContainer in _listas.values():
+		for entrada: Node in lista.get_children():
+			(entrada.get_child(0) as Control).custom_minimum_size = Vector2.ONE * lado
+			LienzoDeManada.agrandar_en_vertical(
+				entrada.get_child(1) as Label, disponible, Vector2.ZERO, LETRA_VERTICAL
+			)
+
+
+## La lista tarda dos cuadros en medir sus entradas: antes, el lugar se recorta.
+func _volver_al_lugar() -> void:
+	if not is_inside_tree():
+		return
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_desplazador.scroll_vertical = _lugar_de_la_lista

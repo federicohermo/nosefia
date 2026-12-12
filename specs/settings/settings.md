@@ -3,7 +3,7 @@ schema_version: 1
 capability_id: CAP-CFG
 status: ratified
 owner: por definir
-provenance: fichas «2. Menú de inicio» (sección «Interfaz de configuraciones») y «Pausa y menú de pausa»; rangos, pasos y defectos decididos por el dueño en #378, provisorios hasta que el testing los ajuste; «Controles» (esquema de teclado y mouse) de la ficha «2. Menú de inicio», #379; esquema de joystick de la misma ficha y decisión del dueño del 2026-11-04, #380; pestañas y tecla secundaria de la pantalla de controles, bocetos aprobados por el dueño el 2026-11-08, #929; glifos según el joystick conectado y L3 y R3 como píldora, decisión del dueño del 2026-11-10; modo de entrada, decisiones del dueño del 2026-12-11 sobre los controles para celular, #987
+provenance: fichas «2. Menú de inicio» (sección «Interfaz de configuraciones») y «Pausa y menú de pausa»; rangos, pasos y defectos decididos por el dueño en #378, provisorios hasta que el testing los ajuste; «Controles» (esquema de teclado y mouse) de la ficha «2. Menú de inicio», #379; esquema de joystick de la misma ficha y decisión del dueño del 2026-11-04, #380; pestañas y tecla secundaria de la pantalla de controles, bocetos aprobados por el dueño el 2026-11-08, #929; glifos según el joystick conectado y L3 y R3 como píldora, decisión del dueño del 2026-11-10; modo de entrada, decisiones del dueño del 2026-12-11 sobre los controles para celular, #987; diseño vertical y arrastre con el dedo, GJ-107 y las mismas decisiones, #990
 ---
 
 # Capacidad: configuraciones
@@ -449,6 +449,22 @@ clave, y cada cambio DEBE llegar al disco en el momento (`BR-CFG-012`). SI el ar
 o guarda un valor que no es uno de los tres, ENTONCES DEBE usar Automático y conservar las demás
 preferencias y asignaciones. Volver al menú y empezar un nuevo juego NO DEBEN tocarlo
 (`BR-CFG-011`).
+
+### BR-CFG-047 — En vertical, Configuraciones se usa con el dedo
+
+MIENTRAS la pantalla está en vertical, Configuraciones DEBE usar un diseño vertical: el nombre de
+cada fila arriba de sus controles, y los controles a lo ancho de la pantalla. En un teléfono de
+390×844 puntos, cada barra y cada botón DEBE medir al menos 44×44 puntos. Nada DEBE salirse a lo
+ancho, tampoco con la letra al máximo (`BR-CFG-008`). En apaisado la pantalla DEBE verse como
+antes de este diseño. CUANDO la pantalla gira, DEBE reacomodarse sin cerrarse, sin cambiar un
+valor y sin perder el lugar de la lista.
+
+### BR-CFG-048 — La lista se desplaza con el dedo, y la barra se arrastra
+
+SI las filas no entran en la pantalla, ENTONCES arrastrar el dedo fuera de las barras DEBE
+desplazar la lista, también cuando el arrastre empieza sobre un botón, y ese botón NO DEBE
+apretarse. Arrastrar sobre una barra DEBE cambiar su valor (`BR-CFG-004`) y NO DEBE desplazar la
+lista.
 
 ## Criterios de aceptación
 
@@ -903,6 +919,26 @@ DADO Configuraciones abierta con el modo en Automático CUANDO se aprieta > ENTO
 Táctil; otra vez, Teclado y mouse; otra vez, Automático. CUANDO se aprieta < ENTONCES muestra
 Teclado y mouse. DADO cada cambio ENTONCES, antes de cerrar la pantalla, leer las preferencias del
 disco devuelve el modo mostrado, y el juego ya usa ese modo.
+
+### AC-CFG-058 — El diseño vertical entra en un teléfono *(verifica BR-CFG-047)*
+
+DADO Configuraciones en una pantalla de 390×844 ENTONCES el nombre de cada fila queda arriba de
+sus controles, cada barra y cada botón miden al menos 44×44 puntos y ninguno se sale a lo ancho,
+también con la letra al máximo. DADO la pantalla en 1920×1080 ENTONCES cada nombre queda a la
+izquierda de sus controles, en la misma fila.
+
+### AC-CFG-059 — Arrastrar la lista y arrastrar una barra *(verifica BR-CFG-048, BR-CFG-004)*
+
+DADO Configuraciones en 390×844 con pantalla táctil y la lista arriba de todo CUANDO se arrastra
+hacia arriba sobre el nombre de una fila, o sobre un botón, ENTONCES la lista se desplaza y ningún
+valor cambia. CUANDO se arrastra sobre una barra de un tope al otro ENTONCES la barra llega al
+tope y la lista no se mueve.
+
+### AC-CFG-060 — Girar no cierra ni pierde nada *(verifica BR-CFG-047)*
+
+DADO Configuraciones en 390×844, con un valor cambiado y la lista desplazada CUANDO la pantalla
+pasa a 844×390 y vuelve ENTONCES sigue abierta, con el mismo valor, el mismo control elegido y la
+lista en el mismo lugar.
 
 ## No objetivos
 
