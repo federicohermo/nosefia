@@ -105,3 +105,12 @@ func test_correr_acelera_mas_que_caminar_y_con_peso_acelera_menos() -> void:  # 
 	assert_float(ReglasDelJugador.MULTIPLICADOR_DE_CORRER_INTERMEDIO).is_less(
 		ReglasDelJugador.MULTIPLICADOR_DE_CORRER
 	)
+
+
+func test_se_corre_desde_el_borde_del_joystick() -> void:  # AC-PLY-221
+	var umbral := ReglasDelJugador.INCLINACION_PARA_CORRER
+	assert_float(umbral).is_greater(0.0)
+	assert_float(umbral).is_less(1.0)
+	assert_bool(ReglasDelJugador.correr_por_inclinacion(umbral - 0.01, umbral)).is_false()
+	assert_bool(ReglasDelJugador.correr_por_inclinacion(umbral, umbral)).is_true()
+	assert_bool(ReglasDelJugador.correr_por_inclinacion(1.0, umbral)).is_true()

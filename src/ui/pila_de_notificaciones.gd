@@ -78,9 +78,12 @@ var _entro := false
 var _salio := false
 var _avisando := false
 var _tactil := false
+## El margen de arriba que trae la escena.
+var _arriba := 0.0
 
 
 func _ready() -> void:
+	_arriba = _marco.offset_top
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
 	_pila.sort_children.connect(_desplazar_carteles)
 	_ajustar_al_viewport()
@@ -92,6 +95,16 @@ func _process(delta: float) -> void:
 	_animar(delta)
 	_estado.avanzar(delta)
 	_pintar()
+
+
+## La pila empieza a `margen` píxeles del borde de arriba, o donde la pone su escena si eso ya es
+## más abajo. En modo táctil, arriba está el botón del celular.
+func bajar(margen: float) -> void:
+	_marco.position.y = maxf(margen, _arriba)
+
+
+func subir() -> void:
+	_marco.position.y = _arriba
 
 
 func avisar_llegada(comprador: Comprador) -> void:

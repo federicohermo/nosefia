@@ -139,6 +139,13 @@ está abierta desde el menú de inicio, ENTONCES Esc DEBE cerrarla y dejar el me
 Lo mismo vale para la pantalla de logros: abierta desde la pausa, Esc la cierra y deja el menú de
 pausa, sin reanudar; abierta desde el menú de inicio, Esc la cierra y deja el menú de inicio.
 
+### BR-SAV-026 — En modo táctil, la pausa tiene un botón
+
+MIENTRAS el juego está en modo táctil ([`settings`](../settings/settings.md), BR-CFG-037), el
+botón de pausa y de salida ([`player-actions`](../player-actions/player-actions.md), BR-PLY-087)
+DEBE hacer lo mismo que Esc (BR-SAV-016): pausar, reanudar o cerrar lo que está abierto. CUANDO Esc
+no hace nada, NO DEBE haber botón.
+
 ### BR-SAV-017 — El menú de pausa muestra cuatro opciones
 
 El menú de pausa DEBE mostrar cuatro opciones, en este orden: **reanudar, configuraciones, logros
@@ -562,6 +569,13 @@ disponible con y sin guardado.
 DADO el juego en la web CUANDO se elige la opción de sesión dos veces seguidas ENTONCES cada
 elección emite un pedido de sesión, ninguna emite un pedido de nuevo juego, de continuar ni de
 salir, y el menú sigue aceptando un pedido de nuevo juego después.
+
+### AC-SAV-055 — El botón táctil pausa y reanuda *(verifica BR-SAV-026, BR-SAV-016)*
+
+DADO modo táctil y la jornada corriendo CUANDO se toca el botón de pausa ENTONCES el árbol queda en
+pausa y se ve el menú. CUANDO se toca el mismo lugar, ahora con la X, ENTONCES la jornada se reanuda.
+DADO Configuraciones abierta desde la pausa CUANDO se toca la X ENTONCES se cierra y la pausa queda.
+DADO la pantalla de final ENTONCES no hay botón.
 
 ## No objetivos
 

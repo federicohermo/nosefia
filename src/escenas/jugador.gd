@@ -50,6 +50,8 @@ const TapaDelContenedorLocal := preload("res://src/escenas/puestos/tapa_del_cont
 ## puerta cruzaría capas sin dejar rastro.
 @export var agarre: Agarre
 @export var examen: Examen
+## Los controles del modo táctil. Sin ellos se juega igual con teclado, mouse o joystick.
+@export var _controles_tactiles: ControlesTactiles
 
 ## Lo que un puesto cuenta de lo que se mira, antes de lo que el objeto dice de sí: la caja del
 ## depósito dice cuántas tiene, y eso lo sabe el puesto de esta noche. Lo cablea la escena; sin
@@ -170,6 +172,10 @@ func _ready() -> void:
 	examen.examen_iniciado.connect(_al_empezar_a_examinar)
 	examen.examen_terminado.connect(reanudar)
 	agarre.objeto_soltado.connect(_devolver_al_mundo)
+	if _controles_tactiles != null:
+		referencia_cambiada.connect(_controles_tactiles.pintar_referencia)
+		_controles_tactiles.mirada_deslizada.connect(_al_deslizar_la_mirada)
+		_controles_tactiles.seguir_al_jugador(suspendido, examen.esta_examinando)
 
 
 ## Deja de chocar con el detalle de un mueble: el cuerpo y los brazos chocan con su contorno.
@@ -396,6 +402,12 @@ func _process(delta: float) -> void:
 	_retomando_la_vista = _retomando_la_vista and atrasado
 	if _asomado:
 		_camara.global_transform = _vista_asomada
+
+
+## El dedo en la mitad derecha gira como el mouse: con la sensibilidad vigente y sumándose a él.
+func _al_deslizar_la_mirada(recorrido: Vector2) -> void:
+	_control.girar(recorrido)
+	_aplicar_la_rotacion()
 
 
 ## `Input.get_vector` ya devuelve `x` a la derecha e `y` adelante, que es la convención con la
