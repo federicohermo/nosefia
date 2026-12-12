@@ -39,7 +39,7 @@ func _pantalla(preferencias: Preferencias = Preferencias.new()) -> PantallaDeCon
 	return pantalla
 
 
-func _fila(pantalla: PantallaDeConfiguraciones, indice: int) -> HBoxContainer:
+func _fila(pantalla: PantallaDeConfiguraciones, indice: int) -> Container:
 	return pantalla.filas()[indice]
 
 
@@ -64,7 +64,7 @@ func _barra(pantalla: PantallaDeConfiguraciones, campo: Preferencias.Campo) -> H
 func test_muestra_las_ocho_filas_en_orden_con_menos_barra_y_mas() -> void:  # AC-CFG-001
 	var pantalla := _pantalla()
 	var nombres: Array[String] = []
-	for fila: HBoxContainer in pantalla.filas():
+	for fila: Container in pantalla.filas():
 		nombres.append((fila.get_child(0) as Label).text)
 	assert_array(nombres).is_equal(FILAS)
 	for indice: int in range(5):

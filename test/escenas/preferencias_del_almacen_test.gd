@@ -72,7 +72,7 @@ func test_la_sensibilidad_cambiada_en_la_pausa_vale_al_reanudar() -> void:  # AC
 	assert_int(pantalla.layer).is_greater(menu.layer)
 	assert_bool(get_tree().paused).is_true()
 	assert_int(Input.mouse_mode).is_not_equal(Input.MOUSE_MODE_CAPTURED)
-	var fila: HBoxContainer = pantalla.filas()[Preferencias.CAMPOS.find(C.SENSIBILIDAD)]
+	var fila: Container = pantalla.filas()[Preferencias.CAMPOS.find(C.SENSIBILIDAD)]
 	for _vez: int in range(4):
 		(fila.get_child(3) as Button).pressed.emit()
 	assert_float(ArchivoDePreferencias.new().cargar().valor(C.SENSIBILIDAD)).is_equal_approx(

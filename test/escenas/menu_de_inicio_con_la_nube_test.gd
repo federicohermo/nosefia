@@ -171,7 +171,7 @@ func _textos_de(contenedor: Node) -> Array[String]:
 ## La web se le avisa antes de entrar al árbol: los tests corren fuera de ella.
 func _sin_encimarse(menu: Control) -> void:
 	var columna: VBoxContainer = menu.get_node("Marco/Opciones")
-	var fila: HBoxContainer = menu.get_node("Marco/Fila")
+	var fila: BoxContainer = menu.get_node("Marco/Fila")
 	var ultimo := (columna.get_children().back() as Button).get_global_rect()
 	var abajo := (fila.get_child(0) as Button).get_global_rect()
 	var pie := (menu.get_node("Marco/BarraInferior") as Control).get_global_rect()
@@ -190,7 +190,7 @@ func test_en_la_web_la_sesion_sigue_la_columna_sin_encimarse() -> void:  # AC-SA
 	var menu := _menu(true)
 	await await_idle_frame()
 	var columna: VBoxContainer = menu.get_node("Marco/Opciones")
-	var fila: HBoxContainer = menu.get_node("Marco/Fila")
+	var fila: BoxContainer = menu.get_node("Marco/Fila")
 	assert_array(_textos_de(columna)).is_equal(
 		["CONTINUAR", "NUEVO JUEGO", "LOGROS", MenuDeInicio.TEXTO_DE_INICIAR_SESION]
 	)

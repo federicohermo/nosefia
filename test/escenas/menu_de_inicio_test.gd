@@ -239,7 +239,7 @@ func test_cambiar_una_preferencia_invalida_la_copia() -> void:
 		var pantalla := _configuraciones(menu)
 		_boton(menu, "CONFIGURACIONES").pressed.emit()
 		assert_int(_camino(menu)).is_equal(EntradaAlAlmacen.Camino.LA_COPIA)
-		var fila: HBoxContainer = pantalla.filas()[Preferencias.CAMPOS.find(campo)]
+		var fila: Container = pantalla.filas()[Preferencias.CAMPOS.find(campo)]
 		(fila.get_child(1) as Button).pressed.emit()
 		pantalla._unhandled_input(_esc())
 		assert_bool(pantalla.visible).is_false()
@@ -253,7 +253,7 @@ func test_reasignar_una_tecla_invalida_la_copia() -> void:  # AC-CFG-022
 	var pantalla := _configuraciones(menu)
 	_boton(menu, "CONFIGURACIONES").pressed.emit()
 	assert_int(_camino(menu)).is_equal(EntradaAlAlmacen.Camino.LA_COPIA)
-	var fila: HBoxContainer = pantalla.filas()[Preferencias.CAMPOS.size() + 1]
+	var fila: Container = pantalla.filas()[Preferencias.CAMPOS.size() + 1]
 	(fila.get_child(1) as Button).pressed.emit()
 	var controles: PantallaDeControles = pantalla.get_node("Controles")
 	controles.elegir(AsignacionDeControles.EXAMINAR, 0)
@@ -270,7 +270,7 @@ func test_la_letra_cambia_al_volver_de_configuraciones() -> void:  # AC-CFG-008,
 	var pantalla := _configuraciones(menu)
 	var titulo: Label = pantalla.marco().get_node("Titulo")
 	var antes := titulo.get_theme_font_size("font_size")
-	var fila: HBoxContainer = pantalla.filas()[Preferencias.CAMPOS.find(Preferencias.Campo.TEXTOS)]
+	var fila: Container = pantalla.filas()[Preferencias.CAMPOS.find(Preferencias.Campo.TEXTOS)]
 	(fila.get_child(3) as Button).pressed.emit()
 	await get_tree().process_frame
 	assert_int(titulo.get_theme_font_size("font_size")).is_equal(antes)
@@ -294,7 +294,7 @@ func test_mas_en_el_brillo_llega_al_disco_con_la_pantalla_abierta() -> void:  # 
 	var menu := _menu()
 	_boton(menu, "CONFIGURACIONES").pressed.emit()
 	var pantalla := _configuraciones(menu)
-	var fila: HBoxContainer = pantalla.filas()[Preferencias.CAMPOS.find(Preferencias.Campo.BRILLO)]
+	var fila: Container = pantalla.filas()[Preferencias.CAMPOS.find(Preferencias.Campo.BRILLO)]
 	(fila.get_child(3) as Button).pressed.emit()
 	assert_bool(pantalla.visible).is_true()
 	var leidas := ArchivoDePreferencias.new().cargar()
@@ -319,7 +319,7 @@ func test_un_archivo_de_preferencias_ilegible_no_impide_el_menu() -> void:  # AC
 	var pantalla := _configuraciones(menu)
 	_boton(menu, "CONFIGURACIONES").pressed.emit()
 	for campo: Preferencias.Campo in Preferencias.CAMPOS:
-		var fila: HBoxContainer = pantalla.filas()[Preferencias.CAMPOS.find(campo)]
+		var fila: Container = pantalla.filas()[Preferencias.CAMPOS.find(campo)]
 		assert_float((fila.get_child(2) as HSlider).value).is_equal_approx(
 			Preferencias.new().valor(campo), 1e-6
 		)
