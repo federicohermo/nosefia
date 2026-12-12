@@ -127,7 +127,7 @@ func _tamano_de_configuraciones() -> int:
 	add_child(configuraciones)
 	await get_tree().process_frame
 	var tamanos: Array[int] = []
-	for nodo: Node in configuraciones.get_node("Fondo/Panel/Filas").find_children(
+	for nodo: Node in configuraciones.get_node("Fondo/Panel/Desplazador/Filas").find_children(
 		"*", "Label", true, false
 	):
 		tamanos.append((nodo as Label).get_theme_font_size("font_size"))
