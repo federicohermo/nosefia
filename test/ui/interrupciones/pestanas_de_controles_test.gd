@@ -103,7 +103,11 @@ func test_las_pestanas_se_eligen_con_el_mouse_o_por_foco() -> void:  # AC-CFG-03
 	var pantalla := _pantalla()
 	var del_joystick: Button = pantalla.get("_pestana_del_joystick")
 	var del_teclado: Button = pantalla.get("_pestana_del_teclado")
-	assert_bool(del_joystick.focus_mode != Control.FOCUS_NONE).is_true()
+	var tactil: Button = pantalla.get("_pestana_tactil")
+	for pestana: Button in [del_teclado, del_joystick, tactil]:
+		assert_bool(pestana.focus_mode != Control.FOCUS_NONE).is_true()
+	tactil.pressed.emit()
+	assert_int(pantalla.pestana()).is_equal(DISPOSITIVO.TACTIL)
 	del_joystick.pressed.emit()
 	assert_bool(pantalla.pestana_del_joystick()).is_true()
 	del_teclado.pressed.emit()

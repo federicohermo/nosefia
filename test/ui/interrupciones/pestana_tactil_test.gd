@@ -139,6 +139,15 @@ func test_la_pestana_elegida_tiene_el_fondo_claro_y_el_texto_oscuro() -> void:  
 			assert_bool(letra < 0.5).is_equal(cual == elegida)
 
 
+func test_joystick_elegida_sin_joystick_sigue_apagada() -> void:  # AC-CFG-068
+	var pantalla := await _pantalla()
+	await _tocar_la_pestana(pantalla, D.TACTIL)
+	_flecha(pantalla).pressed.emit()
+	var del_joystick := _boton_de_pestana(pantalla, D.MANDO)
+	assert_bool(del_joystick.button_pressed).is_true()
+	assert_float(del_joystick.modulate.a).is_less(1.0)
+
+
 func test_en_modo_tactil_se_abre_en_tactil() -> void:  # AC-CFG-032
 	var pantalla := await _pantalla(APAISADO, true)
 	assert_int(pantalla.pestana()).is_equal(D.TECLADO)
