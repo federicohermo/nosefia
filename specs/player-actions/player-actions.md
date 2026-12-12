@@ -690,30 +690,6 @@ el cursor perdido no cambian (BR-SAV-016, BR-CFG-021).
 
 ## Criterios de aceptación
 
-### AC-PLY-199 — Un toque sobre el local no hace nada *(verifica BR-PLY-062)*
-
-DADO el juego en la web, en modo táctil, con el cursor suelto y algo levantable al alcance CUANDO
-llega un toque sobre el local, con su copia de clic ENTONCES no se agarra ni se usa nada, el cursor
-sigue suelto y no se pide tomado. CUANDO llega la copia de movimiento de ese toque ENTONCES la
-vista no gira. DADO algo en la mano CUANDO llega el toque ENTONCES sigue en la mano. DADO modo
-táctil y el escritorio CUANDO llega un movimiento de mouse ENTONCES la vista tampoco gira.
-
-### AC-PLY-200 — El modo táctil suelta el cursor *(verifica BR-PLY-062)*
-
-DADO la jornada con el cursor tomado CUANDO el juego pasa a modo táctil ENTONCES el cursor queda
-suelto y no se vuelve a pedir, ni al reanudar ni al cerrar una interfaz. CUANDO deja el modo táctil
-en el escritorio ENTONCES se vuelve a tomar.
-
-### AC-PLY-201 — Perder el cursor no pausa en modo táctil *(verifica BR-PLY-062)*
-
-DADO modo táctil CUANDO el cursor pasa de tomado a suelto sin que el juego lo suelte ENTONCES el
-juego no se pausa. DADO lo mismo fuera del modo táctil ENTONCES se pausa.
-
-### AC-PLY-202 — El toque en lo examinado y en la interfaz *(verifica BR-PLY-062)*
-
-DADO modo táctil y algo en examen CUANDO se arrastra el dedo ENTONCES lo examinado gira. DADO modo
-táctil y un botón de una interfaz CUANDO se lo toca ENTONCES se aprieta.
-
 ### AC-PLY-001 — La diagonal no corre *(verifica BR-PLY-001)*
 
 DADO una entrada de adelante y derecha a la vez CUANDO se calcula la velocidad ENTONCES su módulo
@@ -1831,6 +1807,30 @@ puerta ENTONCES emite diez avisos de trabada y la hoja no gira. CUANDO se pulsa 
 llave en la mano, o el primario con el control suspendido o en pausa, ENTONCES la puerta sigue
 cerrada y trabada, sin avisos. CUANDO se pulsa el primario con la llave en la mano sobre el portón
 del depósito o sobre la entrada ENTONCES avisan de trabada como siempre y no giran.
+
+### AC-PLY-199 — Un toque sobre el local no hace nada *(verifica BR-PLY-062)*
+
+DADO el juego en la web, en modo táctil, con el cursor suelto y algo levantable al alcance CUANDO
+llega un toque sobre el local, con su copia de clic ENTONCES no se agarra ni se usa nada, el cursor
+sigue suelto y no se pide tomado. CUANDO llega la copia de movimiento de ese toque ENTONCES la
+vista no gira. DADO algo en la mano CUANDO llega el toque ENTONCES sigue en la mano. DADO modo
+táctil y el escritorio CUANDO llega un movimiento de mouse ENTONCES la vista tampoco gira.
+
+### AC-PLY-200 — El modo táctil suelta el cursor *(verifica BR-PLY-062)*
+
+DADO la jornada con el cursor tomado CUANDO el juego pasa a modo táctil ENTONCES el cursor queda
+suelto y no se vuelve a pedir, ni al reanudar ni al cerrar una interfaz. CUANDO deja el modo táctil
+en el escritorio ENTONCES se vuelve a tomar.
+
+### AC-PLY-201 — Perder el cursor no pausa en modo táctil *(verifica BR-PLY-062)*
+
+DADO modo táctil CUANDO el cursor pasa de tomado a suelto sin que el juego lo suelte ENTONCES el
+juego no se pausa. DADO lo mismo fuera del modo táctil ENTONCES se pausa.
+
+### AC-PLY-202 — El toque en lo examinado y en la interfaz *(verifica BR-PLY-062)*
+
+DADO modo táctil y algo en examen CUANDO se arrastra el dedo ENTONCES lo examinado gira. DADO modo
+táctil y un botón de una interfaz CUANDO se lo toca ENTONCES se aprieta.
 
 ## No objetivos
 
