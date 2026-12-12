@@ -337,7 +337,7 @@ func _girar(tamano: Vector2i) -> void:
 	await _cuadros(4)
 
 
-func test_en_tablet_apaisada_la_x_no_tapa_el_titulo_de_la_computadora() -> void:  # AC-PLY-239
+func test_en_tablet_apaisada_la_x_no_tapa_el_titulo_de_la_computadora() -> void:  # AC-PLY-245
 	get_window().size = TABLET_APAISADA
 	await _abrir(M.AUTOMATICO)
 	_computadora().call("abrir")
@@ -348,10 +348,10 @@ func test_en_tablet_apaisada_la_x_no_tapa_el_titulo_de_la_computadora() -> void:
 	_dedo(0, _punto_de_la_mirada(), true)
 	_dedo(0, _punto_de_la_mirada(), false)
 	await _cuadros(4)
-	_afirmar_libre_de_la_x(titulo)
+	_afirmar_libre_de_la_x(titulo, pantalla.get("_marco"))
 	pantalla.mostrar_conjunta(true)
 	await _cuadros(4)
-	_afirmar_libre_de_la_x(titulo)
+	_afirmar_libre_de_la_x(titulo, pantalla.get("_marco"))
 	pantalla.mostrar_conjunta(false)
 	_mover_el_mouse()
 	await _cuadros(4)

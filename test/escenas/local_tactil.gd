@@ -176,7 +176,8 @@ func _letras(titulo: Label) -> Array[Rect2]:
 	return letras
 
 
-func _afirmar_libre_de_la_x(titulo: Label) -> void:
+## Libre de la X y entero dentro del marco de su pantalla.
+func _afirmar_libre_de_la_x(titulo: Label, marco: Control) -> void:
 	var salida := _rect(_control(ControlesTactiles.SALIDA))
 	assert_bool(_control(ControlesTactiles.SALIDA).is_visible_in_tree()).is_true()
 	var letras := _letras(titulo)
@@ -185,5 +186,12 @@ func _afirmar_libre_de_la_x(titulo: Label) -> void:
 		(
 			assert_bool(letra.has_area() and not letra.intersects(salida))
 			. override_failure_message("la X %s tapa %s en %s" % [salida, titulo.text, letra])
+			. is_true()
+		)
+		(
+			assert_bool(_rect(marco).grow(0.5).encloses(letra))
+			. override_failure_message(
+				"%s se sale de %s en %s" % [titulo.text, _rect(marco), letra]
+			)
 			. is_true()
 		)

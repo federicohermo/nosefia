@@ -781,6 +781,10 @@ En la ventanilla Esc pausa (BR-PLY-034). Por eso, MIENTRAS la ventanilla está a
 atención se puede abandonar con el clic derecho, el botón DEBE ser la X y tocarlo DEBE salir como
 ese clic. Si no se puede abandonar, el botón es la pausa.
 
+MIENTRAS la X está a la vista sobre la computadora o el panel de la ventanilla, NO DEBE tapar su
+título: el texto DEBE quedar entero a la derecha de la X y dentro de la pantalla, y la cabecera que
+lo enmarca DEBE acompañarlo. CUANDO se deja el modo táctil, el título DEBE volver a su lugar.
+
 ### BR-PLY-088 — Arriba a la derecha está el botón del celular
 
 MIENTRAS el juego está en modo táctil, el recordatorio del celular DEBE verse arriba a la derecha,
@@ -2150,6 +2154,13 @@ lee y se toca queda dentro de la pantalla. DADO 390×844 ENTONCES ningún botón
 DADO la computadora con unidades anotadas, el programa con un producto en un renglón o un diálogo
 abierto, en apaisado CUANDO la pantalla pasa a vertical y vuelve ENTONCES sigue abierto, con lo
 mismo cargado, y en apaisado cada elemento vuelve a su lugar.
+
+### AC-PLY-245 — La X no tapa los títulos *(verifica BR-PLY-087)*
+
+DADO el modo táctil en 1180×820 CUANDO se abre la computadora, también en la pantalla conjunta, o el
+panel de la ventanilla ENTONCES cada letra del título queda fuera de la X y dentro de la pantalla, y
+en el panel la cabecera acompaña al título. CUANDO se deja el modo táctil ENTONCES el título vuelve a
+su lugar.
 
 ## No objetivos
 

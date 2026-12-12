@@ -153,7 +153,7 @@ func test_la_salida_del_panel_no_nombra_el_mouse() -> void:  # AC-PLY-240
 	assert_bool((salida.get_node("Icono") as CanvasItem).is_visible_in_tree()).is_true()
 
 
-func test_en_tablet_apaisada_la_x_no_tapa_el_titulo_del_panel() -> void:  # AC-PLY-240
+func test_en_tablet_apaisada_la_x_no_tapa_el_titulo_del_panel() -> void:  # AC-PLY-245
 	await _con_el_panel_de_cobro(TABLET_APAISADA, M.AUTOMATICO)
 	var titulo: Label = _panel().get("_titulo")
 	var cabecera: Control = _panel().get_node("Fondo/Panel/Cabecera")
@@ -162,7 +162,7 @@ func test_en_tablet_apaisada_la_x_no_tapa_el_titulo_del_panel() -> void:  # AC-P
 	_dedo(0, _punto_de_la_mirada(), true)
 	_dedo(0, _punto_de_la_mirada(), false)
 	await _cuadros(4)
-	_afirmar_libre_de_la_x(titulo)
+	_afirmar_libre_de_la_x(titulo, _panel().get("_marco"))
 	# La cabecera dibujada acompaña al texto: si no, su pestaña lo cruza.
 	var corrido := _letras(titulo)[0].position.x - _rect(cabecera).position.x
 	assert_float(corrido).is_equal_approx(hueco, 0.5)
