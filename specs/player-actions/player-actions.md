@@ -2092,7 +2092,8 @@ mide menos de 44 puntos de lado.
 
 DADO modo táctil sin ningún dedo ENTONCES el joystick no se ve. CUANDO un dedo apoya en dos puntos
 distintos de la mitad izquierda, uno por vez, ENTONCES el joystick se centra en cada punto y el
-jugador no camina hasta que el dedo se mueve, y al levantarlo se oculta. DADO un dedo que apoya
+jugador no camina hasta que el dedo se mueve, y al levantarlo se oculta. Un segundo dedo en esa
+mitad no lo mueve. DADO un dedo que apoya
 sobre un botón de esa mitad ENTONCES no aparece.
 
 ### AC-PLY-256 — «DESLIZAR» se va con el primer giro *(verifica BR-PLY-084)*

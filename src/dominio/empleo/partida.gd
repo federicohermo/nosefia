@@ -127,6 +127,9 @@ var numeros_de_ticket := NumerosDeTicket.new()
 ## Si ya se mostró el pensamiento de la primera pista anotada (BR-SUB-016).
 var primera_pista_pensada := false
 
+## Si la vista ya se giró deslizando el dedo, y la indicación que lo pide no vuelve.
+var vista_deslizada := false
+
 var _expediente: Expediente
 var _legajo: Legajo
 var _jornada: int = ReglasDeLaPartida.PRIMERA_JORNADA
@@ -207,6 +210,9 @@ static func desde(datos: Dictionary) -> Partida:
 	partida._mopa_secada = saneado[PartidaSerializada.clave(PartidaSerializada.Campo.MOPA_SECADA)]
 	partida.primera_pista_pensada = saneado[PartidaSerializada.clave(
 		PartidaSerializada.Campo.PRIMERA_PISTA_PENSADA
+	)]
+	partida.vista_deslizada = saneado[PartidaSerializada.clave(
+		PartidaSerializada.Campo.VISTA_DESLIZADA
 	)]
 	var guardada: int = saneado[PartidaSerializada.clave(PartidaSerializada.Campo.SEMILLA)]
 	if guardada > 0:

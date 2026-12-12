@@ -17,6 +17,7 @@ func _completo() -> Dictionary:
 		"devoluciones": ["Buen día!", "Hola"],
 		"mopa_secada": true,
 		"primera_pista_pensada": true,
+		"vista_deslizada": true,
 		"expediente": ["2B"],
 		"notas": [{"texto": "Nota", "identidad": "NOTA_2B_TEXTO", "jornada": 2, "orden": 1}],
 		"cierre_pendiente": 2,
@@ -157,3 +158,15 @@ func test_un_sorteo_sin_respaldo_se_ignora_y_el_valido_se_conserva() -> void:  #
 	var clave := PartidaSerializada.clave(PartidaSerializada.Campo.SORTEOS)
 	var partida := Partida.desde({JORNADA: 5, clave: {5: "2A", 6: "9Z", "x": "2B", 7: 3}})
 	assert_dict(partida.expediente.sorteos()).is_equal({5: "2A"})
+
+
+func test_la_vista_deslizada_va_y_vuelve_por_el_guardado() -> void:  # AC-SAV-026, AC-PLY-256
+	var partida := Partida.nueva()
+	assert_bool(partida.vista_deslizada).is_false()
+	partida.vista_deslizada = true
+	var datos := PoliticaDeGuardado.datos(partida)
+	assert_bool(Partida.desde(datos).vista_deslizada).is_true()
+	datos.erase("vista_deslizada")
+	assert_bool(Partida.desde(datos).vista_deslizada).is_false()
+	datos["vista_deslizada"] = 1
+	assert_bool(Partida.desde(datos).vista_deslizada).is_false()

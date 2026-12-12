@@ -25,9 +25,9 @@ func _nada_apretado() -> bool:
 	)
 
 
-## Apoya un dedo en el centro del joystick y lo sube `radios` del aro.
+## Apoya un dedo en la mitad izquierda, donde nace el joystick, y lo sube `radios` del aro.
 func _subir(indice: int, radios: float) -> Vector2:
-	var centro := _centro(ControlesTactiles.JOYSTICK)
+	var centro := _punto_del_joystick()
 	var hasta := centro + Vector2.UP * _radio_del_joystick() * radios
 	_dedo(indice, centro, true)
 	_arrastrar(indice, centro, hasta)
@@ -48,18 +48,16 @@ func test_los_controles_existen_solo_en_modo_tactil() -> void:  # AC-PLY-219
 	assert_bool(referencia.visible).is_true()
 	_dedo(0, _punto_de_la_mirada(), true)
 	_dedo(0, _punto_de_la_mirada(), false)
-	await _cuadros()
+	await _enfocar(null)
+	for nombre: StringName in [ControlesTactiles.AGACHARSE, ControlesTactiles.SALIDA, &"Deslizar"]:
+		assert_bool(_control(nombre).is_visible_in_tree()).is_true()
 	for nombre: StringName in [
 		ControlesTactiles.JOYSTICK,
 		ControlesTactiles.AGARRAR,
 		ControlesTactiles.INTERACTUAR,
 		ControlesTactiles.EXAMINAR,
-		ControlesTactiles.AGACHARSE,
-		ControlesTactiles.SALIDA,
-		&"Divisor",
-		&"Deslizar",
 	]:
-		assert_bool(_control(nombre).is_visible_in_tree()).is_true()
+		assert_bool(_control(nombre).is_visible_in_tree()).is_false()
 	assert_bool(referencia.visible).is_false()
 	_mover_el_mouse()
 	await _cuadros()
@@ -87,8 +85,8 @@ func test_el_joystick_camina_como_el_del_mando_y_vuelve_al_centro() -> void:  # 
 	var perilla := _rect(_control(ControlesTactiles.JOYSTICK).get_node("Perilla"))
 	assert_bool(aro.grow(0.5).encloses(perilla)).is_true()
 	_dedo(0, lejos, false)
-	perilla = _rect(_control(ControlesTactiles.JOYSTICK).get_node("Perilla"))
-	assert_vector(perilla.get_center()).is_equal_approx(aro.get_center(), Vector2.ONE)
+	await _cuadros()
+	assert_bool(_control(ControlesTactiles.JOYSTICK).visible).is_false()
 	assert_bool(_nada_apretado()).is_true()
 
 
@@ -96,7 +94,7 @@ func test_el_borde_del_joystick_corre() -> void:  # AC-PLY-221
 	await _abrir()
 	var hasta := _subir(0, 1.0)
 	assert_bool(Input.is_action_pressed(ReglasDelJugador.ACCION_CORRER)).is_true()
-	var centro := _centro(ControlesTactiles.JOYSTICK)
+	var centro := _punto_del_joystick()
 	_arrastrar(0, hasta, centro + Vector2.UP * _radio_del_joystick() * 0.5)
 	assert_bool(Input.is_action_pressed(ReglasDelJugador.ACCION_CORRER)).is_false()
 	assert_bool(Input.is_action_pressed(ReglasDelJugador.ACCION_ADELANTE)).is_true()
@@ -182,7 +180,7 @@ func test_nada_queda_apretado() -> void:  # AC-PLY-225
 			func() -> void: pass,
 		],
 		[
-			func() -> void: _dedo(0, _centro(ControlesTactiles.JOYSTICK), false, true),
+			func() -> void: _dedo(0, _punto_del_joystick(), false, true),
 			func() -> void: pass,
 		],
 		[_mover_el_mouse, func() -> void: pass],
@@ -198,7 +196,7 @@ func test_nada_queda_apretado() -> void:  # AC-PLY-225
 		assert_bool(_nada_apretado()).is_true()
 		(corte[1] as Callable).call()
 		await _cuadros()
-		_arrastrar(0, _centro(ControlesTactiles.JOYSTICK), _punto_de_la_mirada())
+		_arrastrar(0, _punto_del_joystick(), _punto_de_la_mirada())
 		assert_bool(_nada_apretado()).is_true()
 		_dedo(0, _punto_de_la_mirada(), false)
 		await _cuadros()
@@ -213,3 +211,62 @@ func test_agacharse_es_un_toque() -> void:  # AC-PLY-228
 	assert_bool(Input.is_action_pressed(ReglasDelJugador.ACCION_AGACHARSE)).is_false()
 	await _tocar(ControlesTactiles.AGACHARSE)
 	assert_bool(control.get("_agachado")).is_false()
+
+
+func test_el_joystick_aparece_donde_apoya_el_pulgar() -> void:  # AC-PLY-255
+	await _abrir()
+	var aro := _control(ControlesTactiles.JOYSTICK)
+	assert_bool(aro.visible).is_false()
+	var otro_punto := Vector2(get_window().size) * Vector2(0.35, 0.8)
+	for en: Vector2 in [_punto_del_joystick(), otro_punto]:
+		_dedo(0, en, true)
+		await _cuadros()
+		assert_bool(aro.is_visible_in_tree()).is_true()
+		assert_vector(_rect(aro).get_center()).is_equal_approx(en, Vector2.ONE)
+		assert_bool(_nada_apretado()).is_true()
+		_dedo(1, _punto_del_joystick() + Vector2(30, -30), true)
+		await _cuadros()
+		assert_vector(_rect(aro).get_center()).is_equal_approx(en, Vector2.ONE)
+		_dedo(1, en, false)
+		_dedo(0, en, false)
+		await _cuadros()
+		assert_bool(aro.visible).is_false()
+
+
+## En vertical, Agacharse entra en la mitad izquierda.
+func test_sobre_un_boton_de_la_izquierda_no_nace_el_joystick() -> void:  # AC-PLY-255
+	get_window().size = Vector2i(390, 844)
+	await _abrir()
+	var boton := _rect(_control(ControlesTactiles.AGACHARSE))
+	var en := Vector2(boton.position.x + boton.size.x * 0.1, boton.get_center().y)
+	assert_float(en.x).is_less(get_window().size.x / 2.0)
+	_dedo(0, en, true)
+	await _cuadros()
+	assert_bool(_control(ControlesTactiles.JOYSTICK).visible).is_false()
+	assert_bool((_jugador.get("_control") as ControlDelJugador).get("_agachado")).is_true()
+
+
+func test_deslizar_se_va_con_el_primer_giro() -> void:  # AC-PLY-256
+	var partida := Partida.desde({"jornada": ReglasDeLaPartida.PRIMERA_JORNADA_COMPLETA})
+	await _abrir(M.TACTIL, partida)
+	var pista := _control(&"Deslizar")
+	var recorrido := Vector2(60, 0)
+	_deslizar(0, _punto_de_la_mirada(), Vector2.ZERO)
+	_deslizar(0, _punto_del_joystick(), recorrido)
+	var computadora := _almacen.get_node("Estructura/base compu/StaticBody3D")
+	computadora.call("abrir")
+	await _cuadros()
+	_deslizar(0, _punto_de_la_mirada(), recorrido)
+	computadora.call("cerrar")
+	await _cuadros()
+	assert_bool(pista.is_visible_in_tree()).is_true()
+	_deslizar(0, _punto_de_la_mirada(), recorrido)
+	await _cuadros()
+	assert_bool(pista.visible).is_false()
+	assert_bool(partida.vista_deslizada).is_true()
+
+
+func test_una_partida_que_ya_giro_no_muestra_la_pista() -> void:  # AC-PLY-256
+	var jornada := ReglasDeLaPartida.PRIMERA_JORNADA_COMPLETA
+	await _abrir(M.TACTIL, Partida.desde({"jornada": jornada, "vista_deslizada": true}))
+	assert_bool(_control(&"Deslizar").visible).is_false()
