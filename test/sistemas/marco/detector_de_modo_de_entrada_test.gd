@@ -98,13 +98,13 @@ func test_un_movimiento_sin_recorrido_y_un_boton_suelto_no_apagan() -> void:  # 
 
 
 func test_escribir_en_un_campo_de_texto_no_apaga() -> void:  # AC-CFG-049
-	var campo: LineEdit = auto_free(LineEdit.new())
-	add_child(campo)
-	campo.grab_focus()
 	var detector := _detector()
 	detector.atender(_toque())
-	detector.atender(_tecla())
-	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_true()
+	for campo: Control in [LineEdit.new(), TextEdit.new()]:
+		add_child(auto_free(campo))
+		campo.grab_focus()
+		detector.atender(_tecla())
+		assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_true()
 
 
 func test_en_los_modos_fijos_no_cambia_nada() -> void:  # AC-CFG-048
