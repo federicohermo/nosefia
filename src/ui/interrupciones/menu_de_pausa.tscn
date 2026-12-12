@@ -35,21 +35,25 @@ theme = ExtResource("2_tema")
 mouse_filter = 2
 
 [node name="Cabecera" type="Control" parent="Fondo/Panel" node_paths=PackedStringArray("contenido")]
-layout_mode = 0
+layout_mode = 1
+anchor_right = 1.0
 offset_left = 104.0
 offset_top = 46.0
-offset_right = 1816.0
+offset_right = -104.0
 offset_bottom = 116.3
 mouse_filter = 2
 script = ExtResource("3_solapa")
 contenido = NodePath("../Titulo")
 
 [node name="Pie" type="Control" parent="Fondo/Panel"]
-layout_mode = 0
+layout_mode = 1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
 offset_left = 104.0
-offset_top = 963.7
-offset_right = 1816.0
-offset_bottom = 1034.0
+offset_top = -116.3
+offset_right = -104.0
+offset_bottom = -46.0
 mouse_filter = 2
 script = ExtResource("3_solapa")
 volteada = true
@@ -64,10 +68,13 @@ theme_type_variation = &"TextoDelMenu"
 vertical_alignment = 1
 
 [node name="Opciones" type="VBoxContainer" parent="Fondo/Panel"]
-layout_mode = 0
-offset_left = 746.0
-offset_right = 1173.0
-offset_bottom = 1080.0
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -214.0
+offset_right = 213.0
+grow_horizontal = 2
 theme_type_variation = &"Placa"
 alignment = 1
 

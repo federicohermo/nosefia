@@ -433,3 +433,47 @@ func test_el_comprador_y_el_pensamiento_se_reemplazan_en_la_misma_linea() -> voi
 	hud.decir_comprador(dicho)
 	hud._process(Subtitulo.duracion(dicho) + Subtitulo.DESVANECIDO)
 	assert_bool(burbuja.visible).is_false()
+
+
+func test_la_referencia_entra_en_vertical_y_en_apaisado() -> void:  # AC-PLY-213
+	var larga := "una línea de referencia ".repeat(8)
+	for tamano: Vector2i in [Vector2i(390, 844), Vector2i(844, 390)]:
+		var ventana: SubViewport = auto_free(SubViewport.new())
+		ventana.size = tamano
+		add_child(ventana)
+		var hud: Hud = load(ESCENA_DEL_HUD).instantiate()
+		ventana.add_child(hud)
+		hud.mostrar_referencia(PackedStringArray([larga]))
+		await get_tree().process_frame
+		var referencia: Label = hud.get_node("Controles")
+		var pantalla := Rect2(Vector2.ZERO, tamano)
+		assert_bool(pantalla.encloses(referencia.get_global_rect())).is_true()
+		assert_int(referencia.get_line_count()).is_greater(1)
+		assert_float(referencia.get_global_rect().position.x).is_less(tamano.x / 2.0)
+		assert_float(referencia.get_global_rect().position.y).is_less(tamano.y / 2.0)
+
+
+## El subtítulo y el diálogo del comprador no son de la referencia, y comparten la pantalla.
+func test_el_subtitulo_y_el_comprador_no_se_salen_de_la_pantalla() -> void:
+	var larga := "palabra ".repeat(30)
+	for tamano: Vector2i in [Vector2i(390, 844), Vector2i(844, 390)]:
+		var ventana: SubViewport = auto_free(SubViewport.new())
+		ventana.size = tamano
+		add_child(ventana)
+		var hud: Hud = load(ESCENA_DEL_HUD).instantiate()
+		ventana.add_child(hud)
+		var pantalla := Rect2(Vector2.ZERO, tamano)
+		hud.pensar(larga)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		(
+			assert_bool(pantalla.encloses((hud.get_node("Subtitulo") as Control).get_global_rect()))
+			. is_true()
+		)
+		hud.decir_comprador(larga)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		(
+			assert_bool(pantalla.encloses((hud.get_node("Comprador") as Control).get_global_rect()))
+			. is_true()
+		)

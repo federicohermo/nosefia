@@ -16,6 +16,7 @@ no es obvia.
 | El veredicto del export | `.claude/scripts/verificar_export.py` |
 | El veredicto de la URL | `.claude/scripts/verificar_despliegue.py` |
 | El humo en un navegador | `.github/scripts/humo_en_navegador.mjs` |
+| Las capturas en teléfono y tablet | [`.github/scripts/capturar_pantallas.mjs`](../../.github/scripts/capturar_pantallas.mjs) |
 
 ## Qué lo dispara
 
@@ -65,6 +66,24 @@ del juego a la URL publicada. Falla si alguno da 404, si falta un header de aisl
 Falla si `crossOriginIsolated` es `false`, si el overlay de carga sigue en la página o si hubo
 un error de consola. Es el único paso que mira lo que ve una persona: los dos de arriba
 pueden estar en verde con la pantalla en negro.
+
+## Las pantallas en teléfono y tablet
+
+`capturar_pantallas.mjs <URL> <carpeta>` abre una build web en un Chromium que emula un teléfono
+(390×844 y 844×390) y una tablet (820×1180 y 1180×820), con toque. Guarda una captura por
+pantalla y orientación, y sale con 1 ante un error de consola o una pantalla a la que no llega.
+
+El despliegue lo corre antes de publicar, sobre el export recién hecho y por software. Las
+capturas quedan en el artefacto `pantallas` de la corrida. Para correrlo a mano:
+
+```bash
+npm install --no-save playwright && npx playwright install chromium
+python .github/scripts/servir_export.py export/web 8060     # en otra terminal
+node .github/scripts/capturar_pantallas.mjs http://localhost:8060 reports/pantallas
+```
+
+`--dispositivo=telefono-vertical` corre uno solo. `--parametros=…` suma parámetros a la búsqueda
+de la URL. Cada pantalla nueva se declara en `RECORRIDOS`, adentro del script.
 
 ## El par preset↔headers
 

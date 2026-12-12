@@ -391,6 +391,18 @@ func test_el_aspecto_nuevo_se_usa_al_abrir_otra_vez() -> void:  # AC-PLY-058
 	ventanilla.cerrar()
 
 
+func test_la_ventanilla_entra_en_vertical_y_en_apaisado() -> void:  # AC-PLY-212
+	for tamano: Vector2i in [Vector2i(390, 844), Vector2i(844, 390)]:
+		var almacen := await _almacen_en(tamano)
+		var camara: Camera3D = almacen.get_node("Jugador/Giro/Camara")
+		var ventanilla: VentanillaQueSeVe = almacen.get_node("Estructura/Ventanilla")
+		var reposo := camara.global_transform
+		ventanilla.abrir()
+		assert_bool(camara.global_transform.is_equal_approx(reposo)).is_false()
+		_afirmar_encuadre(ventanilla, camara)
+		ventanilla.cerrar()
+
+
 func test_datos_invalidos_no_mueven_la_camara() -> void:  # AC-PLY-058, AC-PLY-060
 	var almacen := await _almacen_en()
 	var jugador: Node3D = almacen.get_node("Jugador")

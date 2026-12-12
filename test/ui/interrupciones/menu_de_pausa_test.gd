@@ -173,6 +173,70 @@ func test_escala_con_el_lienzo_de_manada() -> void:
 	assert_vector(marco.scale).is_equal_approx(Vector2.ONE * esperado, Vector2.ONE * 1e-4)
 
 
+func _menu_en(tamano: Vector2i) -> MenuDePausa:
+	var ventana: SubViewport = auto_free(SubViewport.new())
+	ventana.size = tamano
+	add_child(ventana)
+	var menu: MenuDePausa = load(ESCENA).instantiate()
+	ventana.add_child(menu)
+	menu.visible = true
+	return menu
+
+
+func _rectangulos(menu: MenuDePausa) -> Array[Rect2]:
+	var rectangulos: Array[Rect2] = [
+		(menu.get_node("Fondo/Panel/Titulo") as Control).get_global_rect()
+	]
+	for boton in _botones(menu):
+		rectangulos.append(boton.get_global_rect())
+	return rectangulos
+
+
+func _asentar() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func test_en_vertical_el_titulo_y_las_opciones_se_apilan_dentro_de_la_pantalla() -> void:
+	var tamano := Vector2i(390, 844)
+	var menu := _menu_en(tamano)
+	await _asentar()
+	var pantalla := Rect2(Vector2.ZERO, tamano)
+	var rectangulos := _rectangulos(menu)
+	for i in rectangulos.size():
+		assert_bool(pantalla.encloses(rectangulos[i])).is_true()
+		if i > 0:
+			assert_float(rectangulos[i].position.y).is_greater_equal(rectangulos[i - 1].end.y)
+
+
+## Un botón por debajo de 44 puntos no se acierta con un dedo en un teléfono.
+func test_en_un_telefono_vertical_cada_boton_alcanza_para_un_dedo() -> void:
+	var menu := _menu_en(Vector2i(390, 844))
+	await _asentar()
+	for boton in _botones(menu):
+		var tamano := boton.get_global_rect().size
+		assert_float(tamano.x).is_greater_equal(44.0)
+		assert_float(tamano.y).is_greater_equal(44.0)
+
+
+func test_girar_con_la_pausa_abierta_conserva_el_foco_y_vuelve_igual() -> void:
+	var menu := _menu_en(Vector2i(1920, 1080))
+	await _asentar()
+	var apaisado := _rectangulos(menu)
+	var logros := _botones(menu)[2]
+	logros.grab_focus()
+	var ventana := menu.get_viewport() as SubViewport
+	ventana.size = Vector2i(390, 844)
+	await _asentar()
+	assert_bool(logros.has_focus()).is_true()
+	ventana.size = Vector2i(1920, 1080)
+	await _asentar()
+	assert_bool(logros.has_focus()).is_true()
+	var de_vuelta := _rectangulos(menu)
+	for i in apaisado.size():
+		assert_bool(de_vuelta[i].is_equal_approx(apaisado[i])).is_true()
+
+
 func test_el_foco_de_la_pausa_queda_puesto_y_no_se_dibuja() -> void:  # AC-CFG-028
 	var menu := _menu()
 	menu.mostrar()

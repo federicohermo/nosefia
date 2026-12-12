@@ -6,11 +6,49 @@ class_name LienzoDeManada
 extends RefCounted
 
 const TAMANO_DEL_DISENO := Vector2(1920, 1080)
+const TAMANO_VERTICAL := Vector2(1080, 1920)
 const TEXTO_DE_SALIDA := "CLIC DERECHO / VOLVER AL LOCAL"
+
+const _CON_DISENO_VERTICAL := &"con_diseno_vertical"
+const _TAMANO_APAISADO := &"tamano_apaisado"
+
+
+## El diseño que le toca a `disponible`: el vertical sólo cuando es más alto que ancho.
+static func tamano_del_diseno(disponible: Vector2) -> Vector2:
+	if disponible.x > 0.0 and disponible.x < disponible.y:
+		return TAMANO_VERTICAL
+	return TAMANO_DEL_DISENO
+
+
+## Declara que `marco` tiene diseño vertical: sus hijos van anclados a sus bordes. Un marco sin
+## declarar conserva el apaisado en las dos orientaciones.
+static func admitir_vertical(marco: Control) -> void:
+	marco.set_meta(_CON_DISENO_VERTICAL, true)
 
 
 ## Escala `marco` para que el lienzo entre en `disponible`, y lo centra.
 static func ajustar(marco: Control, disponible: Vector2) -> void:
-	var factor := minf(disponible.x / TAMANO_DEL_DISENO.x, disponible.y / TAMANO_DEL_DISENO.y)
+	var diseno := TAMANO_DEL_DISENO
+	if marco.has_meta(_CON_DISENO_VERTICAL):
+		diseno = tamano_del_diseno(disponible)
+		marco.size = diseno
+	var factor := minf(disponible.x / diseno.x, disponible.y / diseno.y)
 	marco.scale = Vector2.ONE * factor
-	marco.position = (disponible - TAMANO_DEL_DISENO * factor) / 2.0
+	marco.position = (disponible - diseno * factor) / 2.0
+
+
+## El lienzo vertical entra en un teléfono a menos de la mitad: con las medidas del apaisado, un
+## dedo no le acierta a un botón. Mientras `disponible` sea vertical, `control` toma `tamano` y
+## `letra`. Después recupera su tamaño mínimo y la letra del tema, así que no puede traer una
+## letra propia.
+static func agrandar_en_vertical(
+	control: Control, disponible: Vector2, tamano: Vector2, letra: int
+) -> void:
+	if not control.has_meta(_TAMANO_APAISADO):
+		control.set_meta(_TAMANO_APAISADO, control.custom_minimum_size)
+	if tamano_del_diseno(disponible) == TAMANO_VERTICAL:
+		control.custom_minimum_size = tamano
+		control.add_theme_font_size_override(&"font_size", letra)
+		return
+	control.custom_minimum_size = control.get_meta(_TAMANO_APAISADO)
+	control.remove_theme_font_size_override(&"font_size")

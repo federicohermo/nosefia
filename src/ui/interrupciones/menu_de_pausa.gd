@@ -15,6 +15,11 @@ const TEXTO_DE_CONFIGURACIONES := "CONFIGURACIONES"
 const TEXTO_DE_LOGROS := "LOGROS"
 const TEXTO_DE_VOLVER_AL_MENU := "VOLVER AL MENÚ"
 
+## Las medidas del diseño vertical, en píxeles de su lienzo.
+const TAMANO_DEL_BOTON_VERTICAL := Vector2(880, 140)
+const LETRA_DEL_BOTON_VERTICAL := 64
+const LETRA_DEL_TITULO_VERTICAL := 56
+
 @export var _marco: Control
 @export var _titulo: Label
 @export var _reanudar: Button
@@ -42,6 +47,7 @@ func _ready() -> void:
 	# de configuraciones y su fondo tapa la pantalla y se come los clics.
 	_pantalla.layer = layer + 1
 	_pantalla_de_logros.layer = layer + 1
+	LienzoDeManada.admitir_vertical(_marco)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
 	_ajustar_al_viewport()
 
@@ -104,4 +110,12 @@ func _al_cerrar_logros() -> void:
 
 
 func _ajustar_al_viewport() -> void:
-	LienzoDeManada.ajustar(_marco, get_viewport().get_visible_rect().size)
+	var disponible := get_viewport().get_visible_rect().size
+	LienzoDeManada.ajustar(_marco, disponible)
+	for boton: Button in [_reanudar, _configuraciones, _logros, _volver_al_menu]:
+		LienzoDeManada.agrandar_en_vertical(
+			boton, disponible, TAMANO_DEL_BOTON_VERTICAL, LETRA_DEL_BOTON_VERTICAL
+		)
+	LienzoDeManada.agrandar_en_vertical(
+		_titulo, disponible, Vector2.ZERO, LETRA_DEL_TITULO_VERTICAL
+	)
