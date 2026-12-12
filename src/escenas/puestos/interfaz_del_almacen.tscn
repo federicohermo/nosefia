@@ -17,6 +17,8 @@
 [ext_resource type="PackedScene" path="res://src/ui/interrupciones/pantalla_de_instrucciones.tscn" id="instrucciones"]
 [ext_resource type="PackedScene" path="res://src/ui/interrupciones/pantalla_de_hipotesis.tscn" id="hipotesis"]
 
+[ext_resource type="Script" path="res://src/ui/controles_tactiles.gd" id="controles_tactiles"]
+
 [node name="Interfaz" type="Node3D"]
 
 [node name="Hud" parent="." instance=ExtResource("2_hud")]
@@ -50,6 +52,13 @@ layer = 6
 [node name="ControlDePausa" type="Node" parent="." node_paths=PackedStringArray("placa")]
 script = ExtResource("21_control_de_pausa")
 placa = NodePath("../PantallaDeDevolucion")
+
+[node name="ControlesTactiles" type="CanvasLayer" parent="." node_paths=PackedStringArray("_pausa", "_celular", "_hud")]
+layer = 7
+script = ExtResource("controles_tactiles")
+_pausa = NodePath("../ControlDePausa")
+_celular = NodePath("../PantallaDelCelular")
+_hud = NodePath("../Hud")
 
 [connection signal="pausado" from="ControlDePausa" to="MenuDePausa" method="mostrar"]
 [connection signal="reanudado" from="ControlDePausa" to="MenuDePausa" method="ocultar"]

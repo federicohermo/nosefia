@@ -76,6 +76,13 @@ const DIAMETRO_DEL_AVISO := 40.0
 const TAMANO_DEL_NUMERO_DEL_AVISO := 26
 ## Lo que separa al ícono del recordatorio del borde izquierdo y del borde de abajo.
 const MARGEN_DEL_RECORDATORIO := 36.0
+## El botón del modo táctil, en las unidades del diseño: el redondel, el alto del ícono adentro y
+## el borde. El aviso crece porque el ícono es chico.
+const LADO_DEL_BOTON := 72.0
+const ALTO_DEL_ICONO_EN_EL_BOTON := 38.0
+const BORDE_DEL_BOTON := 3.0
+const FONDO_DEL_BOTON := Color(0.0, 0.0, 0.0, 0.45)
+const AVISO_EN_EL_BOTON := 1.6
 const FOTO := "Foto"
 const MENSAJE := "Mensaje..."
 const AYUDA := "ARRASTRÁ EL FONDO O USÁ LA RUEDA"
@@ -119,6 +126,21 @@ var pedido: PedidoAlProveedor:
 		_chat_del_pedido = false
 		_pintar_el_pedido()
 
+## En modo táctil el recordatorio es un botón en este rectángulo de la pantalla, sin la tecla.
+## Vacío, vuelve abajo a la izquierda. Con él, sigue a la vista con la computadora abierta: es el
+## único modo de llegar a la pantalla conjunta.
+var zona_del_boton := Rect2():
+	set(valor):
+		if valor == zona_del_boton:
+			return
+		zona_del_boton = valor
+		_acomodar_el_boton()
+
+var recordatorio_a_la_vista: bool:
+	get:
+		return _recordatorio.visible
+
+var _redondel: Panel
 var _recorrido := RecorridoDelCelular.new()
 var _lateral: float = 0.0
 var _destino_lateral: float = 0.0
@@ -443,12 +465,70 @@ func barra_de_estado() -> BarraDeEstadoDelCelular:
 
 func mostrar_recordatorio(se_ve: bool) -> void:
 	_recordatorio_pedido = se_ve
-	_recordatorio.visible = _recordatorio_pedido and not _recordatorio_cubierto
+	_pintar_el_recordatorio()
 
 
 func cubrir_recordatorio(cubierto: bool) -> void:
 	_recordatorio_cubierto = cubierto
-	_recordatorio.visible = _recordatorio_pedido and not _recordatorio_cubierto
+	_pintar_el_recordatorio()
+
+
+func _pintar_el_recordatorio() -> void:
+	var tapado := _recordatorio_cubierto and not zona_del_boton.has_area()
+	_recordatorio.visible = _recordatorio_pedido and not tapado
+
+
+func _acomodar_el_boton() -> void:
+	var como_boton := zona_del_boton.has_area()
+	(_recordatorio.get_node("Tecla") as Label).visible = not como_boton
+	if como_boton and _redondel == null:
+		_crear_el_redondel()
+	if _redondel != null:
+		_redondel.visible = como_boton
+	_aviso.scale = Vector2.ONE * (AVISO_EN_EL_BOTON if como_boton else 1.0)
+	_pintar_el_recordatorio()
+	_ubicar_el_recordatorio()
+
+
+func _crear_el_redondel() -> void:
+	var icono: Control = _recordatorio.get_node("Icono")
+	# Las medidas del redondel, en las unidades del ícono.
+	var unidad := icono.custom_minimum_size.y / ALTO_DEL_ICONO_EN_EL_BOTON
+	var lado := LADO_DEL_BOTON * unidad
+	var estilo := StyleBoxFlat.new()
+	estilo.bg_color = FONDO_DEL_BOTON
+	estilo.border_color = PAPEL
+	estilo.set_border_width_all(roundi(BORDE_DEL_BOTON * unidad))
+	estilo.set_corner_radius_all(roundi(lado / 2.0))
+	_redondel = Panel.new()
+	_redondel.name = "Redondel"
+	_redondel.show_behind_parent = true
+	_redondel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_redondel.add_theme_stylebox_override(&"panel", estilo)
+	_redondel.size = Vector2.ONE * lado
+	_redondel.position = icono.custom_minimum_size / 2.0 - _redondel.size / 2.0
+	icono.add_child(_redondel)
+
+
+func _ubicar_el_recordatorio() -> void:
+	var icono: Control = _recordatorio.get_node("Icono")
+	var tamano := icono.custom_minimum_size
+	if zona_del_boton.has_area():
+		var escala := zona_del_boton.size.y * ALTO_DEL_ICONO_EN_EL_BOTON / LADO_DEL_BOTON / tamano.y
+		_recordatorio.scale = Vector2.ONE * escala
+		_base_del_recordatorio = zona_del_boton.get_center() - tamano * escala / 2.0
+	else:
+		var encuadre := get_viewport().get_visible_rect().size
+		# El recordatorio pertenece al borde de la ventana, no al lienzo centrado del teléfono.
+		_recordatorio.scale = _lienzo.scale
+		_base_del_recordatorio = (
+			(
+				Vector2(MARGEN_DEL_RECORDATORIO, -(MARGEN_DEL_RECORDATORIO + tamano.y))
+				* _lienzo.scale
+			)
+			+ Vector2(0, encuadre.y)
+		)
+	_posar_el_recordatorio()
 
 
 ## El total de mensajes sin leer, tal como lo cuenta la bandeja. Sube: el ícono vibra.
@@ -740,18 +820,7 @@ func _copiar_contenido() -> Control:
 func _ajustar() -> void:
 	var encuadre := get_viewport().get_visible_rect().size
 	LienzoDeManada.ajustar(_lienzo, encuadre)
-	# El recordatorio pertenece al borde de la ventana, no al lienzo centrado del teléfono.
-	_recordatorio.scale = _lienzo.scale
-	var icono: Control = _recordatorio.get_node("Icono")
-	var alto_del_icono := icono.custom_minimum_size.y
-	_base_del_recordatorio = (
-		(
-			Vector2(MARGEN_DEL_RECORDATORIO, -(MARGEN_DEL_RECORDATORIO + alto_del_icono))
-			* _lienzo.scale
-		)
-		+ Vector2(0, encuadre.y)
-	)
-	_posar_el_recordatorio()
+	_ubicar_el_recordatorio()
 	_pintar_posicion()
 
 

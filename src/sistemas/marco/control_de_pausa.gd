@@ -90,16 +90,25 @@ func _input(evento: InputEvent) -> void:
 	if not evento.is_action_pressed("ui_cancel"):
 		return
 	get_viewport().set_input_as_handled()
-	_hacer(
-		Pausa.ante_esc(
-			get_tree().paused,
-			_configuraciones_en_pantalla(),
-			_celular_libre_abierto(),
-			_interfaz_abierta() != null,
-			_logros_en_pantalla(),
-			_final_en_pantalla()
-		)
+	pedir_esc()
+
+
+## Lo que haría Esc ahora. La pregunta también la hace el botón de pausa y de salida del modo
+## táctil, para saber qué mostrar.
+func accion_de_esc() -> Pausa.Accion:
+	return Pausa.ante_esc(
+		get_tree().paused,
+		_configuraciones_en_pantalla(),
+		_celular_libre_abierto(),
+		_interfaz_abierta() != null,
+		_logros_en_pantalla(),
+		_final_en_pantalla()
 	)
+
+
+## Ejecuta lo de Esc.
+func pedir_esc() -> void:
+	_hacer(accion_de_esc())
 
 
 ## CÍRCULO hace lo de Esc salvo pausar: con nada abierto deja el evento a la acción del celular.

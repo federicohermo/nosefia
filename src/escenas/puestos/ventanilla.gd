@@ -65,6 +65,7 @@ var _animaciones: Dictionary[DialogosDeCompradores.Personaje, SpriteFrames] = {}
 
 
 func _ready() -> void:
+	add_to_group(BotonesTactiles.GRUPO_CON_SALIDA)
 	_posicion_de_espera = comprador_visible.position
 	_armar_el_hueco()
 	objetivo.atenciones = atenciones
@@ -331,6 +332,11 @@ func cerrar() -> void:
 	jugador.dejar_de_asomarse()
 	if reloj.corriendo():
 		jugador.reanudar()
+
+
+## Si el clic derecho sale ahora. Con un comprador físico no hay salida, y ahí Esc pausa.
+func ofrece_salida() -> bool:
+	return _abierta and not atenciones.tarea().fisica() and atenciones.puede_abandonar()
 
 
 ## Atiende el cierre antes de que la interfaz reciba el gesto.
