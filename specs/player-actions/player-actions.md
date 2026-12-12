@@ -3,7 +3,7 @@ schema_version: 1
 capability_id: CAP-PLY
 status: ratified
 owner: por definir
-provenance: GDD «Controles»; fichas «8. Tarea: Reposición», «Notas», «Interfaces virtuales durante la jornada» y «Referencia de controles»; decisiones de #368, #369, #370, #373 y #382; migración de los specs 003, 004, 006, 014, 034, 043; fichas de interacción, limpieza y basura revisadas el 2026-10-15; decisiones de #425, bordes de GJ-52 (#428) e interacción directa con compradores (#429); ocho jornadas de #526; cuartito de limpieza de #541; depósito trabado en la jornada 1 y baño abierto en todas de #574; salida voluntaria de #573; ticket escrito de #580; agacharse de #177; empuje de útiles y bolsas de #563; hoja que se frena con lo pesado de #218; patada a la unidad de #219; compuerta del mostrador empujada de #695; Esc que sale de las interfaces de #607; joystick de #380; la fila «7B» de la lista de pistas e hipótesis y la fila «Palanca» de «Objetos interactuables», de #790; la fila «Llave» de «Objetos interactuables», de #810; la tapa del contenedor que ofrece lo mismo que el cuerpo de #868, ficha GJ-84; correr con Shift y agacharse en Ctrl, decididos por el dueño sin issue; correr a 1,4 y agacharse como interruptor, del QA de #942
+provenance: GDD «Controles»; fichas «8. Tarea: Reposición», «Notas», «Interfaces virtuales durante la jornada» y «Referencia de controles»; decisiones de #368, #369, #370, #373 y #382; migración de los specs 003, 004, 006, 014, 034, 043; fichas de interacción, limpieza y basura revisadas el 2026-10-15; decisiones de #425, bordes de GJ-52 (#428) e interacción directa con compradores (#429); ocho jornadas de #526; cuartito de limpieza de #541; depósito trabado en la jornada 1 y baño abierto en todas de #574; salida voluntaria de #573; ticket escrito de #580; agacharse de #177; empuje de útiles y bolsas de #563; hoja que se frena con lo pesado de #218; patada a la unidad de #219; compuerta del mostrador empujada de #695; Esc que sale de las interfaces de #607; joystick de #380; la fila «7B» de la lista de pistas e hipótesis y la fila «Palanca» de «Objetos interactuables», de #790; la fila «Llave» de «Objetos interactuables», de #810; la tapa del contenedor que ofrece lo mismo que el cuerpo de #868, ficha GJ-84; correr con Shift y agacharse en Ctrl, decididos por el dueño sin issue; correr a 1,4 y agacharse como interruptor, del QA de #942; vista en vertical y referencia dentro de la pantalla, GJ-107 y decisiones del 2026-12-11 (#988)
 ---
 
 # Capacidad: lo que el empleado puede hacer
@@ -677,6 +677,21 @@ girar. El vertical DEBE respetar BR-PLY-003: a fondo hacia arriba la vista llega
 se queda ahí. CUANDO el mouse y el joystick giran en el mismo paso, el sistema DEBE sumar los dos
 giros; ninguno DEBE anular al otro. MIENTRAS el control está suspendido (BR-PLY-006), el joystick
 izquierdo NO DEBE caminar y el derecho NO DEBE girar la vista.
+
+### BR-PLY-062 — En vertical la vista no se angosta
+
+MIENTRAS la pantalla está en vertical, el sistema DEBE abrir el campo vertical de la vista lo
+necesario para que el campo **horizontal** no baje de **60 grados**. En apaisado, con la pantalla
+cuadrada o con un ancho o un alto que no es positivo, el campo vertical DEBE ser el de la escena,
+sin cambios. La orientación DEBE salir sólo de comparar el ancho con el alto: la vista cambia
+CUANDO la pantalla cambia de tamaño, sin umbral aparte. El encuadre de BR-PLY-027 DEBE usar el
+campo vigente en cada orientación.
+
+### BR-PLY-063 — La referencia de controles no se sale de la pantalla
+
+La referencia de controles DEBE quedar anclada arriba a la izquierda y entera dentro de la
+pantalla, en vertical y en apaisado. SI una línea no entra a lo ancho, ENTONCES el sistema DEBE
+partirla en renglones.
 
 ## Criterios de aceptación
 
@@ -1798,6 +1813,32 @@ llave en la mano, o el primario con el control suspendido o en pausa, ENTONCES l
 cerrada y trabada, sin avisos. CUANDO se pulsa el primario con la llave en la mano sobre el portón
 del depósito o sobre la entrada ENTONCES avisan de trabada como siempre y no giran.
 
+### AC-PLY-209 — En vertical el campo horizontal no baja del mínimo *(verifica BR-PLY-062)*
+
+DADO un campo vertical de 75 grados en la escena CUANDO la pantalla mide 390×844 o 820×1180
+ENTONCES el campo horizontal es de 60 grados y el vertical supera los 75.
+
+### AC-PLY-210 — En apaisado y en cuadrado la vista es la de siempre *(verifica BR-PLY-062)*
+
+DADO un campo vertical de 75 grados en la escena CUANDO la pantalla mide 844×390, 1180×820,
+1920×1080, 1000×1000 o 0×0 ENTONCES el campo vertical es de 75 grados.
+
+### AC-PLY-211 — Girar la pantalla abre la vista y la devuelve *(verifica BR-PLY-062)*
+
+DADO el local en una pantalla de 844×390 CUANDO pasa a 390×844 ENTONCES el campo vertical se
+abre. CUANDO vuelve a 844×390 ENTONCES es otra vez el de la escena.
+
+### AC-PLY-212 — La ventanilla entra entera en las dos orientaciones *(verifica BR-PLY-062, BR-PLY-027)*
+
+DADO el local en 390×844 o en 844×390 CUANDO el jugador se asoma a la ventanilla ENTONCES sus
+cuatro bordes visibles quedan dentro de la pantalla y ocupan de borde a borde el eje que limita.
+
+### AC-PLY-213 — La referencia entra en las dos orientaciones *(verifica BR-PLY-063)*
+
+DADO una línea de referencia más larga que el ancho de la pantalla CUANDO la pantalla mide
+390×844 o 844×390 ENTONCES la referencia queda entera dentro de la pantalla, arriba a la
+izquierda, y la línea ocupa más de un renglón.
+
 ## No objetivos
 
 - Esta capacidad NO decide qué esconde un objeto: eso es de
@@ -1813,7 +1854,7 @@ del depósito o sobre la entrada ENTONCES avisan de trabada como siempre y no gi
 - **Entrada:** el vector de movimiento, el delta del mouse, la inclinación del joystick derecho, el yaw del arranque, los candidatos
   que el rayo encontró, el objeto que se quiere agarrar, la superficie que la mira toca, los
   casilleros vacíos y ocupados de cada producto, los segundos del cuadro y el nombre del control
-  asignado a cada gesto; la acción primaria o secundaria y el contexto declarado del par
+  asignado a cada gesto; el tamaño de la pantalla; la acción primaria o secundaria y el contexto declarado del par
   mano/objetivo, independiente del resultado del intento; la vigencia del comprador, el
   estado de su conversación y su figura animada visible para foco, contorno e interacción directa;
   si las acciones de agacharse y de correr están apretadas.
