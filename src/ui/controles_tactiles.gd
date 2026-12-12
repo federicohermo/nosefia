@@ -110,6 +110,16 @@ func _ready() -> void:
 	_armar()
 
 
+## Dónde queda la salida en una pantalla de `pantalla` píxeles.
+static func zona_de_la_salida(pantalla: Vector2) -> Rect2:
+	var unidad := _unidad(pantalla)
+	return Rect2(ESQUINA_DE_LA_SALIDA * unidad, Vector2.ONE * LADO_DE_LA_SALIDA * unidad)
+
+
+static func _unidad(pantalla: Vector2) -> float:
+	return minf(pantalla.x, pantalla.y) / LADO_CORTO_DEL_DISENO
+
+
 func seguir_al_jugador(suspendido: Callable, examinando: Callable) -> void:
 	_suspendido = suspendido
 	_examinando = examinando
@@ -316,8 +326,13 @@ func _pintar() -> void:
 	_divisor.visible = en_juego
 	_deslizar.visible = en_juego
 	_controles[EXAMINAR].visible = en_juego or (bool(_examinando.call()) and not en_pausa)
+	var esperan_agarrar := not en_pausa and _ofrecido(BotonesTactiles.METODO_OFRECE_AGARRAR)
+	_controles[AGARRAR].visible = en_juego or esperan_agarrar
 	for nombre: StringName in BOTONES:
-		var ofrece := BotonesTactiles.ofrece(BOTONES[nombre], _lineas)
+		var ofrece := (
+			BotonesTactiles.ofrece(BOTONES[nombre], _lineas)
+			or (nombre == AGARRAR and esperan_agarrar)
+		)
 		_controles[nombre].modulate.a = 1.0 if ofrece else ATENUADO
 	var con_algo := BotonesTactiles.con_algo_en_la_mano(_lineas)
 	_poner_el_icono(AGARRAR, ICONO_SOLTAR if con_algo else ICONO_CAJA)
@@ -331,17 +346,19 @@ func _pintar() -> void:
 
 ## En la ventanilla Esc pausa, y la salida es la del clic derecho.
 func _sale_con_el_clic(de_esc: Pausa.Accion) -> bool:
-	if de_esc != Pausa.Accion.PAUSAR:
-		return false
+	return de_esc == Pausa.Accion.PAUSAR and _ofrecido(BotonesTactiles.METODO_OFRECE_SALIDA)
+
+
+func _ofrecido(metodo: StringName) -> bool:
 	for nodo in get_tree().get_nodes_in_group(BotonesTactiles.GRUPO_CON_SALIDA):
-		if nodo.call(BotonesTactiles.METODO_OFRECE_SALIDA):
+		if nodo.call(metodo):
 			return true
 	return false
 
 
 func _acomodar(pantalla: Vector2) -> void:
 	_pantalla = pantalla
-	var unidad := minf(pantalla.x, pantalla.y) / LADO_CORTO_DEL_DISENO
+	var unidad := _unidad(pantalla)
 	_marco.scale = Vector2.ONE * unidad
 	_marco.size = pantalla / unidad
 	var lienzo := _marco.size

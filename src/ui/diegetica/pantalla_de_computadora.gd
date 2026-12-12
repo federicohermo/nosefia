@@ -14,13 +14,18 @@ const TEXTO_DE_OCULTAR_EL_CELULAR := "OCULTAR CELULAR"
 const MARGEN_CON_EL_CELULAR := 24.0
 const POSICION_DEL_BOTON := Vector2(1556.0, 54.0)
 const TAMANO_DEL_BOTON := Vector2(320.0, 56.0)
+## El diseño vertical: debajo de los botones táctiles, con el botón del celular arriba del registro.
+const MARGENES_EN_VERTICAL := Rect2(24, 290, 1032, 1606)
+const BOTON_EN_VERTICAL := Rect2(300, 130, 480, 130)
 
 @export var _marco: Control
 @export var _titulo: Label
+@export var _margenes: Control
 @export var _caja: AppCaja
 
 var _boton_del_celular: Button
 var _conjunta: bool = false
+var _alto_de_la_caja: float = 0.0
 
 
 ## Arranca apagada: la computadora se enciende cuando el jugador va al escritorio, no cuando
@@ -28,9 +33,16 @@ var _conjunta: bool = false
 func _ready() -> void:
 	visible = false
 	_titulo.text = TEXTO_DEL_TITULO
+	MargenDeLaSalida.poner_en(_titulo)
 	_armar_el_boton_del_celular()
+	_alto_de_la_caja = _caja.custom_minimum_size.y
+	# Sin su alto mínimo, en vertical llena lo que dejan la cabecera y los márgenes.
+	_caja.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	LienzoDeManada.admitir_vertical(_marco)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
+	get_viewport().size_changed.connect(_acomodar)
 	_ajustar_al_viewport()
+	_acomodar()
 	for boton in find_children("*", "BaseButton", true, false):
 		_escuchar(boton)
 	# El registro arma sus botones después de `_ready()`.
@@ -70,6 +82,17 @@ func mostrar() -> void:
 
 func ocultar() -> void:
 	visible = false
+
+
+## Reparte el registro según la orientación. Lo que mide el lienzo lo decide `_ajustar_al_viewport`.
+func _acomodar() -> void:
+	var ventana := get_viewport().get_visible_rect().size
+	var vertical := LienzoDeManada.tamano_del_diseno(ventana) == LienzoDeManada.TAMANO_VERTICAL
+	# Antes que los márgenes: su alto mínimo no los deja achicarse.
+	_caja.custom_minimum_size.y = 0.0 if vertical else _alto_de_la_caja
+	_caja.acomodar(vertical)
+	LienzoDeManada.colocar_en_vertical(_margenes, ventana, MARGENES_EN_VERTICAL)
+	LienzoDeManada.colocar_en_vertical(_boton_del_celular, ventana, BOTON_EN_VERTICAL)
 
 
 func _armar_el_boton_del_celular() -> void:

@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://src/ui/diegetica/app_caja.gd" id="1"]
 
-[node name="AppCaja" type="Control" node_paths=PackedStringArray("_titulo", "_subtitulo", "_ayuda", "_operador", "_salida", "_atajo_de_salida", "_titulo_de_tabla", "_columna_imagen", "_columna_marca", "_columna_producto", "_columna_precio", "_columna_vendido", "_cantidad", "_desplazamiento", "_etiqueta_del_total", "_filas", "_scroll", "_total")]
+[node name="AppCaja" type="Control" node_paths=PackedStringArray("_titulo", "_subtitulo", "_ayuda", "_operador", "_salida", "_atajo_de_salida", "_titulo_de_tabla", "_columna_imagen", "_columna_marca", "_columna_producto", "_columna_precio", "_columna_vendido", "_cantidad", "_desplazamiento", "_etiqueta_del_total", "_filas", "_scroll", "_total", "_columnas", "_espacio", "_tabla", "_encabezado", "_pie")]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -28,8 +28,13 @@ _etiqueta_del_total = NodePath("Columnas/Tabla/Contenido/Pie/Total/Columnas/Etiq
 _filas = NodePath("Columnas/Tabla/Contenido/Desplazamiento/Margen/Filas")
 _scroll = NodePath("Columnas/Tabla/Contenido/Desplazamiento")
 _total = NodePath("Columnas/Tabla/Contenido/Pie/Total/Columnas/Valor")
+_columnas = NodePath("Columnas")
+_espacio = NodePath("Columnas/Informacion/Margenes/Contenido/Espacio")
+_tabla = NodePath("Columnas/Tabla")
+_encabezado = NodePath("Columnas/Tabla/Contenido/Encabezado")
+_pie = NodePath("Columnas/Tabla/Contenido/Pie")
 
-[node name="Columnas" type="HBoxContainer" parent="."]
+[node name="Columnas" type="BoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -185,7 +190,7 @@ size_flags_horizontal = 3
 theme_override_constants/separation = 10
 mouse_filter = 1
 
-[node name="Pie" type="HBoxContainer" parent="Columnas/Tabla/Contenido"]
+[node name="Pie" type="BoxContainer" parent="Columnas/Tabla/Contenido"]
 custom_minimum_size = Vector2(0, 106)
 layout_mode = 2
 theme_override_constants/separation = 24

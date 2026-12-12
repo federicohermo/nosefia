@@ -6,6 +6,8 @@ extends GdUnitTestSuite
 const ALMACEN := preload("res://src/escenas/almacen.tscn")
 const M := ModoDeEntrada.Modo
 const APAISADO := Vector2i(844, 390)
+const TABLET_APAISADA := Vector2i(1180, 820)
+const LADO_MINIMO := 44.0
 
 var _almacen: Node3D
 var _jugador: Node3D
@@ -144,3 +146,44 @@ func _balde_en_la_mano() -> Node3D:
 	assert_bool(agarre.pedir_agarrar(_balde.get("datos"), _balde)).is_true()
 	await _enfocar(null)
 	return _balde
+
+
+## Los botones que la pantalla muestra, sacados de la escena.
+func _botones(raiz: Node) -> Array[Node]:
+	return raiz.find_children("*", "BaseButton", true, false).filter(
+		func(boton: BaseButton) -> bool: return boton.is_visible_in_tree()
+	)
+
+
+func _afirmar_tocables(controles: Array, donde: String) -> void:
+	assert_array(controles).is_not_empty()
+	for control: Control in controles:
+		var lado := _rect(control).size
+		(
+			assert_float(minf(lado.x, lado.y))
+			. override_failure_message("%s: %s mide %s" % [donde, control.name, lado])
+			. is_greater_equal(LADO_MINIMO)
+		)
+
+
+## Lo que ocupa cada letra de un título, en la pantalla. Los espacios no se ven.
+func _letras(titulo: Label) -> Array[Rect2]:
+	var letras: Array[Rect2] = []
+	var en_pantalla := titulo.get_global_transform_with_canvas()
+	for indice in titulo.text.length():
+		if titulo.text[indice] != " ":
+			letras.append(en_pantalla * titulo.get_character_bounds(indice))
+	return letras
+
+
+func _afirmar_libre_de_la_x(titulo: Label) -> void:
+	var salida := _rect(_control(ControlesTactiles.SALIDA))
+	assert_bool(_control(ControlesTactiles.SALIDA).is_visible_in_tree()).is_true()
+	var letras := _letras(titulo)
+	assert_array(letras).is_not_empty()
+	for letra in letras:
+		(
+			assert_bool(letra.has_area() and not letra.intersects(salida))
+			. override_failure_message("la X %s tapa %s en %s" % [salida, titulo.text, letra])
+			. is_true()
+		)

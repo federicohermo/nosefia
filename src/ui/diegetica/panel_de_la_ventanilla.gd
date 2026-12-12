@@ -27,9 +27,36 @@ const TEXTO_DE_COBRAR := "COBRAR"
 const TEXTO_DE_DESPACHAR := "DESPACHAR SIN COBRAR"
 const TEXTO_SIN_NADIE := "No hay nadie en la ventanilla."
 
+## Hasta dónde llega el diálogo, en el lienzo. En vertical queda más arriba del borde: abajo va el
+## botón Agarrar/Soltar.
+const PIE_DEL_DIALOGO := 1000.0
+const PIE_DEL_DIALOGO_EN_VERTICAL := 1200.0
+const DIALOGO_EN_VERTICAL := Rect2(40, 964, 1000, 236)
+## El panel en vertical: el cliente arriba, después el pedido y abajo el cobro.
+const EN_VERTICAL := {
+	^"Cabecera": Rect2(40, 280, 1000, 50),
+	^"Titulo": Rect2(60, 285, 500, 48),
+	^"Cliente": Rect2(40, 355, 1000, 65),
+	^"Nombre": Rect2(60, 425, 960, 90),
+	^"PanelPedido": Rect2(30, 525, 1020, 570),
+	^"Pedido": Rect2(54, 540, 972, 64),
+	^"SeparadorPedido": Rect2(54, 615, 972, 2),
+	^"Lectura": Rect2(54, 635, 972, 440),
+	^"PanelCobro": Rect2(30, 1115, 1020, 700),
+	^"Cobro": Rect2(54, 1130, 972, 64),
+	^"SeparadorCobro": Rect2(54, 1205, 972, 2),
+	^"Estado": Rect2(54, 1225, 972, 230),
+	^"Cobrar": Rect2(54, 1475, 972, 140),
+	^"Despachar": Rect2(54, 1645, 972, 140),
+	^"Salida": Rect2(40, 1840, 1000, 60),
+}
+## Lo que en vertical no tiene lugar.
+const DECORACION_APAISADA: Array[NodePath] = [^"Linea", ^"Solapa"]
+
 @export var _fondo: ColorRect
 @export var _marco: Control
 @export var _titulo: Label
+@export var _cabecera: Control
 @export var _cliente: Label
 @export var _pedido: Label
 @export var _cobro: Label
@@ -53,10 +80,16 @@ var _sobre_un_fragmento: bool = false
 func _ready() -> void:
 	visible = false
 	_titulo.text = "/ ATENDER:"
+	MargenDeLaSalida.poner_en(_titulo, _cabecera)
 	_cliente.text = "/ CLIENTE:"
 	_pedido.text = "/ PEDIDO:"
 	_cobro.text = "/ COBRO:"
 	_salida.text = LienzoDeManada.TEXTO_DE_SALIDA
+	RotuloDeSalida.poner_en(_salida)
+	ArrastreDeLista.en(_renglones.get_parent() as ScrollContainer)
+	ArrastreDeLista.en(_aviso.get_parent() as ScrollContainer)
+	LienzoDeManada.admitir_vertical(_marco)
+	LienzoDeManada.admitir_vertical(_fisico)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
 	_ajustar_al_viewport()
 	_cobrar.text = TEXTO_DE_COBRAR
@@ -129,9 +162,12 @@ func _mostrar_comprador(atencion: Atencion) -> void:
 
 
 func _acomodar_dialogo() -> void:
-	var alto := maxf(136.0, float(_texto.get_content_height()) + 30.0)
-	_burbuja.position.y = 1000.0 - alto
-	_burbuja.size.y = alto
+	var vertical := _fisico.size == LienzoDeManada.TAMANO_VERTICAL
+	_burbuja.size.y = maxf(136.0, float(_texto.get_content_height()) + 30.0)
+	# El contenedor no baja de su contenido: se apoya con el alto que le quedó.
+	_burbuja.position.y = (
+		(PIE_DEL_DIALOGO_EN_VERTICAL if vertical else PIE_DEL_DIALOGO) - _burbuja.size.y
+	)
 
 
 ## Reemplaza los renglones de la atención anterior.
@@ -158,5 +194,15 @@ func _botones(hay_alguien: bool) -> void:
 
 
 func _ajustar_al_viewport() -> void:
-	LienzoDeManada.ajustar(_marco, get_viewport().get_visible_rect().size)
-	LienzoDeManada.ajustar(_fisico, get_viewport().get_visible_rect().size)
+	var pantalla := get_viewport().get_visible_rect().size
+	LienzoDeManada.ajustar(_marco, pantalla)
+	LienzoDeManada.ajustar(_fisico, pantalla)
+	for nombre: NodePath in EN_VERTICAL:
+		LienzoDeManada.colocar_en_vertical(
+			_marco.get_node(nombre) as Control, pantalla, EN_VERTICAL[nombre]
+		)
+	var vertical := LienzoDeManada.tamano_del_diseno(pantalla) == LienzoDeManada.TAMANO_VERTICAL
+	for nombre in DECORACION_APAISADA:
+		(_marco.get_node(nombre) as Control).visible = not vertical
+	LienzoDeManada.colocar_en_vertical(_burbuja, pantalla, DIALOGO_EN_VERTICAL)
+	_acomodar_dialogo.call_deferred()
