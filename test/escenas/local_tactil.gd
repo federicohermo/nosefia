@@ -10,6 +10,7 @@ const APAISADO := Vector2i(844, 390)
 var _almacen: Node3D
 var _jugador: Node3D
 var _controles: ControlesTactiles
+var _balde: Node3D
 var _tamano_anterior := Vector2i.ZERO
 
 
@@ -54,6 +55,8 @@ func _abrir(
 	_jugador = _almacen.get("_jugador")
 	_jugador.set_physics_process(false)
 	_controles = _almacen.get_node("Interfaz/ControlesTactiles")
+	# Al soltarlo cambia de padre: se guarda mientras está en su lugar.
+	_balde = _almacen.get_node("Objetos/Balde")
 	await _cuadros()
 
 
@@ -137,8 +140,7 @@ func _en_la_mano() -> ObjetoDelAlmacen:
 
 
 func _balde_en_la_mano() -> Node3D:
-	var balde: Node3D = _almacen.get_node("Objetos/Balde")
 	var agarre: Agarre = _almacen.get("_agarre")
-	assert_bool(agarre.pedir_agarrar(balde.get("datos"), balde)).is_true()
+	assert_bool(agarre.pedir_agarrar(_balde.get("datos"), _balde)).is_true()
 	await _enfocar(null)
-	return balde
+	return _balde

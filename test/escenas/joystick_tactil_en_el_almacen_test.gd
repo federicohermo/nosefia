@@ -72,10 +72,10 @@ func test_el_joystick_camina_como_el_del_mando_y_vuelve_al_centro() -> void:  # 
 	var mando := InputEventJoypadMotion.new()
 	mando.axis = JOY_AXIS_LEFT_Y
 	mando.axis_value = -0.5
-	_entregar(mando)
+	_entregar(mando.duplicate())
 	var del_mando := _camino()
 	mando.axis_value = 0.0
-	_entregar(mando)
+	_entregar(mando.duplicate())
 	assert_float(del_mando.y).is_less(0.0)
 	var hasta := _subir(0, 0.5)
 	assert_vector(_camino()).is_equal_approx(del_mando, Vector2.ONE * 0.01)

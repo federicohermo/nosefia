@@ -53,12 +53,13 @@ layer = 6
 script = ExtResource("21_control_de_pausa")
 placa = NodePath("../PantallaDeDevolucion")
 
-[node name="ControlesTactiles" type="CanvasLayer" parent="." node_paths=PackedStringArray("_pausa", "_celular", "_hud")]
-layer = 7
+[node name="ControlesTactiles" type="CanvasLayer" parent="." node_paths=PackedStringArray("_pausa", "_celular", "_hud", "_avisos")]
+layer = 4
 script = ExtResource("controles_tactiles")
 _pausa = NodePath("../ControlDePausa")
 _celular = NodePath("../PantallaDelCelular")
 _hud = NodePath("../Hud")
+_avisos = NodePath("../PilaDeNotificaciones")
 
 [connection signal="pausado" from="ControlDePausa" to="MenuDePausa" method="mostrar"]
 [connection signal="reanudado" from="ControlDePausa" to="MenuDePausa" method="ocultar"]

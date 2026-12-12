@@ -23,6 +23,10 @@
 class_name Hud
 extends CanvasLayer
 
+## La letra del modo táctil, en puntos del diseño de los controles.
+const LETRA_TACTIL_DEL_SUBTITULO := 20.0
+const LETRA_TACTIL_DEL_COMPRADOR := 16.0
+
 @export var _subtitulo: Label
 
 ## La referencia de controles, una línea por renglón.
@@ -42,6 +46,7 @@ var _es_de_un_comprador: bool = false
 var _margenes_del_subtitulo := Vector4.ZERO
 var _margenes_del_comprador := Vector4.ZERO
 var _anclas_del_comprador := Vector2.ZERO
+var _letra_del_comprador := 0
 
 @onready var _mira: ColorRect = $Mira
 
@@ -50,6 +55,7 @@ func _ready() -> void:
 	_margenes_del_subtitulo = _margenes_de(_subtitulo)
 	_margenes_del_comprador = _margenes_de(_comprador)
 	_anclas_del_comprador = Vector2(_comprador.anchor_left, _comprador.anchor_right)
+	_letra_del_comprador = _texto_del_comprador.get_theme_font_size(&"normal_font_size")
 	var mitad := IndicacionDelFoco.TAMANO_DE_MIRA / 2.0
 	_mira.offset_left = -mitad
 	_mira.offset_top = -mitad
@@ -131,9 +137,18 @@ func mostrar_referencia(lineas: PackedStringArray) -> void:
 
 
 ## Modo táctil: la referencia nombra teclas y no se pinta, y el subtítulo y el diálogo dejan libre
-## lo que ocupan los controles. Los tres márgenes son desde los bordes de la pantalla.
-func dejar_libres_los_controles(izquierda: float, derecha: float, abajo: float) -> void:
+## lo que ocupan los controles. Los tres márgenes son desde los bordes de la pantalla. La letra se
+## mide como los controles: `unidad` son los píxeles de un punto de su diseño.
+func dejar_libres_los_controles(
+	izquierda: float, derecha: float, abajo: float, unidad: float
+) -> void:
 	_controles.visible = false
+	_subtitulo.add_theme_font_size_override(
+		&"font_size", roundi(LETRA_TACTIL_DEL_SUBTITULO * unidad)
+	)
+	_texto_del_comprador.add_theme_font_size_override(
+		&"normal_font_size", roundi(LETRA_TACTIL_DEL_COMPRADOR * unidad)
+	)
 	var alto := _margenes_del_subtitulo.w - _margenes_del_subtitulo.y
 	_poner_margenes(_subtitulo, Vector4(izquierda, -abajo - alto, -derecha, -abajo))
 	_comprador.anchor_left = 0.0
@@ -143,6 +158,8 @@ func dejar_libres_los_controles(izquierda: float, derecha: float, abajo: float) 
 
 func volver_a_lo_ancho() -> void:
 	_controles.visible = true
+	_subtitulo.remove_theme_font_size_override(&"font_size")
+	_texto_del_comprador.add_theme_font_size_override(&"normal_font_size", _letra_del_comprador)
 	_poner_margenes(_subtitulo, _margenes_del_subtitulo)
 	_comprador.anchor_left = _anclas_del_comprador.x
 	_comprador.anchor_right = _anclas_del_comprador.y

@@ -12,6 +12,11 @@ signal mirada_deslizada(recorrido: Vector2)
 
 const LADO_CORTO_DEL_DISENO := 430.0
 
+## Debajo de los avisos, que van sobre toda interfaz. En pausa sube sobre el menú, para que la X se
+## vea; ahí sólo queda la X.
+const CAPA_DEL_LOCAL := 4
+const CAPA_SOBRE_LA_PAUSA := 7
+
 const LADO_DEL_JOYSTICK := 160.0
 const LADO_DE_LA_PERILLA := 64.0
 const LADO_DE_LA_SALIDA := 56.0
@@ -22,6 +27,8 @@ const LADO_DE_INTERACTUAR := 108.0
 ## Las posiciones del diseño: cada una desde su esquina de la pantalla.
 const ESQUINA_DE_LA_SALIDA := Vector2(22, 18)
 const ESQUINA_DEL_CELULAR := Vector2(22, 16)
+## Lo que separa a los avisos del botón del celular.
+const AIRE_BAJO_EL_CELULAR := 8.0
 const ESQUINA_DEL_JOYSTICK := Vector2(56, 30)
 ## En vertical el joystick se corre al borde: en su lugar pisa a Examinar.
 const ESQUINA_DEL_JOYSTICK_EN_VERTICAL := Vector2(16, 30)
@@ -73,6 +80,7 @@ const BOTONES := {
 @export var _pausa: ControlDePausa
 @export var _celular: PantallaDelCelular
 @export var _hud: Hud
+@export var _avisos: PilaDeNotificaciones
 
 var _marco := Control.new()
 var _controles: Dictionary[StringName, Control] = {}
@@ -190,7 +198,7 @@ func _levantar(dedo: int) -> void:
 
 ## El control visible que hay en `punto`, o vacío. La salida es cuadrada; los demás, redondos.
 func _control_en(punto: Vector2) -> StringName:
-	for nombre in _controles:
+	for nombre: StringName in _controles:
 		var control := _controles[nombre]
 		if not control.is_visible_in_tree():
 			continue
@@ -271,13 +279,13 @@ func _poner_la_perilla(inclinacion: Vector2) -> void:
 
 
 func _soltar_el_joystick() -> void:
-	for accion in _empujadas.keys():
+	for accion: StringName in _empujadas.keys():
 		_empujar(accion, 0.0)
 	_poner_la_perilla(Vector2.ZERO)
 
 
 func _soltar_todo() -> void:
-	for dedo in _apretadas:
+	for dedo: int in _apretadas:
 		_entregar(_apretadas[dedo], false)
 	_apretadas.clear()
 	_dedos.clear()
@@ -293,6 +301,7 @@ func _cambiar_de_modo(activo: bool) -> void:
 	_pantalla = Vector2.ZERO
 	_celular.zona_del_boton = Rect2()
 	_hud.volver_a_lo_ancho()
+	_avisos.subir()
 
 
 func _pintar() -> void:
@@ -301,6 +310,7 @@ func _pintar() -> void:
 	if _en_juego and not en_juego:
 		_soltar_todo()
 	_en_juego = en_juego
+	layer = CAPA_SOBRE_LA_PAUSA if en_pausa else CAPA_DEL_LOCAL
 	for nombre: StringName in [JOYSTICK, AGARRAR, INTERACTUAR, AGACHARSE]:
 		_controles[nombre].visible = en_juego
 	_divisor.visible = en_juego
@@ -354,8 +364,9 @@ func _acomodar(pantalla: Vector2) -> void:
 		control.position = lienzo - (esquinas[nombre] as Vector2) - control.size
 	_acomodar_la_zona_de_deslizar(vertical)
 	_celular.zona_del_boton = Rect2(celular.position * unidad, celular.size * unidad)
+	_avisos.bajar((celular.position.y + celular.size.y + AIRE_BAJO_EL_CELULAR) * unidad)
 	var libre := (LIBRE_EN_VERTICAL if vertical else LIBRE_EN_APAISADO) * unidad
-	_hud.dejar_libres_los_controles(libre.x, libre.y, libre.z)
+	_hud.dejar_libres_los_controles(libre.x, libre.y, libre.z, unidad)
 
 
 ## El divisor y la indicación: en vertical, por encima del abanico.

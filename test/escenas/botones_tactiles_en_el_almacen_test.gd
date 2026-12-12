@@ -144,9 +144,13 @@ func test_el_boton_pausa_y_reanuda() -> void:  # AC-SAV-055
 func test_la_x_sale_de_la_ventanilla() -> void:  # AC-PLY-233
 	await _abrir()
 	var puesto: Puesto = _almacen.get_node("Estructura/Ventanilla")
+	var atenciones: Ventanilla = _almacen.get("_atenciones")
+	# Sin horarios no hay comprador físico, y la ventanilla se deja con el clic derecho.
+	var sin_horarios: Array[Comprador] = []
+	atenciones.arrancar(TareaDeAtender.new(sin_horarios, Inventario.new(Catalogo.todos())))
 	puesto.abrir()
 	await _cuadros()
-	assert_bool((_almacen.get("_atenciones") as Ventanilla).puede_abandonar()).is_true()
+	assert_bool(atenciones.puede_abandonar()).is_true()
 	assert_object(_icono(ControlesTactiles.SALIDA)).is_same(ControlesTactiles.ICONO_CERRAR)
 	await _tocar(ControlesTactiles.SALIDA)
 	assert_bool(puesto.ofrece_salida()).is_false()
@@ -192,8 +196,16 @@ func test_el_celular_se_abre_desde_arriba_a_la_derecha() -> void:  # AC-PLY-234
 	assert_float(_rect(icono).get_center().x).is_less(encuadre.x / 2.0)
 
 
+## La primera noche con quejas: es la que ofrece la pantalla conjunta.
+func _noche_con_quejas() -> Partida:
+	var jornada := ReglasDeLaPartida.PRIMERA_JORNADA
+	while not Apertura.pide(jornada, Tarea.Tipo.RESPONDER_QUEJAS):
+		jornada += 1
+	return Partida.desde({"jornada": jornada})
+
+
 func test_con_la_computadora_el_boton_del_celular_sigue() -> void:  # AC-PLY-234
-	await _abrir()
+	await _abrir(M.TACTIL, _noche_con_quejas())
 	_computadora().call("abrir")
 	await _cuadros()
 	assert_bool(_control(ControlesTactiles.CELULAR).visible).is_true()

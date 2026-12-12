@@ -44,6 +44,16 @@ func test_los_controles_entran_en_cada_pantalla() -> void:  # AC-PLY-235
 		)
 
 
+func test_los_avisos_no_tapan_el_boton_del_celular() -> void:  # AC-PLY-234
+	await _abrir()
+	var avisos: Control = _almacen.get_node("Interfaz/PilaDeNotificaciones/Marco")
+	for tamano in PANTALLAS:
+		get_window().size = tamano
+		await _cuadros()
+		var boton := _rect(_control(ControlesTactiles.CELULAR))
+		assert_float(avisos.get_global_rect().position.y).is_greater_equal(boton.end.y)
+
+
 func test_el_subtitulo_y_el_comprador_no_pisan_los_controles() -> void:  # AC-PLY-231
 	await _abrir()
 	var hud: Hud = _almacen.get_node("Interfaz/Hud")
