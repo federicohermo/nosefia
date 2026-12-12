@@ -678,7 +678,7 @@ se queda ahí. CUANDO el mouse y el joystick giran en el mismo paso, el sistema 
 giros; ninguno DEBE anular al otro. MIENTRAS el control está suspendido (BR-PLY-006), el joystick
 izquierdo NO DEBE caminar y el derecho NO DEBE girar la vista.
 
-### BR-PLY-062 — En vertical la vista no se angosta
+### BR-PLY-072 — En vertical la vista no se angosta
 
 MIENTRAS la pantalla está en vertical, el sistema DEBE abrir el campo vertical de la vista lo
 necesario para que el campo **horizontal** no baje de **60 grados**. En apaisado, con la pantalla
@@ -686,7 +686,7 @@ cuadrada o con un ancho o un alto que no es positivo, el campo vertical DEBE ser
 CUANDO la pantalla cambia de tamaño, sin umbral aparte. El encuadre de BR-PLY-027 DEBE usar el
 campo vigente en cada orientación.
 
-### BR-PLY-063 — La referencia de controles no se sale de la pantalla
+### BR-PLY-073 — La referencia de controles no se sale de la pantalla
 
 La referencia de controles DEBE quedar anclada arriba a la izquierda y entera dentro de la
 pantalla, en vertical y en apaisado. SI una línea no entra a lo ancho, ENTONCES el sistema DEBE
@@ -1812,27 +1812,27 @@ llave en la mano, o el primario con el control suspendido o en pausa, ENTONCES l
 cerrada y trabada, sin avisos. CUANDO se pulsa el primario con la llave en la mano sobre el portón
 del depósito o sobre la entrada ENTONCES avisan de trabada como siempre y no giran.
 
-### AC-PLY-209 — En vertical el campo horizontal no baja del mínimo *(verifica BR-PLY-062)*
+### AC-PLY-209 — En vertical el campo horizontal no baja del mínimo *(verifica BR-PLY-072)*
 
 DADO un campo vertical de 75 grados CUANDO la pantalla mide 390×844 o 820×1180
 ENTONCES el campo horizontal es de 60 grados y el vertical supera los 75.
 
-### AC-PLY-210 — En apaisado y en cuadrado la vista es la de siempre *(verifica BR-PLY-062)*
+### AC-PLY-210 — En apaisado y en cuadrado la vista es la de siempre *(verifica BR-PLY-072)*
 
 DADO un campo vertical de 75 grados CUANDO la pantalla mide 844×390, 1180×820,
 1920×1080, 1000×1000 o 0×0 ENTONCES el campo vertical es de 75 grados.
 
-### AC-PLY-211 — Girar la pantalla abre la vista y la devuelve *(verifica BR-PLY-062)*
+### AC-PLY-211 — Girar la pantalla abre la vista y la devuelve *(verifica BR-PLY-072)*
 
 DADO el local en una pantalla de 844×390 CUANDO pasa a 390×844 ENTONCES el campo vertical se
 abre. CUANDO vuelve a 844×390 ENTONCES vuelve a ser el de antes.
 
-### AC-PLY-212 — La ventanilla entra entera en las dos orientaciones *(verifica BR-PLY-062, BR-PLY-027)*
+### AC-PLY-212 — La ventanilla entra entera en las dos orientaciones *(verifica BR-PLY-072, BR-PLY-027)*
 
 DADO el local en 390×844 o en 844×390 CUANDO el jugador se asoma a la ventanilla ENTONCES sus
 cuatro bordes visibles quedan dentro de la pantalla y ocupan de borde a borde el eje que limita.
 
-### AC-PLY-213 — La referencia entra en las dos orientaciones *(verifica BR-PLY-063)*
+### AC-PLY-213 — La referencia entra en las dos orientaciones *(verifica BR-PLY-073)*
 
 DADO una línea de referencia más larga que el ancho de la pantalla CUANDO la pantalla mide
 390×844 o 844×390 ENTONCES la referencia queda entera dentro de la pantalla, arriba a la
