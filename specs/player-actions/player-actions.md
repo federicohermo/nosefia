@@ -1942,7 +1942,7 @@ ENTONCES el campo horizontal es de 60 grados y el vertical supera los 75.
 ### AC-PLY-210 — En apaisado y en cuadrado la vista es la de siempre *(verifica BR-PLY-072)*
 
 DADO un campo vertical de 75 grados CUANDO la pantalla mide 844×390, 1180×820,
-1920×1080, 1000×1000 o 0×0 ENTONCES el campo vertical es de 75 grados.
+1920×1080, 1000×1000, 0×0 o 0×844 ENTONCES el campo vertical es de 75 grados.
 
 ### AC-PLY-211 — Girar la pantalla abre la vista y la devuelve *(verifica BR-PLY-072)*
 

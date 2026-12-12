@@ -21,7 +21,9 @@ func test_en_apaisado_y_en_cuadrado_la_vista_no_cambia() -> void:  # AC-PLY-210
 		Vector2(1180, 820),
 		Vector2(1920, 1080),
 		Vector2(1000, 1000),
-		Vector2.ZERO
+		Vector2.ZERO,
+		Vector2(0, 844),
+		Vector2(-1, 844),
 	]:
 		assert_float(CampoDeVision.vertical(DE_LA_ESCENA, pantalla)).is_equal(DE_LA_ESCENA)
 
