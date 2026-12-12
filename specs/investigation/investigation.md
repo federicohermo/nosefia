@@ -1080,7 +1080,7 @@ retomar una partida en la jornada 6 DEBE mostrarlos una sola vez, sin leer (BR-I
 
 ### BR-INV-181 — En vertical la reflexión de cierre entra entera
 
-MIENTRAS la pantalla está en vertical, el encabezado, el recuadro con su texto, las flechas, los
+MIENTRAS la pantalla está en vertical, el encabezado, el recuadro con su texto, la flecha, los
 puntos y los botones de la reflexión de cierre DEBEN acomodarse en una columna dentro de la
 pantalla, sin solaparse. El texto de cada hipótesis y de cada reflexión DEBE entrar entero, y la
 letra NO DEBE depender de su largo. En una pantalla de 390×844 cada botón DEBE medir al menos
