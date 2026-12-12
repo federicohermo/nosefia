@@ -713,7 +713,8 @@ indicación ni los botones de acción, salvo **Examinar** mientras se examina al
 táctil NO DEBE mostrar ninguno.
 
 En modo táctil la referencia de controles (BR-PLY-035) NO DEBE pintarse, y el subtítulo y el
-diálogo del comprador DEBEN quedar fuera de la zona de los controles. La mira no cambia. La hora NO
+diálogo del comprador DEBEN quedar fuera de la zona de los controles, con la letra en proporción al
+lado corto de la pantalla, como los controles. La mira no cambia. La hora NO
 DEBE dibujarse en estos controles.
 
 ### BR-PLY-083 — El joystick de la pantalla camina y corre
@@ -777,7 +778,7 @@ ese clic. Si no se puede abandonar, el botón es la pausa.
 
 MIENTRAS el juego está en modo táctil, el recordatorio del celular DEBE verse arriba a la derecha,
 sin la tecla, y tocarlo DEBE hacer lo mismo que la acción del celular: abrirlo y cerrarlo. DEBE
-conservar el aviso de mensajes nuevos. Con la computadora abierta DEBE seguir a la vista, porque es
+conservar el aviso de mensajes nuevos. Los avisos del local NO DEBEN taparlo. Con la computadora abierta DEBE seguir a la vista, porque es
 el único modo de llegar a la pantalla conjunta.
 
 ### BR-PLY-089 — Los controles guardan las medidas del diseño
@@ -2040,7 +2041,7 @@ deslizar gira lo examinado y no la vista.
 ### AC-PLY-231 — El subtítulo queda libre de controles *(verifica BR-PLY-082)*
 
 DADO modo táctil con un subtítulo largo y con un diálogo de comprador CUANDO la pantalla mide
-844×390 o 390×844 ENTONCES ninguno de los dos pisa el joystick ni un botón. DADO modo táctil
+844×390 o 390×844 ENTONCES ninguno de los dos se sale de la pantalla ni pisa el joystick o un botón. DADO modo táctil
 ENTONCES los controles no dibujan la hora.
 
 ### AC-PLY-232 — Pausa o salida, según Esc *(verifica BR-PLY-087, BR-PLY-054)*
@@ -2060,7 +2061,7 @@ conversación.
 ### AC-PLY-234 — El celular se abre desde arriba a la derecha *(verifica BR-PLY-088)*
 
 DADO modo táctil con el recordatorio a la vista ENTONCES está arriba a la derecha, sin la tecla y
-con su aviso. CUANDO se lo toca ENTONCES el celular se abre, y otro toque lo cierra. DADO la
+con su aviso, y los avisos del local empiezan por debajo. CUANDO se lo toca ENTONCES el celular se abre, y otro toque lo cierra. DADO la
 computadora abierta ENTONCES sigue a la vista y tocarlo abre la pantalla conjunta. CUANDO se deja
 el modo táctil ENTONCES el recordatorio vuelve abajo a la izquierda, con la tecla.
 
