@@ -20,6 +20,7 @@ func test_el_boton_abre_y_cierra_y_la_x_cierra_el_libre() -> void:  # AC-INV-241
 	await _tocar(ControlesTactiles.CELULAR)
 	assert_bool(_sistema().celular().abierto()).is_true()
 	assert_int(_sistema().celular().pantalla()).is_equal(Celular.Pantalla.MENU)
+	assert_bool(_tecla_del_recordatorio().visible).is_false()
 	await _tocar(ControlesTactiles.CELULAR)
 	assert_bool(_sistema().celular().abierto()).is_false()
 	await _tocar(ControlesTactiles.CELULAR)

@@ -2461,7 +2461,8 @@ vuelve el wifi ENTONCES se ve el de conectado y no el de sin conexión.
   la jornada, Q, el estado del control, el tiempo restante del turno, el estado del wifi
   y los pedidos de recibir mensajes, navegar chats, ampliar fotos, fijar y soltar el celular;
   identidad y metadatos temporales de mensajes y el tramo de pista pulsado; continuar, navegar
-  y elegir en la reflexión de cierre, y la reflexión y la elección restauradas.
+  y elegir en la reflexión de cierre, y la reflexión y la elección restauradas; el modo de
+  entrada y el tamaño de la pantalla.
 - **Salida:** el texto visible, si fue hallazgo, cuántos mensajes sin leer hay y las notas de pistas;
   celular abierto o cerrado, menú, chat o foto, modo fijo, historial cronológico, listas
   visibles de chats y mensajes, y pedido identificado del tramo de pista;
@@ -2489,6 +2490,7 @@ vuelve el wifi ENTONCES se ve el de conectado y no el de sin conexión.
 
 - [`player-actions`](../player-actions/player-actions.md) (consume): qué objeto se está
   examinando.
+- [`settings`](../settings/settings.md) (consume): si el juego está en modo táctil (BR-CFG-037).
 - [`employment-record`](../employment-record/employment-record.md) (consume): identidad,
   jornada cerrada y orden de los mensajes de devolución.
 - [`save-and-resume`](../save-and-resume/save-and-resume.md) (consume): devoluciones restauradas
