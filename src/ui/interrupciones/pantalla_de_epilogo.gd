@@ -13,6 +13,12 @@ signal terminado
 
 const TEXTO_DEL_BOTON := "SIGUIENTE"
 
+## Las medidas del diseño vertical, en píxeles de su lienzo.
+const TAMANO_DEL_BOTON_VERTICAL := Vector2(880, 140)
+const LETRA_DEL_BOTON_VERTICAL := 48
+const LETRA_DEL_TEXTO_VERTICAL := 44
+const MARGEN_DEL_TEXTO_VERTICAL := 60.0
+
 @export var _placa: Control
 @export var _fondo: TextureRect
 @export var _marco: Control
@@ -24,6 +30,9 @@ const TEXTO_DEL_BOTON := "SIGUIENTE"
 
 var _recorrido: RecorridoDelEpilogo
 var _a_la_vista: EpilogosDeLosFinales.Placa = null
+## La letra y el margen del texto en apaisado, que son los que trae la escena.
+var _letra_apaisada: int
+var _margen_apaisado: float
 
 
 func _ready() -> void:
@@ -31,6 +40,9 @@ func _ready() -> void:
 	set_process(false)
 	_boton.text = TEXTO_DEL_BOTON
 	_boton.pressed.connect(_pasar_a_la_siguiente)
+	_letra_apaisada = _texto.get_theme_font_size("font_size")
+	_margen_apaisado = _contenido.offset_left
+	LienzoDeManada.admitir_vertical(_marco)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
 	_ajustar_al_viewport()
 
@@ -101,6 +113,17 @@ func _pintar() -> void:
 ## una ventana más ancha que el diseño, la sombra no se corta a los costados.
 func ajustar_a(disponible: Vector2) -> void:
 	LienzoDeManada.ajustar(_marco, disponible)
+	var diseno := LienzoDeManada.tamano_del_diseno(disponible)
+	var vertical := diseno == LienzoDeManada.TAMANO_VERTICAL
+	var margen := MARGEN_DEL_TEXTO_VERTICAL if vertical else _margen_apaisado
+	_contenido.offset_left = margen
+	_contenido.offset_right = -margen
+	_texto.add_theme_font_size_override(
+		"font_size", LETRA_DEL_TEXTO_VERTICAL if vertical else _letra_apaisada
+	)
+	LienzoDeManada.agrandar_en_vertical(
+		_boton, disponible, TAMANO_DEL_BOTON_VERTICAL, LETRA_DEL_BOTON_VERTICAL
+	)
 	_lectura.offset_left = -_marco.position.x / _marco.scale.x
 	_lectura.offset_right = (disponible.x - _marco.position.x) / _marco.scale.x
 

@@ -36,6 +36,7 @@ func _ready() -> void:
 	_negro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_negro)
 	_negro.hide()
+	LienzoDeManada.admitir_vertical(_marco)
 	get_viewport().size_changed.connect(_pintar)
 
 

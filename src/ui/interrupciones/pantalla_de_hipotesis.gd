@@ -5,7 +5,8 @@
 ## ella dice y se piden los gestos, sin tocarla. Con la pausa en pantalla los botones no
 ## responden: el árbol está detenido.
 ##
-## La composición es la de Figma, «J2 - PISTAS + HIPÓTESIS», sobre el lienzo de 1920 × 1080.
+## En apaisado la composición es la de Figma, «J2 - PISTAS + HIPÓTESIS», sobre el lienzo de
+## 1920 × 1080. En vertical las mismas partes van en una columna sobre el de 1080 × 1920.
 class_name PantallaDeHipotesis
 extends CanvasLayer
 
@@ -21,19 +22,49 @@ const TEXTO_DE_ELEGIR := "Elegir"
 const TEMA := preload("res://assets/ui/manada/tema.tres")
 const TINTA := Color("f0f4d1")
 const FONDO := Color(0.0, 0.0, 0.0, 0.47)
+## En vertical el recuadro queda encima del celular: con el fondo de siempre se leen los dos.
+const FONDO_EN_VERTICAL := Color(0.0, 0.0, 0.0, 0.88)
 const BOTON := Color("e7eeae")
 const BOTON_SECUNDARIO := Color("cbd0a0")
-const ENCABEZADO := Rect2(751.0, 130.0, 1063.0, 200.0)
-const RECUADRO := Rect2(751.0, 346.0, 1063.0, 427.0)
-const MARCO := Rect2(838.0, 385.0, 808.0, 326.0)
-const FLECHA := Vector2(861.0, 441.0)
-const TITULO := Rect2(903.0, 437.0, 720.0, 44.0)
-const TEXTO := Rect2(903.0, 499.0, 720.0, 200.0)
 const TAMANO_DEL_TEXTO := 30
-const PUNTOS := Vector2(1672.0, 694.0)
-const ANTERIOR := Rect2(1389.0, 748.0, 188.0, 45.0)
-const SIGUIENTE := Rect2(1596.0, 748.0, 188.0, 45.0)
-const ACCION := Rect2(1389.0, 811.0, 257.0, 62.0)
+## Dónde va cada parte y con qué letra, en cada orientación. El texto crece hacia abajo desde su
+## lugar, y conserva contra el marco el margen que éste declara.
+const APAISADO := {
+	&"encabezado": Rect2(751.0, 130.0, 1063.0, 200.0),
+	&"recuadro": Rect2(751.0, 346.0, 1063.0, 427.0),
+	&"marco": Rect2(838.0, 385.0, 808.0, 326.0),
+	&"flecha": Vector2(861.0, 441.0),
+	&"titulo": Rect2(903.0, 437.0, 720.0, 44.0),
+	&"texto": Rect2(903.0, 499.0, 720.0, 200.0),
+	&"puntos": Vector2(1672.0, 694.0),
+	&"anterior": Rect2(1389.0, 748.0, 188.0, 45.0),
+	&"siguiente": Rect2(1596.0, 748.0, 188.0, 45.0),
+	&"accion": Rect2(1389.0, 811.0, 257.0, 62.0),
+	&"letra_del_encabezado": 40,
+	&"letra_del_titulo": 36,
+	&"letra_del_texto": TAMANO_DEL_TEXTO,
+	&"letra_de_navegar": 30,
+	&"letra_de_la_accion": 41,
+	&"borde_del_marco": 2,
+}
+const VERTICAL := {
+	&"encabezado": Rect2(60.0, 140.0, 960.0, 360.0),
+	&"recuadro": Rect2(30.0, 520.0, 1020.0, 700.0),
+	&"marco": Rect2(60.0, 550.0, 960.0, 610.0),
+	&"flecha": Vector2(90.0, 606.0),
+	&"titulo": Rect2(130.0, 598.0, 850.0, 52.0),
+	&"texto": Rect2(130.0, 674.0, 850.0, 446.0),
+	&"puntos": Vector2(516.0, 1182.0),
+	&"anterior": Rect2(30.0, 1260.0, 500.0, 140.0),
+	&"siguiente": Rect2(550.0, 1260.0, 500.0, 140.0),
+	&"accion": Rect2(30.0, 1440.0, 1020.0, 150.0),
+	&"letra_del_encabezado": 44,
+	&"letra_del_titulo": 44,
+	&"letra_del_texto": 40,
+	&"letra_de_navegar": 48,
+	&"letra_de_la_accion": 56,
+	&"borde_del_marco": 4,
+}
 
 var _lienzo: Control
 var _recuadro: Panel
@@ -48,6 +79,7 @@ var _siguiente: Button
 var _accion: Button
 var _identidad: String = ""
 var _elige: bool = false
+var _disposicion: Dictionary = APAISADO
 
 
 func _ready() -> void:
@@ -59,36 +91,32 @@ func _ready() -> void:
 	_lienzo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_lienzo)
 	_recuadro = _panel("Recuadro", FONDO, null)
-	_ubicar(_recuadro, RECUADRO)
 	var marco := StyleBoxFlat.new()
 	marco.draw_center = false
 	marco.border_color = TINTA
-	marco.set_border_width_all(2)
 	_marco = _panel("Marco", Color.TRANSPARENT, marco)
-	_ubicar(_marco, MARCO)
-	_encabezado = _etiqueta("Encabezado", 40, TINTA, ENCABEZADO)
+	_encabezado = _etiqueta("Encabezado", TINTA)
 	_encabezado.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_flecha = Line2D.new()
 	_flecha.name = "Flecha"
 	_flecha.points = PackedVector2Array([Vector2(0, 0), Vector2(14, 13.5), Vector2(0, 27)])
 	_flecha.width = 2.5
 	_flecha.default_color = TINTA
-	_flecha.position = FLECHA
 	_lienzo.add_child(_flecha)
-	_titulo = _etiqueta("Titulo", 36, TINTA, TITULO)
-	_texto = _etiqueta("Texto", TAMANO_DEL_TEXTO, Color.WHITE, TEXTO)
+	_titulo = _etiqueta("Titulo", TINTA)
+	_texto = _etiqueta("Texto", Color.WHITE)
 	_puntos = HBoxContainer.new()
 	_puntos.name = "Puntos"
-	_puntos.position = PUNTOS
 	_puntos.add_theme_constant_override("separation", 14)
 	_puntos.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_lienzo.add_child(_puntos)
-	_anterior = _boton("Anterior", TEXTO_DE_ANTERIOR, 30, BOTON_SECUNDARIO, ANTERIOR)
+	_anterior = _boton("Anterior", TEXTO_DE_ANTERIOR, BOTON_SECUNDARIO, APAISADO[&"anterior"])
 	_anterior.pressed.connect(anterior_pedido.emit)
-	_siguiente = _boton("Siguiente", TEXTO_DE_SIGUIENTE, 30, BOTON, SIGUIENTE)
+	_siguiente = _boton("Siguiente", TEXTO_DE_SIGUIENTE, BOTON, APAISADO[&"siguiente"])
 	_siguiente.pressed.connect(siguiente_pedido.emit)
-	_accion = _boton("Accion", TEXTO_DE_CONTINUAR, 41, BOTON, ACCION)
+	_accion = _boton("Accion", TEXTO_DE_CONTINUAR, BOTON, APAISADO[&"accion"])
 	_accion.pressed.connect(_al_pulsar_la_accion)
+	LienzoDeManada.admitir_vertical(_lienzo)
 	get_viewport().size_changed.connect(_ajustar)
 	_ajustar()
 
@@ -105,7 +133,6 @@ func mostrar(reflexion: ReflexionDeCierre) -> void:
 	_titulo.visible = con_opcion
 	_flecha.visible = con_opcion
 	_titulo.text = opcion.titulo if con_opcion else ""
-	_texto.position.y = TEXTO.position.y if con_opcion else TITULO.position.y
 	_texto.text = opcion.texto if con_opcion else reflexion.texto_actual()
 	_crecer_con(_texto.text)
 	_identidad = opcion.identidad if con_opcion else reflexion.identidad_del_texto()
@@ -164,31 +191,73 @@ func _pintar_puntos(mostrada: int, cuantas: int) -> void:
 
 
 ## La letra no cambia: la tarjeta crece hacia abajo lo que el texto pide, con el margen de
-## siempre, y lo que está debajo baja con ella.
+## siempre, y lo que está debajo baja con ella. Sin una opción a la vista, el texto ocupa el
+## lugar del título.
 func _crecer_con(contenido: String) -> void:
+	var lugar: Rect2 = _disposicion[&"texto"]
+	var titulo: Rect2 = _disposicion[&"titulo"]
+	var marco: Rect2 = _disposicion[&"marco"]
+	var recuadro: Rect2 = _disposicion[&"recuadro"]
+	var letra: int = _disposicion[&"letra_del_texto"]
 	var tipografia := _texto.get_theme_font("font")
 	var separacion := _texto.get_theme_constant("line_spacing")
 	var medida := tipografia.get_multiline_string_size(
-		contenido, HORIZONTAL_ALIGNMENT_LEFT, TEXTO.size.x, TAMANO_DEL_TEXTO
+		contenido, HORIZONTAL_ALIGNMENT_LEFT, lugar.size.x, letra
 	)
-	var lineas := roundi(medida.y / tipografia.get_height(TAMANO_DEL_TEXTO))
-	_texto.size.y = maxf(TEXTO.size.y, medida.y + (lineas - 1) * separacion)
-	var margen := MARCO.end.y - TEXTO.end.y
-	var crece := maxf(0.0, _texto.position.y + _texto.size.y + margen - MARCO.end.y)
-	_marco.size.y = MARCO.size.y + crece
-	_recuadro.size.y = RECUADRO.size.y + crece
-	_puntos.position.y = PUNTOS.y + crece
-	_anterior.position.y = ANTERIOR.position.y + crece
-	_siguiente.position.y = SIGUIENTE.position.y + crece
-	_accion.position.y = ACCION.position.y + crece
+	var lineas := roundi(medida.y / tipografia.get_height(letra))
+	var arriba := lugar.position.y if _elige else titulo.position.y
+	var alto := maxf(lugar.size.y, medida.y + (lineas - 1) * separacion)
+	_ubicar(_texto, Rect2(lugar.position.x, arriba, lugar.size.x, alto))
+	var margen := marco.end.y - lugar.end.y
+	var crece := maxf(0.0, _texto.position.y + _texto.size.y + margen - marco.end.y)
+	_marco.size.y = marco.size.y + crece
+	_recuadro.size.y = recuadro.size.y + crece
+	var puntos: Vector2 = _disposicion[&"puntos"]
+	_puntos.position = puntos + Vector2(0.0, crece)
+	for par: Array in [[_anterior, &"anterior"], [_siguiente, &"siguiente"], [_accion, &"accion"]]:
+		var boton: Button = par[0]
+		var sitio: Rect2 = _disposicion[par[1]]
+		boton.position.y = sitio.position.y + crece
 
 
+## Girar no toca lo que se muestra: sólo lo acomoda, así que la opción a la vista sigue.
 func _ajustar() -> void:
-	LienzoDeManada.ajustar(_lienzo, get_viewport().get_visible_rect().size)
+	var disponible := get_viewport().get_visible_rect().size
+	var vertical := LienzoDeManada.tamano_del_diseno(disponible) == LienzoDeManada.TAMANO_VERTICAL
+	_disposicion = VERTICAL if vertical else APAISADO
+	LienzoDeManada.ajustar(_lienzo, disponible)
+	var fondo := _recuadro.get_theme_stylebox("panel") as StyleBoxFlat
+	fondo.bg_color = FONDO_EN_VERTICAL if vertical else FONDO
+	_ubicar(_recuadro, _disposicion[&"recuadro"])
+	_ubicar(_marco, _disposicion[&"marco"])
+	var borde := _marco.get_theme_stylebox("panel") as StyleBoxFlat
+	var grosor: int = _disposicion[&"borde_del_marco"]
+	borde.set_border_width_all(grosor)
+	_letra(_encabezado, &"letra_del_encabezado")
+	_ubicar(_encabezado, _disposicion[&"encabezado"])
+	_flecha.position = _disposicion[&"flecha"]
+	_letra(_titulo, &"letra_del_titulo")
+	_ubicar(_titulo, _disposicion[&"titulo"])
+	_letra(_texto, &"letra_del_texto")
+	_letra(_anterior, &"letra_de_navegar")
+	_ubicar(_anterior, _disposicion[&"anterior"])
+	_letra(_siguiente, &"letra_de_navegar")
+	_ubicar(_siguiente, _disposicion[&"siguiente"])
+	_letra(_accion, &"letra_de_la_accion")
+	_ubicar(_accion, _disposicion[&"accion"])
+	_crecer_con(_texto.text)
 
 
+func _letra(control: Control, cual: StringName) -> void:
+	var tamano: int = _disposicion[cual]
+	control.add_theme_font_size_override("font_size", tamano)
+
+
+## El ancho va primero: el alto mínimo de un texto partido sale de su ancho.
 func _ubicar(control: Control, lugar: Rect2) -> void:
 	control.position = lugar.position
+	control.size = Vector2(lugar.size.x, 0.0)
+	control.update_minimum_size()
 	control.size = lugar.size
 
 
@@ -204,25 +273,20 @@ func _panel(nombre: String, color: Color, estilo: StyleBoxFlat) -> Panel:
 	return panel
 
 
-func _etiqueta(nombre: String, tamano: int, color: Color, lugar: Rect2) -> Label:
+func _etiqueta(nombre: String, color: Color) -> Label:
 	var etiqueta := Label.new()
 	etiqueta.name = nombre
 	etiqueta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	etiqueta.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	etiqueta.add_theme_font_size_override("font_size", tamano)
 	etiqueta.add_theme_color_override("font_color", color)
 	_lienzo.add_child(etiqueta)
-	_ubicar(etiqueta, lugar)
 	return etiqueta
 
 
-func _boton(
-	nombre: String, texto_del_boton: String, tamano: int, color: Color, lugar: Rect2
-) -> Button:
+func _boton(nombre: String, texto_del_boton: String, color: Color, lugar: Rect2) -> Button:
 	var boton := Button.new()
 	boton.name = nombre
 	boton.text = texto_del_boton
-	boton.add_theme_font_size_override("font_size", tamano)
 	for estado: String in [
 		"font_color", "font_hover_color", "font_pressed_color", "font_focus_color"
 	]:
@@ -236,5 +300,4 @@ func _boton(
 		fondo.shadow_offset = Vector2(0, lugar.size.y / 2.0)
 		boton.add_theme_stylebox_override(estado, fondo)
 	_lienzo.add_child(boton)
-	_ubicar(boton, lugar)
 	return boton
