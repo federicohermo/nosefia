@@ -82,12 +82,13 @@ const BOTONES := {
 @export var _hud: Hud
 @export var _avisos: PilaDeNotificaciones
 
-var _marco := Control.new()
+## Los nodos se crean en `_ready`: creados acá, una escena que no entra al árbol los deja sueltos.
+var _marco: Control
 var _controles: Dictionary[StringName, Control] = {}
 var _iconos: Dictionary[StringName, TextureRect] = {}
 var _perilla: Panel
-var _divisor := Control.new()
-var _deslizar := HBoxContainer.new()
+var _divisor: Control
+var _deslizar: HBoxContainer
 
 ## Cada dedo apoyado y el control en el que empezó.
 var _dedos: Dictionary[int, StringName] = {}
@@ -385,6 +386,7 @@ func _acomodar_la_zona_de_deslizar(vertical: bool) -> void:
 
 
 func _armar() -> void:
+	_marco = Control.new()
 	_marco.name = "Marco"
 	_marco.visible = false
 	_marco.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -419,6 +421,7 @@ func _armar_el_joystick() -> void:
 
 
 func _armar_la_zona_de_deslizar() -> void:
+	_divisor = Control.new()
 	_divisor.name = "Divisor"
 	_divisor.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_divisor.draw.connect(
@@ -428,6 +431,7 @@ func _armar_la_zona_de_deslizar() -> void:
 			)
 	)
 	_marco.add_child(_divisor)
+	_deslizar = HBoxContainer.new()
 	_deslizar.name = "Deslizar"
 	_deslizar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_deslizar.add_theme_constant_override(&"separation", 8)
