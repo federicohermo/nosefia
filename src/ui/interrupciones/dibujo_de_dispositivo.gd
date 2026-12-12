@@ -1,9 +1,10 @@
-## El dibujo de un dispositivo en la pestaña de la pantalla de controles: un teclado o un mando.
+## El dibujo de un dispositivo en la pestaña de la pantalla de controles: un teclado, un mando o
+## un celular.
 ## Se dibuja con formas, como `GlifoDeEntrada`.
 class_name DibujoDeDispositivo
 extends Control
 
-enum Dispositivo { TECLADO, MANDO }
+enum Dispositivo { TECLADO, MANDO, TACTIL }
 
 const COLOR_DEL_TRAZO := Color("f4e6b5")
 const TAMANO := Vector2(64.0, 40.0)
@@ -22,10 +23,13 @@ func _get_minimum_size() -> Vector2:
 
 func _draw() -> void:
 	draw_set_transform((size - TAMANO * ESCALA) / 2.0, 0.0, Vector2.ONE * ESCALA)
-	if dispositivo == Dispositivo.TECLADO:
-		_dibujar_teclado(Vector2.ZERO)
-	else:
-		_dibujar_mando(Vector2.ZERO)
+	match dispositivo:
+		Dispositivo.TECLADO:
+			_dibujar_teclado(Vector2.ZERO)
+		Dispositivo.MANDO:
+			_dibujar_mando(Vector2.ZERO)
+		Dispositivo.TACTIL:
+			_dibujar_celular(Vector2.ZERO)
 
 
 func _dibujar_teclado(origen: Vector2) -> void:
@@ -37,6 +41,14 @@ func _dibujar_teclado(origen: Vector2) -> void:
 				Rect2(origen + Vector2(corrimiento, 11.0 + fila * 7.0), Vector2(4.0, 4.0)),
 				COLOR_DEL_TRAZO
 			)
+
+
+## Apaisado, con la cámara, el joystick y un botón.
+func _dibujar_celular(origen: Vector2) -> void:
+	draw_rect(Rect2(origen + Vector2(4.0, 5.0), Vector2(56.0, 30.0)), COLOR_DEL_TRAZO, false, 2.0)
+	draw_circle(origen + Vector2(10.0, 20.0), 1.5, COLOR_DEL_TRAZO)
+	draw_circle(origen + Vector2(21.0, 25.0), 5.0, COLOR_DEL_TRAZO)
+	draw_circle(origen + Vector2(50.0, 26.0), 4.0, COLOR_DEL_TRAZO)
 
 
 func _dibujar_mando(origen: Vector2) -> void:

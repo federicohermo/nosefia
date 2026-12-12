@@ -10,6 +10,7 @@ const DEL_JOYSTICK := AsignacionDeControles.TipoDeEntrada.BOTON_DEL_JOYSTICK
 const PRINCIPAL := AsignacionDeControles.RANURA_PRINCIPAL
 const SECUNDARIA := AsignacionDeControles.RANURA_SECUNDARIA
 const EN_EL_JOYSTICK := AsignacionDeControles.RANURA_DEL_JOYSTICK
+const DISPOSITIVO := DibujoDeDispositivo.Dispositivo
 
 var _avisos: Array[AsignacionDeControles] = []
 
@@ -72,10 +73,10 @@ func test_se_ve_una_sola_pestana_a_la_vez() -> void:  # AC-CFG-031
 	assert_bool(pantalla.pestana_del_joystick()).is_false()
 	assert_bool(pantalla.filas(false)[0].is_visible_in_tree()).is_true()
 	assert_bool(pantalla.filas(true)[0].is_visible_in_tree()).is_false()
-	pantalla.elegir_pestana(true)
+	pantalla.elegir_pestana(DISPOSITIVO.MANDO)
 	assert_bool(pantalla.filas(false)[0].is_visible_in_tree()).is_false()
 	assert_bool(pantalla.filas(true)[0].is_visible_in_tree()).is_true()
-	pantalla.elegir_pestana(false)
+	pantalla.elegir_pestana(DISPOSITIVO.TECLADO)
 	assert_bool(pantalla.filas(false)[0].is_visible_in_tree()).is_true()
 
 
@@ -86,6 +87,8 @@ func test_cada_pestana_tiene_su_texto_y_el_dibujo_de_su_dispositivo() -> void:  
 		[PantallaDeControles.TEXTO_DEL_TECLADO, DibujoDeDispositivo.Dispositivo.TECLADO],
 		"_pestana_del_joystick":
 		[PantallaDeControles.TEXTO_DEL_JOYSTICK, DibujoDeDispositivo.Dispositivo.MANDO],
+		"_pestana_tactil":
+		[PantallaDeControles.TEXTO_TACTIL, DibujoDeDispositivo.Dispositivo.TACTIL],
 	}
 	for nombre: String in esperadas:
 		var pestana: Button = pantalla.get(nombre)
@@ -100,7 +103,11 @@ func test_las_pestanas_se_eligen_con_el_mouse_o_por_foco() -> void:  # AC-CFG-03
 	var pantalla := _pantalla()
 	var del_joystick: Button = pantalla.get("_pestana_del_joystick")
 	var del_teclado: Button = pantalla.get("_pestana_del_teclado")
-	assert_bool(del_joystick.focus_mode != Control.FOCUS_NONE).is_true()
+	var tactil: Button = pantalla.get("_pestana_tactil")
+	for pestana: Button in [del_teclado, del_joystick, tactil]:
+		assert_bool(pestana.focus_mode != Control.FOCUS_NONE).is_true()
+	tactil.pressed.emit()
+	assert_int(pantalla.pestana()).is_equal(DISPOSITIVO.TACTIL)
 	del_joystick.pressed.emit()
 	assert_bool(pantalla.pestana_del_joystick()).is_true()
 	del_teclado.pressed.emit()
@@ -164,13 +171,17 @@ func test_configuraciones_abre_en_la_pestana_del_ultimo_dispositivo() -> void:  
 func test_l1_y_r1_cambian_de_pestana_sin_dar_la_vuelta() -> void:  # AC-CFG-033
 	var pantalla := _pantalla()
 	assert_bool(pantalla.atender(_boton(JOY_BUTTON_RIGHT_SHOULDER))).is_true()
-	assert_bool(pantalla.pestana_del_joystick()).is_true()
+	assert_int(pantalla.pestana()).is_equal(DISPOSITIVO.MANDO)
 	pantalla.atender(_boton(JOY_BUTTON_RIGHT_SHOULDER))
-	assert_bool(pantalla.pestana_del_joystick()).is_true()
+	assert_int(pantalla.pestana()).is_equal(DISPOSITIVO.TACTIL)
+	pantalla.atender(_boton(JOY_BUTTON_RIGHT_SHOULDER))
+	assert_int(pantalla.pestana()).is_equal(DISPOSITIVO.TACTIL)
 	assert_bool(pantalla.atender(_boton(JOY_BUTTON_LEFT_SHOULDER))).is_true()
-	assert_bool(pantalla.pestana_del_joystick()).is_false()
+	assert_int(pantalla.pestana()).is_equal(DISPOSITIVO.MANDO)
 	pantalla.atender(_boton(JOY_BUTTON_LEFT_SHOULDER))
-	assert_bool(pantalla.pestana_del_joystick()).is_false()
+	assert_int(pantalla.pestana()).is_equal(DISPOSITIVO.TECLADO)
+	pantalla.atender(_boton(JOY_BUTTON_LEFT_SHOULDER))
+	assert_int(pantalla.pestana()).is_equal(DISPOSITIVO.TECLADO)
 
 
 func test_l1_esperando_un_boton_se_asigna_y_no_cambia_de_pestana() -> void:  # AC-CFG-033
@@ -257,10 +268,10 @@ func test_cada_glifo_del_joystick_va_en_el_rectangulo_de_una_tecla() -> void:  #
 	var pantalla := _pantalla(true)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	pantalla.elegir_pestana(false)
+	pantalla.elegir_pestana(DISPOSITIVO.TECLADO)
 	await get_tree().process_frame
 	var tecla := pantalla.glifo_de(AsignacionDeControles.ADELANTE, PRINCIPAL).marco_dibujado()
-	pantalla.elegir_pestana(true)
+	pantalla.elegir_pestana(DISPOSITIVO.MANDO)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var del_joystick := 0
