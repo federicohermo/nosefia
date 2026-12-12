@@ -3,7 +3,7 @@ schema_version: 1
 capability_id: CAP-PLY
 status: ratified
 owner: por definir
-provenance: GDD «Controles»; fichas «8. Tarea: Reposición», «Notas», «Interfaces virtuales durante la jornada» y «Referencia de controles»; decisiones de #368, #369, #370, #373 y #382; migración de los specs 003, 004, 006, 014, 034, 043; fichas de interacción, limpieza y basura revisadas el 2026-10-15; decisiones de #425, bordes de GJ-52 (#428) e interacción directa con compradores (#429); ocho jornadas de #526; cuartito de limpieza de #541; depósito trabado en la jornada 1 y baño abierto en todas de #574; salida voluntaria de #573; ticket escrito de #580; agacharse de #177; empuje de útiles y bolsas de #563; hoja que se frena con lo pesado de #218; patada a la unidad de #219; compuerta del mostrador empujada de #695; Esc que sale de las interfaces de #607; joystick de #380; la fila «7B» de la lista de pistas e hipótesis y la fila «Palanca» de «Objetos interactuables», de #790; la fila «Llave» de «Objetos interactuables», de #810; la tapa del contenedor que ofrece lo mismo que el cuerpo de #868, ficha GJ-84; correr con Shift y agacharse en Ctrl, decididos por el dueño sin issue; correr a 1,4 y agacharse como interruptor, del QA de #942; vista en vertical y referencia dentro de la pantalla, GJ-107 y decisiones del 2026-12-11 (#988); el toque en modo táctil, decisiones del dueño del 2026-12-11 sobre los controles para celular, #987; controles en pantalla, GJ-107, frame «CONTROLES – TÁCTIL» y decisiones del 2026-12-11, #989
+provenance: GDD «Controles»; fichas «8. Tarea: Reposición», «Notas», «Interfaces virtuales durante la jornada» y «Referencia de controles»; decisiones de #368, #369, #370, #373 y #382; migración de los specs 003, 004, 006, 014, 034, 043; fichas de interacción, limpieza y basura revisadas el 2026-10-15; decisiones de #425, bordes de GJ-52 (#428) e interacción directa con compradores (#429); ocho jornadas de #526; cuartito de limpieza de #541; depósito trabado en la jornada 1 y baño abierto en todas de #574; salida voluntaria de #573; ticket escrito de #580; agacharse de #177; empuje de útiles y bolsas de #563; hoja que se frena con lo pesado de #218; patada a la unidad de #219; compuerta del mostrador empujada de #695; Esc que sale de las interfaces de #607; joystick de #380; la fila «7B» de la lista de pistas e hipótesis y la fila «Palanca» de «Objetos interactuables», de #790; la fila «Llave» de «Objetos interactuables», de #810; la tapa del contenedor que ofrece lo mismo que el cuerpo de #868, ficha GJ-84; correr con Shift y agacharse en Ctrl, decididos por el dueño sin issue; correr a 1,4 y agacharse como interruptor, del QA de #942; vista en vertical y referencia dentro de la pantalla, GJ-107 y decisiones del 2026-12-11 (#988); el toque en modo táctil, decisiones del dueño del 2026-12-11 sobre los controles para celular, #987; controles en pantalla, GJ-107, frame «CONTROLES – TÁCTIL» y decisiones del 2026-12-11, #989; los puestos del local con el dedo y en vertical, GJ-107 y decisiones del 2026-12-11, #992
 ---
 
 # Capacidad: lo que el empleado puede hacer
@@ -658,6 +658,11 @@ MIENTRAS el programa de la caja tiene una lista de productos desplegada, Esc DEB
 lista y dejar la caja abierta y sin pausa; el Esc siguiente DEBE cerrar la caja. La
 ventanilla con un comprador hablando NO DEBE cerrarse con Esc: ahí Esc pausa (BR-PLY-034).
 
+MIENTRAS el juego está en modo táctil, la salida NO DEBE depender del clic derecho: la X de salida
+(BR-PLY-087) DEBE cerrar la computadora, la caja, las notas y la ventanilla que se puede abandonar,
+igual que ese clic. El clic derecho de un mouse DEBE seguir cerrando: el modo táctil agrega un
+camino y no quita ninguno.
+
 ### BR-PLY-055 — El joystick izquierdo camina
 
 CUANDO el jugador inclina el joystick izquierdo, el sistema DEBE caminar hacia esa dirección,
@@ -709,8 +714,10 @@ local está en juego, el sistema DEBE mostrar: el joystick, el divisor de zonas,
 «DESLIZAR», los botones **Agarrar/Soltar**, **Interactuar**, **Examinar** y **Agacharse**, el botón
 de arriba a la izquierda (BR-PLY-087) y el del celular (BR-PLY-088). MIENTRAS el control está
 suspendido (BR-PLY-006) o el juego está en pausa, NO DEBE mostrar el joystick, el divisor, la
-indicación ni los botones de acción, salvo **Examinar** mientras se examina algo. Fuera del modo
-táctil NO DEBE mostrar ninguno.
+indicación ni los botones de acción, salvo **Examinar** mientras se examina algo y
+**Agarrar/Soltar** mientras la ventanilla espera ese gesto
+([`counter-service`](../counter-service/counter-service.md), BR-CTR-056). Fuera del modo táctil NO
+DEBE mostrar ninguno.
 
 En modo táctil la referencia de controles (BR-PLY-035) NO DEBE pintarse, y el subtítulo y el
 diálogo del comprador DEBEN quedar fuera de la zona de los controles, con la letra en proporción al
@@ -789,6 +796,37 @@ corto, con las medidas del diseño sobre una pantalla de 430 de alto: pausa 56, 
 abanico abajo a la derecha alrededor de Interactuar. En vertical DEBE mantenerse el orden y los
 tamaños, y ningún control DEBE pisar a otro. En una pantalla de 390×844 ningún botón DEBE medir
 menos de 44 puntos de lado.
+
+### BR-PLY-092 — En modo táctil la salida no nombra el mouse
+
+MIENTRAS el juego está en modo táctil, los textos de salida de la computadora, del programa de
+tickets, de las notas y del panel de la ventanilla NO DEBEN nombrar el mouse: DEBEN decir «VOLVER AL
+LOCAL» junto al ícono de la X, y el atajo «CLIC DERECHO» NO DEBE verse. Ese texto no es un botón: la
+salida es la X de BR-PLY-087. Fuera del modo táctil los textos son los de siempre. El cambio de modo
+DEBE verse también con la pantalla ya abierta.
+
+### BR-PLY-093 — Las listas se desplazan con el dedo
+
+MIENTRAS el registro de la computadora, la lista de productos del programa de tickets o el pedido de
+la ventanilla no entran en su espacio, el sistema DEBE desplazarlos al arrastrar un dedo sobre
+ellos, también si el arrastre empieza sobre un botón, y con la rueda. Un arrastre NO DEBE pulsar
+ningún botón ni elegir ningún producto. Un toque sin arrastrar DEBE pulsar como un clic. CUANDO la
+lista se cierra o se oculta con un arrastre en curso, el arrastre DEBE terminar.
+
+### BR-PLY-094 — Los puestos tienen diseño vertical
+
+MIENTRAS la pantalla está en vertical, la computadora, el programa de tickets, las notas y la
+ventanilla —el panel de cobro y el diálogo— DEBEN usar un diseño sobre un lienzo de 1080×1920 que
+quede entero dentro de la pantalla. En apaisado DEBEN verse como siempre. CUANDO la orientación
+cambia con un puesto abierto, DEBE reacomodarse sin cerrarse ni perder lo cargado: las cantidades
+del registro, los renglones del ticket y el texto del diálogo. La imagen de una nota DEBE entrar
+entera y sin tapar el título. Con el celular a la vista, en vertical el registro tiene prioridad: NO
+DEBE achicarse para dejarle lugar.
+
+### BR-PLY-095 — Con el dedo se acierta
+
+En una pantalla de 390×844, cada botón, renglón y fila que se toca en los puestos de BR-PLY-094 DEBE
+medir al menos 44 puntos de lado.
 
 ## Criterios de aceptación
 
@@ -2071,6 +2109,47 @@ DADO una pantalla de 844×390, 390×844, 1180×820 o 820×1180 ENTONCES cada con
 dentro de la pantalla y en su esquina, ninguno pisa a otro, el de Interactuar es el más grande y la
 proporción entre ellos es la del diseño. DADO 390×844 ENTONCES ningún botón mide menos de 44 puntos
 de lado.
+
+### AC-PLY-239 — La X cierra la computadora, la caja y las notas *(verifica BR-PLY-054)*
+
+DADO el modo táctil, con la computadora, la caja o una nota abierta CUANDO se toca el botón de
+arriba a la izquierda ENTONCES se cierra esa interfaz, no se pausa y lo sostenido sigue en la mano.
+CUANDO en cambio llega el clic derecho de un mouse ENTONCES también se cierra.
+
+### AC-PLY-240 — Los textos de salida *(verifica BR-PLY-092)*
+
+DADO el modo táctil CUANDO se abre la computadora, el programa de tickets, una nota o el panel de la
+ventanilla ENTONCES ningún texto visible contiene «CLIC DERECHO», y cada uno muestra «VOLVER AL
+LOCAL» con el ícono de la X. DADO teclado y mouse ENTONCES los textos son los de siempre. DADO una
+pantalla ya abierta CUANDO el modo cambia ENTONCES los textos cambian sin reabrirla.
+
+### AC-PLY-241 — Arrastrar el registro *(verifica BR-PLY-093)*
+
+DADO el registro más largo que su espacio, en 390×844 y en 844×390 CUANDO un dedo baja sobre un «+»
+y se arrastra hacia arriba ENTONCES la lista se desplaza y ninguna cantidad cambia. CUANDO se toca
+un «+» sin arrastrar ENTONCES suma una unidad. CUANDO gira la rueda sobre un «+» ENTONCES la lista
+se desplaza. CUANDO la computadora se oculta con el dedo apoyado y se reabre ENTONCES mover sin
+apoyar no desplaza.
+
+### AC-PLY-242 — El selector y el pedido con el dedo *(verifica BR-PLY-093, BR-PLY-062)*
+
+DADO el programa manual CUANDO se toca un renglón ENTONCES abre su lista; CUANDO se arrastra sobre
+la lista ENTONCES se desplaza y no elige nada; CUANDO se toca un producto ENTONCES lo elige; CUANDO
+se reabre y se toca la opción vacía ENTONCES vacía el renglón. DADO un pedido más largo que su
+espacio en el panel de la ventanilla CUANDO se arrastra ENTONCES se desplaza.
+
+### AC-PLY-243 — Cada puesto en vertical *(verifica BR-PLY-094, BR-PLY-095)*
+
+DADO 390×844 y 820×1180 CUANDO se abre la computadora, con y sin el celular a la vista, el programa
+de tickets, una nota de texto, una nota con imagen o la ventanilla ENTONCES todo lo que se lee y se
+toca queda dentro de la pantalla. DADO 390×844 ENTONCES ningún botón, renglón ni fila mide menos de
+44 puntos de lado. DADO 844×390 o 1180×820 ENTONCES cada elemento está donde estaba antes.
+
+### AC-PLY-244 — Rotar no cierra ni borra *(verifica BR-PLY-094)*
+
+DADO la computadora con unidades anotadas, el programa con un producto en un renglón o un diálogo
+abierto, en apaisado CUANDO la pantalla pasa a vertical y vuelve ENTONCES sigue abierto, con lo
+mismo cargado, y en apaisado cada elemento vuelve a su lugar.
 
 ## No objetivos
 
