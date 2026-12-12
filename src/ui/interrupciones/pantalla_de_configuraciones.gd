@@ -1,4 +1,5 @@
-## Configuraciones: una barra por preferencia, con su − y su +, el idioma y los controles.
+## Configuraciones: una barra por preferencia, con su − y su +, el idioma, los controles y el
+## modo de entrada.
 ## Dibuja lo que contesta `Preferencias` y avisa cada gesto que cambió un valor. No escribe ni
 ## aplica nada: eso lo cablea quien la abre.
 ##
@@ -26,6 +27,12 @@ const TEXTO_DE_LENGUAJE := "LENGUAJE"
 const TEXTO_DE_VOLVER := "VOLVER"
 const TEXTO_DE_CONTROLES := "CONTROLES"
 const TEXTO_DE_AJUSTAR := "AJUSTAR"
+const TEXTO_DE_ENTRADA := "ENTRADA"
+const MODOS_DE_ENTRADA: Dictionary[ModoDeEntrada.Modo, String] = {
+	ModoDeEntrada.Modo.AUTOMATICO: "AUTOMÁTICO",
+	ModoDeEntrada.Modo.TACTIL: "TÁCTIL",
+	ModoDeEntrada.Modo.TECLADO_Y_MOUSE: "TECLADO Y MOUSE",
+}
 const IDIOMAS: Array[String] = ["ESPAÑOL"]
 const TEXTOS: Dictionary[Preferencias.Campo, String] = {
 	Preferencias.Campo.EFECTOS: "EFECTOS",
@@ -52,6 +59,7 @@ var _preferencias := Preferencias.new()
 var _barras: Dictionary[Preferencias.Campo, HSlider] = {}
 var _primer_boton: Control
 var _ajustar_controles: Button
+var _modo_de_entrada: Label
 var _con_el_joystick: bool = false
 
 
@@ -64,6 +72,7 @@ func _ready() -> void:
 		_filas.add_child(_fila_de(campo))
 	_filas.add_child(_fila_del_lenguaje())
 	_filas.add_child(_fila_de_los_controles())
+	_filas.add_child(_fila_de_la_entrada())
 	_controles.controles_cambiados.connect(_al_cambiar_los_controles)
 	_controles.cerrada.connect(_al_cerrar_los_controles)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
@@ -162,24 +171,40 @@ func _fila_de(campo: Preferencias.Campo) -> HBoxContainer:
 	return fila
 
 
-## El idioma entre un < y un >, como las barras entre su − y su +. Con un solo idioma no hay a
-## cuál pasar, y las flechas quedan deshabilitadas.
+## Con un solo idioma no hay a cuál pasar, y las flechas quedan deshabilitadas.
 func _fila_del_lenguaje() -> HBoxContainer:
-	var fila := _fila_con_nombre(TEXTO_DE_LENGUAJE)
 	var anterior := _boton(TEXTO_ANTERIOR)
-	var idioma := Label.new()
-	idioma.theme_type_variation = &"TextoDelMenu"
 	var siguiente := _boton(TEXTO_SIGUIENTE)
-	idioma.text = IDIOMAS[0]
-	idioma.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	idioma.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	idioma.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	anterior.disabled = IDIOMAS.size() < 2
 	siguiente.disabled = anterior.disabled
+	var idioma := Label.new()
+	idioma.text = IDIOMAS[0]
+	return _fila_con_flechas(TEXTO_DE_LENGUAJE, anterior, idioma, siguiente)
+
+
+## El texto del modo lo pone `_pintar`: cambia con las preferencias.
+func _fila_de_la_entrada() -> HBoxContainer:
+	var anterior := _boton(TEXTO_ANTERIOR)
+	var siguiente := _boton(TEXTO_SIGUIENTE)
+	anterior.pressed.connect(_cambiar_la_entrada.bind(-1))
+	siguiente.pressed.connect(_cambiar_la_entrada.bind(1))
+	_modo_de_entrada = Label.new()
+	return _fila_con_flechas(TEXTO_DE_ENTRADA, anterior, _modo_de_entrada, siguiente)
+
+
+## Un valor entre un < y un >, como las barras entre su − y su +.
+func _fila_con_flechas(
+	texto: String, anterior: Button, valor: Label, siguiente: Button
+) -> HBoxContainer:
+	var fila := _fila_con_nombre(texto)
+	valor.theme_type_variation = &"TextoDelMenu"
+	valor.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	valor.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	valor.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_sin_costados(anterior)
 	_sin_costados(siguiente)
 	fila.add_child(anterior)
-	fila.add_child(idioma)
+	fila.add_child(valor)
 	fila.add_child(siguiente)
 	return fila
 
@@ -248,6 +273,12 @@ func _restar(campo: Preferencias.Campo) -> void:
 	_avisar_si(_preferencias.restar(campo))
 
 
+func _cambiar_la_entrada(pasos: int) -> void:
+	var modo := ModoDeEntrada.siguiente(_preferencias.modo_de_entrada(), pasos)
+	_preferencias.poner_modo_de_entrada(modo)
+	_avisar_si(true)
+
+
 ## La barra cae en el paso más cercano: el que contesta el dominio, no el que dejó el mouse.
 func _arrastrar(arrastrado: float, campo: Preferencias.Campo) -> void:
 	var antes := _preferencias.valor(campo)
@@ -265,6 +296,7 @@ func _avisar_si(cambio: bool) -> void:
 func _pintar() -> void:
 	for campo: Preferencias.Campo in _barras:
 		_barras[campo].set_value_no_signal(_preferencias.valor(campo))
+	_modo_de_entrada.text = MODOS_DE_ENTRADA[_preferencias.modo_de_entrada()]
 
 
 func _ajustar_al_viewport() -> void:

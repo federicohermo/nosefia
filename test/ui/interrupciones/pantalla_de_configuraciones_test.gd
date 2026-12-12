@@ -1,11 +1,11 @@
-## La pantalla de configuraciones: seis filas, cada gesto que cambia un valor lo avisa una vez, y
+## La pantalla de configuraciones: ocho filas, cada gesto que cambia un valor lo avisa una vez, y
 ## con la letra al máximo nada se sale del lienzo.
 extends GdUnitTestSuite
 
 const ESCENA := "res://src/ui/interrupciones/pantalla_de_configuraciones.tscn"
 const C := Preferencias.Campo
 const FILAS: Array[String] = [
-	"EFECTOS", "MÚSICA", "BRILLO", "SENSIBILIDAD", "TEXTOS", "LENGUAJE", "CONTROLES"
+	"EFECTOS", "MÚSICA", "BRILLO", "SENSIBILIDAD", "TEXTOS", "LENGUAJE", "CONTROLES", "ENTRADA"
 ]
 
 var _avisos: Array[Preferencias] = []
@@ -61,7 +61,7 @@ func _barra(pantalla: PantallaDeConfiguraciones, campo: Preferencias.Campo) -> H
 	)
 
 
-func test_muestra_las_siete_filas_en_orden_con_menos_barra_y_mas() -> void:  # AC-CFG-001
+func test_muestra_las_ocho_filas_en_orden_con_menos_barra_y_mas() -> void:  # AC-CFG-001
 	var pantalla := _pantalla()
 	var nombres: Array[String] = []
 	for fila: HBoxContainer in pantalla.filas():
@@ -84,6 +84,44 @@ func test_muestra_las_siete_filas_en_orden_con_menos_barra_y_mas() -> void:  # A
 	var controles := _fila(pantalla, 6).get_children()
 	assert_int(controles.size()).is_equal(2)
 	assert_str((controles[1] as Button).text).is_equal(PantallaDeConfiguraciones.TEXTO_DE_AJUSTAR)
+	var entrada := _fila(pantalla, 7).get_children()
+	assert_int(entrada.size()).is_equal(4)
+	assert_bool((entrada[1] as Button).disabled).is_false()
+	assert_str((entrada[2] as Label).text).is_not_empty()
+	assert_bool((entrada[3] as Button).disabled).is_false()
+
+
+func test_las_flechas_de_entrada_recorren_los_modos_en_el_momento() -> void:  # AC-CFG-051
+	var ajuste: AjusteDePreferencias = auto_free(AjusteDePreferencias.new())
+	add_child(ajuste)
+	var pantalla := _pantalla()
+	pantalla.preferencias_cambiadas.connect(ajuste.previsualizar)
+	var fila := _fila(pantalla, 7)
+	var anterior := fila.get_child(1) as Button
+	var siguiente := fila.get_child(3) as Button
+	var valor := fila.get_child(2) as Label
+	var textos: Array[String] = [valor.text]
+	for paso: Array in [
+		[siguiente, ModoDeEntrada.Modo.TACTIL],
+		[siguiente, ModoDeEntrada.Modo.TECLADO_Y_MOUSE],
+		[siguiente, ModoDeEntrada.Modo.AUTOMATICO],
+		[anterior, ModoDeEntrada.Modo.TECLADO_Y_MOUSE],
+		[anterior, ModoDeEntrada.Modo.TACTIL],
+	]:
+		(paso[0] as Button).pressed.emit()
+		var modo: ModoDeEntrada.Modo = paso[1]
+		assert_int(_avisos[-1].modo_de_entrada()).is_equal(modo)
+		assert_int(ArchivoDePreferencias.new().cargar().modo_de_entrada()).is_equal(modo)
+		assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_equal(
+			modo == ModoDeEntrada.Modo.TACTIL
+		)
+		textos.append(valor.text)
+	# Cada modo tiene su texto, y el mismo modo muestra el mismo.
+	assert_str(textos[1]).is_not_equal(textos[0])
+	assert_str(textos[2]).is_not_equal(textos[1])
+	assert_str(textos[3]).is_equal(textos[0])
+	assert_str(textos[4]).is_equal(textos[2])
+	assert_str(textos[5]).is_equal(textos[1])
 
 
 func test_mas_en_el_maximo_no_avisa_y_menos_si() -> void:  # AC-CFG-003

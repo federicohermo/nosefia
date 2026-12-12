@@ -85,6 +85,19 @@ func test_borrar_el_guardado_de_la_partida_no_toca_las_preferencias() -> void:  
 	assert_float(archivo.cargar().valor(C.MUSICA)).is_equal_approx(30.0, 1e-6)
 
 
+func test_empezar_de_nuevo_no_toca_el_modo_de_entrada() -> void:  # AC-CFG-050
+	var archivo := _archivo()
+	var preferencias := Preferencias.new()
+	preferencias.poner_modo_de_entrada(ModoDeEntrada.Modo.TACTIL)
+	archivo.escribir(preferencias)
+	var guardado := Guardado.new()
+	guardado.ruta = archivo.ruta.get_base_dir().path_join("partida.guardado")
+	guardado.escribir(PartidaSerializada.sanear({}))
+	guardado.borrar()
+	assert_bool(guardado.hay_guardado()).is_false()
+	assert_int(archivo.cargar().modo_de_entrada()).is_equal(ModoDeEntrada.Modo.TACTIL)
+
+
 func test_las_preferencias_viven_en_user_y_aparte_de_la_partida() -> void:  # AC-CFG-011
 	# En la web, `user://` es el almacenamiento del navegador: lo mismo que hace sobrevivir al
 	# guardado una recarga de la página.

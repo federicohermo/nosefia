@@ -179,3 +179,12 @@ func _jornada(numero: int, opciones: Array[Hipotesis]) -> HipotesisDeLaJornada:
 	jornada.jornada = numero
 	jornada.opciones = opciones
 	return jornada
+
+
+func test_tactil_vale_solo_con_uno_y_no_pide_jornada() -> void:
+	var prueba := PartidaDePrueba.desde_busqueda("?tactil=1")
+	assert_bool(prueba.tactil).is_true()
+	assert_int(prueba.jornada).is_equal(-1)
+	for busqueda: String in ["?tactil=0", "?tactil=si", "?tactil=", "?tactil"]:
+		assert_object(PartidaDePrueba.desde_busqueda(busqueda)).is_null()
+	assert_bool(PartidaDePrueba.desde_busqueda("?joystick=1").tactil).is_false()

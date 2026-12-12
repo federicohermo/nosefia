@@ -189,3 +189,13 @@ func test_al_abrir_aplica_lo_guardado() -> void:  # AC-CFG-013
 	var leidas := _ajuste.cargar_y_aplicar()
 	assert_float(leidas.valor(C.MUSICA)).is_zero()
 	assert_bool(_mudo(EntradaSonora.BUS_DE_MUSICA)).is_true()
+
+
+func test_aplicar_fija_el_modo_de_entrada_elegido() -> void:  # AC-CFG-048
+	var preferencias := Preferencias.new()
+	preferencias.poner_modo_de_entrada(ModoDeEntrada.Modo.TACTIL)
+	_ajuste.aplicar(preferencias)
+	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_true()
+	preferencias.poner_modo_de_entrada(ModoDeEntrada.Modo.TECLADO_Y_MOUSE)
+	_ajuste.aplicar(preferencias)
+	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_false()

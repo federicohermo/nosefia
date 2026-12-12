@@ -8,7 +8,8 @@
 ## Cada defecto es el juego de hoy: ningún volumen pasa de 0 dB, y la sensibilidad y la letra de
 ## fábrica se multiplican por uno.
 ##
-## Las asignaciones de teclas y botones viajan con ellas, en el mismo archivo y con su propia clave.
+## Las asignaciones de teclas y botones viajan con ellas, en el mismo archivo y con su propia clave,
+## igual que el modo de entrada.
 class_name Preferencias
 extends RefCounted
 
@@ -54,6 +55,9 @@ const DEFECTOS: Dictionary[Campo, float] = {
 ## La clave del bloque de las asignaciones de controles.
 const CLAVE_DE_CONTROLES := "controles"
 
+## La clave del modo de entrada.
+const CLAVE_DEL_MODO := "entrada"
+
 ## Las claves del archivo. Son texto y no el número del `enum`: reordenarlo no puede cambiar qué
 ## valor se lee en cada campo.
 const CLAVES: Dictionary[Campo, String] = {
@@ -73,6 +77,7 @@ const TOLERANCIA := 1e-4
 
 var _pasos: Dictionary[Campo, int] = {}
 var _controles := AsignacionDeControles.new()
+var _modo := ModoDeEntrada.Modo.AUTOMATICO
 
 
 func _init() -> void:
@@ -140,6 +145,7 @@ func copia() -> Preferencias:
 	var otra := Preferencias.new()
 	otra._pasos = _pasos.duplicate()
 	otra._controles = _controles.copia()
+	otra._modo = _modo
 	return otra
 
 
@@ -152,13 +158,22 @@ func poner_controles(asignacion: AsignacionDeControles) -> void:
 	_controles = asignacion.copia()
 
 
-## Los cinco valores, cada uno como número decimal y con su clave de texto, y el bloque de las
-## asignaciones.
+func modo_de_entrada() -> ModoDeEntrada.Modo:
+	return _modo
+
+
+func poner_modo_de_entrada(modo: ModoDeEntrada.Modo) -> void:
+	_modo = modo
+
+
+## Los cinco valores, cada uno como número decimal y con su clave de texto, el bloque de las
+## asignaciones y el modo de entrada.
 func datos() -> Dictionary:
 	var salida := {}
 	for campo: Campo in CAMPOS:
 		salida[CLAVES[campo]] = valor(campo)
 	salida[CLAVE_DE_CONTROLES] = _controles.datos()
+	salida[CLAVE_DEL_MODO] = ModoDeEntrada.clave(_modo)
 	return salida
 
 
@@ -174,6 +189,7 @@ static func desde(crudo: Dictionary) -> Preferencias:
 	var controles: Variant = crudo.get(CLAVE_DE_CONTROLES)
 	if controles is Dictionary:
 		preferencias._controles = AsignacionDeControles.desde(controles)
+	preferencias._modo = ModoDeEntrada.desde(crudo.get(CLAVE_DEL_MODO))
 	return preferencias
 
 
