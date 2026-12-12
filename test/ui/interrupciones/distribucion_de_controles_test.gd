@@ -23,7 +23,8 @@ func _pantalla(con_el_joystick: bool = false) -> PantallaDeControles:
 
 
 func _mostrar(pantalla: PantallaDeControles, del_joystick: bool) -> void:
-	pantalla.elegir_pestana(del_joystick)
+	var dispositivo := DibujoDeDispositivo.Dispositivo
+	pantalla.elegir_pestana(dispositivo.MANDO if del_joystick else dispositivo.TECLADO)
 	await get_tree().process_frame
 	await get_tree().process_frame
 
@@ -144,7 +145,11 @@ func test_todo_el_texto_tiene_el_tamano_de_letra_de_configuraciones() -> void:  
 	var tamanos: Array[int] = []
 	for del_joystick: bool in [false, true]:
 		await _mostrar(pantalla, del_joystick)
+		var tactil: Node = pantalla.pagina_tactil
 		for etiqueta: Node in pantalla.find_children("*", "Label", true, false):
+			# La pestaña TÁCTIL sigue los tamaños de su diseño.
+			if tactil.is_ancestor_of(etiqueta):
+				continue
 			tamanos.append((etiqueta as Label).get_theme_font_size("font_size"))
 		for boton: Node in pantalla.find_children("*", "Button", true, false):
 			tamanos.append((boton as Button).get_theme_font_size("font_size"))
@@ -341,7 +346,7 @@ func test_las_flechas_se_dibujan_como_flecha_y_las_letras_no() -> void:  # AC-CF
 
 func test_cada_pestana_junta_su_dibujo_con_su_texto_y_los_centra() -> void:  # AC-CFG-031
 	var pantalla := await _pantalla()
-	for nombre: String in ["_pestana_del_teclado", "_pestana_del_joystick"]:
+	for nombre: String in ["_pestana_del_teclado", "_pestana_del_joystick", "_pestana_tactil"]:
 		var pestana: Button = pantalla.get(nombre)
 		var dibujo := pestana.find_children("*", "DibujoDeDispositivo", true, false)[0] as Control
 		var texto := pestana.find_children("*", "Label", true, false)[0] as Label

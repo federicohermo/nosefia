@@ -73,6 +73,7 @@ comercial. La incorporación al build local no acredita una licencia comercial.
 | `fondo_inicio.png` | Figma, `217:533` («FONDO 4 1»), la estación de servicio de luz cálida | Fondo del menú de inicio |
 | `titulo_inicio.png` | Figma, grupo `112:388` del frame «UI INICIO» (`13:1075`) | Título del menú de inicio |
 | `cabecera.svg` | Figma, `3:911` / `3:814`; `13:1090` / `13:1092` es el mismo trazo | Cabecera de 1712 × 70,3 sobre el lienzo de 1920 × 1080, y las barras del menú de inicio: la de abajo, girada |
+| `flecha_anterior.svg` | Figma, «flecha anterior» de 30 × 44 del frame `2104:778`, redibujada como un triángulo | Flecha de la pestaña TÁCTIL de la pantalla de controles |
 | `linea_detalle.svg` | Figma, `3:912` / `3:446` | Separadores del detalle |
 | `solapa.svg` | Figma, `3:913` / `3:448` | Solapa sobre el separador |
 | `barra_marco.png`, `barra_relleno.png`, `barra_control.png` | Dibujo pixelado original del proyecto, creado el 2026-10-14 a partir de la barra de carga | Barras de Configuraciones: el marco con la parte vacía, el relleno y el control, que copia los botones − y + |

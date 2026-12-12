@@ -96,14 +96,14 @@ func test_conectar_con_la_pantalla_abierta_habilita_la_pestana() -> void:  # AC-
 	pantalla.poner_joystick_conectado(true)
 	assert_bool(pantalla.pestana_del_joystick()).is_false()
 	assert_bool(pantalla.filas(false)[0].is_visible_in_tree()).is_true()
-	pantalla.elegir_pestana(true)
+	pantalla.elegir_pestana(DibujoDeDispositivo.Dispositivo.MANDO)
 	assert_bool(pantalla.filas(true)[0].is_visible_in_tree()).is_true()
 	assert_bool(_aviso_de_conectar(pantalla).is_visible_in_tree()).is_false()
 
 
 func test_conectar_estando_en_el_aviso_muestra_las_acciones_de_la_pestana() -> void:  # AC-CFG-034
 	var pantalla := _pantalla(false)
-	pantalla.elegir_pestana(true)
+	pantalla.elegir_pestana(DibujoDeDispositivo.Dispositivo.MANDO)
 	pantalla.poner_joystick_conectado(true)
 	assert_bool(pantalla.pestana_del_joystick()).is_true()
 	assert_bool(pantalla.filas(true)[0].is_visible_in_tree()).is_true()

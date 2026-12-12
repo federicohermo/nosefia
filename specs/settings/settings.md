@@ -462,7 +462,8 @@ local del modo táctil (`player-actions`): los mismos, con el mismo dibujo, en l
 con los mismos tamaños que en una pantalla apaisada. El celular de ejemplo NO DEBE mostrar la hora.
 Debajo DEBE haber dos leyendas, cada renglón con su ícono y su texto. La primera: «Joystick izq.:
 Moverse», «Deslizar a la derecha: Mirar», «Interactuar», «Examinar» y «Agacharse». La segunda:
-«Agarrar / Soltar», «Abrir el celular», «Pausa» y «Salir de interfaces». La pestaña es sólo
+«Agarrar / Soltar», «Abrir el celular», «Pausa» y «Salir de interfaces». Las leyendas llevan el
+tamaño de letra de su diseño, no el de la lista. La pestaña es sólo
 informativa: NO DEBE ofrecer reasignar nada, NO DEBE esperar una entrada y los controles dibujados
 NO DEBEN responder. Una flecha a la izquierda DEBE pasar a la pestaña JOYSTICK.
 
