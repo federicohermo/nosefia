@@ -63,7 +63,7 @@ func _fallas_de_toque(botones: Array[Control]) -> Array[String]:
 	return fallas
 
 
-## Posición, tamaño y letra de cada control, para comparar antes y después de girar. Un
+## Posición, tamaño, escala y letra de cada control, para comparar antes y después de girar. Un
 ## centésimo de píxel de redondeo no es un cambio.
 func _retrato_de(nodo: Node) -> Array:
 	var retrato := []
@@ -71,7 +71,8 @@ func _retrato_de(nodo: Node) -> Array:
 		if not control.is_queued_for_deletion():
 			var letra := control.get_theme_font_size(&"font_size")
 			var lugar := control.position.snappedf(0.01)
-			retrato.append([control.get_class(), lugar, control.size.snappedf(0.01), letra])
+			var tamano := control.size.snappedf(0.01)
+			retrato.append([control.get_class(), lugar, tamano, control.scale, letra])
 	return retrato
 
 
@@ -100,11 +101,7 @@ func _fallas_del_paso(vista: SubViewport, pantalla: PantallaDeInstrucciones) -> 
 		if hijo is Panel:
 			fotos.append(hijo)
 	for hijo: Control in contenido.get_children():
-		var dentro_de_una_foto := fotos.any(
-			func(foto: Control) -> bool:
-				return foto != hijo and foto.get_rect().grow(0.5).encloses(hijo.get_rect())
-		)
-		if not dentro_de_una_foto:
+		if not _es_la_imagen_de_un_marco(hijo, fotos):
 			bloques.append(hijo)
 	for indice in range(1, fotos.size()):
 		if fotos[indice].position.y < fotos[indice - 1].get_rect().end.y:
@@ -116,6 +113,16 @@ func _fallas_del_paso(vista: SubViewport, pantalla: PantallaDeInstrucciones) -> 
 	fallas.append_array(_fallas_de_encaje(vista, marco + botones))
 	fallas.append_array(_fallas_de_toque(botones))
 	return fallas
+
+
+## Lo único que puede ir adentro del marco de una foto es su imagen, la que lo cubre.
+func _es_la_imagen_de_un_marco(nodo: Control, marcos: Array[Control]) -> bool:
+	var imagen := nodo as TextureRect
+	if imagen == null or imagen.stretch_mode != TextureRect.STRETCH_KEEP_ASPECT_COVERED:
+		return false
+	return marcos.any(
+		func(marco: Control) -> bool: return marco.get_rect().grow(0.5).encloses(nodo.get_rect())
+	)
 
 
 func test_las_instrucciones_van_en_una_columna() -> void:  # AC-SHF-145

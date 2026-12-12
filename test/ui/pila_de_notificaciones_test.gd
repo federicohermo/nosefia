@@ -2,6 +2,7 @@ extends GdUnitTestSuite
 
 const ESCENA := "res://src/ui/pila_de_notificaciones.tscn"
 const COMPUTADORA := "res://src/ui/diegetica/pantalla_de_computadora.tscn"
+const INTERFAZ := preload("res://src/escenas/puestos/interfaz_del_almacen.tscn")
 
 
 func after_test() -> void:
@@ -527,8 +528,26 @@ func test_la_pista_tiene_su_simbolo_y_la_pausa_conserva_su_tiempo() -> void:
 	assert_array(_textos(pila)).is_empty()
 
 
-func _franja_de_las_esquinas(pantalla: Vector2) -> float:
-	return PilaDeNotificaciones.FRANJA_DE_LAS_ESQUINAS * minf(pantalla.x, pantalla.y)
+## El borde inferior de los botones táctiles de las esquinas superiores en una pantalla de ese
+## tamaño, medido en la capa real de los controles.
+func _borde_de_los_botones(tamano: Vector2i) -> float:
+	var detector: DetectorDeModoDeEntrada = auto_free(DetectorDeModoDeEntrada.new())
+	add_child(detector)
+	detector.preferir(ModoDeEntrada.Modo.TACTIL)
+	var vista: SubViewport = auto_free(SubViewport.new())
+	vista.size = tamano
+	add_child(vista)
+	var interfaz := INTERFAZ.instantiate()
+	vista.add_child(interfaz)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var borde := 0.0
+	for nombre: StringName in [ControlesTactiles.SALIDA, ControlesTactiles.CELULAR]:
+		var boton: Control = interfaz.get_node("ControlesTactiles/Marco/%s" % nombre)
+		borde = maxf(borde, boton.get_global_rect().end.y)
+	interfaz.free()
+	DetectorDeModoDeEntrada.olvidar()
+	return borde
 
 
 func _pila_en(viewport: SubViewport) -> PilaDeNotificaciones:
@@ -542,6 +561,7 @@ func _pila_en(viewport: SubViewport) -> PilaDeNotificaciones:
 func test_en_vertical_cada_cartel_entra_entero_bajo_los_botones() -> void:  # AC-NTF-047
 	var viewport: SubViewport = auto_free(SubViewport.new())
 	viewport.size = Vector2i(390, 844)
+	var borde := await _borde_de_los_botones(viewport.size)
 	var pila := _pila_en(viewport)
 	pila.avisar_llegada(Comprador.new("Comprador", Venta.new(), 0))
 	pila.avisar_lectura_rechazada(GeneradorDeTickets.Resultado.LLENO)
@@ -557,41 +577,54 @@ func test_en_vertical_cada_cartel_entra_entero_bajo_los_botones() -> void:  # AC
 	await get_tree().process_frame
 	var carteles := pila.get_node("Marco/Pila").get_children()
 	assert_int(carteles.size()).is_greater_equal(Notificaciones.Tipo.size())
-	var franja := _franja_de_las_esquinas(Vector2(viewport.size))
 	var fallas: Array[String] = []
 	for cartel: Control in carteles:
 		var caja := cartel.get_global_rect()
 		var texto: Label = cartel.find_children("*", "Label", true, false).back()
 		if caja.position.x < 0.0 or caja.end.x > viewport.size.x + 0.5:
 			fallas.append("%s sale a lo ancho: %s" % [texto.text, caja])
-		if caja.position.y < franja:
+		if caja.position.y < borde:
 			fallas.append("%s tapa los botones: %s" % [texto.text, caja])
+		if caja.end.y > viewport.size.y + 0.5:
+			fallas.append("%s sale por abajo: %s" % [texto.text, caja])
 		if texto.get_minimum_size().y > texto.size.y + 0.5:
 			fallas.append("%s se recorta" % texto.text)
 	assert_array(fallas).is_empty()
+	# Dejar el modo táctil en vertical no la sube hasta los botones.
+	pila.subir()
+	await get_tree().process_frame
+	assert_float((carteles[0] as Control).get_global_rect().position.y).is_greater_equal(borde)
 
 
-func test_en_modo_tactil_la_pila_baja() -> void:  # AC-NTF-048
+func test_en_modo_tactil_la_pila_baja() -> void:  # AC-NTF-048, AC-PLY-234
 	var viewport: SubViewport = auto_free(SubViewport.new())
 	viewport.size = Vector2i(844, 390)
+	var borde := await _borde_de_los_botones(viewport.size)
 	var pila := _pila_en(viewport)
 	pila.avisar_pista()
 	pila._process(1.0)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var cartel: Control = pila.get_node("Marco/Pila").get_child(0)
-	var franja := _franja_de_las_esquinas(Vector2(viewport.size))
 	var arriba := cartel.get_global_rect().position.y
-	assert_float(arriba).is_less(franja)
+	assert_float(arriba).is_less(borde)
 	var detector: DetectorDeModoDeEntrada = auto_free(DetectorDeModoDeEntrada.new())
 	add_child(detector)
 	detector.preferir(ModoDeEntrada.Modo.TACTIL)
 	pila._process(0.0)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	assert_float(cartel.get_global_rect().position.y).is_greater_equal(franja)
+	assert_float(cartel.get_global_rect().position.y).is_greater_equal(borde)
+	# Lo que piden los controles no lo pisa un cambio de modo ni de tamaño.
+	var pedido := viewport.size.y / 2.0
+	pila.bajar(pedido)
 	detector.preferir(ModoDeEntrada.Modo.TECLADO_Y_MOUSE)
 	pila._process(0.0)
+	viewport.size += Vector2i(1, 0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_float(cartel.get_global_rect().position.y).is_greater_equal(pedido)
+	pila.subir()
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_float(cartel.get_global_rect().position.y).is_equal_approx(arriba, 0.5)

@@ -80,6 +80,8 @@ var _avisando := false
 var _tactil := false
 ## El margen de arriba que trae la escena.
 var _arriba := 0.0
+## El margen de arriba que piden los controles táctiles.
+var _pedido := 0.0
 
 
 func _ready() -> void:
@@ -97,14 +99,16 @@ func _process(delta: float) -> void:
 	_pintar()
 
 
-## La pila empieza a `margen` píxeles del borde de arriba, o donde la pone su escena si eso ya es
-## más abajo. En modo táctil, arriba está el botón del celular.
+## La pila empieza a `margen` píxeles del borde de arriba, o más abajo si la escena o las
+## esquinas lo piden. En modo táctil, arriba está el botón del celular.
 func bajar(margen: float) -> void:
-	_marco.position.y = maxf(margen, _arriba)
+	_pedido = margen
+	_ubicar()
 
 
 func subir() -> void:
-	_marco.position.y = _arriba
+	_pedido = 0.0
+	_ubicar()
 
 
 func avisar_llegada(comprador: Comprador) -> void:
@@ -304,19 +308,26 @@ func _etiqueta(contenido: String) -> Label:
 	return etiqueta
 
 
-## En vertical o con los botones táctiles, la pila baja por debajo de las esquinas.
 func _ajustar_al_viewport() -> void:
 	var disponible := get_viewport().get_visible_rect().size
 	var referencia := LienzoDeManada.tamano_del_diseno(disponible)
 	var factor := minf(disponible.x / referencia.x, disponible.y / referencia.y)
 	_marco.scale = Vector2.ONE * factor
 	_tactil = DetectorDeModoDeEntrada.tactil_activo()
-	var arriba := MARGEN
-	if _tactil or referencia == LienzoDeManada.TAMANO_VERTICAL:
-		arriba = maxf(MARGEN, FRANJA_DE_LAS_ESQUINAS * minf(disponible.x, disponible.y))
-	_marco.position.y = arriba
+	_ubicar()
 	for aviso: AvisoEnPantalla in _activos.values():
 		_partir_el_texto(aviso.cartel)
+
+
+## El único que escribe dónde empieza la pila. En vertical o con los botones táctiles baja por
+## debajo de las esquinas.
+func _ubicar() -> void:
+	var disponible := get_viewport().get_visible_rect().size
+	var vertical := LienzoDeManada.tamano_del_diseno(disponible) == LienzoDeManada.TAMANO_VERTICAL
+	var esquinas := 0.0
+	if _tactil or vertical:
+		esquinas = FRANJA_DE_LAS_ESQUINAS * minf(disponible.x, disponible.y)
+	_marco.position.y = maxf(_arriba, maxf(_pedido, esquinas))
 
 
 ## En vertical, el texto que no entra a lo ancho sigue en otro renglón.
