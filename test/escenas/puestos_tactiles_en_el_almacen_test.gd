@@ -4,7 +4,6 @@ extends "res://test/escenas/local_tactil.gd"
 
 const VERTICAL := Vector2i(390, 844)
 const TABLET := Vector2i(820, 1180)
-const LADO_MINIMO := 44.0
 const RESTAR := 4
 const UNIDADES := 5
 const SUMAR := 6
@@ -122,17 +121,6 @@ func _afirmar_adentro(raiz: Node, donde: String) -> void:
 			assert_bool(pantalla.encloses(_rect(control)))
 			. override_failure_message("%s: %s en %s" % [donde, control.name, _rect(control)])
 			. is_true()
-		)
-
-
-func _afirmar_tocables(controles: Array, donde: String) -> void:
-	assert_array(controles).is_not_empty()
-	for control: Control in controles:
-		var lado := _rect(control).size
-		(
-			assert_float(minf(lado.x, lado.y))
-			. override_failure_message("%s: %s mide %s" % [donde, control.name, lado])
-			. is_greater_equal(LADO_MINIMO)
 		)
 
 
@@ -297,9 +285,8 @@ func test_la_computadora_entra_en_vertical() -> void:  # AC-PLY-243
 		# La planilla no se sale de su lugar ni pisa la cabecera.
 		assert_bool(_rect(app).grow(0.5).encloses(_rect(app.get_node("Columnas")))).is_true()
 		if tamano == VERTICAL:
-			var tocables: Array = [_fila(0).get_parent(), pantalla.boton_del_celular()]
-			tocables.append_array([_fila(0).get_child(RESTAR), _fila(0).get_child(SUMAR)])
-			_afirmar_tocables(tocables, "computadora")
+			var filas: Container = app.get("_filas")
+			_afirmar_tocables(_botones(pantalla) + filas.get_children(), "computadora")
 		_almacen.free()
 
 
@@ -319,9 +306,7 @@ func test_el_programa_de_tickets_entra_en_vertical() -> void:  # AC-PLY-243
 		var pantalla := Rect2(Vector2.ZERO, Vector2(tamano)).grow(0.5)
 		assert_bool(pantalla.encloses(_rect(lista))).is_true()
 		if tamano == VERTICAL:
-			var tocables: Array = [cabecera, _programa().borrar, _programa().imprimir]
-			tocables.append(lista.get_node("Desplazamiento/Items/OpcionVacia"))
-			_afirmar_tocables(tocables, "tickets")
+			_afirmar_tocables(_botones(_programa()), "tickets")
 		_almacen.free()
 
 
@@ -350,6 +335,27 @@ func _rectangulos(raiz: Node) -> Array[Rect2]:
 func _girar(tamano: Vector2i) -> void:
 	get_window().size = tamano
 	await _cuadros(4)
+
+
+func test_en_tablet_apaisada_la_x_no_tapa_el_titulo_de_la_computadora() -> void:  # AC-PLY-239
+	get_window().size = TABLET_APAISADA
+	await _abrir(M.AUTOMATICO)
+	_computadora().call("abrir")
+	await _cuadros(4)
+	var pantalla := _pantalla_de_la_computadora()
+	var titulo: Label = pantalla.get("_titulo")
+	var con_mouse := _letras(titulo)
+	_dedo(0, _punto_de_la_mirada(), true)
+	_dedo(0, _punto_de_la_mirada(), false)
+	await _cuadros(4)
+	_afirmar_libre_de_la_x(titulo)
+	pantalla.mostrar_conjunta(true)
+	await _cuadros(4)
+	_afirmar_libre_de_la_x(titulo)
+	pantalla.mostrar_conjunta(false)
+	_mover_el_mouse()
+	await _cuadros(4)
+	assert_array(_letras(titulo)).is_equal(con_mouse)
 
 
 func test_rotar_la_computadora_no_cierra_ni_borra() -> void:  # AC-PLY-244

@@ -4,7 +4,7 @@ class_name RotuloDeSalida
 extends Node
 
 const TEXTO_TACTIL := "VOLVER AL LOCAL"
-const ICONO := preload("res://assets/ui/manada/tactil/cerrar.svg")
+const ICONO := ControlesTactiles.ICONO_CERRAR
 const AIRE_DEL_ICONO := 12.0
 
 var _rotulo: Label

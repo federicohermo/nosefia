@@ -111,6 +111,16 @@ func _ready() -> void:
 	_armar()
 
 
+## Dónde queda la salida en una pantalla de `pantalla` píxeles.
+static func zona_de_la_salida(pantalla: Vector2) -> Rect2:
+	var unidad := _unidad(pantalla)
+	return Rect2(ESQUINA_DE_LA_SALIDA * unidad, Vector2.ONE * LADO_DE_LA_SALIDA * unidad)
+
+
+static func _unidad(pantalla: Vector2) -> float:
+	return minf(pantalla.x, pantalla.y) / LADO_CORTO_DEL_DISENO
+
+
 func seguir_al_jugador(suspendido: Callable, examinando: Callable) -> void:
 	_suspendido = suspendido
 	_examinando = examinando
@@ -349,7 +359,7 @@ func _ofrecido(metodo: StringName) -> bool:
 
 func _acomodar(pantalla: Vector2) -> void:
 	_pantalla = pantalla
-	var unidad := minf(pantalla.x, pantalla.y) / LADO_CORTO_DEL_DISENO
+	var unidad := _unidad(pantalla)
 	_marco.scale = Vector2.ONE * unidad
 	_marco.size = pantalla / unidad
 	var lienzo := _marco.size

@@ -56,6 +56,7 @@ const DECORACION_APAISADA: Array[NodePath] = [^"Linea", ^"Solapa"]
 @export var _fondo: ColorRect
 @export var _marco: Control
 @export var _titulo: Label
+@export var _cabecera: Control
 @export var _cliente: Label
 @export var _pedido: Label
 @export var _cobro: Label
@@ -79,6 +80,7 @@ var _sobre_un_fragmento: bool = false
 func _ready() -> void:
 	visible = false
 	_titulo.text = "/ ATENDER:"
+	MargenDeLaSalida.poner_en(_titulo, _cabecera)
 	_cliente.text = "/ CLIENTE:"
 	_pedido.text = "/ PEDIDO:"
 	_cobro.text = "/ COBRO:"

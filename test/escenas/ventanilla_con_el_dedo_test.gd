@@ -6,7 +6,6 @@ const RelojDePrueba := preload("res://test/reloj_de_prueba.gd")
 
 const VERTICAL := Vector2i(390, 844)
 const TABLET := Vector2i(820, 1180)
-const LADO_MINIMO := 44.0
 const PISTA := "5A"
 
 var _pedidas: Array[String] = []
@@ -62,9 +61,9 @@ func _sobre_la_pista() -> Vector2:
 
 
 ## La ventanilla sin agenda: un comprador que se cobra desde el panel.
-func _con_el_panel_de_cobro(tamano: Vector2i) -> void:
+func _con_el_panel_de_cobro(tamano: Vector2i, preferido: ModoDeEntrada.Modo = M.TACTIL) -> void:
 	get_window().size = tamano
-	await _abrir()
+	await _abrir(preferido)
 	var pedido := Venta.new()
 	pedido.agregar(Catalogo.todos()[0], 1)
 	var compradores: Array[Comprador] = [Comprador.new("Prueba", pedido, pedido.total())]
@@ -154,6 +153,25 @@ func test_la_salida_del_panel_no_nombra_el_mouse() -> void:  # AC-PLY-240
 	assert_bool((salida.get_node("Icono") as CanvasItem).is_visible_in_tree()).is_true()
 
 
+func test_en_tablet_apaisada_la_x_no_tapa_el_titulo_del_panel() -> void:  # AC-PLY-240
+	await _con_el_panel_de_cobro(TABLET_APAISADA, M.AUTOMATICO)
+	var titulo: Label = _panel().get("_titulo")
+	var cabecera: Control = _panel().get_node("Fondo/Panel/Cabecera")
+	var lugar := _rect(cabecera)
+	var hueco := _letras(titulo)[0].position.x - lugar.position.x
+	_dedo(0, _punto_de_la_mirada(), true)
+	_dedo(0, _punto_de_la_mirada(), false)
+	await _cuadros(4)
+	_afirmar_libre_de_la_x(titulo)
+	# La cabecera dibujada acompaña al texto: si no, su pestaña lo cruza.
+	var corrido := _letras(titulo)[0].position.x - _rect(cabecera).position.x
+	assert_float(corrido).is_equal_approx(hueco, 0.5)
+	assert_float(_rect(cabecera).end.x).is_equal_approx(lugar.end.x, 0.5)
+	_mover_el_mouse()
+	await _cuadros(4)
+	assert_that(_rect(cabecera)).is_equal(lugar)
+
+
 func test_el_pedido_se_arrastra() -> void:  # AC-PLY-242
 	await _con_el_panel_de_cobro(APAISADO)
 	var lineas: Array[String] = []
@@ -185,8 +203,7 @@ func test_el_panel_entra_en_vertical() -> void:  # AC-PLY-243
 		_adentro(cobrar)
 		_adentro(despachar)
 		if tamano == VERTICAL:
-			for boton: Button in [cobrar, despachar]:
-				assert_float(_rect(boton).size.y).is_greater_equal(LADO_MINIMO)
+			_afirmar_tocables(_botones(_panel()), "ventanilla")
 		_almacen.free()
 
 

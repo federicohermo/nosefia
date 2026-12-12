@@ -93,16 +93,33 @@ const IMAGENES := {
 @export var _filas: VBoxContainer
 @export var _scroll: ScrollContainer
 @export var _total: Label
+## Lo que en vertical se apila o se esconde.
+@export var _columnas: BoxContainer
+@export var _espacio: Control
+@export var _tabla: Control
+@export var _encabezado: Control
+@export var _pie: BoxContainer
 
 var _vertical: bool = false
 var _registro: RegistroDeVentas
 var _arrastrando: bool = false
 var _posicion_del_arrastre: float = 0.0
+var _armadas: Array[Fila] = []
 
 ## Las etiquetas de unidades de cada fila, por `producto.id`. Las filas se arman una
 ## vez por planilla y después sólo se reescriben: rehacerlas en cada gesto vaciaría el contenedor
 ## un instante y el desplazamiento volvería arriba.
 var _unidades_por_id: Dictionary = {}
+
+
+## Lo que de una fila cambia con la orientación.
+class Fila:
+	var producto: Producto
+	var panel: PanelContainer
+	var marca: Label
+	var rubro: Label
+	var precio: Label
+	var botones: Array[Button] = []
 
 
 func _ready() -> void:
@@ -193,36 +210,32 @@ func mostrar(registro: RegistroDeVentas) -> void:
 ## el total abajo de la cantidad.
 func acomodar(vertical: bool) -> void:
 	_vertical = vertical
-	var columnas := _titulo.get_parent().get_parent().get_parent().get_parent() as BoxContainer
-	columnas.vertical = vertical
-	(_total.get_parent().get_parent().get_parent() as BoxContainer).vertical = vertical
+	_columnas.vertical = vertical
+	_pie.vertical = vertical
 	for sobra: Control in [_subtitulo, _ayuda, _operador, _desplazamiento]:
 		sobra.visible = not vertical
-	(_titulo.get_parent().get_node("Espacio") as Control).visible = not vertical
-	(_columna_imagen.get_parent().get_parent().get_parent() as Control).visible = not vertical
+	_espacio.visible = not vertical
+	_encabezado.visible = not vertical
 	# Apilada, la tabla se lleva el alto que sobra.
 	var alto := Control.SIZE_EXPAND_FILL if vertical else Control.SIZE_FILL
-	(_scroll.get_parent().get_parent() as Control).size_flags_vertical = alto
+	_tabla.size_flags_vertical = alto
 	_scroll.size_flags_vertical = alto
-	for fila: PanelContainer in _filas.get_children():
+	for fila in _armadas:
 		_acomodar_la_fila(fila)
 
 
 ## La fila conserva sus columnas: en vertical se esconden dos y la marca dice las tres.
-func _acomodar_la_fila(panel: PanelContainer) -> void:
-	var fila := panel.get_child(0)
-	var producto: Producto = panel.get_meta(&"producto")
-	var marca := fila.get_child(1) as Label
-	var lineas: Array[String] = [producto.nombre.to_upper()]
+func _acomodar_la_fila(fila: Fila) -> void:
+	var lineas: Array[String] = [fila.producto.nombre.to_upper()]
 	if _vertical:
-		lineas.append(Catalogo.rubro_de(producto.id).to_upper())
-		lineas.append(texto_de_pesos(producto.precio))
-	marca.text = "\n".join(lineas)
-	(fila.get_child(2) as Control).visible = not _vertical
-	(fila.get_child(3) as Control).visible = not _vertical
-	panel.custom_minimum_size.y = ALTO_DE_LA_FILA_EN_VERTICAL if _vertical else ALTO_DE_LA_FILA
+		lineas.append(Catalogo.rubro_de(fila.producto.id).to_upper())
+		lineas.append(texto_de_pesos(fila.producto.precio))
+	fila.marca.text = "\n".join(lineas)
+	fila.rubro.visible = not _vertical
+	fila.precio.visible = not _vertical
+	fila.panel.custom_minimum_size.y = ALTO_DE_LA_FILA_EN_VERTICAL if _vertical else ALTO_DE_LA_FILA
 	var lado := LADO_DEL_BOTON_EN_VERTICAL if _vertical else LADO_DEL_BOTON
-	for boton: Button in fila.find_children("*", "Button", false, false):
+	for boton in fila.botones:
 		boton.custom_minimum_size = Vector2.ONE * lado
 
 
@@ -251,16 +264,20 @@ func _armar_filas() -> void:
 		_filas.remove_child(vieja)
 		vieja.queue_free()
 	_unidades_por_id.clear()
+	_armadas.clear()
 	for producto in _registro.productos():
 		var fila := _fila_de(producto)
-		fila.set_meta(&"producto", producto)
-		_filas.add_child(fila)
+		_filas.add_child(fila.panel)
+		_armadas.append(fila)
 		_acomodar_la_fila(fila)
 	_cantidad.text = TEXTO_DE_LA_CANTIDAD % _unidades_por_id.size()
 
 
-func _fila_de(producto: Producto) -> PanelContainer:
+func _fila_de(producto: Producto) -> Fila:
+	var armada := Fila.new()
+	armada.producto = producto
 	var panel := PanelContainer.new()
+	armada.panel = panel
 	panel.theme_type_variation = (
 		&"FilaAlternaDelRegistro" if _filas.get_child_count() % 2 else &"FilaDelRegistro"
 	)
@@ -289,12 +306,14 @@ func _fila_de(producto: Producto) -> PanelContainer:
 	imagen.custom_minimum_size = Vector2(ANCHO_DE_LA_IMAGEN, ALTO_DE_LA_FILA)
 	imagen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	marco.add_child(imagen)
-	var marca := _etiqueta(producto.nombre.to_upper(), 0, PESO_DE_LA_MARCA)
-	fila.add_child(marca)
-	var rubro := _etiqueta(Catalogo.rubro_de(producto.id).to_upper(), 0, PESO_DEL_RUBRO)
-	fila.add_child(rubro)
-	fila.add_child(_etiqueta(texto_de_pesos(producto.precio), ANCHO_DEL_PRECIO))
-	fila.add_child(_boton(TEXTO_DE_RESTAR, func() -> void: resta_pedida.emit(producto)))
+	armada.marca = _etiqueta(producto.nombre.to_upper(), 0, PESO_DE_LA_MARCA)
+	fila.add_child(armada.marca)
+	armada.rubro = _etiqueta(Catalogo.rubro_de(producto.id).to_upper(), 0, PESO_DEL_RUBRO)
+	fila.add_child(armada.rubro)
+	armada.precio = _etiqueta(texto_de_pesos(producto.precio), ANCHO_DEL_PRECIO)
+	fila.add_child(armada.precio)
+	var restar := _boton(TEXTO_DE_RESTAR, func() -> void: resta_pedida.emit(producto))
+	fila.add_child(restar)
 	var unidades := _etiqueta("", 64)
 	unidades.theme_type_variation = &"CantidadDelRegistro"
 	unidades.custom_minimum_size.y = 64
@@ -302,8 +321,10 @@ func _fila_de(producto: Producto) -> PanelContainer:
 	unidades.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_unidades_por_id[producto.id] = unidades
 	fila.add_child(unidades)
-	fila.add_child(_boton(TEXTO_DE_SUMAR, func() -> void: suma_pedida.emit(producto)))
-	return panel
+	var sumar := _boton(TEXTO_DE_SUMAR, func() -> void: suma_pedida.emit(producto))
+	fila.add_child(sumar)
+	armada.botones = [restar, sumar]
+	return armada
 
 
 func _etiqueta(texto: String, ancho: float, peso: float = 0.0) -> Label:

@@ -20,6 +20,7 @@ const BOTON_EN_VERTICAL := Rect2(300, 130, 480, 130)
 
 @export var _marco: Control
 @export var _titulo: Label
+@export var _margenes: Control
 @export var _caja: AppCaja
 
 var _boton_del_celular: Button
@@ -32,6 +33,7 @@ var _alto_de_la_caja: float = 0.0
 func _ready() -> void:
 	visible = false
 	_titulo.text = TEXTO_DEL_TITULO
+	MargenDeLaSalida.poner_en(_titulo)
 	_armar_el_boton_del_celular()
 	_alto_de_la_caja = _caja.custom_minimum_size.y
 	# Sin su alto mínimo, en vertical llena lo que dejan la cabecera y los márgenes.
@@ -89,8 +91,7 @@ func _acomodar() -> void:
 	# Antes que los márgenes: su alto mínimo no los deja achicarse.
 	_caja.custom_minimum_size.y = 0.0 if vertical else _alto_de_la_caja
 	_caja.acomodar(vertical)
-	var margenes := _titulo.get_parent().get_parent().get_parent() as Control
-	LienzoDeManada.colocar_en_vertical(margenes, ventana, MARGENES_EN_VERTICAL)
+	LienzoDeManada.colocar_en_vertical(_margenes, ventana, MARGENES_EN_VERTICAL)
 	LienzoDeManada.colocar_en_vertical(_boton_del_celular, ventana, BOTON_EN_VERTICAL)
 
 
