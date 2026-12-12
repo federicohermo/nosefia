@@ -752,17 +752,16 @@ joystick.
 CUANDO se toca un botón de acción, el sistema DEBE hacer **un** gesto de los que ya existen, sin
 reglas propias:
 
-- **Agarrar/Soltar** toma y deja: hace el clic izquierdo. SI el clic izquierdo de este momento es
-  otro gesto —abrir, hablar, meter y los demás—, ENTONCES NO DEBE hacer nada.
-- **Interactuar** hace todo otro gesto: el que la referencia ofrece, con su clic. SI no ofrece
-  ninguno, ENTONCES hace el clic derecho.
+- **Agarrar/Soltar** hace el clic izquierdo, con todo lo que ese clic hace en este momento: tomar,
+  dejar, abrir, cerrar, mirar, hablar, entregar y los demás.
+- **Interactuar** hace el clic derecho: sacar un producto de la caja y limpiar.
 - **Examinar** examina, y cierra el examen.
 - **Agacharse** es la acción de BR-PLY-042: un toque agacha y el siguiente levanta. No se mantiene
   apretado.
 
 Un botón que no tiene nada que ofrecer en la referencia DEBE verse atenuado; Agacharse no se
-atenúa. Agarrar/Soltar DEBE cambiar su ícono a «Soltar» mientras hay algo en la mano. Tocar un
-botón sin nada que hacer NO DEBE soltar ni mover lo que se lleva.
+atenúa. Agarrar/Soltar DEBE cambiar su ícono a «Soltar» mientras hay algo en la mano. Un botón
+atenuado sigue haciendo su clic: la referencia no nombra todos los gestos.
 
 ### BR-PLY-087 — Arriba a la izquierda está la pausa o la salida
 
@@ -2014,13 +2013,12 @@ toca otra vez, sin nada enfocado, ENTONCES se deja. DADO algo en la mano CUANDO 
 ENTONCES se examina, y otro toque cierra el examen. DADO una mira sin nada ENTONCES tocar
 Interactuar o Examinar no cambia lo que hay en la mano.
 
-### AC-PLY-227 — La mano abre y la caja no *(verifica BR-PLY-086)*
+### AC-PLY-227 — La caja abre y la mano no *(verifica BR-PLY-086)*
 
-DADO la mira sobre algo que el clic izquierdo abre ENTONCES Interactuar está encendido y
-Agarrar/Soltar atenuado. CUANDO se toca Agarrar/Soltar ENTONCES no se abre. CUANDO se toca
-Interactuar ENTONCES se abre. DADO una línea que ofrece el clic derecho ENTONCES Interactuar hace
-el clic derecho. DADO una línea de tomar o dejar ENTONCES es de Agarrar/Soltar, y toda línea de
-otro gesto que no es examinar es de Interactuar.
+DADO la mira sobre algo que el clic izquierdo abre ENTONCES Agarrar/Soltar está encendido e
+Interactuar atenuado. CUANDO se toca Interactuar ENTONCES no se abre. CUANDO se toca Agarrar/Soltar
+ENTONCES se abre. DADO una línea que ofrece el clic derecho ENTONCES la ofrece Interactuar, y toda
+línea del clic izquierdo es de Agarrar/Soltar.
 
 ### AC-PLY-228 — Agacharse es un toque *(verifica BR-PLY-086, BR-PLY-042)*
 
