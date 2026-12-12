@@ -820,8 +820,8 @@ ventanilla —el panel de cobro y el diálogo— DEBEN usar un diseño sobre un 
 quede entero dentro de la pantalla. En apaisado DEBEN verse como siempre. CUANDO la orientación
 cambia con un puesto abierto, DEBE reacomodarse sin cerrarse ni perder lo cargado: las cantidades
 del registro, los renglones del ticket y el texto del diálogo. La imagen de una nota DEBE entrar
-entera y sin tapar el título. Con el celular a la vista, en vertical el registro tiene prioridad: NO
-DEBE achicarse para dejarle lugar.
+entera. La computadora con el celular a la vista es de
+[`investigation`](../investigation/investigation.md).
 
 ### BR-PLY-095 — Con el dedo se acierta
 
@@ -2140,9 +2140,9 @@ espacio en el panel de la ventanilla CUANDO se arrastra ENTONCES se desplaza.
 
 ### AC-PLY-243 — Cada puesto en vertical *(verifica BR-PLY-094, BR-PLY-095)*
 
-DADO 390×844 y 820×1180 CUANDO se abre la computadora, con y sin el celular a la vista, el programa
-de tickets, una nota de texto, una nota con imagen o la ventanilla ENTONCES todo lo que se lee y se
-toca queda dentro de la pantalla. DADO 390×844 ENTONCES ningún botón, renglón ni fila mide menos de
+DADO 390×844 y 820×1180 CUANDO se abre la computadora, el programa de tickets, una nota de texto,
+una nota con imagen o la ventanilla ENTONCES cada una usa el lienzo de 1080×1920 y todo lo que se
+lee y se toca queda dentro de la pantalla. DADO 390×844 ENTONCES ningún botón, renglón ni fila mide menos de
 44 puntos de lado. DADO 844×390 o 1180×820 ENTONCES cada elemento está donde estaba antes.
 
 ### AC-PLY-244 — Rotar no cierra ni borra *(verifica BR-PLY-094)*
