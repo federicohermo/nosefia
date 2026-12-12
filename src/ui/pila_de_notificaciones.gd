@@ -42,6 +42,12 @@ const CURVA_DE_ENTRADA := 0.3
 const CURVA_DE_SALIDA := 3.0
 const VELOCIDAD_DE_ACOMODO := 18.0
 const UMBRAL_DE_ACOMODO := 0.5
+const SEPARACION_DEL_SIMBOLO := 22
+## Entre la pila y el borde de la pantalla.
+const MARGEN := 24.0
+## Lo que ocupan arriba los botones táctiles de las esquinas, como parte del lado corto de la
+## pantalla: el más alto termina a 88 puntos de 430, más el aire.
+const FRANJA_DE_LAS_ESQUINAS := 96.0 / 430.0
 
 
 class AvisoEnPantalla:
@@ -71,6 +77,7 @@ var _saliendo: Array[AvisoEnPantalla] = []
 var _entro := false
 var _salio := false
 var _avisando := false
+var _tactil := false
 
 
 func _ready() -> void:
@@ -80,6 +87,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if DetectorDeModoDeEntrada.tactil_activo() != _tactil:
+		_ajustar_al_viewport()
 	_animar(delta)
 	_estado.avanzar(delta)
 	_pintar()
@@ -156,6 +165,7 @@ func _pintar(con_aviso_de_salida := true) -> void:
 				aviso.entrada = 1.0
 			_activos[clave] = aviso
 			_pila.add_child(aviso.cartel)
+			_partir_el_texto(aviso.cartel)
 			entro = true
 		_pila.move_child(_activos[clave].cartel, indice)
 	_dibujadas = actuales
@@ -239,7 +249,7 @@ func _cartel(clave: int) -> PanelContainer:
 	cartel.add_theme_stylebox_override("panel", _estilo)
 	var fila := HBoxContainer.new()
 	fila.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fila.add_theme_constant_override("separation", 22)
+	fila.add_theme_constant_override("separation", SEPARACION_DEL_SIMBOLO)
 	cartel.add_child(fila)
 	var simbolo := TextureRect.new()
 	simbolo.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -281,8 +291,31 @@ func _etiqueta(contenido: String) -> Label:
 	return etiqueta
 
 
+## En vertical o con los botones táctiles, la pila baja por debajo de las esquinas.
 func _ajustar_al_viewport() -> void:
 	var disponible := get_viewport().get_visible_rect().size
-	var referencia := LienzoDeManada.TAMANO_DEL_DISENO
+	var referencia := LienzoDeManada.tamano_del_diseno(disponible)
 	var factor := minf(disponible.x / referencia.x, disponible.y / referencia.y)
 	_marco.scale = Vector2.ONE * factor
+	_tactil = DetectorDeModoDeEntrada.tactil_activo()
+	var arriba := MARGEN
+	if _tactil or referencia == LienzoDeManada.TAMANO_VERTICAL:
+		arriba = maxf(MARGEN, FRANJA_DE_LAS_ESQUINAS * minf(disponible.x, disponible.y))
+	_marco.position.y = arriba
+	for aviso: AvisoEnPantalla in _activos.values():
+		_partir_el_texto(aviso.cartel)
+
+
+## En vertical, el texto que no entra a lo ancho sigue en otro renglón.
+func _partir_el_texto(cartel: PanelContainer) -> void:
+	var disponible := get_viewport().get_visible_rect().size
+	var vertical := LienzoDeManada.tamano_del_diseno(disponible) == LienzoDeManada.TAMANO_VERTICAL
+	var simbolo := cartel.get_child(0).get_child(0) as Control
+	var libre := (disponible.x - 2.0 * MARGEN) / _marco.scale.x - _estilo.get_minimum_size().x
+	libre -= simbolo.custom_minimum_size.x + SEPARACION_DEL_SIMBOLO
+	for etiqueta: Label in cartel.find_children("*", "Label", true, false):
+		etiqueta.autowrap_mode = TextServer.AUTOWRAP_OFF
+		etiqueta.custom_minimum_size.x = 0.0
+		if vertical and etiqueta.get_minimum_size().x > libre:
+			etiqueta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			etiqueta.custom_minimum_size.x = libre

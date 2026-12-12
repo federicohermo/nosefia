@@ -26,6 +26,11 @@ const TITULOS: Dictionary[FinalConPantalla.Cual, String] = {
 const TEXTO_DE_NUEVA_PARTIDA := "COMENZAR NUEVA PARTIDA"
 const TEXTO_DE_VOLVER := MenuDePausa.TEXTO_DE_VOLVER_AL_MENU
 
+## Las medidas del diseño vertical, en píxeles de su lienzo.
+const TAMANO_DEL_BOTON_VERTICAL := Vector2(880, 140)
+const LETRA_DEL_BOTON_VERTICAL := 48
+const LETRA_DEL_TEXTO_VERTICAL := 44
+
 @export var _marco: Control
 @export var _encabezado: Label
 @export var _titulo: Label
@@ -35,6 +40,8 @@ const TEXTO_DE_VOLVER := MenuDePausa.TEXTO_DE_VOLVER_AL_MENU
 
 var _pedido := false
 var _azar := RandomNumberGenerator.new()
+## La letra de cada control en apaisado, que es la que trae la escena.
+var _letras_apaisadas: Dictionary[Control, int] = {}
 
 
 func _ready() -> void:
@@ -44,6 +51,9 @@ func _ready() -> void:
 	_boton_de_volver.text = TEXTO_DE_VOLVER
 	_boton_de_nueva_partida.pressed.connect(_pedir.bind(nueva_partida_pedida))
 	_boton_de_volver.pressed.connect(_pedir.bind(volver_al_menu_pedido))
+	for control: Control in [_encabezado, _mensaje, _boton_de_nueva_partida, _boton_de_volver]:
+		_letras_apaisadas[control] = control.get_theme_font_size("font_size")
+	LienzoDeManada.admitir_vertical(_marco)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
 	_ajustar_al_viewport()
 
@@ -90,4 +100,21 @@ func _pedir(salida: Signal) -> void:
 
 
 func _ajustar_al_viewport() -> void:
-	LienzoDeManada.ajustar(_marco, get_viewport().get_visible_rect().size)
+	var disponible := get_viewport().get_visible_rect().size
+	LienzoDeManada.ajustar(_marco, disponible)
+	var diseno := LienzoDeManada.tamano_del_diseno(disponible)
+	var vertical := diseno == LienzoDeManada.TAMANO_VERTICAL
+	# En vertical el bloque no entra en su alto: crece desde el centro, y no hacia abajo.
+	var contenido := _encabezado.get_parent() as Control
+	contenido.grow_vertical = (
+		Control.GROW_DIRECTION_BOTH if vertical else Control.GROW_DIRECTION_END
+	)
+	for boton: Button in [_boton_de_nueva_partida, _boton_de_volver]:
+		LienzoDeManada.agrandar_en_vertical(
+			boton, disponible, TAMANO_DEL_BOTON_VERTICAL, LETRA_DEL_BOTON_VERTICAL
+		)
+	for control: Control in _letras_apaisadas:
+		var letra := _letras_apaisadas[control]
+		if vertical:
+			letra = LETRA_DEL_BOTON_VERTICAL if control is Button else LETRA_DEL_TEXTO_VERTICAL
+		control.add_theme_font_size_override("font_size", letra)

@@ -6,6 +6,7 @@ const COMPUTADORA := "res://src/ui/diegetica/pantalla_de_computadora.tscn"
 
 func after_test() -> void:
 	get_tree().paused = false
+	DetectorDeModoDeEntrada.olvidar()
 
 
 func _pila() -> PilaDeNotificaciones:
@@ -524,3 +525,73 @@ func test_la_pista_tiene_su_simbolo_y_la_pausa_conserva_su_tiempo() -> void:
 	pila.avisar_pista()
 	pila.vaciar()
 	assert_array(_textos(pila)).is_empty()
+
+
+func _franja_de_las_esquinas(pantalla: Vector2) -> float:
+	return PilaDeNotificaciones.FRANJA_DE_LAS_ESQUINAS * minf(pantalla.x, pantalla.y)
+
+
+func _pila_en(viewport: SubViewport) -> PilaDeNotificaciones:
+	add_child(viewport)
+	var pila: PilaDeNotificaciones = load(ESCENA).instantiate()
+	viewport.add_child(pila)
+	pila.set_process(false)
+	return pila
+
+
+func test_en_vertical_cada_cartel_entra_entero_bajo_los_botones() -> void:  # AC-NTF-047
+	var viewport: SubViewport = auto_free(SubViewport.new())
+	viewport.size = Vector2i(390, 844)
+	var pila := _pila_en(viewport)
+	pila.avisar_llegada(Comprador.new("Comprador", Venta.new(), 0))
+	pila.avisar_lectura_rechazada(GeneradorDeTickets.Resultado.LLENO)
+	pila.avisar_salida(Comprador.new("Otro", Venta.new(), 0))
+	pila.avisar_salida(Comprador.new("Con productos", Venta.new(), 0), true)
+	pila.actualizar_tiempo(1.0)
+	pila.avisar_pista()
+	pila.actualizar_salida(true)
+	for logro: Logros.Logro in Logros.Logro.values():
+		pila.avisar_logro(logro)
+	pila._process(1.0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var carteles := pila.get_node("Marco/Pila").get_children()
+	assert_int(carteles.size()).is_greater_equal(Notificaciones.Tipo.size())
+	var franja := _franja_de_las_esquinas(Vector2(viewport.size))
+	var fallas: Array[String] = []
+	for cartel: Control in carteles:
+		var caja := cartel.get_global_rect()
+		var texto: Label = cartel.find_children("*", "Label", true, false).back()
+		if caja.position.x < 0.0 or caja.end.x > viewport.size.x + 0.5:
+			fallas.append("%s sale a lo ancho: %s" % [texto.text, caja])
+		if caja.position.y < franja:
+			fallas.append("%s tapa los botones: %s" % [texto.text, caja])
+		if texto.get_minimum_size().y > texto.size.y + 0.5:
+			fallas.append("%s se recorta" % texto.text)
+	assert_array(fallas).is_empty()
+
+
+func test_en_modo_tactil_la_pila_baja() -> void:  # AC-NTF-048
+	var viewport: SubViewport = auto_free(SubViewport.new())
+	viewport.size = Vector2i(844, 390)
+	var pila := _pila_en(viewport)
+	pila.avisar_pista()
+	pila._process(1.0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var cartel: Control = pila.get_node("Marco/Pila").get_child(0)
+	var franja := _franja_de_las_esquinas(Vector2(viewport.size))
+	var arriba := cartel.get_global_rect().position.y
+	assert_float(arriba).is_less(franja)
+	var detector: DetectorDeModoDeEntrada = auto_free(DetectorDeModoDeEntrada.new())
+	add_child(detector)
+	detector.preferir(ModoDeEntrada.Modo.TACTIL)
+	pila._process(0.0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_float(cartel.get_global_rect().position.y).is_greater_equal(franja)
+	detector.preferir(ModoDeEntrada.Modo.TECLADO_Y_MOUSE)
+	pila._process(0.0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_float(cartel.get_global_rect().position.y).is_equal_approx(arriba, 0.5)
