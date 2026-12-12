@@ -11,6 +11,7 @@ const TEXTO_DE_SALIDA := "CLIC DERECHO / VOLVER AL LOCAL"
 
 const _CON_DISENO_VERTICAL := &"con_diseno_vertical"
 const _TAMANO_APAISADO := &"tamano_apaisado"
+const _LUGAR_APAISADO := &"lugar_apaisado"
 
 
 ## El diseño que le toca a `disponible`: el vertical sólo cuando es más alto que ancho.
@@ -35,6 +36,18 @@ static func ajustar(marco: Control, disponible: Vector2) -> void:
 	var factor := minf(disponible.x / diseno.x, disponible.y / diseno.y)
 	marco.scale = Vector2.ONE * factor
 	marco.position = (disponible - diseno * factor) / 2.0
+
+
+## Mientras `disponible` sea vertical, `control` ocupa `lugar`, en unidades del lienzo vertical.
+## Después vuelve a donde estaba.
+static func colocar_en_vertical(control: Control, disponible: Vector2, lugar: Rect2) -> void:
+	if not control.has_meta(_LUGAR_APAISADO):
+		control.set_meta(_LUGAR_APAISADO, Rect2(control.position, control.size))
+	var destino: Rect2 = control.get_meta(_LUGAR_APAISADO)
+	if tamano_del_diseno(disponible) == TAMANO_VERTICAL:
+		destino = lugar
+	control.position = destino.position
+	control.size = destino.size
 
 
 ## El lienzo vertical entra en un teléfono a menos de la mitad: con las medidas del apaisado, un

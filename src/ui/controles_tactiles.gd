@@ -317,8 +317,13 @@ func _pintar() -> void:
 	_divisor.visible = en_juego
 	_deslizar.visible = en_juego
 	_controles[EXAMINAR].visible = en_juego or (bool(_examinando.call()) and not en_pausa)
+	var esperan_agarrar := not en_pausa and _ofrecido(BotonesTactiles.METODO_OFRECE_AGARRAR)
+	_controles[AGARRAR].visible = en_juego or esperan_agarrar
 	for nombre: StringName in BOTONES:
-		var ofrece := BotonesTactiles.ofrece(BOTONES[nombre], _lineas)
+		var ofrece := (
+			BotonesTactiles.ofrece(BOTONES[nombre], _lineas)
+			or (nombre == AGARRAR and esperan_agarrar)
+		)
 		_controles[nombre].modulate.a = 1.0 if ofrece else ATENUADO
 	var con_algo := BotonesTactiles.con_algo_en_la_mano(_lineas)
 	_poner_el_icono(AGARRAR, ICONO_SOLTAR if con_algo else ICONO_CAJA)
@@ -332,10 +337,12 @@ func _pintar() -> void:
 
 ## En la ventanilla Esc pausa, y la salida es la del clic derecho.
 func _sale_con_el_clic(de_esc: Pausa.Accion) -> bool:
-	if de_esc != Pausa.Accion.PAUSAR:
-		return false
+	return de_esc == Pausa.Accion.PAUSAR and _ofrecido(BotonesTactiles.METODO_OFRECE_SALIDA)
+
+
+func _ofrecido(metodo: StringName) -> bool:
 	for nodo in get_tree().get_nodes_in_group(BotonesTactiles.GRUPO_CON_SALIDA):
-		if nodo.call(BotonesTactiles.METODO_OFRECE_SALIDA):
+		if nodo.call(metodo):
 			return true
 	return false
 

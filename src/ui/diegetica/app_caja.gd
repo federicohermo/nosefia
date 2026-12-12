@@ -28,6 +28,10 @@ const TEXTO_DE_RESTAR := "−"
 ## La fila que la cruceta tiene elegida se aclara: el panel no dibuja el foco.
 const COLOR_DE_LA_FILA_ELEGIDA := Color(1.35, 1.35, 1.35)
 
+## En vertical la marca, el rubro y el precio van en la columna de la marca, y los botones crecen.
+const ALTO_DE_LA_FILA_EN_VERTICAL := 190.0
+const LADO_DEL_BOTON := 64.0
+const LADO_DEL_BOTON_EN_VERTICAL := 130.0
 ## El ancho de cada columna fija, igual en el encabezado y en las filas. La marca y el rubro
 ## se reparten lo que sobra según su peso.
 const ALTO_DE_LA_FILA := 105.0
@@ -90,6 +94,7 @@ const IMAGENES := {
 @export var _scroll: ScrollContainer
 @export var _total: Label
 
+var _vertical: bool = false
 var _registro: RegistroDeVentas
 var _arrastrando: bool = false
 var _posicion_del_arrastre: float = 0.0
@@ -117,6 +122,9 @@ func _ready() -> void:
 	_etiqueta_del_total.text = TEXTO_DE_LA_ETIQUETA_TOTAL
 	_scroll.gui_input.connect(_al_tocar_la_lista)
 	_scroll.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	RotuloDeSalida.poner_en(_salida)
+	RotuloDeSalida.poner_en(_atajo_de_salida, "")
+	ArrastreDeLista.en(_scroll)
 
 
 func _notification(que: int) -> void:
@@ -126,8 +134,9 @@ func _notification(que: int) -> void:
 		_terminar_arrastre()
 
 
+## El dedo lo atiende `ArrastreDeLista`: acá sólo arrastra el mouse.
 func _input(evento: InputEvent) -> void:
-	if not _arrastrando:
+	if not _arrastrando or evento.device == InputEvent.DEVICE_ID_EMULATION:
 		return
 	if evento is InputEventMouseButton and evento.button_index == MOUSE_BUTTON_LEFT:
 		if not evento.pressed:
@@ -146,7 +155,7 @@ func _input(evento: InputEvent) -> void:
 
 
 func _al_tocar_la_lista(evento: InputEvent) -> void:
-	if evento is InputEventMouseButton:
+	if evento is InputEventMouseButton and evento.device != InputEvent.DEVICE_ID_EMULATION:
 		if evento.button_index == MOUSE_BUTTON_LEFT and evento.pressed:
 			_arrastrando = true
 			_posicion_del_arrastre = _scroll.scroll_vertical
@@ -180,6 +189,43 @@ func mostrar(registro: RegistroDeVentas) -> void:
 		FocoDeLaInterfaz.en_el_primero(_filas)
 
 
+## En vertical la planilla se apila: los datos del local arriba, sin la ayuda ni el encabezado, y
+## el total abajo de la cantidad.
+func acomodar(vertical: bool) -> void:
+	_vertical = vertical
+	var columnas := _titulo.get_parent().get_parent().get_parent().get_parent() as BoxContainer
+	columnas.vertical = vertical
+	(_total.get_parent().get_parent().get_parent() as BoxContainer).vertical = vertical
+	for sobra: Control in [_subtitulo, _ayuda, _operador, _desplazamiento]:
+		sobra.visible = not vertical
+	(_titulo.get_parent().get_node("Espacio") as Control).visible = not vertical
+	(_columna_imagen.get_parent().get_parent().get_parent() as Control).visible = not vertical
+	# Apilada, la tabla se lleva el alto que sobra.
+	var alto := Control.SIZE_EXPAND_FILL if vertical else Control.SIZE_FILL
+	(_scroll.get_parent().get_parent() as Control).size_flags_vertical = alto
+	_scroll.size_flags_vertical = alto
+	for fila: PanelContainer in _filas.get_children():
+		_acomodar_la_fila(fila)
+
+
+## La fila conserva sus columnas: en vertical se esconden dos y la marca dice las tres.
+func _acomodar_la_fila(panel: PanelContainer) -> void:
+	var fila := panel.get_child(0)
+	var producto: Producto = panel.get_meta(&"producto")
+	var marca := fila.get_child(1) as Label
+	var lineas: Array[String] = [producto.nombre.to_upper()]
+	if _vertical:
+		lineas.append(Catalogo.rubro_de(producto.id).to_upper())
+		lineas.append(texto_de_pesos(producto.precio))
+	marca.text = "\n".join(lineas)
+	(fila.get_child(2) as Control).visible = not _vertical
+	(fila.get_child(3) as Control).visible = not _vertical
+	panel.custom_minimum_size.y = ALTO_DE_LA_FILA_EN_VERTICAL if _vertical else ALTO_DE_LA_FILA
+	var lado := LADO_DEL_BOTON_EN_VERTICAL if _vertical else LADO_DEL_BOTON
+	for boton: Button in fila.find_children("*", "Button", false, false):
+		boton.custom_minimum_size = Vector2.ONE * lado
+
+
 ## El monto con el signo, un espacio y el punto como separador de miles. La planilla no produce
 ## montos negativos.
 static func texto_de_pesos(monto: int) -> String:
@@ -206,7 +252,10 @@ func _armar_filas() -> void:
 		vieja.queue_free()
 	_unidades_por_id.clear()
 	for producto in _registro.productos():
-		_filas.add_child(_fila_de(producto))
+		var fila := _fila_de(producto)
+		fila.set_meta(&"producto", producto)
+		_filas.add_child(fila)
+		_acomodar_la_fila(fila)
 	_cantidad.text = TEXTO_DE_LA_CANTIDAD % _unidades_por_id.size()
 
 
@@ -289,7 +338,7 @@ func _boton(texto: String, al_apretar: Callable) -> Button:
 	var boton := Button.new()
 	boton.text = texto
 	boton.theme_type_variation = &"BotonDelRegistro"
-	boton.custom_minimum_size = Vector2(64, 64)
+	boton.custom_minimum_size = Vector2.ONE * LADO_DEL_BOTON
 	boton.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	boton.mouse_filter = Control.MOUSE_FILTER_STOP
 	boton.mouse_force_pass_scroll_events = true

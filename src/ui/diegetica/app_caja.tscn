@@ -29,7 +29,7 @@ _filas = NodePath("Columnas/Tabla/Contenido/Desplazamiento/Margen/Filas")
 _scroll = NodePath("Columnas/Tabla/Contenido/Desplazamiento")
 _total = NodePath("Columnas/Tabla/Contenido/Pie/Total/Columnas/Valor")
 
-[node name="Columnas" type="HBoxContainer" parent="."]
+[node name="Columnas" type="BoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -185,7 +185,7 @@ size_flags_horizontal = 3
 theme_override_constants/separation = 10
 mouse_filter = 1
 
-[node name="Pie" type="HBoxContainer" parent="Columnas/Tabla/Contenido"]
+[node name="Pie" type="BoxContainer" parent="Columnas/Tabla/Contenido"]
 custom_minimum_size = Vector2(0, 106)
 layout_mode = 2
 theme_override_constants/separation = 24

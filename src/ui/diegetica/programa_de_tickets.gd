@@ -7,6 +7,14 @@ signal impresion_pedida
 signal boton_pulsado
 signal eleccion_pedida(renglon: int, producto: Producto)
 
+## El panel en vertical: con esta escala un renglón de la lista llega a 44 puntos en un teléfono de
+## 390 de ancho, y el título queda debajo de los botones táctiles.
+const ESCALA_EN_VERTICAL := 2.04
+const TITULO_EN_VERTICAL := 250.0
+const ALTO_DEL_TITULO_EN_EL_PANEL := 185.0
+## Entre la X y el botón del celular de una tablet.
+const SALIDA_EN_VERTICAL := Rect2(130, 150, 760, 60)
+
 @export var marco: Control
 @export var interior: Control
 @export var selectores: Array[SelectorDeRenglon]
@@ -19,19 +27,27 @@ signal eleccion_pedida(renglon: int, producto: Producto)
 @export var renglon_vacio: StyleBox
 
 var _catalogo: Array[Producto] = Catalogo.en_orden_alfabetico(Catalogo.todos())
+var _posicion_del_panel := Vector2.ZERO
+var _escala_del_panel := Vector2.ONE
+var _pivote_del_panel := Vector2.ZERO
 
 
 func _ready() -> void:
 	for indice in selectores.size():
 		var selector := selectores[indice]
 		selector.armar(_catalogo)
-		selector.limitar_hasta(interior.position.y + interior.size.y)
 		selector.hide()
 		selector.producto_elegido.connect(_al_elegir.bind(indice))
 		selector.lista_abierta.connect(_al_abrir_una_lista.bind(selector))
 	borrar.pressed.connect(_al_borrar)
 	imprimir.pressed.connect(_al_imprimir)
 	salida.text = LienzoDeManada.TEXTO_DE_SALIDA
+	RotuloDeSalida.poner_en(salida)
+	LienzoDeManada.admitir_vertical(marco)
+	var panel := interior.get_parent() as Control
+	_posicion_del_panel = panel.position
+	_escala_del_panel = panel.scale
+	_pivote_del_panel = panel.pivot_offset
 	get_viewport().size_changed.connect(_ajustar)
 	_ajustar()
 	ocultar()
@@ -71,7 +87,29 @@ func ocultar() -> void:
 
 
 func _ajustar() -> void:
-	LienzoDeManada.ajustar(marco, get_viewport().get_visible_rect().size)
+	var pantalla := get_viewport().get_visible_rect().size
+	LienzoDeManada.ajustar(marco, pantalla)
+	LienzoDeManada.colocar_en_vertical(salida, pantalla, SALIDA_EN_VERTICAL)
+	_ubicar_el_panel(LienzoDeManada.tamano_del_diseno(pantalla) == LienzoDeManada.TAMANO_VERTICAL)
+
+
+func _ubicar_el_panel(vertical: bool) -> void:
+	var panel := interior.get_parent() as Control
+	var limite := interior.position.y + interior.size.y
+	if vertical:
+		panel.pivot_offset = Vector2.ZERO
+		panel.scale = Vector2.ONE * ESCALA_EN_VERTICAL
+		panel.position = Vector2(
+			(marco.size.x - panel.size.x * ESCALA_EN_VERTICAL) / 2.0,
+			TITULO_EN_VERTICAL - ALTO_DEL_TITULO_EN_EL_PANEL * ESCALA_EN_VERTICAL
+		)
+		limite = minf(limite, (marco.size.y - panel.position.y) / ESCALA_EN_VERTICAL)
+	else:
+		panel.pivot_offset = _pivote_del_panel
+		panel.scale = _escala_del_panel
+		panel.position = _posicion_del_panel
+	for selector in selectores:
+		selector.limitar_hasta(limite)
 
 
 func _al_borrar() -> void:
