@@ -321,7 +321,8 @@ botones de joystick, ENTONCES cada acción DEBE tener su botón de fábrica.
 
 La pantalla de controles DEBE tener tres pestañas, **TECLADO Y MOUSE**, **JOYSTICK** y **TÁCTIL**,
 en ese orden, cada una con el dibujo de su dispositivo, y DEBE mostrar una sola a la vez. La
-elegida DEBE verse con el fondo claro y el texto oscuro. CUANDO se abre, DEBE elegir la pestaña del
+elegida DEBE verse con el fondo claro y el texto oscuro, salvo JOYSTICK sin joystick, que sigue
+apagada. CUANDO se abre, DEBE elegir la pestaña del
 último dispositivo que el jugador usó: un botón o un eje del joystick elige JOYSTICK, si hay uno
 conectado. SI no, ENTONCES DEBE elegir TÁCTIL en modo táctil (`BR-CFG-037`) y TECLADO Y MOUSE fuera
 de él. Las pestañas DEBEN elegirse como cualquier botón: con un toque, con el mouse y por foco, con
@@ -584,7 +585,7 @@ defecto.
 
 DADO Configuraciones abierta ENTONCES la fila «CONTROLES», con el botón «AJUSTAR», está debajo de
 lenguaje. CUANDO se aprieta «AJUSTAR» ENTONCES la pantalla de controles está en pantalla, con sus
-dos pestañas; CUANDO llega la tecla de Pausa ENTONCES vuelve Configuraciones y la pantalla
+tres pestañas; CUANDO llega la tecla de Pausa ENTONCES vuelve Configuraciones y la pantalla
 de controles ya no está. DADO Configuraciones abierta desde la pausa CUANDO se abre y se cierra la pantalla de
 controles ENTONCES el juego sigue en pausa y el cursor sigue suelto.
 
@@ -730,7 +731,7 @@ vuelve a CUADRADO. DADO Examinar y Agacharse guardadas las dos en L1 ENTONCES se
 completo: el joystick y las teclas tienen su entrada de fábrica y una música guardada en 30 % sigue
 en 30 %. DADO un archivo sin botones de joystick ENTONCES cada acción tiene su botón de fábrica.
 
-### AC-CFG-031 — Las dos pestañas *(verifica BR-CFG-031)*
+### AC-CFG-031 — Las tres pestañas *(verifica BR-CFG-031)*
 
 DADO la pantalla de controles abierta ENTONCES tiene las pestañas TECLADO Y MOUSE, JOYSTICK y
 TÁCTIL, en ese orden, cada una con el dibujo de su dispositivo, y se ve el contenido de una sola.
@@ -938,7 +939,8 @@ disco devuelve el modo mostrado, y el juego ya usa ese modo.
 DADO ningún joystick conectado y el juego fuera del modo táctil CUANDO se elige TÁCTIL ENTONCES la
 pestaña está habilitada y se ven el celular de ejemplo y las dos leyendas. DADO el modo de entrada
 en Teclado y mouse, o un joystick conectado, ENTONCES TÁCTIL se ve igual. DADO cada pestaña elegida
-ENTONCES su botón tiene el fondo claro y los otros dos no.
+ENTONCES su botón tiene el fondo claro y los otros dos no, salvo JOYSTICK sin joystick, que sigue
+apagada.
 
 ### AC-CFG-069 — El celular de ejemplo es el local *(verifica BR-CFG-057)*
 
