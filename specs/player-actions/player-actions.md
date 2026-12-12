@@ -2068,9 +2068,9 @@ el modo táctil ENTONCES el recordatorio vuelve abajo a la izquierda, con la tec
 ### AC-PLY-235 — Los controles entran en cada pantalla *(verifica BR-PLY-089)*
 
 DADO una pantalla de 844×390, 390×844, 1180×820 o 820×1180 ENTONCES cada control queda entero
-dentro de la pantalla y en su esquina, ninguno pisa a otro, el de Interactuar es el más grande y la
-proporción entre ellos es la del diseño. DADO 390×844 ENTONCES ningún botón mide menos de 44 puntos
-de lado.
+dentro de la pantalla y en su esquina, ninguno pisa a otro, el de Interactuar es el más grande de los
+botones de acción y la proporción entre ellos es la del diseño. DADO 390×844 ENTONCES ningún botón
+mide menos de 44 puntos de lado.
 
 ## No objetivos
 
