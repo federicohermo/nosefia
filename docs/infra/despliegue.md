@@ -226,7 +226,7 @@ El guardado se escribe una sola vez por carga de la página: «Volver al menú»
 y `completas` valen sólo en la jornada configurada.
 
 `logros`, `joystick` y `tactil` valen sólo en esa sesión. **No escriben el archivo de logros ni las
-preferencias guardadas**: al recargar sin el parámetro, el jugador tiene sus logros, sus controles y
+preferencias guardadas.** Al recargar sin el parámetro, el jugador tiene sus logros, sus controles y
 su modo de entrada. No necesitan `jornada`. Con cualquiera de estos parámetros la cuenta no
 sincroniza: para probar el campo del email en un teléfono, abrir sin parámetros y tocar la pantalla.
 
