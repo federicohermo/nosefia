@@ -453,9 +453,9 @@ func test_la_referencia_entra_en_vertical_y_en_apaisado() -> void:  # AC-PLY-213
 		assert_float(referencia.get_global_rect().position.y).is_less(tamano.y / 2.0)
 
 
-## El subtítulo y el diálogo del comprador no son de la referencia, y comparten la pantalla.
+## El subtítulo y el diálogo del comprador no son de la referencia, y comparten la pantalla. Se
+## ejercen todos los textos que el juego puede mostrar en cada uno.
 func test_el_subtitulo_y_el_comprador_no_se_salen_de_la_pantalla() -> void:
-	var larga := "palabra ".repeat(30)
 	for tamano: Vector2i in [Vector2i(390, 844), Vector2i(844, 390)]:
 		var ventana: SubViewport = auto_free(SubViewport.new())
 		ventana.size = tamano
@@ -463,17 +463,32 @@ func test_el_subtitulo_y_el_comprador_no_se_salen_de_la_pantalla() -> void:
 		var hud: Hud = load(ESCENA_DEL_HUD).instantiate()
 		ventana.add_child(hud)
 		var pantalla := Rect2(Vector2.ZERO, tamano)
-		hud.pensar(larga)
-		await get_tree().process_frame
-		await get_tree().process_frame
-		(
-			assert_bool(pantalla.encloses((hud.get_node("Subtitulo") as Control).get_global_rect()))
-			. is_true()
+		var afuera: Array[String] = []
+		for texto in _textos_que_se_piensan():
+			hud.pensar(texto)
+			if not pantalla.encloses(await _caja_asentada(hud.get_node("Subtitulo"))):
+				afuera.append(texto)
+		for texto in _lineas_de_entrega_mas_largas():
+			hud.decir_comprador(texto)
+			if not pantalla.encloses(await _caja_asentada(hud.get_node("Comprador"))):
+				afuera.append(texto)
+		assert_array(afuera).is_empty()
+
+
+## El rechazo con el pedido entero de cada comprador, y el pedido del ticket más largo.
+func _lineas_de_entrega_mas_largas() -> Array[String]:
+	var lineas: Array[String] = [DialogosDeCompradores.PIDE_EL_TICKET_DE_TIN]
+	for comprador in Compradores.padron():
+		var pedido := comprador.pedido()
+		var rechazo := DialogosDeCompradores.recordatorio(
+			pedido, RecepcionDeCompra.new(pedido), true, comprador.personaje
 		)
-		hud.decir_comprador(larga)
-		await get_tree().process_frame
-		await get_tree().process_frame
-		(
-			assert_bool(pantalla.encloses((hud.get_node("Comprador") as Control).get_global_rect()))
-			. is_true()
-		)
+		lineas.append(rechazo.entrada_actual())
+	return lineas
+
+
+## Dónde queda `control` una vez que su contenedor acomodó el texto nuevo.
+func _caja_asentada(control: Control) -> Rect2:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	return control.get_global_rect()
