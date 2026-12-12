@@ -38,6 +38,10 @@ func test_los_controles_entran_en_cada_pantalla() -> void:  # AC-PLY-235
 			assert_bool(abajo).is_equal(nombre not in de_arriba)
 			assert_float(rect.size.x).is_greater_equal(LADO_PARA_UN_DEDO)
 		var interactuar := _rect(_control(ControlesTactiles.INTERACTUAR)).size.x
+		for nombre: StringName in [
+			ControlesTactiles.AGARRAR, ControlesTactiles.EXAMINAR, ControlesTactiles.AGACHARSE
+		]:
+			assert_float(interactuar).is_greater(_rect(_control(nombre)).size.x)
 		var agarrar := _rect(_control(ControlesTactiles.AGARRAR)).size.x
 		assert_float(interactuar / agarrar).is_equal_approx(
 			ControlesTactiles.LADO_DE_INTERACTUAR / ControlesTactiles.LADO_DEL_BOTON, 0.001
@@ -52,6 +56,18 @@ func test_los_avisos_no_tapan_el_boton_del_celular() -> void:  # AC-PLY-234
 		await _cuadros()
 		var boton := _rect(_control(ControlesTactiles.CELULAR))
 		assert_float(avisos.get_global_rect().position.y).is_greater_equal(boton.end.y)
+
+
+func test_el_celular_se_dibuja_con_las_medidas_del_diseno() -> void:  # AC-PLY-235
+	await _abrir()
+	var icono: Control = _almacen.find_child("Redondel", true, false).get_parent()
+	for tamano in PANTALLAS:
+		get_window().size = tamano
+		await _cuadros()
+		var unidad := minf(tamano.x, tamano.y) / ControlesTactiles.LADO_CORTO_DEL_DISENO
+		assert_float(_rect(icono).size.y).is_equal_approx(
+			PantallaDelCelular.ALTO_DEL_ICONO_EN_EL_BOTON * unidad, 0.5
+		)
 
 
 func test_el_subtitulo_y_el_comprador_no_pisan_los_controles() -> void:  # AC-PLY-231
@@ -71,6 +87,15 @@ func test_el_subtitulo_y_el_comprador_no_pisan_los_controles() -> void:  # AC-PL
 		assert_bool(comprador.visible).is_true()
 		_no_pisa_los_controles(comprador)
 		hud.vaciar_subtitulo()
+	_no_dibujan_la_hora()
+
+
+func _no_dibujan_la_hora() -> void:
+	var hora := RegEx.create_from_string("[0-9]{1,2}:[0-9]{2}")
+	var textos := _controles.find_children("*", "Label", true, false)
+	assert_array(textos).is_not_empty()
+	for texto: Label in textos:
+		assert_object(hora.search(texto.text)).is_null()
 
 
 func _no_pisa_los_controles(texto: Control) -> void:

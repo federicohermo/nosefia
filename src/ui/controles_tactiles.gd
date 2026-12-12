@@ -20,7 +20,6 @@ const CAPA_SOBRE_LA_PAUSA := 7
 const LADO_DEL_JOYSTICK := 160.0
 const LADO_DE_LA_PERILLA := 64.0
 const LADO_DE_LA_SALIDA := 56.0
-const LADO_DEL_CELULAR := 72.0
 const LADO_DEL_BOTON := 80.0
 const LADO_DE_INTERACTUAR := 108.0
 
@@ -397,7 +396,7 @@ func _armar() -> void:
 	var salida := _caja(SALIDA, LADO_DE_LA_SALIDA, _estilo(FONDO, BORDE, 2, 0.0))
 	_armar_el_icono(SALIDA, salida, ICONO_PAUSA)
 	# El celular lo dibuja su pantalla, con su aviso: acá sólo está la zona que se toca.
-	_agregar(CELULAR, Control.new(), LADO_DEL_CELULAR)
+	_agregar(CELULAR, Control.new(), PantallaDelCelular.LADO_DEL_BOTON)
 	_armar_el_boton(AGARRAR, LADO_DEL_BOTON, ICONO_CAJA, BORDE)
 	_armar_el_boton(INTERACTUAR, LADO_DE_INTERACTUAR, ICONO_MANO, BORDE_CALIDO)
 	_armar_el_boton(EXAMINAR, LADO_DEL_BOTON, ICONO_OJO, BORDE)
