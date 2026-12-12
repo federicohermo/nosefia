@@ -3,7 +3,7 @@ schema_version: 1
 capability_id: CAP-CFG
 status: ratified
 owner: por definir
-provenance: fichas «2. Menú de inicio» (sección «Interfaz de configuraciones») y «Pausa y menú de pausa»; rangos, pasos y defectos decididos por el dueño en #378, provisorios hasta que el testing los ajuste; «Controles» (esquema de teclado y mouse) de la ficha «2. Menú de inicio», #379; esquema de joystick de la misma ficha y decisión del dueño del 2026-11-04, #380; pestañas y tecla secundaria de la pantalla de controles, bocetos aprobados por el dueño el 2026-11-08, #929; glifos según el joystick conectado y L3 y R3 como píldora, decisión del dueño del 2026-11-10
+provenance: fichas «2. Menú de inicio» (sección «Interfaz de configuraciones») y «Pausa y menú de pausa»; rangos, pasos y defectos decididos por el dueño en #378, provisorios hasta que el testing los ajuste; «Controles» (esquema de teclado y mouse) de la ficha «2. Menú de inicio», #379; esquema de joystick de la misma ficha y decisión del dueño del 2026-11-04, #380; pestañas y tecla secundaria de la pantalla de controles, bocetos aprobados por el dueño el 2026-11-08, #929; glifos según el joystick conectado y L3 y R3 como píldora, decisión del dueño del 2026-11-10; modo de entrada, decisiones del dueño del 2026-12-11 sobre los controles para celular, #987
 ---
 
 # Capacidad: configuraciones
@@ -39,18 +39,24 @@ impide jugar.
 | **Ranura vacía** | una secundaria sin entrada. La pantalla la muestra como un recuadro punteado tenue | libre, nula |
 | **Pestaña** | cada una de las dos vistas de la pantalla de controles: **TECLADO Y MOUSE** y **JOYSTICK**. Se muestra una sola a la vez | página, sección |
 | **FIJO** | la marca de un renglón que se muestra y no se puede cambiar | bloqueado |
+| **Modo de entrada** | la preferencia que elige cuándo se juega con el dedo: Automático, Táctil o Teclado y mouse | tipo de control |
+| **Modo táctil** | el juego mientras se juega con el dedo | modo móvil, modo celular |
+| **Toque** | un dedo sobre la pantalla | tap, clic táctil |
 | **Esquema de fábrica** | la entrada que cada ranura tiene mientras nadie la cambió: las teclas que nombran los demás contratos, y las secundarias vacías, salvo las flechas de Movimiento | por omisión |
 
 ## Comportamiento normativo
 
-### BR-CFG-001 — Siete filas, en un orden fijo
+### BR-CFG-001 — Ocho filas, en un orden fijo
 
-Configuraciones DEBE mostrar siete filas, en este orden: **efectos, música, brillo,
-sensibilidad, textos, lenguaje y controles**. Las cinco primeras DEBEN ser una barra con un botón − a la
+Configuraciones DEBE mostrar ocho filas, en este orden: **efectos, música, brillo,
+sensibilidad, textos, lenguaje, controles y entrada**. Las cinco primeras DEBEN ser una barra con un botón − a la
 izquierda y un botón + a la derecha. Lenguaje DEBE mostrar el idioma elegido entre un botón < a
 la izquierda y un botón > a la derecha, que pasan al idioma anterior y al siguiente. Hoy hay un
 solo idioma, «ESPAÑOL», y por eso los dos botones DEBEN estar deshabilitados. Controles DEBE
-mostrar un botón «AJUSTAR» (`BR-CFG-015`).
+mostrar un botón «AJUSTAR» (`BR-CFG-015`). Entrada DEBE mostrar el modo de entrada elegido
+(`BR-CFG-037`) entre un botón < y un botón >, habilitados, que pasan al modo anterior y al
+siguiente en el orden **Automático, Táctil, Teclado y mouse**, y que desde un extremo DEBEN pasar
+al otro.
 
 ### BR-CFG-002 — Rango, paso y defecto de cada preferencia
 
@@ -423,14 +429,35 @@ otra entrada de Agacharse —su secundaria, su botón de joystick o una principa
 Espacio— DEBE conservarse. Un archivo que ya tiene Correr NO DEBE cambiar Agacharse: lo que
 guarda lo eligió el jugador.
 
+### BR-CFG-037 — El modo de entrada decide cuándo se juega con el dedo
+
+El modo de entrada DEBE tener tres valores: **Automático**, que es el defecto, **Táctil** y
+**Teclado y mouse**. En Táctil el juego DEBE estar en modo táctil, aunque lleguen un mouse o una
+tecla. En Teclado y mouse NO DEBE estarlo, aunque lleguen toques. En Automático, el primer toque en
+la pantalla DEBE activar el modo táctil, y un movimiento del mouse, un clic del mouse o una tecla
+DEBEN apagarlo; manda el último que llegó. Antes de la primera entrada NO DEBE estar en modo táctil.
+Los movimientos y clics de mouse que el juego recibe como copia de un toque NO DEBEN contar como
+mouse: cuentan como el toque. Lo que se escribe en un campo de texto NO DEBE apagar el modo táctil:
+en el teléfono sale del teclado en pantalla. Un cambio de modo DEBE valer en el momento
+(`BR-CFG-009`), sin reiniciar y sin soltar lo que se lleva en la mano. Qué hace un toque en modo
+táctil es de [`player-actions`](../player-actions/player-actions.md).
+
+### BR-CFG-038 — El modo de entrada se guarda con las preferencias
+
+El sistema DEBE guardar el modo de entrada en el mismo archivo de las preferencias, con su propia
+clave, y cada cambio DEBE llegar al disco en el momento (`BR-CFG-012`). SI el archivo no lo guarda,
+o guarda un valor que no es uno de los tres, ENTONCES DEBE usar Automático y conservar las demás
+preferencias y asignaciones. Volver al menú y empezar un nuevo juego NO DEBEN tocarlo
+(`BR-CFG-011`).
+
 ## Criterios de aceptación
 
-### AC-CFG-001 — Las siete filas *(verifica BR-CFG-001)*
+### AC-CFG-001 — Las ocho filas *(verifica BR-CFG-001)*
 
 DADO Configuraciones abierta ENTONCES muestra efectos, música, brillo, sensibilidad, textos,
-lenguaje y controles, en ese orden; cada una de las cinco primeras tiene un − a la izquierda de su barra y un
+lenguaje, controles y entrada, en ese orden; cada una de las cinco primeras tiene un − a la izquierda de su barra y un
 + a la derecha; lenguaje muestra «ESPAÑOL» entre un < y un >, y los dos están deshabilitados; controles muestra
-un botón «AJUSTAR».
+un botón «AJUSTAR»; entrada muestra el modo elegido entre un < y un >, y los dos están habilitados.
 
 ### AC-CFG-002 — La tabla de valores *(verifica BR-CFG-002)*
 
@@ -845,6 +872,38 @@ CUANDO se lee el archivo del disco ENTONCES guarda un tipo de entrada y el eje, 
 evento, y CUANDO se vuelve a abrir el juego ENTONCES sigue en el gatillo. DADO un archivo con el
 gatillo derecho guardado en Examinar ENTONCES Examinar vuelve a CUADRADO.
 
+### AC-CFG-048 — Los dos modos fijos *(verifica BR-CFG-037)*
+
+DADO el modo en Táctil, sin ninguna entrada todavía ENTONCES el juego está en modo táctil; CUANDO
+llegan un movimiento del mouse, un clic y una tecla ENTONCES sigue en modo táctil. DADO el modo en
+Teclado y mouse CUANDO llega un toque ENTONCES no está en modo táctil.
+
+### AC-CFG-049 — El modo Automático sigue al último dispositivo *(verifica BR-CFG-037)*
+
+DADO el modo en Automático, sin ninguna entrada todavía ENTONCES no está en modo táctil. CUANDO
+llega un toque ENTONCES lo está. CUANDO llegan el clic y el movimiento de mouse que copian ese
+toque ENTONCES sigue en modo táctil. CUANDO llega un movimiento del mouse ENTONCES se apaga. DADO
+lo mismo, con un clic del mouse o con una tecla en lugar del movimiento ENTONCES también se apaga.
+DADO sólo el clic que copia un toque ENTONCES el modo táctil se activa. DADO el modo táctil y el
+foco en un campo de texto CUANDO llega una tecla ENTONCES sigue en modo táctil. Cada vez que el
+modo táctil se activa o se apaga se avisa una vez, y una entrada que no lo cambia no avisa.
+
+### AC-CFG-050 — El modo de entrada se guarda *(verifica BR-CFG-038)*
+
+DADO ninguna preferencia ajustada ENTONCES el modo es Automático. DADO el modo en Táctil CUANDO se
+escriben las preferencias y se leen en otro arranque ENTONCES sigue en Táctil. DADO un archivo sin
+el modo y con música en 30 % ENTONCES el modo es Automático y música queda en 30 %. DADO un archivo
+con un modo desconocido y música en 30 % ENTONCES el modo es Automático y música queda en 30 %. DADO
+el modo en Táctil y un guardado CUANDO se empieza un nuevo juego ENTONCES el guardado se borra y el
+modo sigue en Táctil.
+
+### AC-CFG-051 — La fila de entrada *(verifica BR-CFG-001, BR-CFG-037, BR-CFG-038)*
+
+DADO Configuraciones abierta con el modo en Automático CUANDO se aprieta > ENTONCES muestra
+Táctil; otra vez, Teclado y mouse; otra vez, Automático. CUANDO se aprieta < ENTONCES muestra
+Teclado y mouse. DADO cada cambio ENTONCES, antes de cerrar la pantalla, leer las preferencias del
+disco devuelve el modo mostrado, y el juego ya usa ese modo.
+
 ## No objetivos
 
 - Esta capacidad NO ajusta el contraste, ni ofrece otro idioma que el español.
@@ -859,10 +918,11 @@ gatillo derecho guardado en Examinar ENTONCES Examinar vuelve a CUADRADO.
 ## Contratos
 
 - **Entrada:** el + o el − de una barra, el valor arrastrado, la tecla o el botón elegido para
-  una ranura, el archivo de preferencias al arrancar.
+  una ranura, el < o el > del modo de entrada, los toques, el mouse y las teclas que llegan, el
+  archivo de preferencias al arrancar.
 - **Salida:** el valor de cada preferencia ya acotado a su rango y a su paso; si el gesto la
-  cambió; el volumen de cada bus, el brillo y la escala de la interfaz, el factor de giro y la entrada
-  de cada ranura.
+  cambió; el volumen de cada bus, el brillo y la escala de la interfaz, el factor de giro, la entrada
+  de cada ranura y si el juego está en modo táctil.
 - **Falla:** + en el máximo y − en el mínimo contestan que no cambió; un campo faltante, de otro
   tipo o fuera de rango vuelve con su defecto; un archivo ilegible o ausente devuelve todos los
   defectos; una escritura le contesta a quien la pidió si llegó al disco; una asignación a una
@@ -877,6 +937,7 @@ gatillo derecho guardado en Examinar ENTONCES Examinar vuelve a CUADRADO.
   que ya había no la emite.
 - Configuraciones cerrada.
 - Pantalla de controles cerrada.
+- Modo táctil cambiado, una vez cada vez que se activa o se apaga.
 
 ## Dependencias
 
@@ -902,5 +963,10 @@ gatillo derecho guardado en Examinar ENTONCES Examinar vuelve a CUADRADO.
   al paso más cercano?**
   - Por qué sigue abierta: el dueño decidió qué pasa con un valor fuera de rango —su defecto—,
     pero no con uno como 55 % de efectos, que sólo aparece en un archivo editado a mano.
+  - Decide: el dueño del repo.
+  - Bloquea: nada de los criterios, que no lo ejercen.
+- **OQ-CFG-005 — ¿El joystick apaga el modo táctil en Automático?**
+  - Por qué sigue abierta: el diseño nombra el mouse y las teclas como lo que lo apaga, y no nombra
+    el joystick. Hoy el joystick no lo cambia.
   - Decide: el dueño del repo.
   - Bloquea: nada de los criterios, que no lo ejercen.

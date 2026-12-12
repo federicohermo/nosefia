@@ -112,7 +112,8 @@ func test_los_datos_vuelven_con_los_cinco_valores_y_su_tipo() -> void:  # AC-CFG
 	preferencias.poner(C.SENSIBILIDAD, 1.75)
 	preferencias.poner(C.TEXTOS, 0.9)
 	var datos := preferencias.datos()
-	assert_int(datos.size()).is_equal(Preferencias.CAMPOS.size() + 1)
+	# Además de los valores, viajan las asignaciones y el modo de entrada.
+	assert_int(datos.size()).is_equal(Preferencias.CAMPOS.size() + 2)
 	for campo: Preferencias.Campo in Preferencias.CAMPOS:
 		assert_int(typeof(datos[Preferencias.CLAVES[campo]])).is_equal(TYPE_FLOAT)
 	var leidas := Preferencias.desde(datos)

@@ -15,6 +15,7 @@ const _CAMINO := "camino"
 const _COMPLETAS := "completas"
 const _LOGROS := "logros"
 const _JOYSTICK := "joystick"
+const _TACTIL := "tactil"
 
 ## `familia_del_joystick` cuando la búsqueda no fija ninguna.
 const SIN_FAMILIA := -1
@@ -38,6 +39,8 @@ var logros_completos := false
 var joystick := false
 ## `SIN_FAMILIA` si no vino: queda la del joystick conectado.
 var familia_del_joystick: int = SIN_FAMILIA
+## Que el juego esté en modo táctil, para probarlo sin una pantalla táctil.
+var tactil := false
 ## Vacío si no vino.
 var camino: String = ""
 
@@ -64,6 +67,9 @@ static func desde_busqueda(busqueda: String) -> PartidaDePrueba:
 		reconocido = true
 	if parametros.get(_LOGROS, "") == "1":
 		prueba.logros_completos = true
+		reconocido = true
+	if parametros.get(_TACTIL, "") == "1":
+		prueba.tactil = true
 		reconocido = true
 	var del_joystick: String = parametros.get(_JOYSTICK, "")
 	if del_joystick == "1" or _FAMILIAS_DEL_JOYSTICK.has(del_joystick):

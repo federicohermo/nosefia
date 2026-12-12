@@ -3,7 +3,7 @@ schema_version: 1
 capability_id: CAP-PLY
 status: ratified
 owner: por definir
-provenance: GDD «Controles»; fichas «8. Tarea: Reposición», «Notas», «Interfaces virtuales durante la jornada» y «Referencia de controles»; decisiones de #368, #369, #370, #373 y #382; migración de los specs 003, 004, 006, 014, 034, 043; fichas de interacción, limpieza y basura revisadas el 2026-10-15; decisiones de #425, bordes de GJ-52 (#428) e interacción directa con compradores (#429); ocho jornadas de #526; cuartito de limpieza de #541; depósito trabado en la jornada 1 y baño abierto en todas de #574; salida voluntaria de #573; ticket escrito de #580; agacharse de #177; empuje de útiles y bolsas de #563; hoja que se frena con lo pesado de #218; patada a la unidad de #219; compuerta del mostrador empujada de #695; Esc que sale de las interfaces de #607; joystick de #380; la fila «7B» de la lista de pistas e hipótesis y la fila «Palanca» de «Objetos interactuables», de #790; la fila «Llave» de «Objetos interactuables», de #810; la tapa del contenedor que ofrece lo mismo que el cuerpo de #868, ficha GJ-84; correr con Shift y agacharse en Ctrl, decididos por el dueño sin issue; correr a 1,4 y agacharse como interruptor, del QA de #942; vista en vertical y referencia dentro de la pantalla, GJ-107 y decisiones del 2026-12-11 (#988)
+provenance: GDD «Controles»; fichas «8. Tarea: Reposición», «Notas», «Interfaces virtuales durante la jornada» y «Referencia de controles»; decisiones de #368, #369, #370, #373 y #382; migración de los specs 003, 004, 006, 014, 034, 043; fichas de interacción, limpieza y basura revisadas el 2026-10-15; decisiones de #425, bordes de GJ-52 (#428) e interacción directa con compradores (#429); ocho jornadas de #526; cuartito de limpieza de #541; depósito trabado en la jornada 1 y baño abierto en todas de #574; salida voluntaria de #573; ticket escrito de #580; agacharse de #177; empuje de útiles y bolsas de #563; hoja que se frena con lo pesado de #218; patada a la unidad de #219; compuerta del mostrador empujada de #695; Esc que sale de las interfaces de #607; joystick de #380; la fila «7B» de la lista de pistas e hipótesis y la fila «Palanca» de «Objetos interactuables», de #790; la fila «Llave» de «Objetos interactuables», de #810; la tapa del contenedor que ofrece lo mismo que el cuerpo de #868, ficha GJ-84; correr con Shift y agacharse en Ctrl, decididos por el dueño sin issue; correr a 1,4 y agacharse como interruptor, del QA de #942; vista en vertical y referencia dentro de la pantalla, GJ-107 y decisiones del 2026-12-11 (#988); el toque en modo táctil, decisiones del dueño del 2026-12-11 sobre los controles para celular, #987
 ---
 
 # Capacidad: lo que el empleado puede hacer
@@ -678,6 +678,16 @@ se queda ahí. CUANDO el mouse y el joystick giran en el mismo paso, el sistema 
 giros; ninguno DEBE anular al otro. MIENTRAS el control está suspendido (BR-PLY-006), el joystick
 izquierdo NO DEBE caminar y el derecho NO DEBE girar la vista.
 
+### BR-PLY-062 — En modo táctil, un toque no es un mouse
+
+MIENTRAS el juego está en modo táctil ([`settings`](../settings/settings.md), BR-CFG-037), el
+sistema NO DEBE pedir el cursor tomado, NO DEBE gastar un toque en volver a tomarlo y NO DEBE girar
+la vista con el mouse ni con la copia de mouse de un toque. Un toque o un clic sobre el local NO DEBE
+agarrar, soltar ni usar nada. Los controles de las interfaces —botones, campos de texto y listas—
+DEBEN seguir respondiendo al toque, y arrastrar el dedo DEBE seguir girando lo examinado. Perder el
+cursor NO DEBE pausar: nunca estuvo tomado. Fuera del modo táctil, el clic, la mirada y la pausa por
+el cursor perdido no cambian (BR-SAV-016, BR-CFG-021).
+
 ### BR-PLY-072 — En vertical la vista no se angosta
 
 MIENTRAS la pantalla está en vertical, el sistema DEBE abrir el campo vertical de la vista lo
@@ -693,6 +703,30 @@ pantalla, en vertical y en apaisado. SI una línea no entra a lo ancho, ENTONCES
 partirla en renglones.
 
 ## Criterios de aceptación
+
+### AC-PLY-199 — Un toque sobre el local no hace nada *(verifica BR-PLY-062)*
+
+DADO el juego en la web, en modo táctil, con el cursor suelto y algo levantable al alcance CUANDO
+llega un toque sobre el local, con su copia de clic ENTONCES no se agarra ni se usa nada, el cursor
+sigue suelto y no se pide tomado. CUANDO llega la copia de movimiento de ese toque ENTONCES la
+vista no gira. DADO algo en la mano CUANDO llega el toque ENTONCES sigue en la mano. DADO modo
+táctil y el escritorio CUANDO llega un movimiento de mouse ENTONCES la vista tampoco gira.
+
+### AC-PLY-200 — El modo táctil suelta el cursor *(verifica BR-PLY-062)*
+
+DADO la jornada con el cursor tomado CUANDO el juego pasa a modo táctil ENTONCES el cursor queda
+suelto y no se vuelve a pedir, ni al reanudar ni al cerrar una interfaz. CUANDO deja el modo táctil
+en el escritorio ENTONCES se vuelve a tomar.
+
+### AC-PLY-201 — Perder el cursor no pausa en modo táctil *(verifica BR-PLY-062)*
+
+DADO modo táctil CUANDO el cursor pasa de tomado a suelto sin que el juego lo suelte ENTONCES el
+juego no se pausa. DADO lo mismo fuera del modo táctil ENTONCES se pausa.
+
+### AC-PLY-202 — El toque en lo examinado y en la interfaz *(verifica BR-PLY-062)*
+
+DADO modo táctil y algo en examen CUANDO se arrastra el dedo ENTONCES lo examinado gira. DADO modo
+táctil y un botón de una interfaz CUANDO se lo toca ENTONCES se aprieta.
 
 ### AC-PLY-001 — La diagonal no corre *(verifica BR-PLY-001)*
 
@@ -1873,6 +1907,7 @@ izquierda, y la línea ocupa más de un renglón.
 
 ## Dependencias
 
+- [`settings`](../settings/settings.md) (consume): si el juego está en modo táctil (BR-CFG-037).
 - [`counter-service`](../counter-service/counter-service.md) (consume y alimenta): el lector
   recibe lo sostenido y contesta lectura o rechazo; imprimir entrega un papel levantable y
   usarlo sobre el inodoro publica su descarte; si el programa es manual, el lector no está.

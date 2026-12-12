@@ -1,5 +1,6 @@
 ## Aplica unas `Preferencias` al motor: el volumen de los cuatro buses, el brillo, la letra de la
-## interfaz y la tecla o el botón de cada acción. Escribe cada cambio al disco en el momento.
+## interfaz, la tecla o el botón de cada acción y el modo de entrada. Escribe cada cambio al disco
+## en el momento.
 ##
 ## **El `InputMap` es de todo el proceso.** Las asignaciones reemplazan sólo las teclas, los
 ## botones del mouse y los botones de joystick de cada acción reasignable: los ejes del joystick,
@@ -36,6 +37,11 @@ var archivo := ArchivoDePreferencias.new()
 
 var _actuales := Preferencias.new()
 var _escalando := false
+var _detector := DetectorDeModoDeEntrada.new()
+
+
+func _init() -> void:
+	add_child(_detector)
 
 
 func _ready() -> void:
@@ -138,6 +144,7 @@ func aplicar_controles(asignacion: AsignacionDeControles) -> void:
 func aplicar(preferencias: Preferencias) -> void:
 	_actuales = preferencias.copia()
 	aplicar_controles(preferencias.controles())
+	_detector.preferir(preferencias.modo_de_entrada())
 	for campo: Preferencias.Campo in BUSES:
 		for bus: String in BUSES[campo]:
 			var indice := AudioServer.get_bus_index(bus)

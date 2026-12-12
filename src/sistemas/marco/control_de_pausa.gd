@@ -141,6 +141,9 @@ func _notification(aviso: int) -> void:
 
 
 func _mirar_el_cursor() -> void:
+	# En modo táctil el cursor no se toma: que quede suelto no pide la pausa.
+	if DetectorDeModoDeEntrada.tactil_activo():
+		return
 	var accion := Pausa.ante_el_cursor(
 		get_tree().paused,
 		_placa_en_pantalla(),
