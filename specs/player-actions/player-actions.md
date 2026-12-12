@@ -682,8 +682,7 @@ izquierdo NO DEBE caminar y el derecho NO DEBE girar la vista.
 
 MIENTRAS la pantalla está en vertical, el sistema DEBE abrir el campo vertical de la vista lo
 necesario para que el campo **horizontal** no baje de **60 grados**. En apaisado, con la pantalla
-cuadrada o con un ancho o un alto que no es positivo, el campo vertical DEBE ser el de la escena,
-sin cambios. La orientación DEBE salir sólo de comparar el ancho con el alto: la vista cambia
+cuadrada o con un ancho o un alto que no es positivo, el campo vertical DEBE ser el de siempre. La orientación DEBE salir sólo de comparar el ancho con el alto: la vista cambia
 CUANDO la pantalla cambia de tamaño, sin umbral aparte. El encuadre de BR-PLY-027 DEBE usar el
 campo vigente en cada orientación.
 
@@ -1815,18 +1814,18 @@ del depósito o sobre la entrada ENTONCES avisan de trabada como siempre y no gi
 
 ### AC-PLY-209 — En vertical el campo horizontal no baja del mínimo *(verifica BR-PLY-062)*
 
-DADO un campo vertical de 75 grados en la escena CUANDO la pantalla mide 390×844 o 820×1180
+DADO un campo vertical de 75 grados CUANDO la pantalla mide 390×844 o 820×1180
 ENTONCES el campo horizontal es de 60 grados y el vertical supera los 75.
 
 ### AC-PLY-210 — En apaisado y en cuadrado la vista es la de siempre *(verifica BR-PLY-062)*
 
-DADO un campo vertical de 75 grados en la escena CUANDO la pantalla mide 844×390, 1180×820,
+DADO un campo vertical de 75 grados CUANDO la pantalla mide 844×390, 1180×820,
 1920×1080, 1000×1000 o 0×0 ENTONCES el campo vertical es de 75 grados.
 
 ### AC-PLY-211 — Girar la pantalla abre la vista y la devuelve *(verifica BR-PLY-062)*
 
 DADO el local en una pantalla de 844×390 CUANDO pasa a 390×844 ENTONCES el campo vertical se
-abre. CUANDO vuelve a 844×390 ENTONCES es otra vez el de la escena.
+abre. CUANDO vuelve a 844×390 ENTONCES vuelve a ser el de antes.
 
 ### AC-PLY-212 — La ventanilla entra entera en las dos orientaciones *(verifica BR-PLY-062, BR-PLY-027)*
 
