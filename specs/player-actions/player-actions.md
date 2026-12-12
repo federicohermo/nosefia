@@ -3,7 +3,7 @@ schema_version: 1
 capability_id: CAP-PLY
 status: ratified
 owner: por definir
-provenance: GDD «Controles»; fichas «8. Tarea: Reposición», «Notas», «Interfaces virtuales durante la jornada» y «Referencia de controles»; decisiones de #368, #369, #370, #373 y #382; migración de los specs 003, 004, 006, 014, 034, 043; fichas de interacción, limpieza y basura revisadas el 2026-10-15; decisiones de #425, bordes de GJ-52 (#428) e interacción directa con compradores (#429); ocho jornadas de #526; cuartito de limpieza de #541; depósito trabado en la jornada 1 y baño abierto en todas de #574; salida voluntaria de #573; ticket escrito de #580; agacharse de #177; empuje de útiles y bolsas de #563; hoja que se frena con lo pesado de #218; patada a la unidad de #219; compuerta del mostrador empujada de #695; Esc que sale de las interfaces de #607; joystick de #380; la fila «7B» de la lista de pistas e hipótesis y la fila «Palanca» de «Objetos interactuables», de #790; la fila «Llave» de «Objetos interactuables», de #810; la tapa del contenedor que ofrece lo mismo que el cuerpo de #868, ficha GJ-84; correr con Shift y agacharse en Ctrl, decididos por el dueño sin issue; correr a 1,4 y agacharse como interruptor, del QA de #942; vista en vertical y referencia dentro de la pantalla, GJ-107 y decisiones del 2026-12-11 (#988); el toque en modo táctil, decisiones del dueño del 2026-12-11 sobre los controles para celular, #987; controles en pantalla, GJ-107, frame «CONTROLES – TÁCTIL» y decisiones del 2026-12-11, #989
+provenance: GDD «Controles»; fichas «8. Tarea: Reposición», «Notas», «Interfaces virtuales durante la jornada» y «Referencia de controles»; decisiones de #368, #369, #370, #373 y #382; migración de los specs 003, 004, 006, 014, 034, 043; fichas de interacción, limpieza y basura revisadas el 2026-10-15; decisiones de #425, bordes de GJ-52 (#428) e interacción directa con compradores (#429); ocho jornadas de #526; cuartito de limpieza de #541; depósito trabado en la jornada 1 y baño abierto en todas de #574; salida voluntaria de #573; ticket escrito de #580; agacharse de #177; empuje de útiles y bolsas de #563; hoja que se frena con lo pesado de #218; patada a la unidad de #219; compuerta del mostrador empujada de #695; Esc que sale de las interfaces de #607; joystick de #380; la fila «7B» de la lista de pistas e hipótesis y la fila «Palanca» de «Objetos interactuables», de #790; la fila «Llave» de «Objetos interactuables», de #810; la tapa del contenedor que ofrece lo mismo que el cuerpo de #868, ficha GJ-84; correr con Shift y agacharse en Ctrl, decididos por el dueño sin issue; correr a 1,4 y agacharse como interruptor, del QA de #942; vista en vertical y referencia dentro de la pantalla, GJ-107 y decisiones del 2026-12-11 (#988); el toque en modo táctil, decisiones del dueño del 2026-12-11 sobre los controles para celular, #987; controles en pantalla, GJ-107, frame «CONTROLES – TÁCTIL» y decisiones del 2026-12-11, #989; controles táctiles según la guía de Apple «Game controls», QA del 2026-12-12 sobre #989
 ---
 
 # Capacidad: lo que el empleado puede hacer
@@ -443,8 +443,8 @@ primero el examen, después la acción primaria y por último el secundario disp
 «Dejar», nunca coexistir con ella para el mismo clic, incluso cuando el intento se rechace.
 Sacar y meter DEBEN respetar existencia y capacidad; una devolución coincidente rechazada
 NO DEBE presentarse como «Dejar». Las acciones fuera de esta lista DEBEN conservar su texto
-vigente, asociado al gesto que realmente ejecutan: lector, descarte de ticket, tacho y cuerpo
-del contenedor conservan «Interactuar» sobre el primario; la tapa usa «Abrir» o «Cerrar», salvo
+vigente, asociado al gesto que realmente ejecutan: lector, descarte de ticket, tacho, cuerpo
+del contenedor y router conservan «Interactuar» sobre el primario; la tapa usa «Abrir» o «Cerrar», salvo
 abierta del todo con algo en la mano, que conserva «Interactuar» como el cuerpo.
 Preparar las líneas Hablar y Entregar NO DEBE habilitar por sí mismo atención directa.
 
@@ -705,25 +705,30 @@ sistema DEBE partirla en renglones.
 ### BR-PLY-082 — En modo táctil el local tiene controles en pantalla
 
 MIENTRAS el juego está en modo táctil ([`settings`](../settings/settings.md), BR-CFG-037) y el
-local está en juego, el sistema DEBE mostrar: el joystick, el divisor de zonas, la indicación
-«DESLIZAR», los botones **Agarrar/Soltar**, **Interactuar**, **Examinar** y **Agacharse**, el botón
-de arriba a la izquierda (BR-PLY-087) y el del celular (BR-PLY-088). MIENTRAS el control está
-suspendido (BR-PLY-006) o el juego está en pausa, NO DEBE mostrar el joystick, el divisor, la
-indicación ni los botones de acción, salvo **Examinar** mientras se examina algo. Fuera del modo
-táctil NO DEBE mostrar ninguno.
+local está en juego, el sistema DEBE mostrar el botón **Agacharse**, el de arriba a la izquierda
+(BR-PLY-087) y el del celular (BR-PLY-088). Los botones **Agarrar/Soltar**, **Interactuar** y
+**Examinar** se ven según BR-PLY-086, el joystick según BR-PLY-083 y la indicación «DESLIZAR»
+según BR-PLY-084. MIENTRAS el control está suspendido (BR-PLY-006) NO DEBE mostrar el joystick, la
+indicación ni los botones de acción, salvo **Examinar** mientras se examina algo. MIENTRAS el juego
+está en pausa NO DEBE mostrar ningún control. Fuera del modo táctil tampoco.
 
 En modo táctil la referencia de controles (BR-PLY-035) NO DEBE pintarse, y el subtítulo y el
-diálogo del comprador DEBEN quedar fuera de la zona de los controles, con la letra en proporción al
+diálogo del comprador DEBEN quedar fuera de la zona de los botones, con la letra en proporción al
 lado corto de la pantalla, como los controles. La mira no cambia. La hora NO
 DEBE dibujarse en estos controles.
 
 ### BR-PLY-083 — El joystick de la pantalla camina y corre
 
-CUANDO un dedo que empezó sobre el joystick se mueve, el sistema DEBE caminar hacia donde apunta
-desde el centro, con la fuerza de la distancia al centro medida en radios y con tope en uno. DEBE
-caminar igual que con el joystick izquierdo (BR-PLY-055), con su misma zona muerta. La perilla DEBE
-seguir al dedo sin salir del aro, y CUANDO el dedo se levanta DEBE volver al centro y el jugador
-DEBE dejar de caminar y de correr, también si el dedo se levantó fuera del aro.
+CUANDO un dedo apoya en la mitad izquierda de la pantalla, fuera de los botones y con el local en
+juego, el sistema DEBE mostrar el joystick centrado en ese punto, y CUANDO ese dedo se levanta DEBE
+ocultarlo. Sin un dedo que lo tenga, el joystick NO DEBE verse. Mientras un dedo lo tiene, otro que
+apoya en la misma zona NO DEBE moverlo.
+
+CUANDO ese dedo se mueve, el sistema DEBE caminar hacia donde apunta desde el centro, con la fuerza
+de la distancia al centro medida en radios y con tope en uno. DEBE caminar igual que con el joystick
+izquierdo (BR-PLY-055), con su misma zona muerta. La perilla DEBE seguir al dedo sin salir del aro,
+y CUANDO el dedo se levanta el jugador DEBE dejar de caminar y de correr, también si el dedo se
+levantó fuera del aro.
 
 MIENTRAS la inclinación es **0,9** del radio o más, el sistema DEBE correr (BR-PLY-061); CUANDO
 baja de ese valor DEBE dejar de correr. No hay botón de correr.
@@ -735,6 +740,10 @@ el sistema DEBE girar la vista con el recorrido del dedo y la sensibilidad vigen
 (BR-CFG-006), y DEBE sumar este giro al del mouse y al del joystick (BR-PLY-056). El recorrido DEBE
 medirse sobre el lienzo, así el giro no depende de la densidad de la pantalla. Un toque sin
 deslizar en esa mitad NO DEBE hacer nada.
+
+MIENTRAS en la partida no se giró la vista deslizando, el sistema DEBE mostrar la indicación
+«DESLIZAR» en esa mitad. CUANDO se la gira así por primera vez DEBE ocultarla, y NO DEBE
+volver en esa partida, tampoco al retomarla del guardado (BR-SAV-019).
 
 ### BR-PLY-085 — Cada dedo maneja un solo control
 
@@ -748,6 +757,10 @@ deja el modo táctil, el sistema DEBE soltar todo lo apretado: no queda caminand
 una acción apretada. CUANDO se reanuda NO DEBE caminar ni correr hasta que un dedo vuelva al
 joystick.
 
+MIENTRAS un dedo sigue apoyado en el botón donde empezó, el botón DEBE verse apretado, con un
+realce que sobresale de su borde, así el dedo no lo tapa. Vale para los botones de acción, la
+pausa o la salida y el celular.
+
 ### BR-PLY-086 — Cada botón de acción hace un gesto del mouse
 
 CUANDO se toca un botón de acción, el sistema DEBE hacer **un** gesto de los que ya existen, sin
@@ -760,15 +773,17 @@ reglas propias:
 - **Agacharse** es la acción de BR-PLY-042: un toque agacha y el siguiente levanta. No se mantiene
   apretado.
 
-Un botón que no tiene nada que ofrecer en la referencia DEBE verse atenuado; Agacharse no se
-atenúa. Agarrar/Soltar DEBE cambiar su ícono a «Soltar» mientras hay algo en la mano. Un botón
-atenuado sigue haciendo su clic: la referencia no nombra todos los gestos.
+Agarrar/Soltar, Interactuar y Examinar DEBEN verse sólo mientras la referencia (BR-PLY-035)
+ofrece su gesto para lo que se mira o lo que se lleva; si no, DEBEN ocultarse. Agacharse se ve
+siempre que se puede jugar. Agarrar/Soltar DEBE cambiar su ícono a «Soltar» mientras hay algo
+en la mano.
 
 ### BR-PLY-087 — Arriba a la izquierda está la pausa o la salida
 
 El botón de arriba a la izquierda DEBE ser la **pausa** cuando Esc pausaría y la **X de salida**
 cuando Esc cerraría algo, y tocarlo DEBE hacer lo mismo que Esc (BR-SAV-016, BR-PLY-054). Cuando
-Esc no hace nada, el botón NO DEBE mostrarse.
+Esc no hace nada, el botón NO DEBE mostrarse. Con el juego en pausa tampoco: el menú de pausa ya
+tiene cómo reanudar.
 
 En la ventanilla Esc pausa (BR-PLY-034). Por eso, MIENTRAS la ventanilla está abierta y la
 atención se puede abandonar con el clic derecho, el botón DEBE ser la X y tocarlo DEBE salir como
@@ -778,16 +793,17 @@ ese clic. Si no se puede abandonar, el botón es la pausa.
 
 MIENTRAS el juego está en modo táctil, el recordatorio del celular DEBE verse arriba a la derecha,
 sin la tecla, y tocarlo DEBE hacer lo mismo que la acción del celular: abrirlo y cerrarlo. DEBE
-conservar el aviso de mensajes nuevos. Los avisos del local NO DEBEN taparlo. Con la computadora abierta DEBE seguir a la vista, porque es
+conservar el aviso de mensajes nuevos. Con el juego en pausa NO DEBE verse, tampoco su aviso.
+Los avisos del local NO DEBEN taparlo. Con la computadora abierta DEBE seguir a la vista, porque es
 el único modo de llegar a la pantalla conjunta.
 
 ### BR-PLY-089 — Los controles guardan las medidas del diseño
 
-Los controles DEBEN anclarse a las esquinas de la pantalla y medir en proporción a su lado más
-corto, con las medidas del diseño sobre una pantalla de 430 de alto: pausa 56, celular 72, joystick
-160, botones de acción 80 y el de Interactuar 108, el más grande. Los botones de acción forman un
+Los controles DEBEN medir en proporción al lado más corto de la pantalla, con las medidas del diseño
+sobre una pantalla de 430 de alto: pausa 56, celular 72, joystick 160, botones de acción 80 y el de
+Interactuar 108, el más grande. Los botones DEBEN anclarse a las esquinas. Los de acción forman un
 abanico abajo a la derecha alrededor de Interactuar. En vertical DEBE mantenerse el orden y los
-tamaños, y ningún control DEBE pisar a otro. En una pantalla de 390×844 ningún botón DEBE medir
+tamaños, y ningún botón DEBE pisar a otro. En una pantalla de 390×844 ningún botón DEBE medir
 menos de 44 puntos de lado.
 
 ## Criterios de aceptación
@@ -1963,16 +1979,16 @@ izquierda, y la línea ocupa más de un renglón.
 ### AC-PLY-219 — Los controles existen sólo en modo táctil *(verifica BR-PLY-082)*
 
 DADO el local en juego fuera del modo táctil ENTONCES no hay ningún control en pantalla y la
-referencia se pinta. CUANDO llega un toque ENTONCES se ven el joystick, el divisor, «DESLIZAR», los
-cuatro botones de acción y la pausa, y la referencia no se pinta. CUANDO llega un movimiento de
+referencia se pinta. CUANDO llega un toque ENTONCES se ven «DESLIZAR», Agacharse y la pausa, no se
+ven el joystick ni los botones sin gesto, y la referencia no se pinta. CUANDO llega un movimiento de
 mouse, en modo Automático, ENTONCES los controles se ocultan y la referencia vuelve.
 
 ### AC-PLY-220 — El joystick de la pantalla camina y vuelve al centro *(verifica BR-PLY-083, BR-PLY-055)*
 
-DADO modo táctil CUANDO un dedo apoya en el joystick y sube medio radio ENTONCES el jugador camina
+DADO modo táctil CUANDO un dedo apoya en la mitad izquierda y sube medio radio ENTONCES el jugador camina
 hacia adelante con la velocidad de un joystick izquierdo a media inclinación. CUANDO sube hasta
 salir del aro ENTONCES la perilla queda en el borde y la fuerza es uno. CUANDO se levanta fuera del
-aro ENTONCES la perilla vuelve al centro y ninguna dirección queda apretada.
+aro ENTONCES el joystick se oculta y ninguna dirección queda apretada.
 
 ### AC-PLY-221 — El borde del joystick corre *(verifica BR-PLY-083, BR-PLY-061)*
 
@@ -1986,8 +2002,7 @@ DADO modo táctil CUANDO un dedo apoya en la mitad derecha, fuera de los control
 ENTONCES la vista gira según el recorrido sobre el lienzo y la sensibilidad vigente, y con el doble
 de sensibilidad gira el doble. CUANDO en el mismo paso gira además el mouse o el joystick derecho
 ENTONCES los giros se suman. CUANDO el dedo se levanta sin moverse ENTONCES la vista no cambia y no
-pasa nada más. CUANDO un dedo se desliza desde la mitad izquierda, fuera del joystick, ENTONCES la
-vista no gira.
+pasa nada más. CUANDO un dedo se desliza desde la mitad izquierda ENTONCES la vista no gira.
 
 ### AC-PLY-223 — Dos dedos y un botón a la vez *(verifica BR-PLY-085)*
 
@@ -1997,7 +2012,7 @@ caminando.
 
 ### AC-PLY-224 — Cada dedo conserva su control *(verifica BR-PLY-085)*
 
-DADO un dedo que empezó en el joystick CUANDO pasa a la mitad derecha ENTONCES sigue caminando y la
+DADO un dedo que empezó en la mitad izquierda CUANDO pasa a la mitad derecha ENTONCES sigue caminando y la
 vista no gira. DADO un dedo que empezó en la mitad derecha CUANDO pasa sobre un botón de acción
 ENTONCES sigue girando y el botón no se aprieta.
 
@@ -2011,13 +2026,13 @@ correr. CUANDO se reanuda con el dedo quieto ENTONCES el jugador no camina ni co
 
 DADO algo levantable al alcance CUANDO se toca Agarrar/Soltar ENTONCES queda en la mano. CUANDO se
 toca otra vez, sin nada enfocado, ENTONCES se deja. DADO algo en la mano CUANDO se toca Examinar
-ENTONCES se examina, y otro toque cierra el examen. DADO una mira sin nada ENTONCES tocar
-Interactuar o Examinar no cambia lo que hay en la mano.
+ENTONCES se examina, y otro toque cierra el examen. DADO una mira sin nada y algo en la mano
+ENTONCES Interactuar no se ve, y tocar su lugar no cambia lo que hay en la mano.
 
 ### AC-PLY-227 — La caja abre y la mano no *(verifica BR-PLY-086)*
 
-DADO la mira sobre algo que el clic izquierdo abre ENTONCES Agarrar/Soltar está encendido e
-Interactuar atenuado. CUANDO se toca Interactuar ENTONCES no se abre. CUANDO se toca Agarrar/Soltar
+DADO la mira sobre algo que el clic izquierdo abre ENTONCES Agarrar/Soltar se ve e
+Interactuar no. CUANDO se toca el lugar de Interactuar ENTONCES no se abre. CUANDO se toca Agarrar/Soltar
 ENTONCES se abre. DADO una línea que ofrece el clic derecho ENTONCES la ofrece Interactuar, y toda
 línea del clic izquierdo es de Agarrar/Soltar.
 
@@ -2026,11 +2041,12 @@ línea del clic izquierdo es de Agarrar/Soltar.
 DADO el jugador de pie CUANDO toca Agacharse y levanta el dedo en el mismo cuadro ENTONCES baja a
 la altura agachado y se queda ahí. CUANDO lo toca otra vez ENTONCES vuelve a la de pie.
 
-### AC-PLY-229 — Atenuados y «Soltar» *(verifica BR-PLY-086)*
+### AC-PLY-229 — Ocultos sin gesto y «Soltar» *(verifica BR-PLY-086)*
 
-DADO una referencia sin líneas ENTONCES Agarrar/Soltar, Interactuar y Examinar están atenuados y
-Agacharse no. DADO algo en la mano ENTONCES Agarrar/Soltar muestra el ícono «Soltar». CUANDO la
-mano queda vacía ENTONCES vuelve el ícono de la caja.
+DADO una referencia sin líneas ENTONCES Agarrar/Soltar, Interactuar y Examinar no se ven y
+Agacharse sí. CUANDO la referencia ofrece un gesto ENTONCES aparece su botón. DADO algo en la mano
+ENTONCES Agarrar/Soltar muestra el ícono «Soltar». CUANDO la mano queda vacía ENTONCES vuelve el
+ícono de la caja.
 
 ### AC-PLY-230 — Con una interfaz abierta o examinando *(verifica BR-PLY-082)*
 
@@ -2041,13 +2057,13 @@ deslizar gira lo examinado y no la vista.
 ### AC-PLY-231 — El subtítulo queda libre de controles *(verifica BR-PLY-082)*
 
 DADO modo táctil con un subtítulo largo y con un diálogo de comprador CUANDO la pantalla mide
-844×390 o 390×844 ENTONCES ninguno de los dos se sale de la pantalla ni pisa el joystick o un botón. DADO modo táctil
+844×390 o 390×844 ENTONCES ninguno de los dos se sale de la pantalla ni pisa un botón. DADO modo táctil
 ENTONCES los controles no dibujan la hora.
 
 ### AC-PLY-232 — Pausa o salida, según Esc *(verifica BR-PLY-087, BR-PLY-054)*
 
 DADO el local sin nada abierto ENTONCES el botón de arriba a la izquierda es la pausa, y tocarlo
-pausa. DADO el juego en pausa, el celular libre, la computadora, la caja o una nota abiertos
+pausa. DADO el celular libre, la computadora, la caja o una nota abiertos
 ENTONCES es la X, y tocarlo hace lo mismo que Esc. DADO la pantalla de final o el epílogo ENTONCES
 el botón no se ve.
 
@@ -2067,10 +2083,40 @@ el modo táctil ENTONCES el recordatorio vuelve abajo a la izquierda, con la tec
 
 ### AC-PLY-235 — Los controles entran en cada pantalla *(verifica BR-PLY-089)*
 
-DADO una pantalla de 844×390, 390×844, 1180×820 o 820×1180 ENTONCES cada control queda entero
+DADO una pantalla de 844×390, 390×844, 1180×820 o 820×1180 ENTONCES cada botón queda entero
 dentro de la pantalla y en su esquina, ninguno pisa a otro, el de Interactuar es el más grande de los
 botones de acción y la proporción entre ellos es la del diseño. DADO 390×844 ENTONCES ningún botón
 mide menos de 44 puntos de lado.
+
+### AC-PLY-255 — El joystick aparece donde apoya el pulgar *(verifica BR-PLY-083)*
+
+DADO modo táctil sin ningún dedo ENTONCES el joystick no se ve. CUANDO un dedo apoya en dos puntos
+distintos de la mitad izquierda, uno por vez, ENTONCES el joystick se centra en cada punto y el
+jugador no camina hasta que el dedo se mueve, y al levantarlo se oculta. DADO un dedo que apoya
+sobre un botón de esa mitad ENTONCES no aparece.
+
+### AC-PLY-256 — «DESLIZAR» se va con el primer giro *(verifica BR-PLY-084)*
+
+DADO una partida que nunca giró la vista deslizando ENTONCES se ve «DESLIZAR». CUANDO se toca la
+mitad derecha sin deslizar, o se desliza con una interfaz abierta, ENTONCES sigue. CUANDO se gira la
+vista deslizando ENTONCES se oculta y no vuelve, tampoco al retomar la partida del guardado. DADO
+una partida nueva ENTONCES se ve.
+
+### AC-PLY-257 — En pausa no queda ningún control *(verifica BR-PLY-082, BR-PLY-087, BR-PLY-088)*
+
+DADO modo táctil CUANDO se pausa ENTONCES no se ve ningún control, tampoco el botón del celular ni
+su aviso. CUANDO se reanuda ENTONCES vuelven.
+
+### AC-PLY-258 — El botón apretado se ve *(verifica BR-PLY-085)*
+
+DADO un botón a la vista CUANDO un dedo lo aprieta ENTONCES se ve con un realce más grande que el
+botón, y al levantar el dedo vuelve a como estaba. Vale para los botones de acción y el del celular.
+
+### AC-PLY-259 — El router ofrece su clic *(verifica BR-PLY-035, BR-PLY-086)*
+
+DADO la mira sobre el router, con la mano vacía o con algo en la mano, ENTONCES la referencia ofrece
+«Interactuar» sobre el primario y no «Dejar». DADO el router descompuesto en modo táctil CUANDO se
+toca Agarrar/Soltar dos veces ENTONCES se apaga y se prende.
 
 ## No objetivos
 
@@ -2090,7 +2136,8 @@ mide menos de 44 puntos de lado.
   asignado a cada gesto; el tamaño de la pantalla; la acción primaria o secundaria y el contexto declarado del par
   mano/objetivo, independiente del resultado del intento; la vigencia del comprador, el
   estado de su conversación y su figura animada visible para foco, contorno e interacción directa;
-  si las acciones de agacharse y de correr están apretadas, y en modo táctil dónde está cada dedo.
+  si las acciones de agacharse y de correr están apretadas, y en modo táctil dónde está cada dedo y si la
+  partida ya giró la vista deslizando.
 - **Salida:** la velocidad, los dos ángulos de la vista, su altura, qué está enfocado y si cambió, qué se
   lleva en la mano, qué casillero lleva el contorno, el motivo de cada rechazo, el ángulo de
   la hoja, el aviso de cada gesto sobre una puerta, el efecto de un uso y las líneas de la
@@ -2168,3 +2215,9 @@ mide menos de 44 puntos de lado.
   - Decide: el dueño del repo, jugando.
   - Bloquea: nada; mientras se decide, es mayor que uno y menor que el de correr sin peso
     (BR-PLY-061).
+
+- **OQ-PLY-008 — ¿Cómo se deja el charco de agua con el dedo?**
+  - Por qué sigue abierta: el charco (BR-CLN-024) sale del secundario sobre piso despejado, y la
+    referencia no nombra ese gesto. En modo táctil Interactuar no se ve ahí.
+  - Decide: el dueño del repo.
+  - Bloquea: nada; el charco no cambia tareas ni penalizaciones.
