@@ -91,11 +91,19 @@ const RECORRIDOS = [
           await juego.apretarTodas(['ArrowDown', 'ArrowDown', 'Enter']);
         },
       },
+    ],
+  },
+  {
+    // La carga se ve al empezar: sin partida, `Enter` es «Nuevo juego».
+    busqueda: '',
+    pantallas: [
       {
-        // Esc devuelve el foco al botón de la cuenta.
         nombre: 'carga',
         asentado: ASENTADO_DE_LA_CARGA,
-        llegar: (juego) => juego.apretarTodas(['Escape', 'ArrowUp', 'ArrowUp', 'Enter']),
+        async llegar(juego) {
+          await juego.esperar(AVISO_DEL_MENU);
+          await juego.apretar('Enter');
+        },
       },
     ],
   },
