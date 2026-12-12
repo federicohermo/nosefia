@@ -106,7 +106,9 @@ func _al_pulsar(boton: BaseButton) -> void:
 func _ajustar_al_viewport() -> void:
 	var ventana := get_viewport().get_visible_rect().size
 	LienzoDeManada.ajustar(_marco, ventana)
-	if not _conjunta:
+	# En vertical no entran lado a lado: el celular se abre encima del registro.
+	var vertical := LienzoDeManada.tamano_del_diseno(ventana) == LienzoDeManada.TAMANO_VERTICAL
+	if not _conjunta or vertical:
 		return
 	var lienzo := _marco.scale.x
 	var margen := MARGEN_CON_EL_CELULAR * lienzo
