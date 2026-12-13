@@ -55,18 +55,20 @@ func _tapa_lo_de_atras(pantalla: Node, tamano: Vector2i) -> bool:
 	var entera := Rect2(Vector2.ZERO, Vector2(tamano)).grow(-0.5)
 	for fondo: ColorRect in pantalla.find_children("*", "ColorRect", true, false):
 		if fondo.is_visible_in_tree() and fondo.get_global_rect().encloses(entera):
-			if fondo.color.a * fondo.modulate.a >= OPACIDAD_QUE_TAPA:
+			if fondo.color.a * fondo.modulate.a >= OPACIDAD_QUE_TAPA - 0.001:
 				return true
 	return false
 
 
-func test_la_pausa_va_junta_y_centrada_en_el_area_segura() -> void:
+func test_la_pausa_va_junta_y_centrada_en_el_area_segura_y_tapa_lo_de_atras() -> void:
 	var fallas: Array[String] = []
 	for tamano: Vector2i in Telefono.TAMANOS:
 		var pausa: MenuDePausa = _montar(tamano, PAUSA)
 		pausa.mostrar()
 		await _asentar()
 		fallas.append_array(_fallas(pausa, tamano, true))
+		if not _tapa_lo_de_atras(pausa, tamano):
+			fallas.append("%s la pausa deja leer lo de atrás" % tamano)
 	assert_array(fallas).is_empty()
 
 
