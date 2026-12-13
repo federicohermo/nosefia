@@ -8,6 +8,7 @@ const FOTO := preload("res://assets/ui/manada/celular/enrique.png")
 const M := ModoDeEntrada.Modo
 const CUADRO := 16667
 const PASOS := 5
+const TELEFONO := Vector2i(390, 844)
 const TRAMO := "PISTA DE PRUEBA"
 
 var _tamano_anterior := Vector2i.ZERO
@@ -196,6 +197,28 @@ func test_arrastrar_desde_un_mensaje_una_foto_o_la_opcion_no_los_aprieta() -> vo
 		assert_array(_fotos).is_empty()
 		assert_array(_opciones).is_empty()
 		assert_array(_tramos).is_empty()
+
+
+func test_en_vertical_la_opcion_fija_tambien_se_arrastra() -> void:  # AC-INV-242
+	# Abierto en vertical, y girado a vertical con la opción ya en el historial.
+	for al_abrir: Vector2i in [TELEFONO, Vector2i(1920, 1080)]:
+		get_window().size = al_abrir
+		await _cuadros(2)
+		await _abrir_un_chat()
+		get_window().size = TELEFONO
+		await _cuadros()
+		var opcion := _pantalla.opcion()
+		var centro := opcion.get_global_transform_with_canvas() * (opcion.size / 2.0)
+		var antes := _scroll().scroll_vertical
+		# Suelta todavía adentro del botón: lo que evita que la elija es el arrastre.
+		var en := _deslizar(centro, Vector2(0, opcion.get_global_rect().size.y / 3.0))
+		assert_int(_scroll().scroll_vertical).is_less(antes)
+		_ahora[0] += 500000
+		_dedo(en, false)
+		await _cuadros()
+		assert_array(_opciones).is_empty()
+		await _tocar(centro)
+		assert_array(_opciones).has_size(1)
 
 
 func test_un_toque_sin_moverse_aprieta() -> void:  # AC-INV-242

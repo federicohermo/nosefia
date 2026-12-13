@@ -202,6 +202,16 @@ func test_en_vertical_ocupa_la_pantalla_sin_pisar_los_botones() -> void:  # AC-I
 					)
 
 
+func test_en_vertical_los_costados_dejan_su_aire() -> void:
+	await _abrir(TELEFONO)
+	_pantalla.mostrar_menu(Bandeja.new([_conversacion()]))
+	await _cuadros()
+	var historial := _en_pantalla(_pantalla.get("_scroll"))
+	var aire := PantallaDelCelular.MARGEN_LATERAL_EN_VERTICAL
+	assert_float(historial.position.x).is_equal_approx(aire, 0.5)
+	assert_float(TELEFONO.x - historial.end.x).is_equal_approx(aire, 0.5)
+
+
 func test_en_vertical_nada_queda_en_la_franja_de_los_botones() -> void:  # AC-INV-247
 	await _abrir(TELEFONO)
 	var zona := _zona_del_boton(TELEFONO)

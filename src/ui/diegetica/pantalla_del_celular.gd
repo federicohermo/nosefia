@@ -42,8 +42,10 @@ const RADIO_DEL_MARCO := 26
 const MARGEN_DEL_MARCO := 12
 const SOMBRA_DEL_MARCO := 24
 const RADIO_DE_LA_FOTO := 23
-## En vertical, lo que separa a la app de los costados de la pantalla: 16 puntos en una de 390.
+## En vertical, lo que separa a la app de los costados, en puntos de una pantalla del ancho de
+## referencia.
 const MARGEN_LATERAL_EN_VERTICAL := 16.0
+const ANCHO_DE_REFERENCIA_EN_VERTICAL := 390.0
 const LATERAL_DEL_CHAT_EN_VERTICAL := 6
 ## Lo que mide por lado, como mínimo, lo que se aprieta en vertical, en las unidades del teléfono:
 ## en una pantalla de 390×844 son más de 44 puntos.
@@ -483,6 +485,7 @@ func _agregar_la_opcion() -> void:
 	_opcion.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_opcion.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_opcion.pressed.connect(func() -> void: opcion_elegida.emit())
+	_escuchar_el_dedo(_opcion)
 	_ubicar_la_opcion()
 	_actualizar_desplazamiento.call_deferred()
 	if not _foto_ampliada.visible:
@@ -770,7 +773,7 @@ func _arrastrar(evento: InputEvent) -> void:
 			if tactil:
 				_se_deslizo = true
 				# El aviso con el que el motor deja de dar por apretado lo que hay bajo el dedo.
-				_scroll.propagate_notification(Control.NOTIFICATION_SCROLL_BEGIN)
+				_telefono.propagate_notification(Control.NOTIFICATION_SCROLL_BEGIN)
 		_correr_el_historial(-desplazamiento)
 		_inercia.anotar(-desplazamiento, _segundos())
 		get_viewport().set_input_as_handled()
@@ -1047,7 +1050,8 @@ func _pintar_el_marco() -> void:
 	marco.set_corner_radius_all(0 if vertical else RADIO_DEL_MARCO)
 	marco.shadow_size = 0 if vertical else SOMBRA_DEL_MARCO
 	marco.set_content_margin_all(0.0 if vertical else MARGEN_DEL_MARCO)
-	marco.content_margin_left = MARGEN_LATERAL_EN_VERTICAL if vertical else MARGEN_DEL_MARCO
+	var lateral := MARGEN_LATERAL_EN_VERTICAL * TAMANO.x / ANCHO_DE_REFERENCIA_EN_VERTICAL
+	marco.content_margin_left = lateral if vertical else float(MARGEN_DEL_MARCO)
 	marco.content_margin_right = marco.content_margin_left
 	# Antes de la primera vista el historial lleva el panel del tema, que no es de este celular.
 	if _scroll.has_theme_stylebox_override(&"panel"):
