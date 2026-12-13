@@ -81,6 +81,14 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 
+## El ancho de la línea, en las unidades de la cabecera. Nunca menos de un píxel de la pantalla:
+## más fina, en un teléfono se pierde a tramos y de la solapa queda sólo la diagonal.
+func grosor() -> float:
+	var escala := get_global_transform_with_canvas().get_scale().abs()
+	var menor := minf(escala.x, escala.y)
+	return maxf(GROSOR, 1.0 / menor) if menor > 0.0 else GROSOR
+
+
 ## Los mismos puntos que el SVG. El cierre de la solapa sale de lo que lleva adentro: la de la
 ## imagen, si no lleva nada, o lo que haga falta para que entre. Se dibuja
 ## derecha y, si va dada vuelta, se espeja entera.
@@ -120,8 +128,8 @@ func _draw() -> void:
 	if tapado.x < cierre:
 		antes.append(Vector2(tapado.x, borde))
 		despues.insert(0, Vector2(minf(tapado.y, cierre), borde))
-		draw_polyline(antes, COLOR, GROSOR)
-		draw_polyline(despues, COLOR, GROSOR)
+		draw_polyline(antes, COLOR, grosor())
+		draw_polyline(despues, COLOR, grosor())
 		return
 	antes.append_array(despues)
-	draw_polyline(antes, COLOR, GROSOR)
+	draw_polyline(antes, COLOR, grosor())

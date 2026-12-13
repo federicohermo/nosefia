@@ -60,6 +60,39 @@ func _tapa_lo_de_atras(pantalla: Node, tamano: Vector2i) -> bool:
 	return false
 
 
+## Una línea más fina que un píxel de la pantalla se pierde a tramos: de la solapa quedaba sólo
+## la diagonal.
+func _lineas_finas(raiz: Node, tamano: Vector2i) -> Array[String]:
+	var fallas: Array[String] = []
+	var vistas := 0
+	for linea: CabeceraConSolapa in raiz.find_children("*", "CabeceraConSolapa", true, false):
+		if not linea.is_visible_in_tree():
+			continue
+		vistas += 1
+		var escala := linea.get_global_transform_with_canvas().get_scale()
+		var en_pantalla := linea.grosor() * minf(absf(escala.x), absf(escala.y))
+		if en_pantalla < 1.0:
+			fallas.append("%s %s mide %.2f píxeles" % [tamano, linea.name, en_pantalla])
+	if vistas == 0:
+		fallas.append("%s %s sin líneas a la vista" % [tamano, raiz.name])
+	return fallas
+
+
+func test_las_lineas_del_marco_miden_al_menos_un_pixel() -> void:
+	var fallas: Array[String] = []
+	for tamano: Vector2i in Telefono.TAMANOS:
+		var menu: Control = load(MENU).instantiate()
+		(menu.get("_guardado") as Guardado).ruta = _ruta
+		menu.set("_menu_de_la_web", true)
+		auto_free(Telefono.vista(self, tamano)).add_child(menu)
+		var pausa: MenuDePausa = _montar(tamano, PAUSA)
+		pausa.mostrar()
+		await _asentar()
+		fallas.append_array(_lineas_finas(menu, tamano))
+		fallas.append_array(_lineas_finas(pausa, tamano))
+	assert_array(fallas).is_empty()
+
+
 func test_la_pausa_va_junta_y_centrada_en_el_area_segura_y_tapa_lo_de_atras() -> void:
 	var fallas: Array[String] = []
 	for tamano: Vector2i in Telefono.TAMANOS:
