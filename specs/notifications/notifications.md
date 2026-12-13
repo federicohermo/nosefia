@@ -187,7 +187,8 @@ noche, y su aviso DEBE verse encima de la pantalla del cierre.
 ### BR-NTF-018 — En vertical los carteles entran y no tapan los botones
 
 MIENTRAS la pantalla está en vertical, cada cartel DEBE verse entero dentro de la pantalla, a la
-escala del diseño vertical. SI su texto no entra a lo ancho, ENTONCES el sistema DEBE partirlo en
+escala del diseño vertical, y en una pantalla de 390×844 cada renglón, título incluido, DEBE
+medir al menos 16 píxeles. SI su texto no entra a lo ancho, ENTONCES el sistema DEBE partirlo en
 renglones, como excepción al renglón único de BR-NTF-007. MIENTRAS la pantalla está en vertical
 o el juego está en modo táctil, la pila DEBE quedar debajo de los botones de las esquinas
 superiores.
@@ -454,7 +455,8 @@ avisos de la noche se retiran y el del logro queda visible, encima de la pantall
 ### AC-NTF-047 — En vertical cada cartel entra entero *(verifica BR-NTF-018)*
 
 DADO una pantalla de 390×844 CUANDO hay un aviso de cada tipo ENTONCES cada cartel queda dentro de
-la pantalla, con todo su texto, y debajo de los botones de las esquinas superiores.
+la pantalla, con todo su texto, cada renglón mide al menos 16 píxeles, y queda debajo de los
+botones de las esquinas superiores.
 
 ### AC-NTF-048 — En modo táctil la pila baja *(verifica BR-NTF-018)*
 

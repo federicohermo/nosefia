@@ -396,11 +396,14 @@ Dónde queda cada una, su diagonal y que la tapa se vea apoyada son territorio d
 
 MIENTRAS la pantalla está en vertical, las instrucciones del jefe, la persiana de la noche, el
 epílogo y la pantalla de final DEBEN disponer su contenido en vertical: cada texto, foto y botón
-DEBE quedar entero dentro de la pantalla, sin solaparse con otro. Las fotos de las instrucciones
-y sus leyendas DEBEN ir en una sola columna. La persiana y el fondo del epílogo DEBEN cubrir la
-pantalla sin franjas. En una pantalla de 390×844 cada botón DEBE medir al menos 44×44. Ninguna
-DEBE exigir teclado ni clic derecho para avanzar o salir. En apaisado y con la pantalla cuadrada
-el diseño DEBE ser el de siempre.
+DEBE quedar entero dentro de la pantalla, sin solaparse con otro. SI el contenido de un paso de
+las instrucciones no entra, ENTONCES DEBE desplazarse con el dedo hasta verse entero, y los
+botones DEBEN quedar fijos al pie. Las fotos de las instrucciones DEBEN ir al ancho de la
+columna, una debajo de otra con su leyenda. La persiana y el fondo del epílogo DEBEN cubrir la
+pantalla sin franjas. En una pantalla de 390×844 el texto de lectura DEBE medir al menos 16
+píxeles, cada botón DEBE medir al menos 44×44 y nada DEBE quedar debajo de la franja superior
+de los botones táctiles. Ninguna DEBE exigir teclado ni clic derecho para avanzar o salir. En
+apaisado y con la pantalla cuadrada el diseño DEBE ser el de siempre.
 
 ### BR-SHF-077 — Girar la pantalla no reinicia estas pantallas
 
@@ -989,9 +992,10 @@ instancia nueva y sin cumplir.
 ### AC-SHF-145 — Las instrucciones van en una columna *(verifica BR-SHF-076)*
 
 DADO una pantalla de 390×844 CUANDO se recorre cada paso de las instrucciones de las jornadas 1, 2
-y 3 ENTONCES textos, fotos, leyendas, retrato, botones y contador quedan dentro de la pantalla y
-sin solaparse, las fotos de un mismo paso van una debajo de otra, y «Volver» y «Siguiente» miden
-al menos 44×44.
+y 3 ENTONCES retrato, contador, botones y la ventana de lectura quedan dentro de la pantalla, sin
+solaparse y fuera de la franja superior; cada foto va al ancho de la columna; arrastrar con el
+dedo lleva hasta el final del paso sin mover los botones; la letra de lectura mide al menos 16
+píxeles; y «Volver» y «Siguiente» miden al menos 44×44 y quedan al pie.
 
 ### AC-SHF-146 — La persiana en vertical *(verifica BR-SHF-076)*
 
@@ -1001,14 +1005,16 @@ la placa «NOCHE N» queda entera y centrada.
 ### AC-SHF-147 — El epílogo en vertical *(verifica BR-SHF-076)*
 
 DADO una pantalla de 390×844 CUANDO se recorre cada placa de los finales 1, 2, 4 y 5 ENTONCES el
-texto y «SIGUIENTE» quedan dentro de la pantalla y sin solaparse, el botón mide al menos 44×44 y
-el fondo cubre la pantalla.
+texto y «SIGUIENTE» quedan dentro de la pantalla, sin solaparse y fuera de la franja superior, la
+letra mide al menos 16 píxeles, el botón mide al menos 44×44 y queda al pie, y el fondo cubre la
+pantalla.
 
 ### AC-SHF-148 — La pantalla de final en vertical *(verifica BR-SHF-076)*
 
 DADO una pantalla de 390×844 CUANDO se muestra cada final con pantalla, y el despido con cada tip
-ENTONCES el encabezado, el título, el texto y los dos botones quedan dentro de la pantalla y sin
-solaparse, y cada botón mide al menos 44×44.
+ENTONCES el encabezado, el título, el texto y los dos botones quedan dentro de la pantalla, sin
+solaparse y fuera de la franja superior, el texto mide al menos 16 píxeles, y cada botón mide al
+menos 44×44 y queda al pie.
 
 ### AC-SHF-149 — Volver a apaisado deja todo como estaba *(verifica BR-SHF-076, BR-SHF-077)*
 

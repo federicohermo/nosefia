@@ -1082,9 +1082,11 @@ retomar una partida en la jornada 6 DEBE mostrarlos una sola vez, sin leer (BR-I
 
 MIENTRAS la pantalla está en vertical, el encabezado, el recuadro con su texto, la flecha, los
 puntos y los botones de la reflexión de cierre DEBEN acomodarse en una columna dentro de la
-pantalla, sin solaparse. El texto de cada hipótesis y de cada reflexión DEBE entrar entero, y la
-letra NO DEBE depender de su largo. En una pantalla de 390×844 cada botón DEBE medir al menos
-44×44. CUANDO la pantalla cambia de orientación, DEBE seguir el mismo texto o la misma opción, y
+pantalla, sin solaparse, con los botones al pie. El texto de cada hipótesis y de cada reflexión
+DEBE entrar entero, y la letra NO DEBE depender de su largo. Como el recuadro tapa el celular,
+un botón DEBE mostrar las notas y otro volver a la misma opción. En una pantalla de 390×844 el
+texto DEBE medir al menos 16 píxeles, cada botón DEBE medir al menos 44×44 y nada DEBE quedar
+debajo de la franja superior de los botones táctiles. CUANDO la pantalla cambia de orientación, DEBE seguir el mismo texto o la misma opción, y
 NO DEBE elegir ni agregar notas.
 
 ## Criterios de aceptación
@@ -2321,8 +2323,9 @@ vuelve el wifi ENTONCES se ve el de conectado y no el de sin conexión.
 
 DADO una pantalla de 390×844 CUANDO se muestra cada hipótesis del caso, con «Anterior» y
 «Siguiente», y cada texto de la reflexión de la jornada 3 ENTONCES el encabezado, el texto y los
-botones quedan dentro de la pantalla y sin solaparse, la letra es la misma en todos, y cada botón
-mide al menos 44×44.
+botones quedan dentro de la pantalla, sin solaparse y fuera de la franja superior, la letra es la
+misma en todos y mide al menos 16 píxeles, y cada botón mide al menos 44×44 y la acción queda al
+pie.
 
 ### AC-INV-232 — Girar no mueve la elección *(verifica BR-INV-181)*
 
