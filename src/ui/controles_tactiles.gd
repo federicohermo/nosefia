@@ -107,11 +107,33 @@ func _ready() -> void:
 
 ## Dónde queda la salida en una pantalla de `pantalla` píxeles.
 static func zona_de_la_salida(pantalla: Vector2) -> Rect2:
-	var unidad := _unidad(pantalla)
+	var unidad := unidad_de(pantalla)
 	return Rect2(ESQUINA_DE_LA_SALIDA * unidad, Vector2.ONE * LADO_DE_LA_SALIDA * unidad)
 
 
-static func _unidad(pantalla: Vector2) -> float:
+## La franja de arriba en una pantalla de `pantalla` píxeles: de borde a borde, hasta el pie de la
+## salida y del celular apretados. Ningún texto ni puesto va debajo.
+static func franja_de_arriba(pantalla: Vector2) -> Rect2:
+	var pie := (
+		maxf(
+			ESQUINA_DE_LA_SALIDA.y + LADO_DE_LA_SALIDA,
+			ESQUINA_DEL_CELULAR.y + PantallaDelCelular.LADO_DEL_BOTON
+		)
+		+ REALCE
+	)
+	return Rect2(0.0, 0.0, pantalla.x, pie * unidad_de(pantalla))
+
+
+## Lo que dejan libre la franja de arriba y los botones de acción, en píxeles de `pantalla`.
+static func zona_libre(pantalla: Vector2) -> Rect2:
+	var libre := LIBRE_EN_VERTICAL if pantalla.x < pantalla.y else LIBRE_EN_APAISADO
+	libre *= unidad_de(pantalla)
+	var arriba := franja_de_arriba(pantalla).end.y
+	return Rect2(libre.x, arriba, pantalla.x - libre.x - libre.y, pantalla.y - libre.z - arriba)
+
+
+## Los píxeles de un punto del diseño de los controles en una pantalla de `pantalla` píxeles.
+static func unidad_de(pantalla: Vector2) -> float:
 	return minf(pantalla.x, pantalla.y) / LADO_CORTO_DEL_DISENO
 
 
@@ -389,7 +411,7 @@ func _ofrecido(metodo: StringName) -> bool:
 
 func _acomodar(pantalla: Vector2) -> void:
 	_pantalla = pantalla
-	var unidad := _unidad(pantalla)
+	var unidad := unidad_de(pantalla)
 	_marco.scale = Vector2.ONE * unidad
 	_marco.size = pantalla / unidad
 	var lienzo := _marco.size
@@ -411,8 +433,7 @@ func _acomodar(pantalla: Vector2) -> void:
 	_acomodar_la_indicacion(vertical)
 	_celular.zona_del_boton = Rect2(celular.position * unidad, celular.size * unidad)
 	_avisos.bajar((celular.position.y + celular.size.y + AIRE_BAJO_EL_CELULAR) * unidad)
-	var libre := (LIBRE_EN_VERTICAL if vertical else LIBRE_EN_APAISADO) * unidad
-	_hud.dejar_libres_los_controles(libre.x, libre.y, libre.z, unidad)
+	_hud.dejar_libres_los_controles(zona_libre(pantalla), pantalla, unidad)
 
 
 ## En vertical, por encima del abanico.

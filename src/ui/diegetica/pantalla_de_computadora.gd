@@ -14,9 +14,6 @@ const TEXTO_DE_OCULTAR_EL_CELULAR := "OCULTAR CELULAR"
 const MARGEN_CON_EL_CELULAR := 24.0
 const POSICION_DEL_BOTON := Vector2(1556.0, 54.0)
 const TAMANO_DEL_BOTON := Vector2(320.0, 56.0)
-## El diseño vertical: debajo de los botones táctiles, con el botón del celular arriba del registro.
-const MARGENES_EN_VERTICAL := Rect2(24, 290, 1032, 1606)
-const BOTON_EN_VERTICAL := Rect2(300, 130, 480, 130)
 
 @export var _marco: Control
 @export var _titulo: Label
@@ -33,12 +30,13 @@ var _alto_de_la_caja: float = 0.0
 func _ready() -> void:
 	visible = false
 	_titulo.text = TEXTO_DEL_TITULO
+	# Partido en renglones no pide un ancho mínimo: en vertical no ensancha el registro.
+	_titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	MargenDeLaSalida.poner_en(_titulo)
 	_armar_el_boton_del_celular()
 	_alto_de_la_caja = _caja.custom_minimum_size.y
 	# Sin su alto mínimo, en vertical llena lo que dejan la cabecera y los márgenes.
 	_caja.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	LienzoDeManada.admitir_vertical(_marco)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
 	get_viewport().size_changed.connect(_acomodar)
 	_ajustar_al_viewport()
@@ -61,6 +59,7 @@ func boton_del_celular() -> Button:
 func ofrecer_el_celular(se_ofrece: bool) -> void:
 	_boton_del_celular.visible = se_ofrece
 	mostrar_conjunta(false)
+	_acomodar()
 
 
 func conjunta() -> bool:
@@ -85,14 +84,26 @@ func ocultar() -> void:
 
 
 ## Reparte el registro según la orientación. Lo que mide el lienzo lo decide `_ajustar_al_viewport`.
+## En vertical el registro va de la franja de arriba al pie, y el botón del celular, abajo de todo.
 func _acomodar() -> void:
 	var ventana := get_viewport().get_visible_rect().size
-	var vertical := LienzoDeManada.tamano_del_diseno(ventana) == LienzoDeManada.TAMANO_VERTICAL
+	var vertical := LienzoDelTelefono.es_vertical(ventana)
 	# Antes que los márgenes: su alto mínimo no los deja achicarse.
 	_caja.custom_minimum_size.y = 0.0 if vertical else _alto_de_la_caja
 	_caja.acomodar(vertical)
-	LienzoDeManada.colocar_en_vertical(_margenes, ventana, MARGENES_EN_VERTICAL)
-	LienzoDeManada.colocar_en_vertical(_boton_del_celular, ventana, BOTON_EN_VERTICAL)
+	LienzoDelTelefono.letra(_titulo, LienzoDelTelefono.LETRA_DE_LECTURA, vertical)
+	LienzoDelTelefono.letra(_boton_del_celular, LienzoDelTelefono.LETRA_DE_LECTURA, vertical)
+	var libre := LienzoDelTelefono.libre(_marco, ventana)
+	var boton := Rect2(
+		libre.position.x,
+		libre.end.y - LienzoDelTelefono.LADO_TOCABLE,
+		libre.size.x,
+		LienzoDelTelefono.LADO_TOCABLE
+	)
+	if _boton_del_celular.visible:
+		libre.size.y -= boton.size.y + LienzoDelTelefono.SEPARACION
+	LienzoDelTelefono.colocar(_margenes, ventana, libre)
+	LienzoDelTelefono.colocar(_boton_del_celular, ventana, boton)
 
 
 func _armar_el_boton_del_celular() -> void:
@@ -128,7 +139,7 @@ func _al_pulsar(boton: BaseButton) -> void:
 ## mismo lienzo que el resto de las pantallas.
 func _ajustar_al_viewport() -> void:
 	var ventana := get_viewport().get_visible_rect().size
-	LienzoDeManada.ajustar(_marco, ventana)
+	LienzoDelTelefono.ajustar(_marco, ventana)
 	if not _conjunta:
 		return
 	var lienzo := _marco.scale.x

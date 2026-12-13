@@ -23,11 +23,20 @@ func _planilla(pantalla: PantallaDeComputadora) -> RegistroDeVentas:
 	return registro
 
 
+## La celda `indice` de una fila: la foto, la marca, el rubro y el precio van en el piso de los
+## datos, y los botones con las unidades en el de los botones.
+func _celda(fila: Node, indice: int) -> Node:
+	var pisos := fila.get_node("Pisos")
+	if indice < RESTAR:
+		return pisos.get_node("Datos").get_child(indice)
+	return pisos.get_node("Botones").get_child(indice - RESTAR)
+
+
 func _fila_de(app: AppCaja, id: Producto.Id) -> Node:
 	var indice := 0
 	for producto in (app.get("_registro") as RegistroDeVentas).productos():
 		if producto.id == id:
-			return (app.get("_filas") as Container).get_child(indice).get_child(0)
+			return (app.get("_filas") as Container).get_child(indice)
 		indice += 1
 	return null
 
@@ -62,24 +71,24 @@ func test_la_planilla_muestra_cada_producto_y_sigue_a_los_gestos() -> void:
 	var filas: Container = app.get("_filas")
 	assert_int(filas.get_child_count()).is_equal(Catalogo.todos().size())
 	for panel: Node in filas.get_children():
-		var imagen: TextureRect = panel.get_child(0).get_child(IMAGEN).get_child(0)
+		var imagen: TextureRect = _celda(panel, IMAGEN).get_child(0)
 		assert_object(imagen.texture).is_not_null()
 	var producto: Producto = registro.productos()[0]
-	var primera := filas.get_child(0).get_child(0)
-	assert_str((primera.get_child(MARCA) as Label).text).is_equal(producto.nombre.to_upper())
-	assert_str((primera.get_child(RUBRO) as Label).text).is_equal(
+	var primera := filas.get_child(0)
+	assert_str((_celda(primera, MARCA) as Label).text).is_equal(producto.nombre.to_upper())
+	assert_str((_celda(primera, RUBRO) as Label).text).is_equal(
 		Catalogo.rubro_de(producto.id).to_upper()
 	)
-	assert_str((primera.get_child(PRECIO) as Label).text).is_equal(
+	assert_str((_celda(primera, PRECIO) as Label).text).is_equal(
 		AppCaja.texto_de_pesos(producto.precio)
 	)
 	for _vez in 3:
-		(primera.get_child(SUMAR) as Button).pressed.emit()
+		(_celda(primera, SUMAR) as Button).pressed.emit()
 	app.mostrar(registro)
-	assert_str((primera.get_child(UNIDADES) as Label).text).is_equal("3")
-	(primera.get_child(RESTAR) as Button).pressed.emit()
+	assert_str((_celda(primera, UNIDADES) as Label).text).is_equal("3")
+	(_celda(primera, RESTAR) as Button).pressed.emit()
 	app.mostrar(registro)
-	assert_str((primera.get_child(UNIDADES) as Label).text).is_equal("2")
+	assert_str((_celda(primera, UNIDADES) as Label).text).is_equal("2")
 	assert_str((app.get("_total") as Label).text).is_equal(
 		AppCaja.texto_de_pesos(producto.precio * 2)
 	)
@@ -128,17 +137,15 @@ func test_una_fila_en_el_tope_no_cambia_con_un_mas_rechazado() -> void:
 	var registro := _planilla(pantalla)
 	var app := pantalla.caja()
 	var fila := _fila_de(app, Producto.Id.FERNET_GOD)
-	var sumar: Button = fila.get_child(SUMAR)
+	var sumar: Button = _celda(fila, SUMAR)
 	for _vez in RegistroDeVentas.TOPE_POR_FILA + 1:
 		sumar.pressed.emit()
 	app.mostrar(registro)
-	assert_str((fila.get_child(UNIDADES) as Label).text).is_equal(
-		str(RegistroDeVentas.TOPE_POR_FILA)
-	)
+	assert_str((_celda(fila, UNIDADES) as Label).text).is_equal(str(RegistroDeVentas.TOPE_POR_FILA))
 	var sin_anotar := _fila_de(app, Producto.Id.ACTRONCITO)
-	(sin_anotar.get_child(RESTAR) as Button).pressed.emit()
+	(_celda(sin_anotar, RESTAR) as Button).pressed.emit()
 	app.mostrar(registro)
-	assert_str((sin_anotar.get_child(UNIDADES) as Label).text).is_equal("0")
+	assert_str((_celda(sin_anotar, UNIDADES) as Label).text).is_equal("0")
 
 
 func test_el_total_de_la_noche_entra_entero() -> void:
@@ -169,7 +176,7 @@ func test_la_imagen_dibujada_ocupa_todo_el_ancho_de_su_columna_y_el_alto_de_la_f
 	var app := pantalla.caja()
 	var columna: Label = app.get("_columna_imagen")
 	for panel: Control in (app.get("_filas") as Container).get_children():
-		var imagen: TextureRect = panel.get_child(0).get_child(IMAGEN).get_child(0)
+		var imagen: TextureRect = _celda(panel, IMAGEN).get_child(0)
 		assert_int(imagen.stretch_mode).is_equal(TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
 		var lado := minf(
 			imagen.size.x / imagen.texture.get_width(), imagen.size.y / imagen.texture.get_height()
@@ -187,7 +194,7 @@ func test_la_marca_y_el_rubro_mas_largos_entran_en_su_columna_sin_puntos_suspens
 	await get_tree().process_frame
 	for panel: Node in (pantalla.caja().get("_filas") as Container).get_children():
 		for columna: int in [MARCA, RUBRO]:
-			var etiqueta := panel.get_child(0).get_child(columna) as Label
+			var etiqueta := _celda(panel, columna) as Label
 			assert_float(_ancho_del_texto(etiqueta)).is_less_equal(etiqueta.size.x)
 
 
@@ -208,7 +215,7 @@ func test_cada_columna_del_encabezado_arranca_en_la_misma_x_que_las_de_las_filas
 	}
 	for panel: Node in (app.get("_filas") as Container).get_children():
 		for indice: int in encabezados:
-			var celda := panel.get_child(0).get_child(indice) as Control
+			var celda := _celda(panel, indice) as Control
 			var encabezado: Label = app.get(encabezados[indice])
 			assert_float(celda.get_global_rect().position.x).is_equal_approx(
 				encabezado.get_global_rect().position.x, 1.0
@@ -265,7 +272,7 @@ func test_todas_las_filas_se_alcanzan_con_la_rueda_dentro_de_la_pantalla() -> vo
 	var barra := desplazamiento.get_v_scroll_bar()
 	var ultima: Control = app.get("_filas").get_children().back()
 	assert_float(barra.max_value).is_greater_equal(ultima.position.y + ultima.size.y)
-	var boton: Button = ultima.get_child(0).get_child(SUMAR)
+	var boton: Button = _celda(ultima, SUMAR)
 	assert_bool(boton.mouse_force_pass_scroll_events).is_true()
 	var rueda := InputEventMouseButton.new()
 	rueda.button_index = MOUSE_BUTTON_WHEEL_DOWN
@@ -287,9 +294,9 @@ func test_cada_click_habilitado_del_registro_emite_boton_pulsado() -> void:
 		[], Apertura.inventario_de_la_jornada(1, [], {}, {}, RandomNumberGenerator.new())
 	)
 	pantalla.caja().mostrar(RegistroDeVentas.new(Catalogo.todos(), atender))
-	var fila := (pantalla.caja().get("_filas") as Container).get_child(0).get_child(0)
-	var sumar: Button = fila.get_child(SUMAR)
-	var restar: Button = fila.get_child(RESTAR)
+	var fila := (pantalla.caja().get("_filas") as Container).get_child(0)
+	var sumar: Button = _celda(fila, SUMAR)
+	var restar: Button = _celda(fila, RESTAR)
 	sumar.pressed.emit()
 	sumar.pressed.emit()
 	restar.pressed.emit()

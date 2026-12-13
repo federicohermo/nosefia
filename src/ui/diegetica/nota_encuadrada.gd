@@ -7,11 +7,8 @@ const COLOR_DEL_TACHADO := Color(0.8, 0.05, 0.03)
 ## El grosor del tachado y la altura de su línea dentro del renglón, en renglones.
 const GROSOR_DEL_TACHADO := 0.06
 const ALTURA_DEL_TACHADO := 0.55
-## El diseño vertical: la hoja crece hasta casi el ancho, y la salida va al pie.
-const ESCALA_DEL_PAPEL_EN_VERTICAL := 1.6
-const ALTO_DEL_PAPEL_EN_VERTICAL := 280.0
-const IMAGEN_EN_VERTICAL := Rect2(20, 250, 1040, 1520)
-const SALIDA_EN_VERTICAL := Rect2(40, 1810, 1000, 60)
+## En vertical la hoja y la imagen crecen hasta el ancho de la pantalla, y la salida va al pie.
+const ALTO_DE_LA_SALIDA := 60.0
 
 @export var _marco: Control
 @export var _titulo: Label
@@ -30,7 +27,6 @@ var _papel_apaisado := Vector2.ZERO
 func _ready() -> void:
 	_salida.text = LienzoDeManada.TEXTO_DE_SALIDA
 	RotuloDeSalida.poner_en(_salida)
-	LienzoDeManada.admitir_vertical(_marco)
 	_papel_apaisado = _papel.position
 	get_viewport().size_changed.connect(_ajustar)
 	_ajustar()
@@ -95,15 +91,23 @@ func _pintar_tachados(nota: NotaPegada) -> void:
 
 func _ajustar() -> void:
 	var pantalla := get_viewport().get_visible_rect().size
-	LienzoDeManada.ajustar(_marco, pantalla)
-	var vertical := LienzoDeManada.tamano_del_diseno(pantalla) == LienzoDeManada.TAMANO_VERTICAL
-	_papel.scale = Vector2.ONE * (ESCALA_DEL_PAPEL_EN_VERTICAL if vertical else 1.0)
+	var vertical := LienzoDelTelefono.ajustar(_marco, pantalla)
+	var libre := LienzoDelTelefono.libre(_marco, pantalla)
+	LienzoDelTelefono.letra(_salida, LienzoDelTelefono.LETRA_DE_LECTURA, vertical)
+	LienzoDelTelefono.colocar(
+		_salida,
+		pantalla,
+		Rect2(libre.position.x, libre.end.y - ALTO_DE_LA_SALIDA, libre.size.x, ALTO_DE_LA_SALIDA)
+	)
+	libre.size.y -= ALTO_DE_LA_SALIDA + LienzoDelTelefono.SEPARACION
+	LienzoDelTelefono.colocar(_imagen, pantalla, libre)
+	_papel.scale = Vector2.ONE
 	_papel.position = _papel_apaisado
 	if vertical:
-		var ancho := _papel.size.x * _papel.scale.x
-		_papel.position = Vector2((_marco.size.x - ancho) / 2.0, ALTO_DEL_PAPEL_EN_VERTICAL)
-	LienzoDeManada.colocar_en_vertical(_imagen, pantalla, IMAGEN_EN_VERTICAL)
-	LienzoDeManada.colocar_en_vertical(_salida, pantalla, SALIDA_EN_VERTICAL)
+		var escala := minf(libre.size.x / _papel.size.x, libre.size.y / _papel.size.y)
+		var hoja := _papel.size * escala
+		_papel.scale = Vector2.ONE * escala
+		_papel.position = libre.position + (libre.size - hoja) / 2.0
 
 
 static func texto_de_renglones(nota: NotaPegada) -> String:

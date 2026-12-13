@@ -73,7 +73,7 @@ func test_el_subtitulo_y_el_comprador_no_pisan_los_controles() -> void:  # AC-PL
 	await _abrir()
 	var hud: Hud = _almacen.get_node("Interfaz/Hud")
 	var largo := "una palabra tras otra ".repeat(8)
-	for tamano: Vector2i in [APAISADO, Vector2i(390, 844)]:
+	for tamano: Vector2i in [APAISADO, Vector2i(390, 844), Vector2i(360, 800)]:
 		get_window().size = tamano
 		await _cuadros()
 		hud.mostrar_subtitulo(largo)
@@ -97,8 +97,11 @@ func _no_dibujan_la_hora() -> void:
 		assert_object(hora.search(texto.text)).is_null()
 
 
+## Ni los botones de abajo ni la franja de arriba, y se lee sin zoom.
 func _no_pisa_los_controles(texto: Control) -> void:
 	var rect := texto.get_global_rect()
 	assert_bool(Rect2(Vector2.ZERO, get_window().size).encloses(rect)).is_true()
 	for nombre: StringName in EN_LOS_BORDES:
 		assert_bool(rect.intersects(_rect(_control(nombre)))).is_false()
+	_afirmar_libre_la_franja([texto], "subtítulo %s" % get_window().size)
+	_afirmar_legible(texto, "subtítulo %s" % get_window().size)

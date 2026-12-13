@@ -27,31 +27,19 @@ const TEXTO_DE_COBRAR := "COBRAR"
 const TEXTO_DE_DESPACHAR := "DESPACHAR SIN COBRAR"
 const TEXTO_SIN_NADIE := "No hay nadie en la ventanilla."
 
-## Hasta dónde llega el diálogo, en el lienzo. En vertical queda más arriba del borde: abajo va el
-## botón Agarrar/Soltar.
+## Hasta dónde llega el diálogo en apaisado, en el lienzo. En vertical llega hasta los botones de
+## acción, y a lo ancho: abajo va Agarrar/Soltar.
 const PIE_DEL_DIALOGO := 1000.0
-const PIE_DEL_DIALOGO_EN_VERTICAL := 1200.0
-const DIALOGO_EN_VERTICAL := Rect2(40, 964, 1000, 236)
-## El panel en vertical: el cliente arriba, después el pedido y abajo el cobro.
-const EN_VERTICAL := {
-	^"Cabecera": Rect2(40, 280, 1000, 50),
-	^"Titulo": Rect2(60, 285, 500, 48),
-	^"Cliente": Rect2(40, 355, 1000, 65),
-	^"Nombre": Rect2(60, 425, 960, 90),
-	^"PanelPedido": Rect2(30, 525, 1020, 570),
-	^"Pedido": Rect2(54, 540, 972, 64),
-	^"SeparadorPedido": Rect2(54, 615, 972, 2),
-	^"Lectura": Rect2(54, 635, 972, 440),
-	^"PanelCobro": Rect2(30, 1115, 1020, 700),
-	^"Cobro": Rect2(54, 1130, 972, 64),
-	^"SeparadorCobro": Rect2(54, 1205, 972, 2),
-	^"Estado": Rect2(54, 1225, 972, 230),
-	^"Cobrar": Rect2(54, 1475, 972, 140),
-	^"Despachar": Rect2(54, 1645, 972, 140),
-	^"Salida": Rect2(40, 1840, 1000, 60),
-}
+const ALTO_MINIMO_DEL_DIALOGO := 136.0
+## El panel en vertical, de arriba abajo: el cliente, el pedido, que se lleva el alto que sobra, el
+## cobro con sus botones al pie y la salida. Las medidas van en el lienzo del teléfono.
+const ALTO_DEL_RENGLON := 72.0
+const ALTO_DEL_NOMBRE := 120.0
+const ALTO_DEL_ESTADO := 200.0
+const ALTO_DE_LA_SALIDA := 60.0
+const RELLENO := 24.0
 ## Lo que en vertical no tiene lugar.
-const DECORACION_APAISADA: Array[NodePath] = [^"Linea", ^"Solapa"]
+const DECORACION_APAISADA: Array[NodePath] = [^"Cabecera", ^"Linea", ^"Solapa"]
 
 @export var _fondo: ColorRect
 @export var _marco: Control
@@ -72,6 +60,8 @@ const DECORACION_APAISADA: Array[NodePath] = [^"Linea", ^"Solapa"]
 @export var _texto: RichTextLabel
 
 var _version_fisica: bool = false
+var _vertical: bool = false
+var _letra_del_dialogo: int = 0
 ## Si el cursor está sobre un fragmento de pista: ese clic es de la pista y no avanza el diálogo.
 var _sobre_un_fragmento: bool = false
 
@@ -88,8 +78,6 @@ func _ready() -> void:
 	RotuloDeSalida.poner_en(_salida)
 	ArrastreDeLista.en(_renglones.get_parent() as ScrollContainer)
 	ArrastreDeLista.en(_aviso.get_parent() as ScrollContainer)
-	LienzoDeManada.admitir_vertical(_marco)
-	LienzoDeManada.admitir_vertical(_fisico)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
 	_ajustar_al_viewport()
 	_cobrar.text = TEXTO_DE_COBRAR
@@ -98,6 +86,7 @@ func _ready() -> void:
 	_despachar.pressed.connect(despacho_pedido.emit)
 	_blanco.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_texto.mouse_filter = Control.MOUSE_FILTER_STOP
+	_letra_del_dialogo = _texto.get_theme_font_size(&"normal_font_size")
 	_texto.meta_underlined = false
 	_texto.meta_clicked.connect(func(identidad: Variant) -> void: pista_pedida.emit(str(identidad)))
 	_texto.meta_hover_started.connect(func(_identidad: Variant) -> void: _sobre_un_fragmento = true)
@@ -161,13 +150,27 @@ func _mostrar_comprador(atencion: Atencion) -> void:
 	visible = true
 
 
+## La letra del diálogo no baja de la del comprador en el local, que se mide con el lado corto de
+## la pantalla: en un teléfono la del lienzo apaisado no se lee.
 func _acomodar_dialogo() -> void:
-	var vertical := _fisico.size == LienzoDeManada.TAMANO_VERTICAL
-	_burbuja.size.y = maxf(136.0, float(_texto.get_content_height()) + 30.0)
+	var pantalla := get_viewport().get_visible_rect().size
+	var vertical := LienzoDelTelefono.es_vertical(pantalla)
+	var letra := _letra_del_dialogo
+	if DetectorDeModoDeEntrada.tactil_activo() or vertical:
+		var en_pantalla := Hud.LETRA_TACTIL_DEL_COMPRADOR * ControlesTactiles.unidad_de(pantalla)
+		letra = maxi(letra, ceili(en_pantalla / _fisico.scale.y))
+	for propiedad: StringName in [&"normal_font_size", &"bold_font_size"]:
+		_texto.add_theme_font_size_override(propiedad, letra)
+	var pie := PIE_DEL_DIALOGO
+	if vertical:
+		var libre := LienzoDelTelefono.libre(_fisico, pantalla, true)
+		_burbuja.position.x = libre.position.x
+		_burbuja.size.x = libre.size.x
+		pie = libre.end.y
+	_burbuja.size.y = 0.0
+	_burbuja.size.y = maxf(ALTO_MINIMO_DEL_DIALOGO, float(_texto.get_content_height()) + 30.0)
 	# El contenedor no baja de su contenido: se apoya con el alto que le quedó.
-	_burbuja.position.y = (
-		(PIE_DEL_DIALOGO_EN_VERTICAL if vertical else PIE_DEL_DIALOGO) - _burbuja.size.y
-	)
+	_burbuja.position.y = pie - _burbuja.size.y
 
 
 ## Reemplaza los renglones de la atención anterior.
@@ -185,6 +188,7 @@ func _pintar(lineas: Array[String]) -> void:
 		etiqueta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		etiqueta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_renglones.add_child(etiqueta)
+		LienzoDelTelefono.letra(etiqueta, LienzoDelTelefono.LETRA_DE_LECTURA, _vertical)
 
 
 ## Los botones sólo tienen sentido con alguien del otro lado del vidrio.
@@ -195,14 +199,60 @@ func _botones(hay_alguien: bool) -> void:
 
 func _ajustar_al_viewport() -> void:
 	var pantalla := get_viewport().get_visible_rect().size
-	LienzoDeManada.ajustar(_marco, pantalla)
-	LienzoDeManada.ajustar(_fisico, pantalla)
-	for nombre: NodePath in EN_VERTICAL:
-		LienzoDeManada.colocar_en_vertical(
-			_marco.get_node(nombre) as Control, pantalla, EN_VERTICAL[nombre]
-		)
-	var vertical := LienzoDeManada.tamano_del_diseno(pantalla) == LienzoDeManada.TAMANO_VERTICAL
+	_vertical = LienzoDelTelefono.ajustar(_marco, pantalla)
+	LienzoDelTelefono.ajustar(_fisico, pantalla)
+	var lugares := _en_vertical(LienzoDelTelefono.libre(_marco, pantalla))
+	for nombre: NodePath in lugares:
+		LienzoDelTelefono.colocar(_marco.get_node(nombre) as Control, pantalla, lugares[nombre])
 	for nombre in DECORACION_APAISADA:
-		(_marco.get_node(nombre) as Control).visible = not vertical
-	LienzoDeManada.colocar_en_vertical(_burbuja, pantalla, DIALOGO_EN_VERTICAL)
+		(_marco.get_node(nombre) as Control).visible = not _vertical
+	for texto: Control in [
+		_titulo, _cliente, _nombre, _pedido, _cobro, _salida, _aviso, _cobrar, _despachar
+	]:
+		LienzoDelTelefono.letra(texto, LienzoDelTelefono.LETRA_DE_LECTURA, _vertical)
+	for renglon: Control in _renglones.get_children():
+		LienzoDelTelefono.letra(renglon, LienzoDelTelefono.LETRA_DE_LECTURA, _vertical)
+	# En apaisado el diálogo recupera su lugar; en vertical lo ubica `_acomodar_dialogo`.
+	LienzoDelTelefono.colocar(_burbuja, pantalla, Rect2(_burbuja.position, _burbuja.size))
 	_acomodar_dialogo.call_deferred()
+
+
+## Dónde va cada parte del panel en vertical, dentro de `libre`.
+func _en_vertical(libre: Rect2) -> Dictionary[NodePath, Rect2]:
+	var x := libre.position.x
+	var ancho := libre.size.x
+	var adentro := ancho - 2.0 * RELLENO
+	var y := libre.position.y
+	var lugares: Dictionary[NodePath, Rect2] = {
+		^"Titulo": Rect2(x + RELLENO, y, adentro, ALTO_DEL_RENGLON),
+		^"Cliente": Rect2(x, y + ALTO_DEL_RENGLON + RELLENO, ancho, ALTO_DEL_RENGLON),
+		^"Nombre":
+		Rect2(x + RELLENO, y + 2.0 * (ALTO_DEL_RENGLON + RELLENO), adentro, ALTO_DEL_NOMBRE),
+	}
+	var abajo := libre.end.y
+	lugares[^"Salida"] = Rect2(x, abajo - ALTO_DE_LA_SALIDA, ancho, ALTO_DE_LA_SALIDA)
+	abajo -= ALTO_DE_LA_SALIDA + RELLENO
+	var boton := LienzoDelTelefono.LADO_TOCABLE
+	var cobro_abajo := abajo
+	abajo -= RELLENO + boton
+	lugares[^"Despachar"] = Rect2(x + RELLENO, abajo, adentro, boton)
+	abajo -= RELLENO + boton
+	lugares[^"Cobrar"] = Rect2(x + RELLENO, abajo, adentro, boton)
+	abajo -= RELLENO + ALTO_DEL_ESTADO
+	lugares[^"Estado"] = Rect2(x + RELLENO, abajo, adentro, ALTO_DEL_ESTADO)
+	abajo -= RELLENO + 2.0
+	lugares[^"SeparadorCobro"] = Rect2(x + RELLENO, abajo, adentro, 2.0)
+	abajo -= RELLENO + ALTO_DEL_RENGLON
+	lugares[^"Cobro"] = Rect2(x + RELLENO, abajo, adentro, ALTO_DEL_RENGLON)
+	abajo -= RELLENO
+	lugares[^"PanelCobro"] = Rect2(x, abajo, ancho, cobro_abajo - abajo)
+	var pedido_abajo := abajo - RELLENO
+	var pedido_arriba := lugares[^"Nombre"].end.y + RELLENO
+	y = pedido_arriba + RELLENO
+	lugares[^"Pedido"] = Rect2(x + RELLENO, y, adentro, ALTO_DEL_RENGLON)
+	y += ALTO_DEL_RENGLON + RELLENO
+	lugares[^"SeparadorPedido"] = Rect2(x + RELLENO, y, adentro, 2.0)
+	y += 2.0 + RELLENO
+	lugares[^"Lectura"] = Rect2(x + RELLENO, y, adentro, pedido_abajo - RELLENO - y)
+	lugares[^"PanelPedido"] = Rect2(x, pedido_arriba, ancho, pedido_abajo - pedido_arriba)
+	return lugares
