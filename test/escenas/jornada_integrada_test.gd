@@ -251,7 +251,7 @@ func _registrar(almacen: Node3D) -> void:
 	escritorio.call("cerrar")
 
 
-## Los botones de una fila de la planilla: «−» en la columna 4 y «+» en la 6.
+## Los botones de una fila de la planilla, «−» y «+», por su nombre.
 func _boton_de_la_fila(filas: Node, indice: int, nombre: String) -> Button:
 	return filas.get_child(indice).find_child(nombre, true, false)
 
