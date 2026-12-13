@@ -58,7 +58,7 @@ func _fallas_de_encaje(vista: SubViewport, controles: Array[Control]) -> Array[S
 ## franja queda tapado.
 func _fallas_de_franja(vista: SubViewport, controles: Array[Control]) -> Array[String]:
 	var abajo_del_celular := (
-		ControlesTactiles.ESQUINA_DEL_CELULAR.y + ControlesTactiles.LADO_DEL_CELULAR
+		ControlesTactiles.ESQUINA_DEL_CELULAR.y + PantallaDelCelular.LADO_DEL_BOTON
 	)
 	var franja := (
 		abajo_del_celular
