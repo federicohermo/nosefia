@@ -29,9 +29,9 @@ func _antecedentes(n: int) -> Antecedentes:
 
 func _mensajes(n: int, medios: int, clases: Array[ReglasDelCierre.Clase]) -> Array[String]:
 	var llamados: Array[L] = [L.LOCAL_DESORDENADO]
-	return DevolucionDelJefe.armar(
-		COMPLETA, medios, _antecedentes(n), [], llamados, false, false, clases
-	)
+	var hechos := DevolucionDelJefe.Hechos.new()
+	hechos.desorden = clases
+	return DevolucionDelJefe.armar(COMPLETA, medios, _antecedentes(n), [], llamados, hechos)
 
 
 ## Las siete combinaciones, cada una con sus clases en el orden de la ficha.

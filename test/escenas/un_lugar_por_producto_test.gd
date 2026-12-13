@@ -7,7 +7,6 @@
 extends GdUnitTestSuite
 
 const ALMACEN := preload("res://src/escenas/almacen.tscn")
-const ReposicionManual := preload("res://src/escenas/puestos/reposicion_manual.gd")
 const AperturaConLugar := preload("res://test/escenas/apertura_con_lugar.gd")
 
 ## Hasta dónde se busca, delante de una unidad, un lugar donde el jugador entre parado, en
@@ -140,7 +139,7 @@ func _lugar_en_el_pasillo(almacen: Node3D, delante: Vector3, frente: Vector3) ->
 ## de las cuatro caras de un mueble.
 func test_la_mano_gira_el_frente_de_la_tanda_hacia_la_camara() -> void:
 	for frente: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.BACK, Vector3.FORWARD]:
-		var giro := ReposicionManual.giro_hacia_la_camara(frente)
+		var giro := DisposicionDeLaGondola.giro_hacia_la_camara(frente)
 		assert_vector(Basis(Vector3.UP, deg_to_rad(giro)) * frente).is_equal_approx(
 			Vector3.BACK, Vector3.ONE * 1e-5
 		)

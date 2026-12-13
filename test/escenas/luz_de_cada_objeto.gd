@@ -6,6 +6,12 @@ enum Clase { HORNEADO, SONDAS, EMISOR, TRANSPARENTE, SIN_SOMBREADO, SIN_GI, ESTA
 
 const Lector := preload("res://test/escenas/sondas_del_horneado.gd")
 
+## Lo que no está horneado ni emite ni va sin sombreado, por su modo de GI. El resto es `SIN_GI`.
+const CLASE_POR_MODO_DE_GI := {
+	GeometryInstance3D.GI_MODE_DYNAMIC: Clase.SONDAS,
+	GeometryInstance3D.GI_MODE_STATIC: Clase.ESTATICO_SIN_HORNEAR,
+}
+
 
 ## Cada objeto visible del mundo del local con su clase. Los de sondas, con la luz más alta que
 ## reciben del horneado de `sondas`, tomada en el centro de su caja como el motor.
@@ -41,25 +47,16 @@ static func _clase(objeto: GeometryInstance3D, horneado: bool) -> Clase:
 		if material is BaseMaterial3D:
 			var base := material as BaseMaterial3D
 			if base.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
-				if base.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
-					return Clase.TRANSPARENTE
-				return Clase.SIN_SOMBREADO
+				var opaco := base.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED
+				return Clase.SIN_SOMBREADO if opaco else Clase.TRANSPARENTE
 			if base.emission_enabled and base.emission_energy_multiplier > 0.0:
 				return Clase.EMISOR
 		elif material is ShaderMaterial:
 			var shader := (material as ShaderMaterial).shader
 			if shader != null and shader.code.contains("unshaded"):
-				if shader.code.contains("ALPHA"):
-					return Clase.TRANSPARENTE
-				return Clase.SIN_SOMBREADO
-	if horneado:
-		return Clase.HORNEADO
-	match objeto.gi_mode:
-		GeometryInstance3D.GI_MODE_DYNAMIC:
-			return Clase.SONDAS
-		GeometryInstance3D.GI_MODE_STATIC:
-			return Clase.ESTATICO_SIN_HORNEAR
-	return Clase.SIN_GI
+				var con_alfa := shader.code.contains("ALPHA")
+				return Clase.TRANSPARENTE if con_alfa else Clase.SIN_SOMBREADO
+	return Clase.HORNEADO if horneado else CLASE_POR_MODO_DE_GI.get(objeto.gi_mode, Clase.SIN_GI)
 
 
 static func _materiales(objeto: GeometryInstance3D) -> Array[Material]:
