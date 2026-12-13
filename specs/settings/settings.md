@@ -327,7 +327,8 @@ apagada. CUANDO se abre, DEBE elegir la pestaña del
 conectado. SI no, ENTONCES DEBE elegir TÁCTIL en modo táctil (`BR-CFG-037`) y TECLADO Y MOUSE fuera
 de él. Las pestañas DEBEN elegirse como cualquier botón: con un toque, con el mouse y por foco, con
 las flechas, Tab o la cruceta, y X o ENTER. SI hay un joystick conectado, ENTONCES L1 y R1 DEBEN
-verse junto a las pestañas y pasar a la pestaña anterior y a la siguiente, sin dar la vuelta,
+verse junto a las pestañas (salvo en vertical, `BR-CFG-058`) y pasar a la pestaña anterior y a la
+siguiente, sin dar la vuelta,
 MIENTRAS la pantalla no espera una entrada; esperando una, DEBEN asignarse. La pestaña JOYSTICK DEBE
 mostrar «● JOYSTICK CONECTADO».
 
@@ -468,7 +469,8 @@ Debajo DEBE haber dos leyendas, cada renglón con su ícono y su texto. La prime
 izquierda: Moverse», «Deslizar a la derecha: Mirar», «Interactuar», «Examinar» y «Agacharse». La
 segunda: «Agarrar / Soltar», «Abrir el celular», «Pausa» y «Salir de interfaces». Junto a las
 leyendas DEBE haber una nota que diga que Agarrar, Interactuar y Examinar aparecen cuando se pueden
-usar: en apaisado entre las dos, y en vertical debajo. Las leyendas llevan el tamaño de letra de su diseño, no el de la lista. La pestaña es sólo
+usar: en apaisado entre las dos, y en vertical debajo. En el diseño apaisado las leyendas llevan el
+tamaño de letra de su diseño, y en el vertical, el de la lista. La pestaña es sólo
 informativa: NO DEBE ofrecer reasignar nada, NO DEBE esperar una entrada y los controles dibujados
 NO DEBEN responder. En el diseño apaisado, una flecha a la izquierda DEBE pasar a la pestaña
 JOYSTICK.
@@ -482,9 +484,10 @@ leyendas van debajo del celular en una sola columna. Lo que no entra en el alto 
 desplazando la lista con el dedo, y nada DEBE salirse a lo ancho. En un teléfono de 360×800 a
 430×932, el texto DEBE medir al menos 16 puntos, cada pestaña, cada tecla y VOLVER al menos 44×44
 puntos, y nada DEBE quedar en la franja de arriba que ocupan los controles táctiles. El vertical
-no tiene flecha: las pestañas ya quedan a mano. CUANDO la pantalla gira, el sistema DEBE cambiar de
-diseño en el momento, y NO DEBE cambiar la pestaña elegida ni dejar a medias la espera de una
-entrada. En apaisado y en una tablet apaisada DEBE usar el diseño apaisado.
+no tiene flecha, porque las pestañas ya quedan a mano. Tampoco DEBE mostrar L1 y R1 junto a ellas,
+aunque haya un joystick conectado; los dos siguen pasando de pestaña. CUANDO la pantalla gira, el
+sistema DEBE cambiar de diseño en el momento, y NO DEBE cambiar la pestaña elegida ni dejar a medias
+la espera de una entrada. En apaisado y en una tablet apaisada DEBE usar el diseño apaisado.
 
 ## Criterios de aceptación
 
@@ -772,8 +775,8 @@ tomar el foco.
 
 ### AC-CFG-034 — La pantalla detecta el joystick *(verifica BR-CFG-031)*
 
-DADO un joystick conectado ENTONCES la pestaña JOYSTICK dice «● JOYSTICK CONECTADO», está habilitada
-y L1 y R1 se ven junto a las pestañas; DADO ninguno ENTONCES no dice nada, está apagada y L1 y R1 no
+DADO el diseño apaisado y un joystick conectado ENTONCES la pestaña JOYSTICK dice
+«● JOYSTICK CONECTADO», está habilitada y L1 y R1 se ven junto a las pestañas; DADO ninguno ENTONCES no dice nada, está apagada y L1 y R1 no
 se ven. DADO ningún joystick CUANDO se elige JOYSTICK ENTONCES se ve el aviso de conectar un joystick
 y ninguna acción. DADO la pantalla abierta en TECLADO Y MOUSE CUANDO se conecta un joystick ENTONCES
 la pestaña se habilita, L1 y R1 aparecen y sigue elegida TECLADO Y MOUSE. DADO la pantalla abierta en
@@ -986,6 +989,9 @@ arriba que el borde de abajo de la pausa y del botón del celular de los control
 sale a lo ancho, y lo que no entra en el alto está en la lista que se desplaza. DADO TÁCTIL ENTONCES el celular de ejemplo entra en el ancho y las dos leyendas
 quedan debajo, una encima de la otra, sin solaparse. CUANDO la pantalla pasa a 844×390 ENTONCES
 sigue la misma pestaña, con el diseño apaisado, y al volver a 390×844, el vertical.
+
+DADO un joystick conectado ENTONCES en 1920×1080 L1 y R1 se ven junto a las pestañas, y en 390×844
+no se ven. En 390×844, CUANDO llega R1 ENTONCES se pasa a la pestaña siguiente.
 
 ### AC-CFG-073 — Girar no deja la espera a medias *(verifica BR-CFG-058)*
 
