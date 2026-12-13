@@ -993,18 +993,19 @@ contenido DEBE detenerse al soltar.
 MIENTRAS el historial se arrastra o sigue por inercia, un mensaje nuevo DEBE agregarse en su lugar
 sin mover lo que se ve ni cortar el arrastre.
 
-### BR-INV-194 — En vertical el celular ocupa la pantalla
+### BR-INV-194 — En vertical el celular es una app a pantalla completa
 
-MIENTRAS la pantalla está en vertical, el teléfono, con su funda y su barra de estado, DEBE quedar
-entero dentro de la pantalla, en 9:16 y tan grande como lo permitan el ancho y el alto libre debajo
-de los botones táctiles de arriba. Al subir y al bajar DEBE entrar y salir por el borde inferior de
-la pantalla. En apaisado, también en una tablet, DEBE verse como fija BR-INV-027.
+MIENTRAS la pantalla está en vertical, el celular DEBE ocupar la pantalla entera, como una app del
+teléfono, sin funda. Su barra de estado DEBE ir en la franja de los botones táctiles de arriba,
+entre ellos y sin pisarlos. Nada más del celular DEBE entrar en esa franja. Al subir y al bajar DEBE
+entrar y salir por el borde inferior de la pantalla. En apaisado, también en una tablet, DEBE verse
+como fija BR-INV-027.
 
 ### BR-INV-195 — En vertical los botones del celular se aciertan con el dedo
 
-MIENTRAS la pantalla está en vertical, las filas de conversaciones, la opción de un chat, los
-botones de respuesta, los del pedido, las casillas de su lista y el de volver DEBEN medir al menos
-**44×44** en una pantalla de 390×844.
+MIENTRAS la pantalla está en vertical, las filas de conversaciones, el buscador, la opción de un
+chat, los botones de respuesta, los del pedido, las casillas de su lista y el de volver DEBEN medir
+al menos **44×44** en una pantalla de 390×844.
 
 ### BR-INV-196 — Girar la pantalla no cambia lo que se está mirando
 
@@ -1024,6 +1025,18 @@ devolver la pantalla normal.
 CUANDO el celular empieza a cerrarse, el sistema DEBE soltar el foco del buscador, para que el
 teclado en pantalla se cierre. El buscador DEBE filtrar mientras se escribe, también con ese
 teclado.
+
+### BR-INV-199 — En vertical el celular se lee sin zoom
+
+MIENTRAS la pantalla está en vertical, todo texto del celular DEBE medir al menos **16 puntos** en
+un teléfono de 360 de ancho o más. En apaisado cada texto DEBE volver a su tamaño.
+
+### BR-INV-200 — En vertical la opción va abajo y las fotos al ancho
+
+MIENTRAS la pantalla está en vertical, la opción de un chat DEBE quedar fija abajo, sobre el campo
+del mensaje, a la vista mientras el historial se desplaza. Las fotos del chat DEBEN ocupar casi
+todo el ancho del historial. En apaisado la opción DEBE volver al final del historial y las fotos a
+su tamaño.
 
 ### BR-INV-110 — La séptima jornada trae cinco chats de compradores que se quejan de un cobro
 
@@ -2051,20 +2064,22 @@ mismo arrastre con mouse ENTONCES al soltar queda quieto. La lista de conversaci
 DADO un chat en su último mensaje CUANDO el dedo lo está arrastrando, o sigue por inercia, y llega
 un mensaje ENTONCES el mensaje se agrega, la posición no salta al final y el arrastre sigue.
 
-### AC-INV-247 — El teléfono entero en vertical *(verifica BR-INV-194)*
+### AC-INV-247 — La app a pantalla completa en vertical *(verifica BR-INV-194)*
 
-DADO el celular abierto en modo táctil CUANDO la pantalla mide 390×844 y 820×1180 ENTONCES la
-funda y la barra de estado, con su hora y su wifi o su ícono de sin conexión, quedan dentro de la
-pantalla, el teléfono está en 9:16 y no pisa los botones de arriba. DADO 844×390, 1180×820 y
+DADO el celular abierto en modo táctil CUANDO la pantalla mide 360×800, 390×844, 430×932 y
+820×1180 ENTONCES el celular cubre la pantalla entera, y la hora y el wifi o su ícono de sin
+conexión quedan dentro de la pantalla sin pisar los botones de arriba. DADO la lista de
+conversaciones y un chat con una queja sin responder en 390×844 ENTONCES nada de lo que se lee o se
+aprieta, fuera de la barra de estado, entra en la franja de esos botones. DADO 844×390, 1180×820 y
 1920×1080 ENTONCES el teléfono queda donde y como estaba sin estas reglas. DADO el celular cerrado
 en 390×844 ENTONCES no queda ninguna parte suya a la vista.
 
 ### AC-INV-248 — 44 puntos para el dedo *(verifica BR-INV-195)*
 
 DADO 390×844 CUANDO se ven la lista de conversaciones, un chat con opción, una queja sin responder
-y la lista del pedido abierta ENTONCES cada fila, la opción, los dos botones de respuesta,
-«Hacer pedido», «Enviar», cada casilla y el botón de volver miden al menos 44×44. CUANDO la
-pantalla pasa a 1920×1080 ENTONCES recuperan su tamaño.
+y la lista del pedido abierta ENTONCES cada fila, el buscador, la opción, los dos botones de
+respuesta, «Hacer pedido», «Enviar», cada casilla y el botón de volver miden al menos 44×44.
+CUANDO la pantalla pasa a 1920×1080 ENTONCES recuperan su tamaño.
 
 ### AC-INV-249 — Girar conserva el chat, el lugar y la cuenta *(verifica BR-INV-196)*
 
@@ -2084,6 +2099,19 @@ notas ENTONCES queda centrado y avisa que llegó una sola vez.
 
 DADO el menú de chats con el buscador enfocado CUANDO se escribe ENTONCES la lista filtra. CUANDO
 el celular empieza a bajar ENTONCES el buscador ya no tiene el foco.
+
+### AC-INV-252 — Se lee sin zoom *(verifica BR-INV-199)*
+
+DADO 360×800, 390×844 y 430×932 CUANDO se ven la lista de conversaciones y un chat con fotos, un
+mensaje con error de red, una queja sin responder y una opción ENTONCES cada texto a la vista mide
+al menos 16 puntos. CUANDO la pantalla pasa a 1920×1080 ENTONCES la hora vuelve a su tamaño.
+
+### AC-INV-253 — La opción fija abajo y las fotos al ancho *(verifica BR-INV-200)*
+
+DADO un chat largo con una opción en 390×844 CUANDO el historial está arriba y cuando está abajo
+ENTONCES la opción se ve entera debajo del historial y mide al menos 44×44. CUANDO la pantalla pasa
+a 1920×1080 ENTONCES la opción vuelve al historial. DADO un chat con una foto en 390×844 ENTONCES la
+foto ocupa al menos el 85 % del ancho del historial, y en 1920×1080 menos.
 
 ### AC-INV-120 — La nota está sólo si 6C está activa *(verifica BR-INV-071, BR-INV-050)*
 
