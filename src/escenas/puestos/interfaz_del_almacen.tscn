@@ -63,5 +63,7 @@ _avisos = NodePath("../PilaDeNotificaciones")
 
 [connection signal="pausado" from="ControlDePausa" to="MenuDePausa" method="mostrar"]
 [connection signal="reanudado" from="ControlDePausa" to="MenuDePausa" method="ocultar"]
+[connection signal="pausado" from="ControlDePausa" to="Hud" method="pausar" binds= [true]]
+[connection signal="reanudado" from="ControlDePausa" to="Hud" method="pausar" binds= [false]]
 [connection signal="reanudar_pedido" from="MenuDePausa" to="ControlDePausa" method="reanudar"]
 [connection signal="volver_al_menu_pedido" from="MenuDePausa" to="ControlDePausa" method="pedir_volver_al_menu"]

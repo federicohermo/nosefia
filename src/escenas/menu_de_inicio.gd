@@ -112,6 +112,8 @@ func _ready() -> void:
 	_configuraciones.cerrada.connect(_al_cerrar_las_configuraciones)
 	var caso := CasoDeInvestigacion.de_la_partida()
 	var prueba := PartidaDePrueba.desde_busqueda(ArranqueDePrueba.busqueda_de_la_pagina())
+	if prueba != null and prueba.con_zona_segura:
+		ZonaSeguraSimulada.mostrar_en(get_tree())
 	_logros_pantalla.preparar(
 		ArranqueDePrueba.logros_a_mostrar(prueba, ArchivoDeLogros.new().cargar(), caso), caso
 	)

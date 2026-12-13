@@ -2,8 +2,12 @@
 ## acción, la pausa o la salida, el botón del celular y el deslizar que gira la vista.
 ##
 ## **No decide ninguna regla**: cada botón entrega la misma acción que el mouse, y quien ya la
-## atiende contesta. Van a las esquinas de la pantalla y no a las del lienzo centrado, así que no
+## atiende contesta. Van a las esquinas del área segura y no a las del lienzo centrado, así que no
 ## usan el marco de Manada: una unidad de este marco es un punto de una pantalla de 430 de alto.
+##
+## Siguen la guía de Apple para controles táctiles: la pausa y el celular arriba, los botones de
+## acción al alcance del pulgar derecho en su esquina, y el resto de la pantalla libre para mover
+## con el pulgar izquierdo y mirar con el derecho.
 class_name ControlesTactiles
 extends CanvasLayer
 
@@ -121,15 +125,20 @@ static func franja_de_arriba(pantalla: Vector2) -> Rect2:
 		)
 		+ REALCE
 	)
-	return Rect2(0.0, 0.0, pantalla.x, pie * unidad_de(pantalla))
+	var segura := LienzoDeManada.area_segura(pantalla)
+	return Rect2(0.0, 0.0, pantalla.x, segura.position.y + pie * unidad_de(pantalla))
 
 
-## Lo que dejan libre la franja de arriba y los botones de acción, en píxeles de `pantalla`.
+## Lo que dejan libre la franja de arriba y los botones de acción, adentro del área segura, en
+## píxeles de `pantalla`.
 static func zona_libre(pantalla: Vector2) -> Rect2:
 	var libre := LIBRE_EN_VERTICAL if pantalla.x < pantalla.y else LIBRE_EN_APAISADO
 	libre *= unidad_de(pantalla)
+	var segura := LienzoDeManada.area_segura(pantalla)
 	var arriba := franja_de_arriba(pantalla).end.y
-	return Rect2(libre.x, arriba, pantalla.x - libre.x - libre.y, pantalla.y - libre.z - arriba)
+	var izquierda := segura.position.x + libre.x
+	var derecha := segura.end.x - libre.y
+	return Rect2(izquierda, arriba, derecha - izquierda, segura.end.y - libre.z - arriba)
 
 
 ## Los píxeles de un punto del diseño de los controles en una pantalla de `pantalla` píxeles.
@@ -409,17 +418,21 @@ func _ofrecido(metodo: StringName) -> bool:
 	return false
 
 
+## El marco cubre la pantalla entera, para que el dedo apoye en cualquier lado; los botones van
+## a las esquinas de `segura`, el área segura en unidades del marco.
 func _acomodar(pantalla: Vector2) -> void:
 	_pantalla = pantalla
 	var unidad := unidad_de(pantalla)
 	_marco.scale = Vector2.ONE * unidad
 	_marco.size = pantalla / unidad
-	var lienzo := _marco.size
-	var vertical := lienzo.x < lienzo.y
-	_controles[SALIDA].position = ESQUINA_DE_LA_SALIDA
+	var area := LienzoDeManada.area_segura(pantalla)
+	var segura := Rect2(area.position / unidad, area.size / unidad)
+	var vertical := pantalla.x < pantalla.y
+	_controles[SALIDA].position = segura.position + ESQUINA_DE_LA_SALIDA
 	var celular := _controles[CELULAR]
 	celular.position = Vector2(
-		lienzo.x - ESQUINA_DEL_CELULAR.x - celular.size.x, ESQUINA_DEL_CELULAR.y
+		segura.end.x - ESQUINA_DEL_CELULAR.x - celular.size.x,
+		segura.position.y + ESQUINA_DEL_CELULAR.y
 	)
 	var esquinas := {
 		AGARRAR: ESQUINA_DE_AGARRAR,
@@ -429,22 +442,24 @@ func _acomodar(pantalla: Vector2) -> void:
 	}
 	for nombre: StringName in esquinas:
 		var control := _controles[nombre]
-		control.position = lienzo - (esquinas[nombre] as Vector2) - control.size
-	_acomodar_la_indicacion(vertical)
+		control.position = segura.end - (esquinas[nombre] as Vector2) - control.size
+	_acomodar_la_indicacion(vertical, segura)
 	_celular.zona_del_boton = Rect2(celular.position * unidad, celular.size * unidad)
 	_avisos.bajar((celular.position.y + celular.size.y + AIRE_BAJO_EL_CELULAR) * unidad)
 	_hud.dejar_libres_los_controles(zona_libre(pantalla), pantalla, unidad)
 
 
-## En vertical, por encima del abanico.
-func _acomodar_la_indicacion(vertical: bool) -> void:
-	var lienzo := _marco.size
+## Del lado de mirar y fuera del alcance de los avisos, que bajan desde el celular, y del
+## subtítulo, que sube desde el pie. En vertical, por encima del abanico; en apaisado, entre el
+## centro y los botones de acción, a media altura.
+func _acomodar_la_indicacion(vertical: bool, segura: Rect2) -> void:
 	_deslizar.reset_size()
-	var centro := (
-		Vector2(lienzo.x * 0.75, lienzo.y - 274.0)
-		if vertical
-		else Vector2(lienzo.x / 2.0 + 206.0, lienzo.y / 2.0 - 81.0)
-	)
+	var centro := Vector2(segura.end.x - segura.size.x * 0.25, segura.end.y - 274.0)
+	if not vertical:
+		var racimo := segura.end.x - ESQUINA_DE_EXAMINAR.x - LADO_DEL_BOTON
+		centro = Vector2(
+			(segura.get_center().x + racimo) / 2.0, segura.position.y + segura.size.y * 0.62
+		)
 	_deslizar.position = centro - _deslizar.size / 2.0
 
 

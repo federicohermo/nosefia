@@ -214,6 +214,12 @@ static func _nombre_del_evento(evento: InputEvent) -> String:
 	return OS.get_keycode_string(codigo)
 
 
+## Con la pausa abierta no se ve nada del turno: el subtítulo o el diálogo del comprador
+## quedarían encima del juego, junto a los botones de la pausa. Al reanudar vuelven como estaban.
+func pausar(en_pausa: bool) -> void:
+	visible = not en_pausa
+
+
 ## Borra la línea en el acto. La llaman el fin del examen y la jornada que se abre.
 func vaciar_subtitulo() -> void:
 	_linea.soltar()

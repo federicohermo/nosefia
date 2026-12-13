@@ -78,14 +78,16 @@ var _entro := false
 var _salio := false
 var _avisando := false
 var _tactil := false
-## El margen de arriba que trae la escena.
+## Los márgenes de arriba y de los costados que trae la escena.
 var _arriba := 0.0
+var _costados := Vector2.ZERO
 ## El margen de arriba que piden los controles táctiles.
 var _pedido := 0.0
 
 
 func _ready() -> void:
 	_arriba = _marco.offset_top
+	_costados = Vector2(_marco.offset_left, _marco.offset_right)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
 	_pila.sort_children.connect(_desplazar_carteles)
 	_ajustar_al_viewport()
@@ -319,15 +321,21 @@ func _ajustar_al_viewport() -> void:
 		_partir_el_texto(aviso.cartel)
 
 
-## El único que escribe dónde empieza la pila. En vertical o con los botones táctiles baja por
-## debajo de las esquinas.
+## El único que escribe dónde empieza la pila. Va adentro del área segura y, en vertical o con
+## los botones táctiles, baja por debajo de las esquinas.
 func _ubicar() -> void:
 	var disponible := get_viewport().get_visible_rect().size
 	var vertical := LienzoDeManada.tamano_del_diseno(disponible) == LienzoDeManada.TAMANO_VERTICAL
+	var segura := LienzoDeManada.area_segura(disponible)
 	var esquinas := 0.0
 	if _tactil or vertical:
 		esquinas = FRANJA_DE_LAS_ESQUINAS * minf(disponible.x, disponible.y)
-	_marco.position.y = maxf(_arriba, maxf(_pedido, esquinas))
+	var corrido := disponible.x - segura.end.x
+	_marco.offset_left = _costados.x - corrido
+	_marco.offset_right = _costados.y - corrido
+	_marco.position.y = maxf(
+		segura.position.y + _arriba, maxf(_pedido, segura.position.y + esquinas)
+	)
 
 
 ## En vertical, el texto que no entra a lo ancho sigue en otro renglón.
@@ -335,7 +343,8 @@ func _partir_el_texto(cartel: PanelContainer) -> void:
 	var disponible := get_viewport().get_visible_rect().size
 	var vertical := LienzoDeManada.tamano_del_diseno(disponible) == LienzoDeManada.TAMANO_VERTICAL
 	var simbolo := cartel.get_child(0).get_child(0) as Control
-	var libre := (disponible.x - 2.0 * MARGEN) / _marco.scale.x - _estilo.get_minimum_size().x
+	var ancho := LienzoDeManada.area_segura(disponible).size.x
+	var libre := (ancho - 2.0 * MARGEN) / _marco.scale.x - _estilo.get_minimum_size().x
 	libre -= simbolo.custom_minimum_size.x + SEPARACION_DEL_SIMBOLO
 	for etiqueta: Label in cartel.find_children("*", "Label", true, false):
 		if vertical:
