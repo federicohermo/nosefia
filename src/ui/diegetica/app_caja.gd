@@ -128,6 +128,7 @@ class Fila:
 
 func _ready() -> void:
 	_titulo.text = TEXTO_DEL_TITULO
+	MargenDeLaSalida.poner_en(_titulo)
 	_subtitulo.text = TEXTO_DEL_SUBTITULO
 	_ayuda.text = TEXTO_DE_AYUDA
 	_operador.text = TEXTO_DEL_OPERADOR

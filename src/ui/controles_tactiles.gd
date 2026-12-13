@@ -112,7 +112,21 @@ func _ready() -> void:
 ## Dónde queda la salida en una pantalla de `pantalla` píxeles.
 static func zona_de_la_salida(pantalla: Vector2) -> Rect2:
 	var unidad := unidad_de(pantalla)
-	return Rect2(ESQUINA_DE_LA_SALIDA * unidad, Vector2.ONE * LADO_DE_LA_SALIDA * unidad)
+	var esquina := LienzoDeManada.area_segura(pantalla).position + ESQUINA_DE_LA_SALIDA * unidad
+	return Rect2(esquina, Vector2.ONE * LADO_DE_LA_SALIDA * unidad)
+
+
+## El botón del celular, en píxeles de `pantalla`.
+static func zona_del_celular(pantalla: Vector2) -> Rect2:
+	var unidad := unidad_de(pantalla)
+	var lado := PantallaDelCelular.LADO_DEL_BOTON * unidad
+	var segura := LienzoDeManada.area_segura(pantalla)
+	return Rect2(
+		segura.end.x - ESQUINA_DEL_CELULAR.x * unidad - lado,
+		segura.position.y + ESQUINA_DEL_CELULAR.y * unidad,
+		lado,
+		lado
+	)
 
 
 ## La franja de arriba en una pantalla de `pantalla` píxeles: de borde a borde, hasta el pie de la

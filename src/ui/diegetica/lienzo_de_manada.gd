@@ -34,13 +34,19 @@ static func area_segura(disponible: Vector2) -> Rect2:
 	return AreaSegura.en(disponible)
 
 
-## Escala `marco` para que el lienzo entre en el área segura de `disponible`, y lo centra ahí.
+## Escala `marco` para que el lienzo entre en el área segura de una pantalla de `disponible`
+## píxeles, y lo centra ahí.
 static func ajustar(marco: Control, disponible: Vector2) -> void:
-	var lugar := area_segura(disponible)
 	var diseno := TAMANO_DEL_DISENO
 	if marco.has_meta(_CON_DISENO_VERTICAL):
 		diseno = tamano_del_diseno(disponible)
 		marco.size = diseno
+	encajar(marco, area_segura(disponible), diseno)
+
+
+## Escala `marco`, con un lienzo de `diseno`, para que entre en `lugar`, y lo centra ahí. `lugar`
+## ya tiene que estar dentro del área segura.
+static func encajar(marco: Control, lugar: Rect2, diseno: Vector2 = TAMANO_DEL_DISENO) -> void:
 	var factor := minf(lugar.size.x / diseno.x, lugar.size.y / diseno.y)
 	marco.scale = Vector2.ONE * factor
 	marco.position = lugar.position + (lugar.size - diseno * factor) / 2.0

@@ -77,6 +77,7 @@ func mostrar_conjunta(activa: bool) -> void:
 
 func mostrar() -> void:
 	visible = true
+	_correr_del_celular_tactil()
 
 
 func ocultar() -> void:
@@ -104,6 +105,24 @@ func _acomodar() -> void:
 		libre.size.y -= boton.size.y + LienzoDelTelefono.SEPARACION
 	LienzoDelTelefono.colocar(_margenes, ventana, libre)
 	LienzoDelTelefono.colocar(_boton_del_celular, ventana, boton)
+	_correr_del_celular_tactil()
+
+
+## En apaisado con los botones táctiles, el del celular va arriba a la derecha, sobre el lugar de
+## este botón: se corre a su izquierda lo justo para no quedar debajo.
+func _correr_del_celular_tactil() -> void:
+	var ventana := get_viewport().get_visible_rect().size
+	if LienzoDelTelefono.es_vertical(ventana):
+		return
+	var corrimiento := 0.0
+	if DetectorDeModoDeEntrada.tactil_activo():
+		var tactil := ControlesTactiles.zona_del_celular(ventana)
+		var escala := _marco.scale.x
+		var fin := _marco.position.x + (POSICION_DEL_BOTON.x + TAMANO_DEL_BOTON.x) * escala
+		var borde := tactil.position.x - LienzoDelTelefono.SEPARACION * escala
+		corrimiento = maxf(0.0, fin - borde) / escala
+	_boton_del_celular.offset_left = POSICION_DEL_BOTON.x - corrimiento
+	_boton_del_celular.offset_right = POSICION_DEL_BOTON.x + TAMANO_DEL_BOTON.x - corrimiento
 
 
 func _armar_el_boton_del_celular() -> void:
@@ -142,11 +161,20 @@ func _ajustar_al_viewport() -> void:
 	LienzoDelTelefono.ajustar(_marco, ventana)
 	# En vertical no entran lado a lado: el celular se abre encima del registro.
 	var vertical := LienzoDeManada.tamano_del_diseno(ventana) == LienzoDeManada.TAMANO_VERTICAL
-	if not _conjunta or vertical:
-		return
+	if _conjunta and not vertical:
+		_encajar_junto_al_celular(ventana)
+	_correr_del_celular_tactil()
+
+
+func _encajar_junto_al_celular(ventana: Vector2) -> void:
 	var lienzo := _marco.scale.x
 	var margen := MARGEN_CON_EL_CELULAR * lienzo
 	var celular := _marco.position.x + PantallaDelCelular.borde_izquierdo_en_la_conjunta() * lienzo
-	var libre := Rect2(margen, margen, celular - 2.0 * margen, ventana.y - 2.0 * margen)
-	LienzoDeManada.ajustar(_marco, libre.size)
-	_marco.position += libre.position
+	var segura := LienzoDeManada.area_segura(ventana)
+	var libre := Rect2(
+		segura.position.x + margen,
+		segura.position.y + margen,
+		celular - segura.position.x - 2.0 * margen,
+		segura.size.y - 2.0 * margen
+	)
+	LienzoDeManada.encajar(_marco, libre)

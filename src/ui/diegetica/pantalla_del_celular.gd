@@ -999,8 +999,8 @@ func _letra_legible(control: Control, letras: Array[StringName], vertical: bool)
 
 
 ## La app ocupa la pantalla entera y entra y sale por abajo. Su ancho de diseño llena el ancho de la
-## pantalla, y su alto, todo el alto. La barra de estado baja hasta el borde de los botones
-## táctiles, así que lo demás empieza debajo de ellos.
+## pantalla, y su alto, todo el alto; lo que muestra queda dentro del área segura. La barra de
+## estado baja hasta el borde de los botones táctiles, así que lo demás empieza debajo de ellos.
 func _posar_en_vertical() -> void:
 	var encuadre := get_viewport().get_visible_rect().size
 	var escala := encuadre.x / TAMANO.x
@@ -1008,8 +1008,12 @@ func _posar_en_vertical() -> void:
 	_telefono.scale = Vector2.ONE * escala / _lienzo.scale
 	var y := lerpf(encuadre.y, 0.0, _recorrido.posicion())
 	_telefono.position = (Vector2(0.0, y) - _lienzo.position) / _lienzo.scale
+	var segura := LienzoDeManada.area_segura(encuadre)
+	var marco := _telefono.get_theme_stylebox(&"panel") as StyleBoxFlat
+	marco.content_margin_top = segura.position.y / escala
+	marco.content_margin_bottom = (encuadre.y - segura.end.y) / escala
 	var franja := zona_del_boton.end.y / escala
-	var arriba := _telefono.get_theme_stylebox(&"panel").get_margin(SIDE_TOP)
+	var arriba := marco.content_margin_top
 	_barra_de_estado.custom_minimum_size.y = maxf(
 		BarraDeEstadoDelCelular.TAMANO_DEL_ICONO.y, franja - arriba
 	)
