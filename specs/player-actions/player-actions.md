@@ -3,7 +3,7 @@ schema_version: 1
 capability_id: CAP-PLY
 status: ratified
 owner: por definir
-provenance: GDD «Controles»; fichas «8. Tarea: Reposición», «Notas», «Interfaces virtuales durante la jornada» y «Referencia de controles»; decisiones de #368, #369, #370, #373 y #382; migración de los specs 003, 004, 006, 014, 034, 043; fichas de interacción, limpieza y basura revisadas el 2026-10-15; decisiones de #425, bordes de GJ-52 (#428) e interacción directa con compradores (#429); ocho jornadas de #526; cuartito de limpieza de #541; depósito trabado en la jornada 1 y baño abierto en todas de #574; salida voluntaria de #573; ticket escrito de #580; agacharse de #177; empuje de útiles y bolsas de #563; hoja que se frena con lo pesado de #218; patada a la unidad de #219; compuerta del mostrador empujada de #695; Esc que sale de las interfaces de #607; joystick de #380; la fila «7B» de la lista de pistas e hipótesis y la fila «Palanca» de «Objetos interactuables», de #790; la fila «Llave» de «Objetos interactuables», de #810; la tapa del contenedor que ofrece lo mismo que el cuerpo de #868, ficha GJ-84; correr con Shift y agacharse en Ctrl, decididos por el dueño sin issue; correr a 1,4 y agacharse como interruptor, del QA de #942; vista en vertical y referencia dentro de la pantalla, GJ-107 y decisiones del 2026-12-11 (#988); el toque en modo táctil, decisiones del dueño del 2026-12-11 sobre los controles para celular, #987; controles en pantalla, GJ-107, frame «CONTROLES – TÁCTIL» y decisiones del 2026-12-11, #989; controles táctiles según la guía de Apple «Game controls», QA del 2026-12-12 sobre #989; los puestos del local con el dedo y en vertical, GJ-107 y decisiones del 2026-12-11, #992
+provenance: GDD «Controles»; fichas «8. Tarea: Reposición», «Notas», «Interfaces virtuales durante la jornada» y «Referencia de controles»; decisiones de #368, #369, #370, #373 y #382; migración de los specs 003, 004, 006, 014, 034, 043; fichas de interacción, limpieza y basura revisadas el 2026-10-15; decisiones de #425, bordes de GJ-52 (#428) e interacción directa con compradores (#429); ocho jornadas de #526; cuartito de limpieza de #541; depósito trabado en la jornada 1 y baño abierto en todas de #574; salida voluntaria de #573; ticket escrito de #580; agacharse de #177; empuje de útiles y bolsas de #563; hoja que se frena con lo pesado de #218; patada a la unidad de #219; compuerta del mostrador empujada de #695; Esc que sale de las interfaces de #607; joystick de #380; la fila «7B» de la lista de pistas e hipótesis y la fila «Palanca» de «Objetos interactuables», de #790; la fila «Llave» de «Objetos interactuables», de #810; la tapa del contenedor que ofrece lo mismo que el cuerpo de #868, ficha GJ-84; correr con Shift y agacharse en Ctrl, decididos por el dueño sin issue; correr a 1,4 y agacharse como interruptor, del QA de #942; vista en vertical y referencia dentro de la pantalla, GJ-107 y decisiones del 2026-12-11 (#988); el toque en modo táctil, decisiones del dueño del 2026-12-11 sobre los controles para celular, #987; controles en pantalla, GJ-107, frame «CONTROLES – TÁCTIL» y decisiones del 2026-12-11, #989; controles táctiles según la guía de Apple «Game controls», QA del 2026-12-12 sobre #989; los puestos del local con el dedo y en vertical, GJ-107 y decisiones del 2026-12-11, #992; diseño vertical propio de cada puesto y textos legibles a 390×844, QA del 2026-12-12 sobre #992
 ---
 
 # Capacidad: lo que el empleado puede hacer
@@ -720,9 +720,10 @@ indicación ni los botones de acción, salvo **Examinar** mientras se examina al
 está en pausa NO DEBE mostrar ningún control. Fuera del modo táctil tampoco.
 
 En modo táctil la referencia de controles (BR-PLY-035) NO DEBE pintarse, y el subtítulo y el
-diálogo del comprador DEBEN quedar fuera de la zona de los botones, con la letra en proporción al
-lado corto de la pantalla, como los controles. La mira no cambia. La hora NO
-DEBE dibujarse en estos controles.
+diálogo del comprador DEBEN quedar entre la franja de arriba —la del botón de arriba a la izquierda
+y la del celular— y los botones de abajo, partidos en renglones, con la letra en proporción al
+lado corto de la pantalla, como los controles. A 390×844 esa letra DEBE medir al menos 16 puntos.
+La mira no cambia. La hora NO DEBE dibujarse en estos controles.
 
 ### BR-PLY-083 — El joystick de la pantalla camina y corre
 
@@ -836,8 +837,12 @@ lista se cierra o se oculta con un arrastre en curso, el arrastre DEBE terminar.
 ### BR-PLY-094 — Los puestos tienen diseño vertical
 
 MIENTRAS la pantalla está en vertical, la computadora, el programa de tickets, las notas y la
-ventanilla —el panel de cobro y el diálogo— DEBEN usar un diseño sobre un lienzo de 1080×1920 que
-quede entero dentro de la pantalla. En apaisado DEBEN verse como siempre. CUANDO la orientación
+ventanilla —el panel de cobro y el diálogo— DEBEN usar un diseño propio sobre un lienzo de 1080 de
+ancho que llene la pantalla. Nada de lo que se lee ni se toca DEBE quedar debajo de la franja de
+arriba de BR-PLY-082. Lo que no entra DEBE desplazarse con el dedo, y al soltarlo en movimiento
+DEBE seguir con la inercia del celular. Los botones principales DEBEN ir al pie, fijos mientras
+el contenido se desplaza. En apaisado DEBEN verse como siempre, salvo la letra del diálogo, que
+en modo táctil no baja de la del comprador de BR-PLY-082. CUANDO la orientación
 cambia con un puesto abierto, DEBE reacomodarse sin cerrarse ni perder lo cargado: las cantidades
 del registro, los renglones del ticket y el texto del diálogo. La imagen de una nota DEBE entrar
 entera. La computadora con el celular a la vista es de
@@ -846,7 +851,7 @@ entera. La computadora con el celular a la vista es de
 ### BR-PLY-095 — Con el dedo se acierta
 
 En una pantalla de 390×844, cada botón, renglón y fila que se toca en los puestos de BR-PLY-094 DEBE
-medir al menos 44 puntos de lado.
+medir al menos 44 puntos de lado, y cada texto que se lee al menos 16 puntos.
 
 ## Criterios de aceptación
 
@@ -2099,7 +2104,8 @@ deslizar gira lo examinado y no la vista.
 ### AC-PLY-231 — El subtítulo queda libre de controles *(verifica BR-PLY-082)*
 
 DADO modo táctil con un subtítulo largo y con un diálogo de comprador CUANDO la pantalla mide
-844×390 o 390×844 ENTONCES ninguno de los dos se sale de la pantalla ni pisa un botón. DADO modo táctil
+844×390, 390×844 o 360×800 ENTONCES ninguno de los dos se sale de la pantalla, pisa un botón ni
+entra en la franja de arriba, y a 390×844 la letra mide al menos 16 puntos. DADO modo táctil
 ENTONCES los controles no dibujan la hora.
 
 ### AC-PLY-232 — Pausa o salida, según Esc *(verifica BR-PLY-087, BR-PLY-054)*
@@ -2191,10 +2197,15 @@ espacio en el panel de la ventanilla CUANDO se arrastra ENTONCES se desplaza.
 
 ### AC-PLY-243 — Cada puesto en vertical *(verifica BR-PLY-094, BR-PLY-095)*
 
-DADO 390×844 y 820×1180 CUANDO se abre la computadora, el programa de tickets, una nota de texto,
-una nota con imagen o la ventanilla ENTONCES cada una usa el lienzo de 1080×1920 y todo lo que se
-lee y se toca queda dentro de la pantalla. DADO 390×844 ENTONCES ningún botón, renglón ni fila mide menos de
-44 puntos de lado. DADO 844×390 o 1180×820 ENTONCES cada elemento está donde estaba antes.
+DADO 390×844, 360×800, 430×932 y 820×1180 CUANDO se abre la computadora, el programa de tickets,
+una nota de texto, una nota con imagen o la ventanilla ENTONCES cada una usa un lienzo de 1080 de
+ancho que llena la pantalla, y todo lo que se lee y se toca queda dentro de la pantalla y fuera
+de la franja de arriba. DADO 390×844 ENTONCES ningún botón, renglón ni fila mide menos de 44 puntos
+de lado y ningún texto menos de 16. DADO 390×844, 360×800 o 844×390, con el comprador hablando,
+ENTONCES su diálogo, aun el más largo, entra entre la franja de arriba y Agarrar/Soltar sin
+pisarlo, y a 390×844 se lee con 16 puntos. DADO el registro soltado mientras se desplaza
+ENTONCES sigue desplazándose un rato. DADO 844×390 o 1180×820 ENTONCES cada elemento está donde
+estaba antes.
 
 ### AC-PLY-244 — Rotar no cierra ni borra *(verifica BR-PLY-094)*
 
