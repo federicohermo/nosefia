@@ -15,12 +15,10 @@ const ENTRANDO := "Entrando al local"
 const LADO_DEL_PUNTO := 0.2
 const DURACION_DEL_LATIDO := 0.9
 const DESFASE_DEL_PUNTO := 0.15
-## Los costados de la barra desde el centro del lienzo, en el apaisado y en el vertical, y las
-## medidas del vertical en píxeles de su lienzo.
-const COSTADOS_DEL_CENTRO: Array[Vector2] = [Vector2(-394, 368), Vector2(-460, 460)]
-const TAMANO_DE_LA_BARRA_VERTICAL := Vector2(880, 32)
-const LETRA_VERTICAL := 64
-const LETRA_DEL_DETALLE_VERTICAL := 40
+const TAMANO_DE_LA_BARRA_VERTICAL := Vector2(972, 44)
+const LETRA_VERTICAL := 86
+const LETRA_DEL_DETALLE_VERTICAL := 52
+const SEPARACION_VERTICAL := 36
 
 @export var presentacion: Presentacion = Presentacion.INICIAL
 @export var _marco: Control
@@ -30,6 +28,8 @@ const LETRA_DEL_DETALLE_VERTICAL := 40
 @export var _detalle: Label
 @export var _fondo: Control
 @export var _adornos: Array[Control]
+## El logo llena el alto que el vertical le sobra a la carga del arranque.
+@export var _marca: Control
 
 var _en_la_web := OS.has_feature("web")
 var _ubicacion_de_los_puntos := ""
@@ -118,11 +118,13 @@ func _latir(prendido: bool) -> void:
 
 ## En vertical la barra se agranda y el detalle se parte en renglones en vez de recortarse.
 func _acomodar() -> void:
-	LienzoDeManada.ajustar(_marco, size)
+	MarcoDeMenu.ajustar(_marco, size)
 	var vertical := LienzoDeManada.tamano_del_diseno(size) == LienzoDeManada.TAMANO_VERTICAL
-	var costados := COSTADOS_DEL_CENTRO[1 if vertical else 0]
-	_centro.offset_left = costados.x
-	_centro.offset_right = costados.y
+	_marca.visible = vertical and presentacion == Presentacion.INICIAL
+	if vertical:
+		_centro.add_theme_constant_override(&"separation", SEPARACION_VERTICAL)
+	else:
+		_centro.remove_theme_constant_override(&"separation")
 	_detalle.autowrap_mode = (
 		TextServer.AUTOWRAP_WORD_SMART if vertical else TextServer.AUTOWRAP_OFF
 	)

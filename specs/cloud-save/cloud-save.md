@@ -174,7 +174,8 @@ cuenta y dos botones: «Cerrar sesión» y «Borrar cuenta».
 MIENTRAS la pantalla de cuenta pide el email o el código, en vertical o en modo táctil, el campo y
 el botón principal DEBEN quedar enteros en la mitad de arriba de la pantalla, que es la que el
 teclado del sistema no tapa. En un teléfono de 390×844 puntos, cada paso de la pantalla DEBE entrar
-entero, y el campo y cada botón DEBEN medir al menos 44×44 puntos. CUANDO la pantalla gira, el
+entero, el campo y cada botón DEBEN medir al menos 44×44 puntos, y el texto al menos 16 puntos.
+Nada DEBE quedar en la franja de arriba que ocupan los controles táctiles. CUANDO la pantalla gira, el
 campo DEBE conservar su texto y el foco.
 
 ## Criterios de aceptación
@@ -357,7 +358,8 @@ juego abre de nuevo con la nube sana ENTONCES se decide como al iniciar sesión.
 DADO la pantalla de cuenta en 390×844, o en 844×390 en modo táctil, pidiendo el email o el código
 ENTONCES el campo y el botón principal quedan en la mitad de arriba. DADO 390×844 ENTONCES en cada
 paso —email, código, cuenta, borrado, conflicto y nube desactivada— nada se sale de la pantalla y
-el campo y cada botón miden al menos 44×44 puntos. DADO un texto a medio escribir CUANDO la
+el campo y cada botón miden al menos 44×44 puntos. El texto mide al menos 16 puntos y nada queda
+en la franja de los controles táctiles. DADO un texto a medio escribir CUANDO la
 pantalla gira ENTONCES el campo lo conserva y sigue elegido.
 
 ## No objetivos

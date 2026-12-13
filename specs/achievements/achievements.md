@@ -119,9 +119,9 @@ vertical las acomoda `BR-ACH-016`.
 
 ### BR-ACH-014 — Una entrada desbloqueada muestra, una bloqueada pregunta
 
-Una entrada desbloqueada DEBE mostrar su imagen pequeña y su nombre. Una pista descubierta muestra
-su foto y el título de su hipótesis, no el texto de su nota. Una entrada bloqueada DEBE mostrar la imagen de signo de pregunta y el
-texto «?????» en lugar de su nombre. Los nombres con «¿», «¡» y «…» DEBEN verse enteros.
+Una entrada desbloqueada DEBE mostrar su imagen y su nombre. Una pista descubierta muestra su foto
+y el título de su hipótesis, no el texto de su nota. Una entrada bloqueada DEBE mostrar la imagen
+de signo de pregunta y el texto «?????» en lugar de su nombre. Los nombres con «¿», «¡» y «…» DEBEN verse enteros.
 
 ### BR-ACH-015 — La pantalla se abre del menú de inicio y de la pausa
 
@@ -133,8 +133,11 @@ nada de la partida. El cierre y el regreso a cada menú los fija BR-SAV-016.
 
 MIENTRAS la pantalla está en vertical, el sistema DEBE apilar las tres columnas, una debajo de
 otra y en el mismo orden, en una sola lista. SI la lista no entra, ENTONCES arrastrar el dedo DEBE
-desplazarla. En un teléfono de 390×844 puntos, «Volver» DEBE medir al menos 44×44 puntos y nada
-DEBE salirse a lo ancho. CUANDO la pantalla gira, DEBE reacomodarse sin cerrarse y sin perder el
+desplazarla, y al soltar DEBE seguir con el envión del dedo. La foto de una pista descubierta
+DEBE ocupar el ancho de la lista y conservar sus proporciones. En un teléfono de 390×844 puntos,
+«Volver» DEBE medir al menos 44×44 puntos y quedar al pie, quieto mientras la lista se desplaza.
+El texto DEBE medir al menos 16 puntos. Nada DEBE salirse a lo ancho, ni quedar en la franja de
+arriba que ocupan los controles táctiles. CUANDO la pantalla gira, DEBE reacomodarse sin cerrarse y sin perder el
 lugar de la lista.
 
 ## Criterios de aceptación
@@ -232,7 +235,9 @@ jornada, el reloj ni el guardado.
 
 DADO la pantalla de logros en 390×844 ENTONCES pistas, finales y logros quedan una debajo de otra,
 nada se sale a lo ancho y «Volver» mide al menos 44×44 puntos. DADO la pantalla táctil CUANDO se
-arrastra la lista hasta el final ENTONCES se ve el último logro. DADO la lista desplazada CUANDO la
+arrastra la lista hasta el final ENTONCES se ve el último logro, y un arrastre rápido sigue
+después de soltar. DADO todo descubierto ENTONCES la foto de cada pista ocupa el ancho de la
+lista, el texto mide al menos 16 puntos y nada queda en la franja de los controles táctiles. DADO la lista desplazada CUANDO la
 pantalla pasa a 844×390 ENTONCES las tres columnas quedan una al lado de la otra, y CUANDO vuelve a
 390×844 ENTONCES la lista está en el mismo lugar.
 

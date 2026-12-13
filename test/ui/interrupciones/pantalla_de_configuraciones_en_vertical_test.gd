@@ -6,6 +6,8 @@ const ESCENA := "res://src/ui/interrupciones/pantalla_de_configuraciones.tscn"
 const C := Preferencias.Campo
 const TELEFONO := Vector2i(390, 844)
 const TELEFONO_APAISADO := Vector2i(844, 390)
+## Más ancha que el lienzo vertical en proporción: el marco queda más ancho que en un teléfono.
+const TABLET := Vector2i(820, 1180)
 ## El lado mínimo de lo que se toca, en puntos de la pantalla.
 const DEDO := 44.0
 
@@ -128,6 +130,21 @@ func test_en_apaisado_cada_nombre_queda_a_la_izquierda_de_sus_controles() -> voi
 			assert_float(rect.end.y).is_greater(nombre.position.y)
 
 
+func test_en_una_tablet_los_controles_comparten_el_renglon_de_abajo() -> void:  # AC-CFG-058
+	var pantalla := _pantalla(TABLET)
+	await _asentar()
+	for indice: int in pantalla.filas().size():
+		var nombre := _nombre(pantalla, indice).get_global_rect()
+		var controles := _tocables(pantalla.filas()[indice])
+		var renglon := (controles[0] as Control).get_global_rect().get_center().y
+		for control: Control in controles:
+			var rect := control.get_global_rect()
+			assert_float(rect.position.y).is_greater_equal(nombre.end.y - 0.5)
+			assert_float(rect.position.y).is_less(renglon)
+			assert_float(rect.end.y).is_greater(renglon)
+			assert_float(rect.end.x).is_less_equal(float(TABLET.x))
+
+
 func test_arrastrar_fuera_de_las_barras_desplaza_y_no_cambia_nada() -> void:  # AC-CFG-059
 	Input.emulate_touch_from_mouse = true
 	_con_la_letra_al_maximo()
@@ -181,3 +198,19 @@ func test_girar_no_cierra_ni_pierde_el_valor_el_foco_ni_el_lugar() -> void:  # A
 		assert_float(barra.value).is_equal_approx(Preferencias.maximo(C.BRILLO), 1e-6)
 		assert_bool(barra.has_focus()).is_true()
 	assert_int(lista.scroll_vertical).is_equal(lugar)
+
+
+func test_volver_queda_quieto_al_pie_mientras_la_lista_se_desplaza() -> void:  # AC-CFG-058
+	var tamano := Vector2i(360, 800)
+	var pantalla := _pantalla(tamano)
+	await _asentar()
+	var lista := _lista(pantalla)
+	var volver: Control = pantalla.get_node("Fondo/Panel/Volver")
+	var pie := volver.get_global_rect()
+	lista.scroll_vertical = int(lista.get_v_scroll_bar().max_value)
+	await _asentar()
+	var ultimo := _tocables(pantalla.filas().back()).back() as Control
+	assert_bool(lista.get_global_rect().grow(1.0).encloses(ultimo.get_global_rect())).is_true()
+	assert_bool(volver.get_global_rect().is_equal_approx(pie)).is_true()
+	assert_float(pie.end.y).is_greater_equal(tamano.y - 32.0)
+	assert_float(pie.size.y).is_greater_equal(DEDO)

@@ -25,11 +25,11 @@ func _pantalla(logros: Logros = Logros.new()) -> PantallaDeLogros:
 	return pantalla
 
 
-func _texto(entrada: HBoxContainer) -> String:
+func _texto(entrada: BoxContainer) -> String:
 	return (entrada.get_child(1) as Label).text
 
 
-func _imagen(entrada: HBoxContainer) -> Texture2D:
+func _imagen(entrada: BoxContainer) -> Texture2D:
 	return (entrada.get_child(0) as TextureRect).texture
 
 
@@ -70,14 +70,14 @@ func test_una_pista_sin_foto_ni_texto_no_entra_en_la_columna_de_pistas() -> void
 	var logros := Logros.new()
 	for pista: Pista in todas:
 		logros.descubrir_pista(pista.identidad)
-	for entrada: HBoxContainer in _pantalla(logros).entradas(PISTAS):
+	for entrada: BoxContainer in _pantalla(logros).entradas(PISTAS):
 		assert_str(_texto(entrada)).is_not_equal(PantallaDeLogros.TEXTO_BLOQUEADO)
 
 
 func test_lo_bloqueado_pregunta_en_las_tres_columnas() -> void:  # AC-ACH-013
 	var pantalla := _pantalla()
 	for columna: StringName in [PISTAS, FINALES, LOGROS]:
-		for entrada: HBoxContainer in pantalla.entradas(columna):
+		for entrada: BoxContainer in pantalla.entradas(columna):
 			assert_str(_texto(entrada)).is_equal(PantallaDeLogros.TEXTO_BLOQUEADO)
 			assert_object(_imagen(entrada)).is_same(PantallaDeLogros.IMAGEN_BLOQUEADA)
 
@@ -97,7 +97,7 @@ func test_el_signo_bloqueado_se_ve_del_color_del_texto_en_las_tres_columnas() ->
 	var pantalla := _pantalla()
 	var opaco := _pixel_opaco(PantallaDeLogros.IMAGEN_BLOQUEADA)
 	for columna: StringName in [PISTAS, FINALES, LOGROS]:
-		for entrada: HBoxContainer in pantalla.entradas(columna):
+		for entrada: BoxContainer in pantalla.entradas(columna):
 			assert_object(_imagen(entrada)).is_same(PantallaDeLogros.IMAGEN_BLOQUEADA)
 			var figura := entrada.get_child(0) as TextureRect
 			var signo := opaco * figura.self_modulate * figura.modulate
@@ -116,7 +116,7 @@ func test_el_icono_de_un_final_o_logro_alcanzado_se_ve_del_color_del_texto() -> 
 	var pantalla := _pantalla(logros)
 	var vistos := 0
 	for columna: StringName in [FINALES, LOGROS]:
-		for entrada: HBoxContainer in pantalla.entradas(columna):
+		for entrada: BoxContainer in pantalla.entradas(columna):
 			var figura := entrada.get_child(0) as TextureRect
 			assert_object(figura.texture).is_not_null()
 			assert_object(figura.texture).is_not_same(PantallaDeLogros.IMAGEN_BLOQUEADA)
@@ -230,7 +230,7 @@ func test_la_fuente_del_tema_dibuja_los_signos_de_los_nombres() -> void:  # AC-A
 		logros.desbloquear(logro)
 	var pantalla := _pantalla(logros)
 	var fuente := pantalla.marco().get_theme_font("font")
-	for entrada: HBoxContainer in pantalla.entradas(LOGROS):
+	for entrada: BoxContainer in pantalla.entradas(LOGROS):
 		for letra: String in _texto(entrada):
 			assert_bool(fuente.has_char(letra.unicode_at(0))).is_true()
 

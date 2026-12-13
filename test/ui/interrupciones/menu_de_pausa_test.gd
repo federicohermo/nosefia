@@ -203,6 +203,7 @@ func test_en_vertical_el_titulo_y_las_opciones_se_apilan_dentro_de_la_pantalla()
 	await _asentar()
 	var pantalla := Rect2(Vector2.ZERO, tamano)
 	var rectangulos := _rectangulos(menu)
+	assert_float(rectangulos.back().end.y).is_greater(tamano.y * 0.85)
 	for i in rectangulos.size():
 		assert_bool(pantalla.encloses(rectangulos[i])).is_true()
 		if i > 0:

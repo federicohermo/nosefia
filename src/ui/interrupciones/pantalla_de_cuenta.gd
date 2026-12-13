@@ -65,13 +65,15 @@ const COSTADO_DE_LA_COLUMNA := 560.0
 const COSTADO_DE_LA_COLUMNA_VERTICAL := 40.0
 const TECHO_DE_LA_COLUMNA := 300.0
 const TECHO_CON_TECLADO := 140.0
-const TECHO_DE_LA_COLUMNA_VERTICAL := 200.0
+const TECHO_DE_LA_COLUMNA_VERTICAL := 404.0
 const ALTO_DE_LA_COLUMNA := 460.0
+## Sin campo, la columna apoya sobre «Volver»: es lo que ocupa el pie del vertical.
+const PIE_DE_LA_COLUMNA_VERTICAL := 270.0
 ## Las medidas del diseño vertical, en píxeles de su lienzo.
 const TAMANO_DEL_CONTROL_VERTICAL := Vector2(0, 140)
-const TAMANO_DE_VOLVER_VERTICAL := Vector2(400, 130)
-const LETRA_VERTICAL := 44
-const LETRA_DEL_TITULO_VERTICAL := 56
+const TAMANO_DE_VOLVER_VERTICAL := Vector2(0, 144)
+const LETRA_VERTICAL := 52
+const LETRA_DEL_TITULO_VERTICAL := 68
 
 @export var _marco: Control
 @export var _titulo: Label
@@ -317,7 +319,7 @@ func _pintar() -> void:
 		boton.disabled = esperando
 	if esperando:
 		_en_vuelo.text = _texto_en_vuelo
-	_acomodar_la_columna()
+	_acomodar_la_columna.call_deferred()
 
 
 func _aparecer() -> void:
@@ -441,7 +443,7 @@ func _al_elegir(boton: Button, conservar_la_local: bool) -> void:
 
 func _ajustar_al_viewport() -> void:
 	var disponible := get_viewport().get_visible_rect().size
-	LienzoDeManada.ajustar(_marco, disponible)
+	MarcoDeMenu.ajustar(_marco, disponible)
 	for control: Control in _columna.get_children():
 		var alto := Vector2.ZERO if control is Label else TAMANO_DEL_CONTROL_VERTICAL
 		LienzoDeManada.agrandar_en_vertical(control, disponible, alto, LETRA_VERTICAL)
@@ -460,10 +462,21 @@ func _ajustar_al_viewport() -> void:
 func _acomodar_la_columna() -> void:
 	var disponible := get_viewport().get_visible_rect().size
 	var vertical := LienzoDeManada.tamano_del_diseno(disponible) == LienzoDeManada.TAMANO_VERTICAL
+	_mensaje.horizontal_alignment = (
+		HORIZONTAL_ALIGNMENT_LEFT if vertical else HORIZONTAL_ALIGNMENT_CENTER
+	)
+	_cuenta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if vertical else TextServer.AUTOWRAP_OFF
 	var costado := COSTADO_DE_LA_COLUMNA_VERTICAL if vertical else COSTADO_DE_LA_COLUMNA
 	var techo := TECHO_DE_LA_COLUMNA
 	if vertical:
-		techo = TECHO_DE_LA_COLUMNA_VERTICAL
+		techo = (
+			TECHO_DE_LA_COLUMNA_VERTICAL
+			if _campo.visible
+			else maxf(
+				TECHO_DE_LA_COLUMNA_VERTICAL,
+				_marco.size.y - PIE_DE_LA_COLUMNA_VERTICAL - _columna.get_combined_minimum_size().y
+			)
+		)
 	elif _campo.visible and DetectorDeModoDeEntrada.tactil_activo():
 		techo = TECHO_CON_TECLADO
 	_columna.offset_left = costado

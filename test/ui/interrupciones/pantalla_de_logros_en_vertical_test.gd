@@ -119,3 +119,45 @@ func test_girar_pone_las_columnas_de_costado_y_vuelve_al_mismo_lugar() -> void: 
 	await _asentar()
 	_assert_apiladas(pantalla)
 	assert_int(lista.scroll_vertical).is_equal(lugar)
+
+
+func test_la_foto_descubierta_se_lee_al_ancho_de_la_lista() -> void:  # AC-ACH-015
+	var pantalla := _pantalla(TELEFONO)
+	var caso := CasoDeInvestigacion.de_la_partida()
+	pantalla.preparar(Logros.completos(caso), caso)
+	pantalla.abrir()
+	await _asentar()
+	var entrada := pantalla.entradas(&"PISTAS")[0]
+	var figura := entrada.get_child(0) as TextureRect
+	var ancho := figura.get_global_rect().size.x
+	assert_float(ancho).is_greater_equal(TELEFONO.x - 48.0)
+
+
+func test_un_arrastre_rapido_continua_cuando_el_dedo_suelta() -> void:  # AC-ACH-015
+	Input.emulate_touch_from_mouse = true
+	var pantalla := _pantalla(TELEFONO)
+	await _asentar()
+	var lista := _lista(pantalla)
+	var desde := lista.get_global_rect().get_center()
+	var ventana := pantalla.get_viewport()
+	var apretar := InputEventMouseButton.new()
+	apretar.position = desde
+	apretar.button_index = MOUSE_BUTTON_LEFT
+	apretar.pressed = true
+	ventana.push_input(apretar, true)
+	var mover := InputEventMouseMotion.new()
+	mover.relative = Vector2(0, -80)
+	mover.position = desde + mover.relative
+	mover.button_mask = MOUSE_BUTTON_MASK_LEFT
+	ventana.push_input(mover, true)
+	var soltar := InputEventMouseButton.new()
+	soltar.position = mover.position
+	soltar.button_index = MOUSE_BUTTON_LEFT
+	ventana.push_input(soltar, true)
+	var al_soltar := lista.scroll_vertical
+	assert_int(al_soltar).is_greater(0)
+	await get_tree().create_timer(0.5).timeout
+	var al_frenar := lista.scroll_vertical
+	assert_int(al_frenar).is_greater(al_soltar)
+	await get_tree().create_timer(0.2).timeout
+	assert_int(lista.scroll_vertical).is_equal(al_frenar)
