@@ -602,7 +602,7 @@ func test_en_vertical_cada_cartel_entra_entero_bajo_los_botones() -> void:  # AC
 	assert_float((carteles[0] as Control).get_global_rect().position.y).is_greater_equal(borde)
 
 
-func test_en_modo_tactil_la_pila_baja() -> void:  # AC-NTF-048, AC-PLY-234
+func test_en_modo_tactil_apaisado_la_pila_va_junto_al_celular() -> void:  # AC-NTF-048, AC-PLY-234
 	var viewport: SubViewport = auto_free(SubViewport.new())
 	viewport.size = Vector2i(844, 390)
 	var borde := await _borde_de_los_botones(viewport.size)
