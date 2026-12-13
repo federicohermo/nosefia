@@ -3,10 +3,13 @@
 extends "res://test/escenas/local_tactil.gd"
 
 const VERTICAL := Vector2i(390, 844)
+const ANGOSTO := Vector2i(360, 800)
+const ALTO := Vector2i(430, 932)
 const TABLET := Vector2i(820, 1180)
-const RESTAR := 4
-const UNIDADES := 5
-const SUMAR := 6
+const VERTICALES: Array[Vector2i] = [VERTICAL, ANGOSTO, ALTO, TABLET]
+const RESTAR := "Restar"
+const UNIDADES := "Unidades"
+const SUMAR := "Sumar"
 
 
 func _computadora() -> Node3D:
@@ -43,7 +46,11 @@ func _abrir_una_nota(con_imagen: bool) -> void:
 
 func _fila(indice: int) -> Node:
 	var filas: Container = _pantalla_de_la_computadora().caja().get("_filas")
-	return filas.get_child(indice).get_child(0)
+	return filas.get_child(indice)
+
+
+func _de_la_fila(indice: int, nombre: String) -> Control:
+	return _fila(indice).find_child(nombre, true, false)
 
 
 func _lista_del_registro() -> ScrollContainer:
@@ -51,7 +58,7 @@ func _lista_del_registro() -> ScrollContainer:
 
 
 func _unidades(indice: int) -> String:
-	return (_fila(indice).get_child(UNIDADES) as Label).text
+	return (_de_la_fila(indice, UNIDADES) as Label).text
 
 
 func _medio(control: Control) -> Vector2:
@@ -75,6 +82,12 @@ func _subir_el_dedo(desde: Vector2, alto: float, levantar: bool = true) -> void:
 	if levantar:
 		_dedo(0, punto, false)
 	await _cuadros()
+
+
+## Lo que tarda en quedar quieta una lista soltada a la velocidad máxima.
+func _hasta_que_frene() -> void:
+	var frenado := InerciaDelArrastre.VELOCIDAD_MAXIMA / InerciaDelArrastre.FRENADO
+	await get_tree().create_timer(frenado + 0.2).timeout
 
 
 func _rueda_abajo(punto: Vector2) -> void:
@@ -124,8 +137,17 @@ func _afirmar_adentro(raiz: Node, donde: String) -> void:
 		)
 
 
-func _afirmar_diseno(marco: Control) -> void:
-	assert_vector(marco.size).is_equal(LienzoDeManada.TAMANO_VERTICAL)
+## En vertical: el lienzo del teléfono, todo dentro de la pantalla y nada bajo la franja de
+## arriba. En el teléfono, además, se lee sin zoom y se acierta con el dedo.
+func _afirmar_vertical(pantalla: Node, marco: Control, tocables: Array, donde: String) -> void:
+	var tamano := get_window().size
+	_afirmar_lienzo_del_telefono(marco)
+	_afirmar_adentro(pantalla, "%s %s" % [donde, tamano])
+	_afirmar_libre_la_franja(_a_la_vista(pantalla), "%s %s" % [donde, tamano])
+	if tamano == VERTICAL:
+		_afirmar_legible(pantalla, donde)
+		if not tocables.is_empty():
+			_afirmar_tocables(tocables, donde)
 
 
 func _textos(raiz: Node) -> Array:
@@ -199,7 +221,7 @@ func test_al_dejar_el_modo_tactil_vuelven_los_textos() -> void:  # AC-PLY-240
 	assert_bool((salida.get_node("Icono") as CanvasItem).visible).is_false()
 
 
-func test_arrastrar_el_registro_desplaza_sin_anotar() -> void:  # AC-PLY-241
+func test_arrastrar_el_registro_desplaza_sin_anotar() -> void:  # AC-PLY-241, AC-PLY-243
 	for tamano: Vector2i in [APAISADO, VERTICAL]:
 		get_window().size = tamano
 		await _abrir()
@@ -207,15 +229,20 @@ func test_arrastrar_el_registro_desplaza_sin_anotar() -> void:  # AC-PLY-241
 		await _cuadros()
 		var lista := _lista_del_registro()
 		var alto := _rect(lista).size.y * 0.6
-		var sumar: Button = _fila(2).get_child(SUMAR)
+		var sumar: Button = _de_la_fila(2, SUMAR)
 		await _subir_el_dedo(_medio(sumar), alto)
 		assert_int(lista.scroll_vertical).is_greater(0)
 		assert_str(_unidades(2)).is_equal("0")
+		# Soltado en movimiento, sigue solo un rato.
+		var al_soltar := lista.scroll_vertical
+		await _cuadros(6)
+		assert_int(lista.scroll_vertical).is_greater(al_soltar)
+		await _hasta_que_frene()
 		lista.scroll_vertical = 0
 		await _cuadros()
 		await _toque_en(_medio(sumar))
 		assert_str(_unidades(2)).is_equal("1")
-		await _toque_en(_medio(_fila(2).get_child(RESTAR)))
+		await _toque_en(_medio(_de_la_fila(2, RESTAR)))
 		assert_str(_unidades(2)).is_equal("0")
 		await _rueda_abajo(_medio(sumar))
 		assert_int(lista.scroll_vertical).is_greater(0)
@@ -227,7 +254,7 @@ func test_ocultar_el_registro_termina_el_arrastre() -> void:  # AC-PLY-241
 	_computadora().call("abrir")
 	await _cuadros()
 	var lista := _lista_del_registro()
-	var desde := _medio(_fila(2).get_child(SUMAR))
+	var desde := _medio(_de_la_fila(2, SUMAR))
 	await _subir_el_dedo(desde, 100.0, false)
 	_computadora().call("cerrar")
 	await _cuadros()
@@ -256,6 +283,7 @@ func test_el_selector_se_usa_a_toques() -> void:  # AC-PLY-242
 	assert_int(lista.scroll_vertical).is_greater(0)
 	assert_bool(selector.esta_abierta()).is_true()
 	assert_object(selector.elegido()).is_null()
+	await _hasta_que_frene()
 	lista.scroll_vertical = 0
 	await _cuadros()
 	await _toque_en(_medio(primero))
@@ -272,32 +300,33 @@ func test_la_computadora_entra_en_vertical() -> void:  # AC-PLY-243
 	var jornada := ReglasDeLaPartida.PRIMERA_JORNADA
 	while not Apertura.pide(jornada, Tarea.Tipo.RESPONDER_QUEJAS):
 		jornada += 1
-	for tamano: Vector2i in [VERTICAL, TABLET]:
+	for tamano: Vector2i in VERTICALES:
 		get_window().size = tamano
 		await _abrir(M.TACTIL, Partida.desde({"jornada": jornada}))
 		_computadora().call("abrir")
 		await _cuadros(4)
 		var pantalla := _pantalla_de_la_computadora()
-		_afirmar_diseno(pantalla.get("_marco"))
-		_afirmar_adentro(pantalla, "computadora %s" % tamano)
 		var app := pantalla.caja()
+		var filas: Container = app.get("_filas")
+		_afirmar_vertical(
+			pantalla,
+			pantalla.get("_marco"),
+			_botones(pantalla) + filas.get_children(),
+			"computadora"
+		)
 		assert_bool((app.get("_total") as Control).is_visible_in_tree()).is_true()
 		# La planilla no se sale de su lugar ni pisa la cabecera.
 		assert_bool(_rect(app).grow(0.5).encloses(_rect(app.get_node("Columnas")))).is_true()
-		if tamano == VERTICAL:
-			var filas: Container = app.get("_filas")
-			_afirmar_tocables(_botones(pantalla) + filas.get_children(), "computadora")
 		_almacen.free()
 
 
 func test_el_programa_de_tickets_entra_en_vertical() -> void:  # AC-PLY-243
-	for tamano: Vector2i in [VERTICAL, TABLET]:
+	for tamano: Vector2i in VERTICALES:
 		get_window().size = tamano
 		await _abrir(M.TACTIL, Partida.desde({"jornada": GeneradorDeTickets.JORNADA_SIN_LECTOR}))
 		_caja().call("abrir")
 		await _cuadros(4)
-		_afirmar_diseno(_programa().marco)
-		_afirmar_adentro(_programa(), "tickets %s" % tamano)
+		_afirmar_vertical(_programa(), _programa().marco, _botones(_programa()), "tickets")
 		var selector := _programa().selectores[2]
 		var cabecera: Button = selector.get_node("Cabecera")
 		await _toque_en(_medio(cabecera))
@@ -306,20 +335,21 @@ func test_el_programa_de_tickets_entra_en_vertical() -> void:  # AC-PLY-243
 		var pantalla := Rect2(Vector2.ZERO, Vector2(tamano)).grow(0.5)
 		assert_bool(pantalla.encloses(_rect(lista))).is_true()
 		if tamano == VERTICAL:
-			_afirmar_tocables(_botones(_programa()), "tickets")
+			_afirmar_legible(lista, "lista de tickets")
+			_afirmar_tocables(_botones(lista), "lista de tickets")
 		_almacen.free()
 
 
 func test_las_notas_entran_en_vertical() -> void:  # AC-PLY-243
-	for tamano: Vector2i in [VERTICAL, TABLET]:
+	for tamano: Vector2i in VERTICALES:
 		get_window().size = tamano
 		await _abrir()
 		for con_imagen: bool in [false, true]:
 			_abrir_una_nota(con_imagen)
 			await _cuadros(4)
 			assert_bool(_notas().call("esta_abierta")).is_true()
-			_afirmar_diseno(_vista_de_la_nota().get("_marco"))
-			_afirmar_adentro(_vista_de_la_nota(), "nota %s %s" % [tamano, con_imagen])
+			var vista := _vista_de_la_nota()
+			_afirmar_vertical(vista, vista.get("_marco"), [], "nota %s" % con_imagen)
 			_notas().call("cerrar")
 			await _cuadros()
 		_almacen.free()
@@ -337,7 +367,7 @@ func _girar(tamano: Vector2i) -> void:
 	await _cuadros(4)
 
 
-func test_en_tablet_apaisada_la_x_no_tapa_el_titulo_de_la_computadora() -> void:  # AC-PLY-239
+func test_en_tablet_apaisada_la_x_no_tapa_el_titulo_de_la_computadora() -> void:  # AC-PLY-245
 	get_window().size = TABLET_APAISADA
 	await _abrir(M.AUTOMATICO)
 	_computadora().call("abrir")
@@ -348,10 +378,10 @@ func test_en_tablet_apaisada_la_x_no_tapa_el_titulo_de_la_computadora() -> void:
 	_dedo(0, _punto_de_la_mirada(), true)
 	_dedo(0, _punto_de_la_mirada(), false)
 	await _cuadros(4)
-	_afirmar_libre_de_la_x(titulo)
+	_afirmar_libre_de_la_x(titulo, pantalla.get("_marco"))
 	pantalla.mostrar_conjunta(true)
 	await _cuadros(4)
-	_afirmar_libre_de_la_x(titulo)
+	_afirmar_libre_de_la_x(titulo, pantalla.get("_marco"))
 	pantalla.mostrar_conjunta(false)
 	_mover_el_mouse()
 	await _cuadros(4)
@@ -362,7 +392,7 @@ func test_rotar_la_computadora_no_cierra_ni_borra() -> void:  # AC-PLY-244
 	await _abrir()
 	_computadora().call("abrir")
 	await _cuadros(4)
-	await _toque_en(_medio(_fila(1).get_child(SUMAR)))
+	await _toque_en(_medio(_de_la_fila(1, SUMAR)))
 	var antes := _rectangulos(_pantalla_de_la_computadora())
 	await _girar(VERTICAL)
 	assert_bool(_computadora().call("esta_abierta")).is_true()

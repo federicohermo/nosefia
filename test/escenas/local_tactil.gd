@@ -8,6 +8,8 @@ const M := ModoDeEntrada.Modo
 const APAISADO := Vector2i(844, 390)
 const TABLET_APAISADA := Vector2i(1180, 820)
 const LADO_MINIMO := 44.0
+## La letra más chica que se lee sin zoom, en puntos de la pantalla.
+const LETRA_MINIMA := 16.0
 
 var _almacen: Node3D
 var _jugador: Node3D
@@ -81,6 +83,11 @@ func _centro(nombre: StringName) -> Vector2:
 
 func _radio_del_joystick() -> float:
 	return _rect(_control(ControlesTactiles.JOYSTICK)).size.x / 2.0
+
+
+## Un punto de la mitad izquierda sin ningún botón.
+func _punto_del_joystick() -> Vector2:
+	return Vector2(get_window().size) * Vector2(0.2, 0.6)
 
 
 ## Un punto de la mitad derecha sin ningún control.
@@ -166,6 +173,75 @@ func _afirmar_tocables(controles: Array, donde: String) -> void:
 		)
 
 
+## Los textos visibles bajo `raiz`, también los que hay que desplazar para ver.
+func _textos_visibles(raiz: Node) -> Array[Control]:
+	var hallados: Array[Control] = []
+	var candidatos: Array[Node] = raiz.find_children("*", "Control", true, false)
+	if raiz is Control:
+		candidatos.append(raiz)
+	for control: Control in candidatos:
+		if not control.is_visible_in_tree():
+			continue
+		if control is Label or control is Button:
+			if not str(control.get("text")).strip_edges().is_empty():
+				hallados.append(control)
+		elif (
+			control is RichTextLabel and not (control as RichTextLabel).get_parsed_text().is_empty()
+		):
+			hallados.append(control)
+	return hallados
+
+
+## La letra de `texto` en puntos de la pantalla.
+func _letra_en_pantalla(texto: Control) -> float:
+	var propiedad := &"normal_font_size" if texto is RichTextLabel else &"font_size"
+	var escala := texto.get_global_transform_with_canvas().get_scale().y
+	return texto.get_theme_font_size(propiedad) * escala
+
+
+func _afirmar_legible(raiz: Node, donde: String) -> void:
+	var textos := _textos_visibles(raiz)
+	assert_array(textos).is_not_empty()
+	for texto in textos:
+		(
+			assert_float(_letra_en_pantalla(texto))
+			. override_failure_message(
+				"%s: «%s» mide %.1f" % [donde, texto.get("text"), _letra_en_pantalla(texto)]
+			)
+			. is_greater_equal(LETRA_MINIMA)
+		)
+
+
+## La franja de arriba: hasta el pie de la X y del botón del celular, de borde a borde.
+func _franja_de_arriba() -> Rect2:
+	var pie := maxf(
+		_rect(_control(ControlesTactiles.SALIDA)).end.y,
+		_rect(_control(ControlesTactiles.CELULAR)).end.y
+	)
+	return Rect2(0.0, 0.0, get_window().size.x, pie)
+
+
+func _afirmar_libre_la_franja(controles: Array, donde: String) -> void:
+	assert_bool(_control(ControlesTactiles.SALIDA).is_visible_in_tree()).is_true()
+	var franja := _franja_de_arriba()
+	for control: Control in controles:
+		(
+			assert_bool(_rect(control).intersects(franja))
+			. override_failure_message(
+				"%s: %s en %s pisa la franja %s" % [donde, control.name, _rect(control), franja]
+			)
+			. is_false()
+		)
+
+
+## El lienzo vertical mide 1080 de ancho y ocupa la pantalla entera.
+func _afirmar_lienzo_del_telefono(marco: Control) -> void:
+	assert_float(marco.size.x).is_equal_approx(LienzoDelTelefono.ANCHO, 0.5)
+	var pantalla := Rect2(Vector2.ZERO, Vector2(get_window().size))
+	assert_bool(_rect(marco).grow(0.5).encloses(pantalla)).is_true()
+	assert_bool(pantalla.grow(0.5).encloses(_rect(marco))).is_true()
+
+
 ## Lo que ocupa cada letra de un título, en la pantalla. Los espacios no se ven.
 func _letras(titulo: Label) -> Array[Rect2]:
 	var letras: Array[Rect2] = []
@@ -176,7 +252,8 @@ func _letras(titulo: Label) -> Array[Rect2]:
 	return letras
 
 
-func _afirmar_libre_de_la_x(titulo: Label) -> void:
+## Libre de la X y entero dentro del marco de su pantalla.
+func _afirmar_libre_de_la_x(titulo: Label, marco: Control) -> void:
 	var salida := _rect(_control(ControlesTactiles.SALIDA))
 	assert_bool(_control(ControlesTactiles.SALIDA).is_visible_in_tree()).is_true()
 	var letras := _letras(titulo)
@@ -185,5 +262,12 @@ func _afirmar_libre_de_la_x(titulo: Label) -> void:
 		(
 			assert_bool(letra.has_area() and not letra.intersects(salida))
 			. override_failure_message("la X %s tapa %s en %s" % [salida, titulo.text, letra])
+			. is_true()
+		)
+		(
+			assert_bool(_rect(marco).grow(0.5).encloses(letra))
+			. override_failure_message(
+				"%s se sale de %s en %s" % [titulo.text, _rect(marco), letra]
+			)
 			. is_true()
 		)

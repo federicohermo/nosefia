@@ -22,6 +22,9 @@ static func poner_en(rotulo: Label, texto_tactil: String = TEXTO_TACTIL) -> void
 	cambio._texto_de_siempre = rotulo.text
 	if not texto_tactil.is_empty():
 		cambio._armar_el_icono()
+		# La letra en vertical cambia después: el ícono se mide de nuevo.
+		rotulo.theme_changed.connect(cambio._reacomodar)
+		rotulo.resized.connect(cambio._reacomodar)
 	rotulo.add_child(cambio)
 
 
@@ -42,12 +45,24 @@ func _cambiar(tactil: bool) -> void:
 	_ubicar_el_icono()
 
 
+func _reacomodar() -> void:
+	if _tactil:
+		_dejar_lugar_al_icono()
+		_ubicar_el_icono()
+
+
 ## Alineado a la izquierda, el texto se corre para que el ícono quede adentro.
 func _dejar_lugar_al_icono() -> void:
 	if _rotulo.horizontal_alignment != HORIZONTAL_ALIGNMENT_LEFT:
 		return
 	if not _tactil:
 		_rotulo.remove_theme_stylebox_override(&"normal")
+		return
+	var puesto := _rotulo.get_theme_stylebox(&"normal")
+	if (
+		puesto is StyleBoxEmpty
+		and is_equal_approx(puesto.content_margin_left, _lado() + AIRE_DEL_ICONO)
+	):
 		return
 	var margen := StyleBoxEmpty.new()
 	margen.content_margin_left = _lado() + AIRE_DEL_ICONO

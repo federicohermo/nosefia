@@ -36,6 +36,8 @@ static func datos(partida: Partida) -> Dictionary:
 				partida.mopa_secada(),
 				PartidaSerializada.clave(PartidaSerializada.Campo.PRIMERA_PISTA_PENSADA):
 				partida.primera_pista_pensada,
+				PartidaSerializada.clave(PartidaSerializada.Campo.VISTA_DESLIZADA):
+				partida.vista_deslizada,
 				PartidaSerializada.clave(PartidaSerializada.Campo.EXPEDIENTE):
 				Array(partida.expediente.identidades()),
 				PartidaSerializada.clave(PartidaSerializada.Campo.NOTAS): notas,

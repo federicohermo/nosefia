@@ -13,8 +13,14 @@ func _computadora() -> Node3D:
 	return _almacen.get_node("Estructura/base compu/StaticBody3D")
 
 
-func _atenuado(nombre: StringName) -> bool:
-	return _control(nombre).modulate.a < 1.0
+func _se_ve(nombre: StringName) -> bool:
+	return _control(nombre).is_visible_in_tree()
+
+
+## Cuánto sobresale el realce de un botón apretado; suelto, nada.
+func _realce(nombre: StringName) -> float:
+	var estilo := _control(nombre).get_theme_stylebox(&"panel") as StyleBoxFlat
+	return 0.0 if estilo == null else estilo.get_expand_margin(SIDE_LEFT)
 
 
 func _icono(nombre: StringName) -> Texture2D:
@@ -50,6 +56,7 @@ func test_sin_nada_en_la_mira_un_toque_no_mueve_lo_que_se_lleva() -> void:  # AC
 	await _tocar(ControlesTactiles.EXAMINAR)
 	assert_object(_en_la_mano()).is_null()
 	await _balde_en_la_mano()
+	assert_bool(_se_ve(ControlesTactiles.INTERACTUAR)).is_false()
 	await _tocar(ControlesTactiles.INTERACTUAR)
 	assert_object(_en_la_mano()).is_not_null()
 
@@ -60,28 +67,32 @@ func test_la_caja_abre_y_la_mano_no() -> void:  # AC-PLY-227
 	var puerta: Puerta = cuerpo.call("puerta")
 	assert_bool(puerta.abierta()).is_false()
 	await _enfocar(cuerpo)
-	assert_bool(_atenuado(ControlesTactiles.AGARRAR)).is_false()
-	assert_bool(_atenuado(ControlesTactiles.INTERACTUAR)).is_true()
+	assert_bool(_se_ve(ControlesTactiles.AGARRAR)).is_true()
+	assert_bool(_se_ve(ControlesTactiles.INTERACTUAR)).is_false()
 	await _tocar(ControlesTactiles.INTERACTUAR)
 	assert_bool(puerta.abierta()).is_false()
 	await _tocar(ControlesTactiles.AGARRAR)
 	assert_bool(puerta.abierta()).is_true()
 
 
-func test_atenuados_sin_nada_y_soltar_con_algo_en_la_mano() -> void:  # AC-PLY-229
+func test_sin_gesto_se_ocultan_y_soltar_con_algo_en_la_mano() -> void:  # AC-PLY-229
 	await _abrir()
 	await _enfocar(null)
 	for nombre: StringName in [
 		ControlesTactiles.AGARRAR, ControlesTactiles.INTERACTUAR, ControlesTactiles.EXAMINAR
 	]:
-		assert_bool(_atenuado(nombre)).is_true()
-	assert_bool(_atenuado(ControlesTactiles.AGACHARSE)).is_false()
+		assert_bool(_se_ve(nombre)).is_false()
+	assert_bool(_se_ve(ControlesTactiles.AGACHARSE)).is_true()
+	await _enfocar(_almacen.get_node("Objetos/Balde"))
+	assert_bool(_se_ve(ControlesTactiles.AGARRAR)).is_true()
+	assert_bool(_se_ve(ControlesTactiles.EXAMINAR)).is_true()
 	assert_object(_icono(ControlesTactiles.AGARRAR)).is_same(ControlesTactiles.ICONO_CAJA)
 	await _balde_en_la_mano()
 	assert_object(_icono(ControlesTactiles.AGARRAR)).is_same(ControlesTactiles.ICONO_SOLTAR)
 	await _tocar(ControlesTactiles.AGARRAR)
 	await _enfocar(null)
 	assert_object(_icono(ControlesTactiles.AGARRAR)).is_same(ControlesTactiles.ICONO_CAJA)
+	assert_bool(_se_ve(ControlesTactiles.AGARRAR)).is_false()
 
 
 func test_con_la_computadora_o_examinando_se_ocultan() -> void:  # AC-PLY-230
@@ -132,12 +143,16 @@ func test_el_boton_es_la_pausa_o_la_salida_segun_esc() -> void:  # AC-PLY-232
 	assert_bool(_control(ControlesTactiles.SALIDA).visible).is_false()
 
 
-func test_el_boton_pausa_y_reanuda() -> void:  # AC-SAV-055
+func test_el_boton_pausa_y_el_menu_reanuda() -> void:  # AC-SAV-055
 	await _abrir()
 	await _tocar(ControlesTactiles.SALIDA)
 	assert_bool(get_tree().paused).is_true()
-	assert_object(_icono(ControlesTactiles.SALIDA)).is_same(ControlesTactiles.ICONO_CERRAR)
-	await _tocar(ControlesTactiles.SALIDA)
+	assert_bool(_se_ve(ControlesTactiles.SALIDA)).is_false()
+	var reanudar: Control = _almacen.get_node("Interfaz/MenuDePausa/Fondo/Panel/Opciones/Reanudar")
+	var en := _rect(reanudar).get_center()
+	_dedo(0, en, true)
+	_dedo(0, en, false)
+	await _cuadros()
 	assert_bool(get_tree().paused).is_false()
 
 
@@ -212,3 +227,57 @@ func test_con_la_computadora_el_boton_del_celular_sigue() -> void:  # AC-PLY-234
 	await _tocar(ControlesTactiles.CELULAR)
 	assert_bool(_celular_abierto()).is_true()
 	assert_bool(_computadora().call("esta_abierta")).is_true()
+
+
+func test_en_pausa_no_queda_ningun_control() -> void:  # AC-PLY-257
+	await _abrir()
+	var pausa: ControlDePausa = _almacen.get_node("Interfaz/ControlDePausa")
+	var pantalla: PantallaDelCelular = _almacen.get_node("Interfaz/PantallaDelCelular")
+	var recordatorio: Control = pantalla.get("_recordatorio")
+	var marco: Control = _controles.get_node("Marco")
+	assert_bool(recordatorio.is_visible_in_tree()).is_true()
+	pausa.pedir_esc()
+	await _cuadros()
+	assert_bool(marco.is_visible_in_tree()).is_false()
+	assert_bool(recordatorio.is_visible_in_tree()).is_false()
+	pausa.pedir_esc()
+	await _cuadros()
+	assert_bool(marco.is_visible_in_tree()).is_true()
+	assert_bool(recordatorio.is_visible_in_tree()).is_true()
+
+
+func test_el_boton_apretado_se_ve() -> void:  # AC-PLY-258
+	await _abrir()
+	await _enfocar(_almacen.get_node("Objetos/Balde"))
+	for nombre: StringName in [
+		ControlesTactiles.AGACHARSE, ControlesTactiles.AGARRAR, ControlesTactiles.CELULAR
+	]:
+		assert_float(_realce(nombre)).is_zero()
+		_dedo(0, _centro(nombre), true)
+		await _cuadros()
+		assert_float(_realce(nombre)).is_greater(0.0)
+		_dedo(0, _centro(nombre), false)
+		await _cuadros()
+		assert_float(_realce(nombre)).is_zero()
+
+
+func test_el_router_se_apaga_y_prende_con_el_boton() -> void:  # AC-PLY-259
+	var jornada := AnomaliasDeLaJornada.JORNADA_DEL_CORTE
+	await _abrir(M.TACTIL, Partida.desde({"jornada": jornada, "medios": 0}))
+	var router: Node3D = _almacen.get_node("Estructura/Router")
+	var wifi: WifiDelLocal = _almacen.get("_wifi")
+	await _balde_en_la_mano()
+	await _enfocar(router)
+	var lineas: Array = _jugador.get("_referencia")
+	assert_array(lineas).contains([ReferenciaDeControles.Linea.INTERACTUAR_PRIMARIO])
+	assert_array(lineas).not_contains([ReferenciaDeControles.Linea.DEJAR])
+	var hora := Vector2i(AnomaliasDeLaJornada.HORA_DEL_CORTE, AnomaliasDeLaJornada.MINUTO_DEL_CORTE)
+	RelojDePrueba.avanzar_hasta(_almacen.get("_reloj"), hora)
+	_almacen.get_node("Estructura/tableroluz/StaticBody3D").accionar()
+	await _enfocar(router)
+	assert_int(wifi.estado()).is_equal(WifiDelLocal.Estado.DESCOMPUESTO)
+	await _tocar(ControlesTactiles.AGARRAR)
+	assert_int(wifi.estado()).is_equal(WifiDelLocal.Estado.APAGADO)
+	await _tocar(ControlesTactiles.AGARRAR)
+	assert_int(wifi.estado()).is_equal(WifiDelLocal.Estado.CON_WIFI)
+	assert_object(_en_la_mano()).is_not_null()

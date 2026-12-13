@@ -23,7 +23,7 @@ static func accion(boton: Boton) -> StringName:
 	return acciones[boton]
 
 
-## Un botón ofrece algo si la referencia nombra un gesto suyo. Sin esa línea se ve atenuado.
+## Un botón ofrece algo si la referencia nombra un gesto suyo. Sin esa línea no se ve.
 static func ofrece(boton: Boton, lineas: Array[ReferenciaDeControles.Linea]) -> bool:
 	for linea in lineas:
 		if ReferenciaDeControles.accion(linea) == accion(boton):

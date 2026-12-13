@@ -5,6 +5,8 @@ const Puesto := preload("res://src/escenas/puestos/ventanilla.gd")
 const RelojDePrueba := preload("res://test/reloj_de_prueba.gd")
 
 const VERTICAL := Vector2i(390, 844)
+const ANGOSTO := Vector2i(360, 800)
+const ALTO := Vector2i(430, 932)
 const TABLET := Vector2i(820, 1180)
 const PISTA := "5A"
 
@@ -142,7 +144,7 @@ func test_agarrar_avanza_el_dialogo_hasta_cerrar() -> void:  # AC-CTR-189
 				break
 			await _tocar(ControlesTactiles.AGARRAR)
 		assert_bool(_puesto().get("_abierta")).is_false()
-		assert_bool(_control(ControlesTactiles.JOYSTICK).visible).is_true()
+		assert_bool(_control(ControlesTactiles.AGACHARSE).visible).is_true()
 		_almacen.free()
 
 
@@ -153,7 +155,7 @@ func test_la_salida_del_panel_no_nombra_el_mouse() -> void:  # AC-PLY-240
 	assert_bool((salida.get_node("Icono") as CanvasItem).is_visible_in_tree()).is_true()
 
 
-func test_en_tablet_apaisada_la_x_no_tapa_el_titulo_del_panel() -> void:  # AC-PLY-240
+func test_en_tablet_apaisada_la_x_no_tapa_el_titulo_del_panel() -> void:  # AC-PLY-245
 	await _con_el_panel_de_cobro(TABLET_APAISADA, M.AUTOMATICO)
 	var titulo: Label = _panel().get("_titulo")
 	var cabecera: Control = _panel().get_node("Fondo/Panel/Cabecera")
@@ -162,7 +164,7 @@ func test_en_tablet_apaisada_la_x_no_tapa_el_titulo_del_panel() -> void:  # AC-P
 	_dedo(0, _punto_de_la_mirada(), true)
 	_dedo(0, _punto_de_la_mirada(), false)
 	await _cuadros(4)
-	_afirmar_libre_de_la_x(titulo)
+	_afirmar_libre_de_la_x(titulo, _panel().get("_marco"))
 	# La cabecera dibujada acompaña al texto: si no, su pestaña lo cruza.
 	var corrido := _letras(titulo)[0].position.x - _rect(cabecera).position.x
 	assert_float(corrido).is_equal_approx(hueco, 0.5)
@@ -190,21 +192,63 @@ func test_el_pedido_se_arrastra() -> void:  # AC-PLY-242
 
 
 func test_el_panel_entra_en_vertical() -> void:  # AC-PLY-243
-	for tamano: Vector2i in [VERTICAL, TABLET]:
+	for tamano: Vector2i in [VERTICAL, ANGOSTO, ALTO, TABLET]:
 		await _con_el_panel_de_cobro(tamano)
-		assert_vector((_panel().get("_marco") as Control).size).is_equal(
-			LienzoDeManada.TAMANO_VERTICAL
-		)
-		var cobrar: Button = _panel().get("_cobrar")
-		var despachar: Button = _panel().get("_despachar")
-		for nombre: String in ["_titulo", "_cliente", "_nombre", "_pedido", "_cobro", "_salida"]:
-			_adentro(_panel().get(nombre))
-		_adentro((_panel().get("_renglones") as Control).get_parent())
-		_adentro(cobrar)
-		_adentro(despachar)
+		assert_bool((_panel().get("_marco") as Control).is_visible_in_tree()).is_true()
+		_afirmar_lienzo_del_telefono(_panel().get("_marco"))
+		var a_la_vista: Array[Control] = [
+			(_panel().get("_renglones") as Control).get_parent(),
+			(_panel().get("_aviso") as Control).get_parent(),
+		]
+		for nombre: String in [
+			"_titulo",
+			"_cliente",
+			"_nombre",
+			"_pedido",
+			"_cobro",
+			"_salida",
+			"_cobrar",
+			"_despachar"
+		]:
+			a_la_vista.append(_panel().get(nombre))
+		for control in a_la_vista:
+			_adentro(control)
+		_afirmar_libre_la_franja(a_la_vista, "ventanilla %s" % tamano)
 		if tamano == VERTICAL:
+			_afirmar_legible(_panel().get("_marco"), "ventanilla")
 			_afirmar_tocables(_botones(_panel()), "ventanilla")
 		_almacen.free()
+
+
+## El diálogo del comprador se lee sin zoom y queda entre la franja de arriba y los botones de
+## abajo, con los textos más largos que dicen los compradores.
+func test_el_dialogo_se_lee_entre_la_franja_y_los_botones() -> void:  # AC-PLY-243
+	for tamano: Vector2i in [VERTICAL, ANGOSTO, APAISADO]:
+		get_window().size = tamano
+		await _con_un_comprador_hablando()
+		var agarrar := _control(ControlesTactiles.AGARRAR)
+		assert_bool(agarrar.is_visible_in_tree()).is_true()
+		for texto: String in [_entrada()] + _lineas_mas_largas():
+			_texto().text = texto
+			_panel().call("_acomodar_dialogo")
+			await _cuadros(4)
+			_adentro(_burbuja())
+			_afirmar_libre_la_franja([_burbuja()], "diálogo %s" % tamano)
+			assert_bool(_rect(_burbuja()).intersects(_rect(agarrar))).is_false()
+			_afirmar_legible(_burbuja(), "diálogo %s" % tamano)
+		_almacen.free()
+
+
+## El rechazo con el pedido entero de cada comprador, y el pedido del ticket más largo.
+func _lineas_mas_largas() -> Array[String]:
+	var lineas: Array[String] = [DialogosDeCompradores.PIDE_EL_TICKET_DE_TIN]
+	for comprador in Compradores.padron():
+		var pedido := comprador.pedido()
+		var rechazo := DialogosDeCompradores.recordatorio(
+			pedido, RecepcionDeCompra.new(pedido), true, comprador.personaje
+		)
+		lineas.append(rechazo.entrada_actual())
+	return lineas
 
 
 func test_el_dialogo_entra_en_vertical_y_rotar_no_lo_pierde() -> void:  # AC-PLY-244
@@ -213,9 +257,7 @@ func test_el_dialogo_entra_en_vertical_y_rotar_no_lo_pierde() -> void:  # AC-PLY
 	var texto := _texto().text
 	get_window().size = VERTICAL
 	await _cuadros(4)
-	assert_vector((_panel().get("_fisico") as Control).size).is_equal(
-		LienzoDeManada.TAMANO_VERTICAL
-	)
+	_afirmar_lienzo_del_telefono(_panel().get("_fisico"))
 	_adentro(_burbuja())
 	assert_str(_texto().text).is_equal(texto)
 	assert_bool(_puesto().get("_abierta")).is_true()

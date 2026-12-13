@@ -145,6 +145,14 @@ var zona_del_boton := Rect2():
 		zona_del_boton = valor
 		_acomodar_el_boton()
 
+## En modo táctil el menú de pausa oculta el botón: lo pide quien arma los controles.
+var oculto_en_pausa := false:
+	set(valor):
+		if valor == oculto_en_pausa:
+			return
+		oculto_en_pausa = valor
+		_pintar_el_recordatorio()
+
 var recordatorio_a_la_vista: bool:
 	get:
 		return _recordatorio.visible
@@ -500,7 +508,7 @@ func cubrir_recordatorio(cubierto: bool) -> void:
 
 func _pintar_el_recordatorio() -> void:
 	var tapado := _recordatorio_cubierto and not zona_del_boton.has_area()
-	_recordatorio.visible = _recordatorio_pedido and not tapado
+	_recordatorio.visible = _recordatorio_pedido and not tapado and not oculto_en_pausa
 
 
 func _acomodar_el_boton() -> void:

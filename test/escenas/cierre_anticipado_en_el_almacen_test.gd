@@ -149,9 +149,9 @@ func test_la_prueba_avisa_sin_acelerar_y_permanece_reversible() -> void:
 		)
 		assert_array(_textos(almacen)).is_empty()
 		var pantalla: PantallaDeComputadora = almacen.get_node("Interfaz/PantallaDeComputadora")
-		var fila: Node = pantalla.caja().get("_filas").get_child(0).get_child(0)
-		assert_bool((fila.get_child(4) as Button).disabled).is_false()
-		assert_bool((fila.get_child(6) as Button).disabled).is_false()
+		var fila: Node = pantalla.caja().get("_filas").get_child(0)
+		assert_bool((fila.find_child("Restar", true, false) as Button).disabled).is_false()
+		assert_bool((fila.find_child("Sumar", true, false) as Button).disabled).is_false()
 		computadora.pedir_cerrar()
 		assert_array(_textos(almacen)).is_equal(
 			[AVISO] if jornada < ReglasDeLaPartida.PRIMERA_JORNADA_COMPLETA else []
@@ -262,8 +262,8 @@ func test_los_botones_retraban_y_recuperan_cada_ciclo() -> void:
 	assert_array(_textos(almacen)).contains(AVISO)
 	for _ciclo in 2:
 		computadora.pedir_abrir()
-		var sumar := _boton(almacen, 6)
-		var restar := _boton(almacen, 4)
+		var sumar := _boton(almacen, "Sumar")
+		var restar := _boton(almacen, "Restar")
 		assert_bool(sumar.disabled).is_false()
 		assert_bool(restar.disabled).is_false()
 		sumar.pressed.emit()
@@ -277,7 +277,7 @@ func test_los_botones_retraban_y_recuperan_cada_ciclo() -> void:
 		computadora.pedir_cerrar()
 		assert_array(_textos(almacen)).not_contains(AVISO)
 		computadora.pedir_abrir()
-		_boton(almacen, 4).pressed.emit()
+		_boton(almacen, "Restar").pressed.emit()
 		assert_int(computadora.registro().unidades_de(producto)).is_equal(correctas)
 		assert_bool(reloj.obligatoria(Tarea.Tipo.REGISTRAR).completada()).is_true()
 		assert_bool(almacen.call("_puede_salir")).is_true()
@@ -285,18 +285,18 @@ func test_los_botones_retraban_y_recuperan_cada_ciclo() -> void:
 		computadora.pedir_cerrar()
 		assert_array(_textos(almacen)).contains(AVISO)
 	computadora.pedir_abrir()
-	_boton(almacen, 6).pressed.emit()
+	_boton(almacen, "Sumar").pressed.emit()
 	assert_bool(almacen.call("_puede_salir")).is_false()
-	_boton(almacen, 4).pressed.emit()
+	_boton(almacen, "Restar").pressed.emit()
 	assert_bool(almacen.call("_puede_salir")).is_true()
 	computadora.pedir_cerrar()
 	assert_array(_textos(almacen)).contains(AVISO)
 	assert_float(_restante(almacen)).is_equal(antes)
 
 
-func _boton(almacen: Node3D, indice: int) -> Button:
+func _boton(almacen: Node3D, nombre: String) -> Button:
 	var pantalla: PantallaDeComputadora = almacen.get_node("Interfaz/PantallaDeComputadora")
-	return pantalla.caja().get("_filas").get_child(0).get_child(0).get_child(indice)
+	return pantalla.caja().get("_filas").get_child(0).find_child(nombre, true, false)
 
 
 func test_el_cierre_real_descarta_la_espera_y_la_noche_siguiente_avisa() -> void:  # AC-NTF-032
