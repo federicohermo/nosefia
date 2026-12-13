@@ -19,6 +19,11 @@ func before_test() -> void:
 	_ruta = create_temp_dir("marco_de_menu").path_join("partida.guardado")
 
 
+func after_test() -> void:
+	AreaSegura.olvidar()
+	await await_idle_frame()
+
+
 func _marco_de(nombre: StringName, tamano: Vector2i) -> Control:
 	var ventana: SubViewport = auto_free(SubViewport.new())
 	ventana.size = tamano
@@ -182,7 +187,6 @@ func test_nada_queda_fuera_del_area_segura() -> void:  # AC-CFG-058 AC-ACH-015 A
 					)
 					. is_true()
 				)
-	AreaSegura.olvidar()
 
 
 func test_lo_que_no_entra_se_alcanza_desplazando_la_lista() -> void:  # AC-CFG-058 AC-ACH-015

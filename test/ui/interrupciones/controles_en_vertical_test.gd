@@ -14,6 +14,11 @@ const LETRA := 16.0
 const TOLERANCIA := 0.5
 
 
+func after_test() -> void:
+	AreaSegura.olvidar()
+	await await_idle_frame()
+
+
 func _pantalla(tamano: Vector2i, cual: DibujoDeDispositivo.Dispositivo) -> PantallaDeControles:
 	var ventana: SubViewport = auto_free(SubViewport.new())
 	ventana.size = tamano
@@ -127,7 +132,6 @@ func test_nada_queda_fuera_del_area_segura() -> void:  # AC-CFG-072
 					)
 					. is_true()
 				)
-	AreaSegura.olvidar()
 
 
 func test_lo_que_no_entra_se_alcanza_desplazando_la_lista() -> void:  # AC-CFG-072
