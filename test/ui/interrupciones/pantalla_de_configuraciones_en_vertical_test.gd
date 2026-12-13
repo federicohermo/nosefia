@@ -6,6 +6,8 @@ const ESCENA := "res://src/ui/interrupciones/pantalla_de_configuraciones.tscn"
 const C := Preferencias.Campo
 const TELEFONO := Vector2i(390, 844)
 const TELEFONO_APAISADO := Vector2i(844, 390)
+## Más ancha que el lienzo vertical en proporción: el marco queda más ancho que en un teléfono.
+const TABLET := Vector2i(820, 1180)
 ## El lado mínimo de lo que se toca, en puntos de la pantalla.
 const DEDO := 44.0
 
@@ -126,6 +128,21 @@ func test_en_apaisado_cada_nombre_queda_a_la_izquierda_de_sus_controles() -> voi
 			assert_float(rect.position.x).is_greater_equal(nombre.end.x)
 			assert_float(rect.position.y).is_less(nombre.end.y)
 			assert_float(rect.end.y).is_greater(nombre.position.y)
+
+
+func test_en_una_tablet_los_controles_comparten_el_renglon_de_abajo() -> void:  # AC-CFG-058
+	var pantalla := _pantalla(TABLET)
+	await _asentar()
+	for indice: int in pantalla.filas().size():
+		var nombre := _nombre(pantalla, indice).get_global_rect()
+		var controles := _tocables(pantalla.filas()[indice])
+		var renglon := (controles[0] as Control).get_global_rect().get_center().y
+		for control: Control in controles:
+			var rect := control.get_global_rect()
+			assert_float(rect.position.y).is_greater_equal(nombre.end.y - 0.5)
+			assert_float(rect.position.y).is_less(renglon)
+			assert_float(rect.end.y).is_greater(renglon)
+			assert_float(rect.end.x).is_less_equal(float(TABLET.x))
 
 
 func test_arrastrar_fuera_de_las_barras_desplaza_y_no_cambia_nada() -> void:  # AC-CFG-059
