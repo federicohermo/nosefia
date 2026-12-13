@@ -259,6 +259,19 @@ func test_en_vertical_el_contenido_de_cada_pestana_entra_en_el_ancho() -> void: 
 	)
 
 
+func test_l1_y_r1_se_ven_en_apaisado_y_no_en_vertical() -> void:  # AC-CFG-072
+	var pantalla := await _pantalla(APAISADO, true)
+	var pildoras: Array[GlifoDeEntrada] = pantalla.get("_pildoras_de_las_pestanas")
+	assert_array(pildoras).is_not_empty()
+	for pildora: GlifoDeEntrada in pildoras:
+		assert_bool(pildora.is_visible_in_tree()).is_true()
+	await _girar(pantalla, TELEFONO_VERTICAL)
+	for pildora: GlifoDeEntrada in pildoras:
+		assert_bool(pildora.is_visible_in_tree()).is_false()
+	assert_bool(pantalla.atender(_boton(JOY_BUTTON_RIGHT_SHOULDER))).is_true()
+	assert_int(pantalla.pestana()).is_equal(D.MANDO)
+
+
 func test_girar_conserva_la_pestana_y_vuelve_al_mismo_diseno() -> void:  # AC-CFG-072
 	var pantalla := await _pantalla(TELEFONO_VERTICAL)
 	await _tocar_la_pestana(pantalla, D.TACTIL)

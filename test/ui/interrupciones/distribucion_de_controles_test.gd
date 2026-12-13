@@ -44,18 +44,22 @@ func _borde(caja: StyleBox) -> int:
 	return 0
 
 
-func test_cada_pestana_entra_entera_sin_desplazar() -> void:  # AC-CFG-031
+func test_cada_pestana_entra_entera_sin_desplazar() -> void:  # AC-CFG-031, AC-CFG-070
 	var pantalla := await _pantalla()
 	var desplazador := _desplazador(pantalla)
 	var area := desplazador.get_global_rect()
+	var barra := desplazador.get_v_scroll_bar()
 	for del_joystick: bool in [false, true]:
 		await _mostrar(pantalla, del_joystick)
-		var barra := desplazador.get_v_scroll_bar()
 		assert_bool(barra.max_value > barra.page + TOLERANCIA).is_false()
 		for fila: HFlowContainer in pantalla.filas(del_joystick):
 			var caja := fila.get_global_rect()
 			assert_bool(caja.end.y <= area.end.y + TOLERANCIA).is_true()
 			assert_bool(caja.end.x <= area.end.x + TOLERANCIA).is_true()
+	pantalla.elegir_pestana(DibujoDeDispositivo.Dispositivo.TACTIL)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_bool(barra.max_value > barra.page + TOLERANCIA).is_false()
 
 
 func test_todos_los_renglones_de_una_pestana_miden_lo_mismo() -> void:  # AC-CFG-031
