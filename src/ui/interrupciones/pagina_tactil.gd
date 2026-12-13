@@ -1,5 +1,7 @@
 ## La pestaña TÁCTIL de la pantalla de controles: el celular de ejemplo y, debajo, las dos
-## leyendas. En apaisado las leyendas van a los lados; en vertical, una debajo de la otra.
+## leyendas y la nota de los botones que aparecen solos. En apaisado las leyendas van a los lados,
+## con la nota entre las dos; en vertical, una debajo de la otra y la nota al final, y el celular se
+## ve vertical, como lo tiene el jugador.
 class_name PaginaTactil
 extends VBoxContainer
 
@@ -12,7 +14,7 @@ const LADO_DEL_ICONO := 44.0
 ## La letra del diseño apaisado. En vertical queda la del tema, que se lee en un teléfono.
 const LETRA_EN_APAISADO := 26
 const COLOR := Color("f0f4d1")
-const TEXTO_DE_MOVERSE := "Joystick izq.: Moverse"
+const TEXTO_DE_MOVERSE := "Apoyá a la izquierda: Moverse"
 const TEXTO_DE_MIRAR := "Deslizar a la derecha: Mirar"
 const TEXTO_DE_INTERACTUAR := "Interactuar"
 const TEXTO_DE_EXAMINAR := "Examinar"
@@ -21,10 +23,16 @@ const TEXTO_DE_AGARRAR := "Agarrar / Soltar"
 const TEXTO_DEL_CELULAR := "Abrir el celular"
 const TEXTO_DE_PAUSA := "Pausa"
 const TEXTO_DE_SALIR := "Salir de interfaces"
+const TEXTO_DE_LA_NOTA := "Agarrar, Interactuar y Examinar aparecen cuando se pueden usar."
+## En vertical el celular se achica para que las leyendas queden cerca.
+const ESCALA_DEL_CELULAR_VERTICAL := 0.65
+const ANCHO_DE_LA_NOTA := 420.0
 
 var celular: CelularDeEjemplo
 
+var _lugar_del_celular: Control
 var _leyendas: BoxContainer
+var _nota: Label
 var _columnas: Array[VBoxContainer] = []
 var _textos: Array[Label] = []
 
@@ -32,9 +40,12 @@ var _textos: Array[Label] = []
 func _ready() -> void:
 	add_theme_constant_override(&"separation", SEPARACION)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_lugar_del_celular = Control.new()
+	_lugar_del_celular.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lugar_del_celular.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	add_child(_lugar_del_celular)
 	celular = CelularDeEjemplo.new()
-	celular.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	add_child(celular)
+	_lugar_del_celular.add_child(celular)
 	_leyendas = BoxContainer.new()
 	_leyendas.add_theme_constant_override(&"separation", SEPARACION_DE_LOS_RENGLONES)
 	_leyendas.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -56,6 +67,14 @@ func _ready() -> void:
 			[_icono(ControlesTactiles.ICONO_CERRAR, Vector2(28, 28)), TEXTO_DE_SALIR],
 		]
 	)
+	_nota = Label.new()
+	_nota.text = TEXTO_DE_LA_NOTA
+	_nota.theme_type_variation = &"TextoDelMenu"
+	_nota.modulate.a = PantallaDeControles.OPACIDAD_DE_LO_FIJO
+	_nota.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_nota.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_textos.append(_nota)
+	_leyendas.add_child(_nota)
 	poner_vertical(false)
 
 
@@ -63,7 +82,24 @@ func columnas() -> Array[VBoxContainer]:
 	return _columnas
 
 
-func poner_vertical(vertical: bool) -> void:
+func nota() -> Label:
+	return _nota
+
+
+## `ancho` es el de la columna en vertical: la nota se parte en él.
+func poner_vertical(vertical: bool, ancho: float = ANCHO_DE_LAS_LEYENDAS) -> void:
+	celular.poner_vertical(vertical)
+	var escala := ESCALA_DEL_CELULAR_VERTICAL if vertical else 1.0
+	celular.scale = Vector2.ONE * escala
+	_lugar_del_celular.custom_minimum_size = celular.custom_minimum_size * escala
+	_nota.custom_minimum_size.x = ancho if vertical else ANCHO_DE_LA_NOTA
+	_nota.size_flags_horizontal = (
+		Control.SIZE_SHRINK_BEGIN if vertical else Control.SIZE_EXPAND_FILL
+	)
+	_nota.horizontal_alignment = (
+		HORIZONTAL_ALIGNMENT_LEFT if vertical else HORIZONTAL_ALIGNMENT_CENTER
+	)
+	_leyendas.move_child(_nota, _leyendas.get_child_count() - 1 if vertical else 1)
 	_leyendas.vertical = vertical
 	_leyendas.custom_minimum_size.x = 0.0 if vertical else ANCHO_DE_LAS_LEYENDAS
 	var lados := [Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_END]

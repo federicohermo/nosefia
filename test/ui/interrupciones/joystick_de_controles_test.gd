@@ -61,9 +61,9 @@ func test_sin_joystick_la_pestana_se_elige_y_avisa_en_vez_de_la_lista() -> void:
 	assert_bool(pantalla.pestana_del_joystick()).is_true()
 	assert_bool(_aviso_de_conectar(pantalla).is_visible_in_tree()).is_true()
 	assert_str(_aviso_de_conectar(pantalla).text).is_not_empty()
-	for fila: HBoxContainer in pantalla.filas(true):
+	for fila: HFlowContainer in pantalla.filas(true):
 		assert_bool(fila.is_visible_in_tree()).is_false()
-	for fila: HBoxContainer in pantalla.filas(false):
+	for fila: HFlowContainer in pantalla.filas(false):
 		assert_bool(fila.is_visible_in_tree()).is_false()
 
 

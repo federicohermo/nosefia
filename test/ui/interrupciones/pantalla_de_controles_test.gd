@@ -76,7 +76,7 @@ func test_muestra_un_renglon_por_accion_con_sus_teclas() -> void:  # AC-CFG-015,
 	var pantalla := _pantalla()
 	var nombres: Array[String] = []
 	var botones: int = 0
-	for fila: HBoxContainer in pantalla.filas():
+	for fila: HFlowContainer in pantalla.filas():
 		nombres.append((fila.get_child(0) as Label).text)
 		botones += fila.find_children("*", "Button", true, false).size()
 	assert_array(nombres).is_equal(_nombres_de_los_renglones())
