@@ -47,25 +47,15 @@ const APAISADO := {
 	&"letra_de_la_accion": 41,
 	&"borde_del_marco": 2,
 }
-const VERTICAL := {
-	&"encabezado": Rect2(60.0, 140.0, 960.0, 360.0),
-	&"recuadro": Rect2(30.0, 520.0, 1020.0, 700.0),
-	&"marco": Rect2(60.0, 550.0, 960.0, 610.0),
-	&"flecha": Vector2(90.0, 606.0),
-	&"titulo": Rect2(130.0, 598.0, 850.0, 52.0),
-	&"texto": Rect2(130.0, 674.0, 850.0, 446.0),
-	&"puntos": Vector2(516.0, 1182.0),
-	&"anterior": Rect2(30.0, 1260.0, 500.0, 140.0),
-	&"siguiente": Rect2(550.0, 1260.0, 500.0, 140.0),
-	&"accion": Rect2(30.0, 1440.0, 1020.0, 150.0),
-	&"letra_del_encabezado": 44,
-	&"letra_del_titulo": 44,
-	&"letra_del_texto": 40,
-	&"letra_de_navegar": 48,
-	&"letra_de_la_accion": 56,
-	&"borde_del_marco": 4,
-}
+const Lectura := preload("res://src/ui/interrupciones/lectura_con_arrastre.gd")
+const MARGEN := 44.0
+const INICIO_DE_LECTURA := 254.0
 
+var _ventana: Lectura
+var _hoja: Control
+var _vertical := false
+var _notas: Button
+var _navegable := false
 var _lienzo: Control
 var _recuadro: Panel
 var _marco: Panel
@@ -79,7 +69,6 @@ var _siguiente: Button
 var _accion: Button
 var _identidad: String = ""
 var _elige: bool = false
-var _disposicion: Dictionary = APAISADO
 
 
 func _ready() -> void:
@@ -116,6 +105,18 @@ func _ready() -> void:
 	_siguiente.pressed.connect(siguiente_pedido.emit)
 	_accion = _boton("Accion", TEXTO_DE_CONTINUAR, BOTON, APAISADO[&"accion"])
 	_accion.pressed.connect(_al_pulsar_la_accion)
+	_ventana = Lectura.new()
+	_hoja = Control.new()
+	_lienzo.add_child(_ventana)
+	_ventana.add_child(_hoja)
+	_hoja.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ventana.hoja = _hoja
+	_ventana.fondo = FONDO_EN_VERTICAL
+	_lienzo.move_child(_ventana, _recuadro.get_index() + 1)
+	for pieza: CanvasItem in [_marco, _encabezado, _flecha, _titulo, _texto, _puntos]:
+		pieza.reparent(_hoja, false)
+	_notas = _boton("Notas", "Ver notas", BOTON_SECUNDARIO, Rect2(0, 0, 0, 45))
+	_notas.pressed.connect(func() -> void: _ver_notas(_ventana.visible))
 	LienzoDeManada.admitir_vertical(_lienzo)
 	get_viewport().size_changed.connect(_ajustar)
 	_ajustar()
@@ -134,17 +135,17 @@ func mostrar(reflexion: ReflexionDeCierre) -> void:
 	_flecha.visible = con_opcion
 	_titulo.text = opcion.titulo if con_opcion else ""
 	_texto.text = opcion.texto if con_opcion else reflexion.texto_actual()
-	_crecer_con(_texto.text)
+	_ventana.volver_al_inicio()
 	_identidad = opcion.identidad if con_opcion else reflexion.identidad_del_texto()
 	var opciones := reflexion.opciones()
-	var navegable := etapa == ReflexionDeCierre.Etapa.ELEGIR and opciones.size() > 1
-	_anterior.visible = navegable
-	_siguiente.visible = navegable
-	_pintar_puntos(opciones.find(opcion) if navegable else -1, opciones.size())
+	_navegable = etapa == ReflexionDeCierre.Etapa.ELEGIR and opciones.size() > 1
+	_ver_notas(false)
+	_pintar_puntos(opciones.find(opcion) if _navegable else -1, opciones.size())
 	_accion.text = TEXTO_DE_ELEGIR if _elige else TEXTO_DE_CONTINUAR
 	_accion.disabled = not (
 		etapa in [ReflexionDeCierre.Etapa.TEXTOS, ReflexionDeCierre.Etapa.ELEGIR]
 	)
+	_crecer_con(_texto.text)
 	if not _accion.disabled:
 		_accion.grab_focus(true)
 
@@ -157,7 +158,7 @@ func ocultar() -> void:
 ## Los botones a la vista, para los casos de escena: Anterior, Siguiente y la acción.
 func botones() -> Array[Button]:
 	var visibles: Array[Button] = []
-	for boton: Button in [_anterior, _siguiente, _accion]:
+	for boton: Button in [_anterior, _siguiente, _notas, _accion]:
 		if visible and boton.visible:
 			visibles.append(boton)
 	return visibles
@@ -194,11 +195,14 @@ func _pintar_puntos(mostrada: int, cuantas: int) -> void:
 ## siempre, y lo que está debajo baja con ella. Sin una opción a la vista, el texto ocupa el
 ## lugar del título.
 func _crecer_con(contenido: String) -> void:
-	var lugar: Rect2 = _disposicion[&"texto"]
-	var titulo: Rect2 = _disposicion[&"titulo"]
-	var marco: Rect2 = _disposicion[&"marco"]
-	var recuadro: Rect2 = _disposicion[&"recuadro"]
-	var letra: int = _disposicion[&"letra_del_texto"]
+	if _vertical:
+		_disponer_la_lectura()
+		return
+	var lugar: Rect2 = APAISADO[&"texto"]
+	var titulo: Rect2 = APAISADO[&"titulo"]
+	var marco: Rect2 = APAISADO[&"marco"]
+	var recuadro: Rect2 = APAISADO[&"recuadro"]
+	var letra: int = APAISADO[&"letra_del_texto"]
 	var tipografia := _texto.get_theme_font("font")
 	var separacion := _texto.get_theme_constant("line_spacing")
 	var medida := tipografia.get_multiline_string_size(
@@ -212,11 +216,11 @@ func _crecer_con(contenido: String) -> void:
 	var crece := maxf(0.0, _texto.position.y + _texto.size.y + margen - marco.end.y)
 	_marco.size.y = marco.size.y + crece
 	_recuadro.size.y = recuadro.size.y + crece
-	var puntos: Vector2 = _disposicion[&"puntos"]
+	var puntos: Vector2 = APAISADO[&"puntos"]
 	_puntos.position = puntos + Vector2(0.0, crece)
 	for par: Array in [[_anterior, &"anterior"], [_siguiente, &"siguiente"], [_accion, &"accion"]]:
 		var boton: Button = par[0]
-		var sitio: Rect2 = _disposicion[par[1]]
+		var sitio: Rect2 = APAISADO[par[1]]
 		boton.position.y = sitio.position.y + crece
 
 
@@ -224,32 +228,94 @@ func _crecer_con(contenido: String) -> void:
 func _ajustar() -> void:
 	var disponible := get_viewport().get_visible_rect().size
 	var vertical := LienzoDeManada.tamano_del_diseno(disponible) == LienzoDeManada.TAMANO_VERTICAL
-	_disposicion = VERTICAL if vertical else APAISADO
-	LienzoDeManada.ajustar(_lienzo, disponible)
+	LienzoDeManada.ajustar_lectura(_lienzo, disponible)
+	_vertical = vertical
+	_ventana.volver_al_inicio()
+	_ventana.clip_contents = vertical
+	_ventana.mouse_filter = Control.MOUSE_FILTER_STOP if vertical else Control.MOUSE_FILTER_IGNORE
+	_notas.visible = vertical
+	if not vertical:
+		_ver_notas(false)
+		_notas.remove_theme_font_size_override("font_size")
+		_ubicar(_notas, Rect2())
+		_ventana.position = Vector2.ZERO
+		_ventana.size = _lienzo.size
+		_hoja.size = _lienzo.size
 	var fondo := _recuadro.get_theme_stylebox("panel") as StyleBoxFlat
 	fondo.bg_color = FONDO_EN_VERTICAL if vertical else FONDO
-	_ubicar(_recuadro, _disposicion[&"recuadro"])
-	_ubicar(_marco, _disposicion[&"marco"])
+	if vertical:
+		_disponer_la_lectura()
+		return
+	_ubicar(_recuadro, APAISADO[&"recuadro"])
+	_ubicar(_marco, APAISADO[&"marco"])
 	var borde := _marco.get_theme_stylebox("panel") as StyleBoxFlat
-	var grosor: int = _disposicion[&"borde_del_marco"]
+	var grosor: int = APAISADO[&"borde_del_marco"]
 	borde.set_border_width_all(grosor)
 	_letra(_encabezado, &"letra_del_encabezado")
-	_ubicar(_encabezado, _disposicion[&"encabezado"])
-	_flecha.position = _disposicion[&"flecha"]
+	_ubicar(_encabezado, APAISADO[&"encabezado"])
+	_flecha.position = APAISADO[&"flecha"]
 	_letra(_titulo, &"letra_del_titulo")
-	_ubicar(_titulo, _disposicion[&"titulo"])
+	_ubicar(_titulo, APAISADO[&"titulo"])
 	_letra(_texto, &"letra_del_texto")
 	_letra(_anterior, &"letra_de_navegar")
-	_ubicar(_anterior, _disposicion[&"anterior"])
+	_ubicar(_anterior, APAISADO[&"anterior"])
 	_letra(_siguiente, &"letra_de_navegar")
-	_ubicar(_siguiente, _disposicion[&"siguiente"])
+	_ubicar(_siguiente, APAISADO[&"siguiente"])
 	_letra(_accion, &"letra_de_la_accion")
-	_ubicar(_accion, _disposicion[&"accion"])
+	_ubicar(_accion, APAISADO[&"accion"])
 	_crecer_con(_texto.text)
 
 
+func _ver_notas(abiertas: bool) -> void:
+	_ventana.visible = not abiertas
+	_recuadro.visible = not abiertas
+	_accion.visible = not abiertas
+	_siguiente.visible = _navegable and not abiertas
+	_anterior.visible = _siguiente.visible
+	_notas.text = "Volver" if abiertas else "Ver notas"
+
+
+func _disponer_la_lectura() -> void:
+	var ancho := _lienzo.size.x - 2 * MARGEN
+	var accion_y := _lienzo.size.y - MARGEN - 144.0
+	var navegacion_y := accion_y - 164.0
+	var fin := navegacion_y if _anterior.visible else accion_y
+	_ubicar(
+		_recuadro,
+		Rect2(0, INICIO_DE_LECTURA - 20, _lienzo.size.x, _lienzo.size.y - INICIO_DE_LECTURA + 20)
+	)
+	var borde := _marco.get_theme_stylebox("panel") as StyleBoxFlat
+	borde.set_border_width_all(4)
+	_encabezado.add_theme_font_size_override("font_size", 56)
+	_ubicar(_encabezado, Rect2(0, 0, ancho, 0))
+	var arriba := _encabezado.size.y + 56.0
+	var y := arriba + 32.0
+	_flecha.position = Vector2(20.0, y + 16.0)
+	_titulo.add_theme_font_size_override("font_size", 56)
+	_ubicar(_titulo, Rect2(54.0, y, ancho - 86.0, 0))
+	if _elige:
+		y += _titulo.size.y + 24.0
+	_texto.add_theme_font_size_override("font_size", 48)
+	_ubicar(_texto, Rect2(32.0, y, ancho - 64.0, 0))
+	var abajo := _texto.get_rect().end.y + 32.0
+	_ubicar(_marco, Rect2(0, arriba, ancho, abajo - arriba))
+	_puntos.position = Vector2((ancho - _puntos.get_combined_minimum_size().x) / 2, abajo + 24)
+	_hoja.size = Vector2(ancho, abajo + (64 if _puntos.get_child_count() else 0))
+	# La lectura se apoya sobre los botones, como un diálogo: el aire queda arriba.
+	var alto := fin - INICIO_DE_LECTURA - 32.0
+	var a_la_vista := minf(alto, _hoja.size.y)
+	_ubicar(_ventana, Rect2(MARGEN, INICIO_DE_LECTURA + alto - a_la_vista, ancho, a_la_vista))
+	var mitad := (ancho - 24.0) / 2
+	_ubicar(_anterior, Rect2(MARGEN, navegacion_y, mitad, 140))
+	_ubicar(_siguiente, Rect2(MARGEN + mitad + 24.0, navegacion_y, mitad, 140))
+	_ubicar(_notas, Rect2(MARGEN, accion_y, mitad, 144))
+	_ubicar(_accion, Rect2(MARGEN + mitad + 24, accion_y, mitad, 144))
+	for boton: Button in [_accion, _anterior, _siguiente, _notas]:
+		boton.add_theme_font_size_override("font_size", 52)
+
+
 func _letra(control: Control, cual: StringName) -> void:
-	var tamano: int = _disposicion[cual]
+	var tamano: int = APAISADO[cual]
 	control.add_theme_font_size_override("font_size", tamano)
 
 

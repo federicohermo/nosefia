@@ -65,3 +65,12 @@ static func agrandar_en_vertical(
 		return
 	control.custom_minimum_size = control.get_meta(_TAMANO_APAISADO)
 	control.remove_theme_font_size_override(&"font_size")
+
+
+## Extiende el lienzo hasta el pie del teléfono. En una ventana casi cuadrada conserva
+## la altura mínima del diseño para que entren las acciones.
+static func ajustar_lectura(marco: Control, disponible: Vector2) -> void:
+	ajustar(marco, disponible)
+	if tamano_del_diseno(disponible) == TAMANO_VERTICAL:
+		marco.position.y = 0.0
+		marco.size.y = disponible.y / marco.scale.y

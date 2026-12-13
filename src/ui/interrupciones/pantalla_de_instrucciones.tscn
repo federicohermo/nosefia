@@ -64,7 +64,7 @@ content_margin_top = 0.0
 content_margin_right = 26.0
 content_margin_bottom = 0.0
 
-[node name="PantallaDeInstrucciones" type="CanvasLayer" node_paths=PackedStringArray("_marco", "_contenido", "_botones", "_volver", "_siguiente", "_contador", "_retrato", "_enrique", "_fondo", "_panel_de_mensajes", "_pie")]
+[node name="PantallaDeInstrucciones" type="CanvasLayer" node_paths=PackedStringArray("_marco", "_contenido", "_botones", "_volver", "_siguiente", "_contador", "_retrato", "_enrique", "_fondo", "_panel_de_mensajes", "_pie", "_nombre_del_jefe")]
 layer = 4
 script = ExtResource("1")
 _marco = NodePath("Marco")
@@ -78,6 +78,7 @@ _enrique = NodePath("Marco/Retrato/Oficina/Enrique")
 _fondo = NodePath("Fondo")
 _panel_de_mensajes = NodePath("Marco/Mensajes")
 _pie = NodePath("Marco/Pie")
+_nombre_del_jefe = NodePath("Marco/Retrato/Oficina/Escritorio/Nombre")
 
 [node name="Fondo" type="TextureRect" parent="."]
 material = ExtResource("7")

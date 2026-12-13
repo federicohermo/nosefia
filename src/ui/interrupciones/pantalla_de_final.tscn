@@ -9,11 +9,13 @@
 base_font = ExtResource("4_fuente")
 spacing_glyph = 9
 
-[node name="PantallaDeFinal" type="CanvasLayer" node_paths=PackedStringArray("_marco", "_encabezado", "_titulo", "_mensaje", "_boton_de_nueva_partida", "_boton_de_volver")]
+[node name="PantallaDeFinal" type="CanvasLayer" node_paths=PackedStringArray("_barra_superior", "_barra_inferior", "_marco", "_encabezado", "_titulo", "_mensaje", "_boton_de_nueva_partida", "_boton_de_volver")]
 layer = 5
 visible = false
 script = ExtResource("1_pantalla")
 _marco = NodePath("Marco")
+_barra_superior = NodePath("Marco/BarraSuperior")
+_barra_inferior = NodePath("Marco/BarraInferior")
 _encabezado = NodePath("Marco/Contenido/Encabezado")
 _titulo = NodePath("Marco/Contenido/Titulo")
 _mensaje = NodePath("Marco/Contenido/Mensaje")

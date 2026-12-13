@@ -338,6 +338,16 @@ func _partir_el_texto(cartel: PanelContainer) -> void:
 	var libre := (disponible.x - 2.0 * MARGEN) / _marco.scale.x - _estilo.get_minimum_size().x
 	libre -= simbolo.custom_minimum_size.x + SEPARACION_DEL_SIMBOLO
 	for etiqueta: Label in cartel.find_children("*", "Label", true, false):
+		if vertical:
+			etiqueta.add_theme_font_size_override(
+				"font_size", 50 if etiqueta.name == &"Titulo" else 48
+			)
+		elif etiqueta.name == &"Titulo":
+			etiqueta.add_theme_font_size_override(
+				"font_size", roundi(_marco.get_theme_default_font_size() * PROPORCION_DEL_TITULO)
+			)
+		else:
+			etiqueta.remove_theme_font_size_override("font_size")
 		etiqueta.autowrap_mode = TextServer.AUTOWRAP_OFF
 		etiqueta.custom_minimum_size.x = 0.0
 		if vertical and etiqueta.get_minimum_size().x > libre:
