@@ -17,7 +17,8 @@ func after_test() -> void:
 	super()
 
 
-## Lo que asoma fuera del área segura, y lo que queda debajo de los botones táctiles de arriba.
+## Lo que asoma fuera del área segura, y lo que queda debajo de los botones táctiles de arriba o
+## del aviso más largo, que se corta en renglones y no tapa un botón.
 func _fallas(raiz: Node, tamano: Vector2i, donde: String) -> Array[String]:
 	var fallas: Array[String] = []
 	for falla: String in Telefono.fuera_del_area(raiz, tamano):
@@ -26,6 +27,15 @@ func _fallas(raiz: Node, tamano: Vector2i, donde: String) -> Array[String]:
 	for nombre: StringName in [ControlesTactiles.SALIDA, ControlesTactiles.CELULAR]:
 		if _control(nombre).is_visible_in_tree():
 			arriba.append(_rect(_control(nombre)))
+	var avisos := await _el_aviso_mas_largo()
+	var segura := Telefono.area(tamano).grow(0.5)
+	for aviso: Rect2 in avisos:
+		if not segura.encloses(aviso):
+			fallas.append("%s %s: el aviso en %s sale de %s" % [donde, tamano, aviso, segura])
+		for boton: Rect2 in arriba:
+			if aviso.intersects(boton):
+				fallas.append("%s %s: el aviso en %s tapa %s" % [donde, tamano, aviso, boton])
+	arriba.append_array(avisos)
 	for control: Control in Telefono.leidos_y_tocados(raiz):
 		for boton: Rect2 in arriba:
 			for parte: Rect2 in _lo_que_se_ve(control):
@@ -38,6 +48,29 @@ func _fallas(raiz: Node, tamano: Vector2i, donde: String) -> Array[String]:
 					)
 					break
 	return fallas
+
+
+## Avisa el logro de nombre más largo y da lo que ocupan los avisos a la vista, ya entrados.
+func _el_aviso_mas_largo() -> Array[Rect2]:
+	var largo: Logros.Logro = Logros.Logro.values()[0]
+	for logro: Logros.Logro in Logros.Logro.values():
+		if Logros.nombre(logro).length() > Logros.nombre(largo).length():
+			largo = logro
+	var pila: PilaDeNotificaciones = _almacen.get_node("Interfaz/PilaDeNotificaciones")
+	pila.vaciar()
+	pila.avisar_logro(largo)
+	await (
+		get_tree()
+		. create_timer(PilaDeNotificaciones.DURACION_DE_ENTRADA * 2.0, true, false, true)
+		. timeout
+	)
+	await _cuadros()
+	var avisos: Array[Rect2] = []
+	for cartel: Control in pila.get_node("Marco/Pila").get_children():
+		if cartel.is_visible_in_tree():
+			avisos.append(_rect(cartel))
+	assert_array(avisos).is_not_empty()
+	return avisos
 
 
 ## Un título se ve por sus letras: su caja puede pasar debajo de la X si el texto se corre.
@@ -55,7 +88,7 @@ func _cerrar() -> void:
 	await _cuadros()
 
 
-func test_la_computadora_queda_en_el_area_segura() -> void:
+func test_la_computadora_queda_en_el_area_segura() -> void:  # AC-NTF-048
 	var jornada := ReglasDeLaPartida.PRIMERA_JORNADA
 	while not Apertura.pide(jornada, Tarea.Tipo.RESPONDER_QUEJAS):
 		jornada += 1
@@ -65,8 +98,14 @@ func test_la_computadora_queda_en_el_area_segura() -> void:
 		await _abrir(M.TACTIL, Partida.desde({"jornada": jornada}))
 		_almacen.get_node("Estructura/base compu/StaticBody3D").call("abrir")
 		await _cuadros(4)
-		var pantalla: Node = _almacen.get_node("Interfaz/PantallaDeComputadora")
-		fallas.append_array(_fallas(pantalla, tamano, "computadora"))
+		var pantalla: PantallaDeComputadora = _almacen.get_node("Interfaz/PantallaDeComputadora")
+		fallas.append_array(await _fallas(pantalla, tamano, "computadora"))
+		var boton := Telefono.lo_visible(pantalla.boton_del_celular())
+		assert_bool(boton.has_area()).is_true()
+		for letra: Rect2 in _letras(pantalla.get("_titulo")):
+			if letra.intersects(boton):
+				fallas.append("%s el botón del celular %s tapa el título" % [tamano, boton])
+				break
 		await _cerrar()
 	assert_array(fallas).is_empty()
 
@@ -79,7 +118,7 @@ func test_la_caja_queda_en_el_area_segura() -> void:
 		(_almacen.get("_puesto_de_la_caja") as Node).call("abrir")
 		await _cuadros(4)
 		var programa: Node = _almacen.get_node("Interfaz/ProgramaDeTickets")
-		fallas.append_array(_fallas(programa, tamano, "tickets"))
+		fallas.append_array(await _fallas(programa, tamano, "tickets"))
 		await _cerrar()
 	assert_array(fallas).is_empty()
 
@@ -96,7 +135,7 @@ func test_las_notas_quedan_en_el_area_segura() -> void:
 					break
 			await _cuadros(4)
 			var vista: Node = _almacen.get_node("Interfaz/NotaEncuadrada")
-			fallas.append_array(_fallas(vista, tamano, "nota"))
+			fallas.append_array(await _fallas(vista, tamano, "nota"))
 			await _cerrar()
 	assert_array(fallas).is_empty()
 
@@ -111,7 +150,7 @@ func test_la_ventanilla_queda_en_el_area_segura() -> void:
 		atenciones.pedir_interaccion(null)
 		await _cuadros(4)
 		var panel: Node = _almacen.get_node("Interfaz/PanelDeLaVentanilla")
-		fallas.append_array(_fallas(panel, tamano, "ventanilla"))
+		fallas.append_array(await _fallas(panel, tamano, "ventanilla"))
 		await _cerrar()
 	assert_array(fallas).is_empty()
 
@@ -124,6 +163,6 @@ func test_el_celular_queda_en_el_area_segura() -> void:
 		await _tocar(ControlesTactiles.CELULAR)
 		await _cuadros(30)
 		var celular: Node = _almacen.get_node("Interfaz/PantallaDelCelular")
-		fallas.append_array(_fallas(celular, tamano, "celular"))
+		fallas.append_array(await _fallas(celular, tamano, "celular"))
 		await _cerrar()
 	assert_array(fallas).is_empty()

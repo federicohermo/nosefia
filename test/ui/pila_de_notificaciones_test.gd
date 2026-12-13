@@ -620,7 +620,18 @@ func test_en_modo_tactil_la_pila_baja() -> void:  # AC-NTF-048, AC-PLY-234
 	pila._process(0.0)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	assert_float(cartel.get_global_rect().position.y).is_greater_equal(borde)
+	# En apaisado sube a la franja de los botones, a la izquierda del celular, sin tapar ninguno.
+	var pantalla := Vector2(viewport.size)
+	var zona := ControlesTactiles.zona_de_los_avisos(pantalla)
+	var botones: Array[Rect2] = [
+		ControlesTactiles.zona_de_la_salida(pantalla), ControlesTactiles.zona_del_celular(pantalla)
+	]
+	var caja := cartel.get_global_rect()
+	assert_float(caja.position.y).is_equal_approx(zona.position.y, 0.5)
+	assert_float(caja.position.x).is_greater_equal(zona.position.x - 0.5)
+	assert_float(caja.end.x).is_less_equal(zona.end.x + 0.5)
+	for boton: Rect2 in botones:
+		assert_bool(caja.intersects(boton)).is_false()
 	# Lo que piden los controles no lo pisa un cambio de modo ni de tamaño.
 	var pedido := viewport.size.y / 2.0
 	pila.bajar(pedido)

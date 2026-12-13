@@ -54,7 +54,7 @@ func test_los_avisos_no_tapan_el_boton_del_celular() -> void:  # AC-PLY-234
 		get_window().size = tamano
 		await _cuadros()
 		var boton := _rect(_control(ControlesTactiles.CELULAR))
-		assert_float(avisos.get_global_rect().position.y).is_greater_equal(boton.end.y)
+		assert_bool(avisos.get_global_rect().intersects(boton)).is_false()
 
 
 func test_el_celular_se_dibuja_con_las_medidas_del_diseno() -> void:  # AC-PLY-235

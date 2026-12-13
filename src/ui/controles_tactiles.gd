@@ -27,6 +27,12 @@ const ESQUINA_DE_LA_SALIDA := Vector2(22, 18)
 const ESQUINA_DEL_CELULAR := Vector2(22, 16)
 ## Lo que separa a los avisos del botón del celular.
 const AIRE_BAJO_EL_CELULAR := 8.0
+## En vertical, lo que se reserva bajo el celular para el primer aviso: uno de un renglón, con
+## aire.
+const ALTO_DE_UN_AVISO := 56.0
+## En apaisado, lo más ancho que va un aviso a la izquierda del celular. El que no entra se corta
+## en renglones.
+const ANCHO_DE_LOS_AVISOS := 200.0
 const ESQUINA_DE_AGARRAR := Vector2(40, 146)
 const ESQUINA_DE_AGACHARSE := Vector2(154, 134)
 const ESQUINA_DE_EXAMINAR := Vector2(162, 16)
@@ -135,6 +141,32 @@ static func franja_de_arriba(pantalla: Vector2) -> Rect2:
 	var segura := LienzoDeManada.area_segura(pantalla)
 	var pie := segura.position.y + _alto_de_la_franja() * unidad_de(pantalla)
 	return Rect2(0.0, 0.0, pantalla.x, pie)
+
+
+## La franja de arriba de los puestos y del celular. En vertical llega también al pie del primer
+## aviso, que baja desde el celular: el aviso no tapa su encabezado.
+static func franja_con_los_avisos(pantalla: Vector2) -> Rect2:
+	var franja := franja_de_arriba(pantalla)
+	if pantalla.x < pantalla.y:
+		var pie := (
+			zona_del_celular(pantalla).end.y
+			+ (AIRE_BAJO_EL_CELULAR + ALTO_DE_UN_AVISO) * unidad_de(pantalla)
+		)
+		franja.end.y = maxf(franja.end.y, pie)
+	return franja
+
+
+## Dónde van los avisos en apaisado, en píxeles de `pantalla`: en la franja de arriba, a la
+## izquierda del celular y sin llegar a la salida.
+static func zona_de_los_avisos(pantalla: Vector2) -> Rect2:
+	var unidad := unidad_de(pantalla)
+	var celular := zona_del_celular(pantalla)
+	var derecha := celular.position.x - AIRE_BAJO_EL_CELULAR * unidad
+	var izquierda := maxf(
+		zona_de_la_salida(pantalla).end.x + AIRE_BAJO_EL_CELULAR * unidad,
+		derecha - ANCHO_DE_LOS_AVISOS * unidad
+	)
+	return Rect2(izquierda, celular.position.y, derecha - izquierda, celular.size.y)
 
 
 ## Dónde va el centro de DESLIZAR en un área segura `segura`, medida en puntos del diseño. Del

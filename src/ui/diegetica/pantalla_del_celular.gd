@@ -1012,7 +1012,9 @@ func _posar_en_vertical() -> void:
 	var marco := _telefono.get_theme_stylebox(&"panel") as StyleBoxFlat
 	marco.content_margin_top = segura.position.y / escala
 	marco.content_margin_bottom = (encuadre.y - segura.end.y) / escala
-	var franja := zona_del_boton.end.y / escala
+	var franja := 0.0
+	if zona_del_boton.has_area():
+		franja = ControlesTactiles.franja_con_los_avisos(encuadre).end.y / escala
 	var arriba := marco.content_margin_top
 	_barra_de_estado.custom_minimum_size.y = maxf(
 		BarraDeEstadoDelCelular.TAMANO_DEL_ICONO.y, franja - arriba

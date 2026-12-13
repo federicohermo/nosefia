@@ -108,15 +108,15 @@ func _acomodar() -> void:
 	_correr_del_celular_tactil()
 
 
-## En apaisado con los botones táctiles, el del celular va arriba a la derecha, sobre el lugar de
-## este botón: se corre a su izquierda lo justo para no quedar debajo.
+## En apaisado con los botones táctiles, el del celular y los avisos van arriba a la derecha,
+## sobre el lugar de este botón: se corre a su izquierda lo justo para no quedar debajo.
 func _correr_del_celular_tactil() -> void:
 	var ventana := get_viewport().get_visible_rect().size
 	if LienzoDelTelefono.es_vertical(ventana):
 		return
 	var corrimiento := 0.0
 	if DetectorDeModoDeEntrada.tactil_activo():
-		var tactil := ControlesTactiles.zona_del_celular(ventana)
+		var tactil := ControlesTactiles.zona_de_los_avisos(ventana)
 		var escala := _marco.scale.x
 		var fin := _marco.position.x + (POSICION_DEL_BOTON.x + TAMANO_DEL_BOTON.x) * escala
 		var borde := tactil.position.x - LienzoDelTelefono.SEPARACION * escala

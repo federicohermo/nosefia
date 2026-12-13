@@ -322,10 +322,17 @@ func _ajustar_al_viewport() -> void:
 
 
 ## El único que escribe dónde empieza la pila. Va adentro del área segura y, en vertical o con
-## los botones táctiles, baja por debajo de las esquinas.
+## los botones táctiles, baja por debajo de las esquinas. En apaisado con los botones táctiles
+## sube a la franja de arriba, a la izquierda del celular: debajo está el contenido de los puestos.
 func _ubicar() -> void:
 	var disponible := get_viewport().get_visible_rect().size
 	var vertical := LienzoDeManada.tamano_del_diseno(disponible) == LienzoDeManada.TAMANO_VERTICAL
+	if _en_la_franja():
+		var zona := ControlesTactiles.zona_de_los_avisos(disponible)
+		_marco.offset_right = zona.end.x - disponible.x
+		_marco.offset_left = _marco.offset_right - (_costados.y - _costados.x)
+		_marco.position.y = zona.position.y
+		return
 	var segura := LienzoDeManada.area_segura(disponible)
 	var esquinas := 0.0
 	if _tactil or vertical:
@@ -338,13 +345,20 @@ func _ubicar() -> void:
 	)
 
 
-## En vertical, el texto que no entra a lo ancho sigue en otro renglón.
+func _en_la_franja() -> bool:
+	var disponible := get_viewport().get_visible_rect().size
+	return _tactil and disponible.x >= disponible.y
+
+
+## En vertical o en la franja, el texto que no entra a lo ancho sigue en otro renglón.
 func _partir_el_texto(cartel: PanelContainer) -> void:
 	var disponible := get_viewport().get_visible_rect().size
 	var vertical := LienzoDeManada.tamano_del_diseno(disponible) == LienzoDeManada.TAMANO_VERTICAL
 	var simbolo := cartel.get_child(0).get_child(0) as Control
-	var ancho := LienzoDeManada.area_segura(disponible).size.x
-	var libre := (ancho - 2.0 * MARGEN) / _marco.scale.x - _estilo.get_minimum_size().x
+	var ancho := LienzoDeManada.area_segura(disponible).size.x - 2.0 * MARGEN
+	if _en_la_franja():
+		ancho = ControlesTactiles.zona_de_los_avisos(disponible).size.x
+	var libre := ancho / _marco.scale.x - _estilo.get_minimum_size().x
 	libre -= simbolo.custom_minimum_size.x + SEPARACION_DEL_SIMBOLO
 	for etiqueta: Label in cartel.find_children("*", "Label", true, false):
 		if vertical:
@@ -359,6 +373,6 @@ func _partir_el_texto(cartel: PanelContainer) -> void:
 			etiqueta.remove_theme_font_size_override("font_size")
 		etiqueta.autowrap_mode = TextServer.AUTOWRAP_OFF
 		etiqueta.custom_minimum_size.x = 0.0
-		if vertical and etiqueta.get_minimum_size().x > libre:
+		if (vertical or _en_la_franja()) and etiqueta.get_minimum_size().x > libre:
 			etiqueta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			etiqueta.custom_minimum_size.x = libre

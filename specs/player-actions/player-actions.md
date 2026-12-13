@@ -2125,7 +2125,7 @@ conversación.
 ### AC-PLY-234 — El celular se abre desde arriba a la derecha *(verifica BR-PLY-088)*
 
 DADO modo táctil con el recordatorio a la vista ENTONCES está arriba a la derecha, sin la tecla y
-con su aviso, y los avisos del local empiezan por debajo. CUANDO se lo toca ENTONCES el celular se abre, y otro toque lo cierra. DADO la
+con su aviso, y los avisos del local no lo tapan. CUANDO se lo toca ENTONCES el celular se abre, y otro toque lo cierra. DADO la
 computadora abierta ENTONCES sigue a la vista y tocarlo abre la pantalla conjunta. CUANDO se deja
 el modo táctil ENTONCES el recordatorio vuelve abajo a la izquierda, con la tecla.
 

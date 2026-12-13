@@ -43,7 +43,7 @@ static func ajustar(marco: Control, pantalla: Vector2) -> bool:
 ## queda sólo el margen.
 static func libre(marco: Control, pantalla: Vector2, con_botones: bool = false) -> Rect2:
 	var escala := marco.scale.y
-	var franja := ControlesTactiles.franja_de_arriba(pantalla).end.y
+	var franja := ControlesTactiles.franja_con_los_avisos(pantalla).end.y
 	var arriba := (franja - marco.position.y) / escala + SEPARACION
 	var abajo := marco.size.y - MARGEN
 	if con_botones:

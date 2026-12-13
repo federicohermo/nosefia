@@ -106,6 +106,8 @@ var _registro: RegistroDeVentas
 var _arrastrando: bool = false
 var _posicion_del_arrastre: float = 0.0
 var _armadas: Array[Fila] = []
+## El alto mínimo de la lista en apaisado, el de la escena.
+var _alto_de_la_lista: float = 0.0
 
 ## Las etiquetas de unidades de cada fila, por `producto.id`. Las filas se arman una
 ## vez por planilla y después sólo se reescriben: rehacerlas en cada gesto vaciaría el contenedor
@@ -142,6 +144,7 @@ func _ready() -> void:
 	_encabezar(_columna_vendido, TEXTO_DE_LA_COLUMNA_VENDIDO, ANCHO_DE_LO_VENDIDO)
 	_desplazamiento.text = TEXTO_DEL_DESPLAZAMIENTO
 	_etiqueta_del_total.text = TEXTO_DE_LA_ETIQUETA_TOTAL
+	_alto_de_la_lista = _scroll.custom_minimum_size.y
 	_scroll.gui_input.connect(_al_tocar_la_lista)
 	_scroll.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	RotuloDeSalida.poner_en(_salida)
@@ -227,6 +230,8 @@ func acomodar(vertical: bool) -> void:
 	var alto := Control.SIZE_EXPAND_FILL if vertical else Control.SIZE_FILL
 	_tabla.size_flags_vertical = alto
 	_scroll.size_flags_vertical = alto
+	# Estirada, la lista no pide el alto del diseño apaisado: en una tablet no entraba.
+	_scroll.custom_minimum_size.y = 0.0 if vertical else _alto_de_la_lista
 	(_total.get_parent().get_parent() as Control).size_flags_horizontal = (
 		Control.SIZE_EXPAND_FILL if vertical else Control.SIZE_FILL
 	)
