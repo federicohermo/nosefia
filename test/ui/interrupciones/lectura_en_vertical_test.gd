@@ -453,22 +453,24 @@ func test_girar_no_mueve_la_opcion_ni_pide_nada() -> void:  # AC-INV-232
 	assert_array(pedidos).is_empty()
 
 
-func test_consultar_las_notas_conserva_la_opcion_en_vertical() -> void:  # AC-INV-232
+func test_las_notas_no_eligen_y_vuelven_a_la_misma_opcion() -> void:  # AC-INV-233
 	var vista := _vista(TELEFONO)
 	var pantalla := _hipotesis(vista)
-	pantalla.mostrar(_reflexion(4))
-	var opcion := pantalla.texto()
+	var pedidos: Array[String] = []
+	pantalla.eleccion_pedida.connect(func(identidad: String) -> void: pedidos.append(identidad))
+	pantalla.continuacion_pedida.connect(func(identidad: String) -> void: pedidos.append(identidad))
+	pantalla.siguiente_pedido.connect(func() -> void: pedidos.append("siguiente"))
+	pantalla.anterior_pedido.connect(func() -> void: pedidos.append("anterior"))
+	var reflexion := _reflexion(4)
+	reflexion.siguiente()
+	pantalla.mostrar(reflexion)
+	var segunda := reflexion.mostrada().texto
+	var texto := pantalla.find_child("Texto", true, false) as Label
 	var notas := pantalla.find_child("Notas", true, false) as Button
-	assert_object(notas).is_not_null()
-	if notas == null:
-		return
-	assert_bool(notas.is_visible_in_tree()).is_true()
 	notas.pressed.emit()
-	(
-		assert_bool((pantalla.find_child("Texto", true, false) as Label).is_visible_in_tree())
-		. is_false()
-	)
-	assert_bool(notas.is_visible_in_tree()).is_true()
+	assert_bool(texto.is_visible_in_tree()).is_false()
+	assert_array(pantalla.botones()).contains_exactly([notas])
 	notas.pressed.emit()
-	assert_bool((pantalla.find_child("Texto", true, false) as Label).is_visible_in_tree()).is_true()
-	assert_str(pantalla.texto()).is_equal(opcion)
+	assert_bool(texto.is_visible_in_tree()).is_true()
+	assert_str(pantalla.texto()).is_equal(segunda)
+	assert_array(pedidos).is_empty()

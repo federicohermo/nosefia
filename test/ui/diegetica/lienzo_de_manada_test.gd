@@ -58,3 +58,22 @@ func test_una_pantalla_sin_tamano_no_rompe() -> void:
 		var marco := _marco(con_vertical)
 		LienzoDeManada.ajustar(marco, Vector2.ZERO)
 		assert_vector(marco.position).is_equal(Vector2.ZERO)
+
+
+func test_la_lectura_vertical_llega_al_pie_del_telefono() -> void:  # AC-SHF-149
+	var telefono := Vector2(390, 844)
+	var marco := _marco(true)
+	LienzoDeManada.ajustar_lectura(marco, telefono)
+	assert_float(marco.position.y).is_zero()
+	assert_float(marco.size.y).is_equal_approx(telefono.y / marco.scale.y, 1e-3)
+
+
+func test_la_lectura_apaisada_no_guarda_rastro_de_la_vertical() -> void:  # AC-SHF-149
+	var tableta := Vector2(1180, 820)
+	var marco := _marco(true)
+	var referencia := _marco(true)
+	LienzoDeManada.ajustar_lectura(marco, Vector2(390, 844))
+	LienzoDeManada.ajustar_lectura(marco, tableta)
+	LienzoDeManada.ajustar(referencia, tableta)
+	assert_vector(marco.position).is_equal(referencia.position)
+	assert_vector(marco.size).is_equal(referencia.size)

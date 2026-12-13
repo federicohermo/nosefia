@@ -1084,7 +1084,8 @@ MIENTRAS la pantalla está en vertical, el encabezado, el recuadro con su texto,
 puntos y los botones de la reflexión de cierre DEBEN acomodarse en una columna dentro de la
 pantalla, sin solaparse, con los botones al pie. El texto de cada hipótesis y de cada reflexión
 DEBE entrar entero, y la letra NO DEBE depender de su largo. Como el recuadro tapa el celular,
-un botón DEBE mostrar las notas y otro volver a la misma opción. En una pantalla de 390×844 el
+un botón DEBE mostrar las notas y, con las notas a la vista, ese mismo botón DEBE volver a la
+misma opción. Mostrar las notas NO DEBE elegir ni navegar. En una pantalla de 390×844 el
 texto DEBE medir al menos 16 píxeles, cada botón DEBE medir al menos 44×44 y nada DEBE quedar
 debajo de la franja superior de los botones táctiles. CUANDO la pantalla cambia de orientación, DEBE seguir el mismo texto o la misma opción, y
 NO DEBE elegir ni agregar notas.
@@ -2331,6 +2332,12 @@ pie.
 
 DADO la segunda opción mostrada en 1920×1080 CUANDO la pantalla pasa a 390×844 y vuelve ENTONCES
 sigue la segunda opción, no se pidió elegir ni navegar, y el recuadro queda como antes.
+
+### AC-INV-233 — Las notas no eligen *(verifica BR-INV-181)*
+
+DADO la segunda opción mostrada en 390×844 CUANDO se pulsa el botón de las notas ENTONCES el texto
+se oculta, ese botón es el único a la vista y no se pide elegir ni navegar; CUANDO se lo pulsa de
+nuevo ENTONCES sigue la segunda opción.
 
 ## No objetivos
 
