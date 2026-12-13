@@ -462,8 +462,8 @@ MIENTRAS la pantalla está en vertical, Configuraciones DEBE usar un diseño ver
 cada fila arriba de sus controles, y los controles a lo ancho de la pantalla. En un teléfono de
 390×844 puntos, cada barra y cada botón DEBE medir al menos 44×44 puntos, y el texto al menos 16
 puntos. «Volver» DEBE quedar al pie, quieto mientras la lista se desplaza. Nada DEBE salirse a lo
-ancho, tampoco con la letra al máximo (`BR-CFG-008`). Nada DEBE quedar en la franja de arriba que
-ocupan los controles táctiles. En apaisado la pantalla DEBE verse como
+ancho, tampoco con la letra al máximo (`BR-CFG-008`). Nada DEBE quedar fuera del área
+segura del teléfono. En apaisado la pantalla DEBE verse como
 antes de este diseño. CUANDO la pantalla gira, DEBE reacomodarse sin cerrarse, sin cambiar un
 valor y sin perder el lugar de la lista.
 
@@ -501,7 +501,7 @@ pie, las pestañas en una fila y VOLVER, quietos mientras la lista se desplaza. 
 leyendas van debajo del celular en una sola columna. Lo que no entra en el alto DEBE alcanzarse
 desplazando la lista con el dedo, y nada DEBE salirse a lo ancho. En un teléfono de 360×800 a
 430×932, el texto DEBE medir al menos 16 puntos, cada pestaña, cada tecla y VOLVER al menos 44×44
-puntos, y nada DEBE quedar en la franja de arriba que ocupan los controles táctiles. El vertical
+puntos, y nada DEBE quedar fuera del área segura del teléfono. El vertical
 no tiene flecha, porque las pestañas ya quedan a mano. Tampoco DEBE mostrar L1 y R1 junto a ellas,
 aunque haya un joystick conectado; los dos siguen pasando de pestaña. CUANDO la pantalla gira, el
 sistema DEBE cambiar de diseño en el momento, y NO DEBE cambiar la pestaña elegida ni dejar a medias
@@ -968,8 +968,8 @@ disco devuelve el modo mostrado, y el juego ya usa ese modo.
 
 DADO Configuraciones en una pantalla de 390×844 ENTONCES el nombre de cada fila queda arriba de
 sus controles, cada barra y cada botón miden al menos 44×44 puntos y ninguno se sale a lo ancho,
-también con la letra al máximo. El texto mide al menos 16 puntos, nada queda en la franja de los
-controles táctiles, y «Volver» queda al pie sin moverse cuando la lista llega al final. DADO la pantalla en 1920×1080 ENTONCES cada nombre queda a la
+también con la letra al máximo. El texto mide al menos 16 puntos, nada queda fuera del área
+segura, y «Volver» queda al pie sin moverse cuando la lista llega al final. DADO la pantalla en 1920×1080 ENTONCES cada nombre queda a la
 izquierda de sus controles, en la misma fila.
 
 ### AC-CFG-059 — Arrastrar la lista y arrastrar una barra *(verifica BR-CFG-048, BR-CFG-004)*
@@ -1023,8 +1023,8 @@ pasa nada. CUANDO se aprieta la flecha ENTONCES se ve JOYSTICK.
 DADO una pantalla de 360×800, 390×844 o 430×932, en cada pestaña, ENTONCES las tres pestañas están
 en una fila al pie, sobre VOLVER, y no se mueven cuando la lista se desplaza hasta el final. Cada
 pestaña, cada tecla y VOLVER miden al menos 44×44 puntos y entran en la pantalla, y no hay flecha.
-El texto mide al menos 16 puntos, sin contar el dibujo del celular de ejemplo. Nada empieza más
-arriba que el borde de abajo de la pausa y del botón del celular de los controles táctiles, nada se
+El texto mide al menos 16 puntos, sin contar el dibujo del celular de ejemplo. Nada queda fuera
+del área segura, nada se
 sale a lo ancho, y lo que no entra en el alto está en la lista que se desplaza. DADO TÁCTIL ENTONCES el celular de ejemplo entra en el ancho y las dos leyendas
 quedan debajo, una encima de la otra, sin solaparse. CUANDO la pantalla pasa a 844×390 ENTONCES
 sigue la misma pestaña, con el diseño apaisado, y al volver a 390×844, el vertical.

@@ -157,24 +157,32 @@ func test_lo_que_se_toca_alcanza_para_un_dedo() -> void:  # AC-CFG-058 AC-ACH-01
 				)
 
 
-func test_nada_queda_en_la_franja_tactil() -> void:  # AC-CFG-058 AC-ACH-015 AC-CLD-032
+## Sin la pausa ni el celular a la vista, no hay franja que reservar: lo que cuenta es el área
+## segura de un teléfono con isla.
+func test_nada_queda_fuera_del_area_segura() -> void:  # AC-CFG-058 AC-ACH-015 AC-CLD-032
+	AreaSegura.simular(
+		PartidaDePrueba.ZONA_DEL_IPHONE_VERTICAL, PartidaDePrueba.ZONA_DEL_IPHONE_APAISADA
+	)
 	for nombre: StringName in PANTALLAS:
 		for tamano: Vector2i in TELEFONOS:
 			var marco := _marco_de(nombre, tamano)
 			await _asentar()
-			var franja := MarcoDeMenu.FRANJA_TACTIL * marco.get_global_transform().get_scale().y
+			var segura := AreaSegura.en(Vector2(tamano)).grow(0.5)
 			for control: Control in _contenido(marco):
-				var arriba := control.get_global_rect().position.y
+				var caja := control.get_global_rect()
 				var lista := _lista_de(control)
 				if lista != null:
-					arriba = maxf(arriba, lista.get_global_rect().position.y)
+					caja = caja.intersection(lista.get_global_rect())
+				if not caja.has_area():
+					continue
 				(
-					assert_float(arriba)
+					assert_bool(segura.encloses(caja))
 					. override_failure_message(
-						"%s/%s en %s empieza en %.1f" % [nombre, control.name, tamano, arriba]
+						"%s/%s en %s en %s" % [nombre, control.name, tamano, caja]
 					)
-					. is_greater_equal(franja)
+					. is_true()
 				)
+	AreaSegura.olvidar()
 
 
 func test_lo_que_no_entra_se_alcanza_desplazando_la_lista() -> void:  # AC-CFG-058 AC-ACH-015

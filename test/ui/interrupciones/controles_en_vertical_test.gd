@@ -62,11 +62,12 @@ func _texto(control: Control) -> String:
 
 
 ## Lo más bajo que llegan la pausa y el botón del celular de la capa táctil, en puntos.
-func _franja(tamano: Vector2i) -> float:
-	var unidad := minf(tamano.x, tamano.y) / ControlesTactiles.LADO_CORTO_DEL_DISENO
-	var salida := ControlesTactiles.ESQUINA_DE_LA_SALIDA.y + ControlesTactiles.LADO_DE_LA_SALIDA
-	var celular := ControlesTactiles.ESQUINA_DEL_CELULAR.y + PantallaDelCelular.LADO_DEL_BOTON
-	return maxf(salida, celular) * unidad
+## Lo que ocupa `control` en la pantalla: lo que está en la lista se ve sólo dentro de ella.
+func _a_la_vista(pantalla: PantallaDeControles, control: Control) -> Rect2:
+	var caja := control.get_global_rect()
+	if _en_la_lista(pantalla, control):
+		caja = caja.intersection(_lista(pantalla).get_global_rect())
+	return caja
 
 
 func test_lo_que_se_lee_no_baja_de_la_letra_minima() -> void:  # AC-CFG-072
@@ -105,25 +106,28 @@ func test_lo_que_se_toca_alcanza_para_un_dedo() -> void:  # AC-CFG-072
 				)
 
 
-func test_nada_queda_debajo_de_los_controles_tactiles_de_arriba() -> void:  # AC-CFG-072
+## Sin la pausa ni el celular a la vista, no hay franja que reservar: lo que cuenta es el área
+## segura de un teléfono con isla.
+func test_nada_queda_fuera_del_area_segura() -> void:  # AC-CFG-072
+	AreaSegura.simular(
+		PartidaDePrueba.ZONA_DEL_IPHONE_VERTICAL, PartidaDePrueba.ZONA_DEL_IPHONE_APAISADA
+	)
 	for tamano: Vector2i in TELEFONOS:
+		var segura := AreaSegura.en(Vector2(tamano)).grow(TOLERANCIA)
 		for cual: int in PESTANAS:
 			var pantalla := await _pantalla(tamano, cual)
-			var franja := _franja(tamano)
 			for control: Control in _contenido(pantalla):
-				var arriba := control.get_global_rect().position.y
-				if _en_la_lista(pantalla, control):
-					arriba = maxf(arriba, _lista(pantalla).get_global_rect().position.y)
+				var caja := _a_la_vista(pantalla, control)
+				if not caja.has_area():
+					continue
 				(
-					assert_float(arriba)
+					assert_bool(segura.encloses(caja))
 					. override_failure_message(
-						(
-							"%s en %s, pestaña %d, empieza en %.1f"
-							% [control.name, tamano, cual, arriba]
-						)
+						"%s en %s, pestaña %d, en %s" % [control.name, tamano, cual, caja]
 					)
-					. is_greater_equal(franja)
+					. is_true()
 				)
+	AreaSegura.olvidar()
 
 
 func test_lo_que_no_entra_se_alcanza_desplazando_la_lista() -> void:  # AC-CFG-072

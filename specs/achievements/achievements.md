@@ -136,8 +136,8 @@ otra y en el mismo orden, en una sola lista. SI la lista no entra, ENTONCES arra
 desplazarla, y al soltar DEBE seguir con el envión del dedo. La foto de una pista descubierta
 DEBE ocupar el ancho de la lista y conservar sus proporciones. En un teléfono de 390×844 puntos,
 «Volver» DEBE medir al menos 44×44 puntos y quedar al pie, quieto mientras la lista se desplaza.
-El texto DEBE medir al menos 16 puntos. Nada DEBE salirse a lo ancho, ni quedar en la franja de
-arriba que ocupan los controles táctiles. CUANDO la pantalla gira, DEBE reacomodarse sin cerrarse y sin perder el
+El texto DEBE medir al menos 16 puntos. Nada DEBE salirse a lo ancho, ni quedar fuera del área segura
+del teléfono. CUANDO la pantalla gira, DEBE reacomodarse sin cerrarse y sin perder el
 lugar de la lista.
 
 ## Criterios de aceptación
@@ -237,7 +237,7 @@ DADO la pantalla de logros en 390×844 ENTONCES pistas, finales y logros quedan 
 nada se sale a lo ancho y «Volver» mide al menos 44×44 puntos. DADO la pantalla táctil CUANDO se
 arrastra la lista hasta el final ENTONCES se ve el último logro, y un arrastre rápido sigue
 después de soltar. DADO todo descubierto ENTONCES la foto de cada pista ocupa el ancho de la
-lista, el texto mide al menos 16 puntos y nada queda en la franja de los controles táctiles. DADO la lista desplazada CUANDO la
+lista, el texto mide al menos 16 puntos y nada queda fuera del área segura. DADO la lista desplazada CUANDO la
 pantalla pasa a 844×390 ENTONCES las tres columnas quedan una al lado de la otra, y CUANDO vuelve a
 390×844 ENTONCES la lista está en el mismo lugar.
 
