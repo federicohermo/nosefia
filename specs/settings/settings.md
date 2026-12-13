@@ -336,8 +336,8 @@ SI no hay un joystick conectado, ENTONCES la pantalla NO DEBE mostrar ningún bo
 L1 y R1 junto a las pestañas. La pestaña JOYSTICK DEBE seguir
 visible pero apagada, y SI se la elige DEBE mostrar el aviso «CONECTÁ UN JOYSTICK PARA
 CONFIGURARLO» en lugar de las acciones. CUANDO un joystick se conecta con la pantalla abierta, la
-pestaña DEBE habilitarse y L1 y R1 DEBEN aparecer; la pestaña elegida NO DEBE cambiar. CUANDO se
-desconecta, la pestaña DEBE apagarse, L1 y R1 DEBEN desaparecer, y SI JOYSTICK estaba elegida, la
+pestaña DEBE habilitarse y, salvo en vertical (`BR-CFG-058`), L1 y R1 DEBEN aparecer; la pestaña
+elegida NO DEBE cambiar. CUANDO se desconecta, la pestaña DEBE apagarse, L1 y R1 DEBEN desaparecer, y SI JOYSTICK estaba elegida, la
 pantalla DEBE pasar a TECLADO Y MOUSE.
 
 TECLADO Y MOUSE y JOYSTICK DEBEN tener cada una una sola lista, con sus acciones, sin otro título
