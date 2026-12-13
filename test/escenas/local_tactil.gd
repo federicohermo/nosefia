@@ -83,6 +83,11 @@ func _radio_del_joystick() -> float:
 	return _rect(_control(ControlesTactiles.JOYSTICK)).size.x / 2.0
 
 
+## Un punto de la mitad izquierda sin ningún botón.
+func _punto_del_joystick() -> Vector2:
+	return Vector2(get_window().size) * Vector2(0.2, 0.6)
+
+
 ## Un punto de la mitad derecha sin ningún control.
 func _punto_de_la_mirada() -> Vector2:
 	return Vector2(get_window().size) * Vector2(0.65, 0.4)

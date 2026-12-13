@@ -143,8 +143,8 @@ pausa, sin reanudar; abierta desde el menú de inicio, Esc la cierra y deja el m
 
 MIENTRAS el juego está en modo táctil ([`settings`](../settings/settings.md), BR-CFG-037), el
 botón de pausa y de salida ([`player-actions`](../player-actions/player-actions.md), BR-PLY-087)
-DEBE hacer lo mismo que Esc (BR-SAV-016): pausar, reanudar o cerrar lo que está abierto. CUANDO Esc
-no hace nada, NO DEBE haber botón.
+DEBE hacer lo mismo que Esc (BR-SAV-016): pausar o cerrar lo que está abierto. CUANDO Esc no hace
+nada, NO DEBE haber botón. En pausa tampoco: se reanuda y se vuelve atrás con los botones del menú.
 
 ### BR-SAV-017 — El menú de pausa muestra cuatro opciones
 
@@ -168,11 +168,12 @@ final NO DEBE reaparecer.
 CUANDO se guarda, el sistema DEBE escribir, además de la jornada y el legajo, las fallas de cada
 obligatoria fija, los llamados de cada motivo, R, los textos de las devoluciones recibidas con identidad, jornada cerrada y orden
 (BR-EMP-025, BR-EMP-031, BR-SAV-020), las noches de prueba anotadas (BR-EMP-041), si la mopa ya
-se secó una vez (BR-SUB-014) y si ya se mostró el pensamiento de la primera pista
-(BR-SUB-016). CUANDO se retoma, DEBE restaurarlos exactos: la devolución
+se secó una vez (BR-SUB-014), si ya se mostró el pensamiento de la primera pista
+(BR-SUB-016) y si la vista ya se giró deslizando
+([`player-actions`](../player-actions/player-actions.md), BR-PLY-084). CUANDO se retoma, DEBE restaurarlos exactos: la devolución
 siguiente cuenta desde ellos, y el chat de Enrique intercala instrucciones, aperturas y
 devoluciones según BR-INV-030. SI falta alguno o tiene otro tipo, ENTONCES DEBE sanearse (BR-SAV-006) con cero
-fallas, cero llamados, R = 0, ninguna devolución, ninguna noche de prueba, la mopa sin secarse y la primera pista sin pensar. Dentro de las cuentas, una obligatoria o un
+fallas, cero llamados, R = 0, ninguna devolución, ninguna noche de prueba, la mopa sin secarse, la primera pista sin pensar y la vista sin deslizar. Dentro de las cuentas, una obligatoria o un
 motivo desconocido, o un valor de otro tipo, DEBE ignorarse sin descartar los demás.
 
 ### BR-SAV-020 — Los mensajes nuevos conservan fecha y los antiguos no la inventan
@@ -427,8 +428,8 @@ conserva 1 y la desconocida se ignora.
 ### AC-SAV-026 — La mopa recuerda que se secó *(verifica BR-SAV-005, BR-SAV-019)*
 
 DADO una partida marcada con la mopa ya secada CUANDO se guarda y se retoma ENTONCES sigue
-marcada, como booleano; lo mismo con el pensamiento de la primera pista ya mostrado. DADO un
-guardado sin el campo, o con un número en él, ENTONCES se retoma sin la marca.
+marcada, como booleano; lo mismo con el pensamiento de la primera pista ya mostrado y con la
+vista ya deslizada. DADO un guardado sin el campo, o con un número en él, ENTONCES se retoma sin la marca.
 
 ### AC-SAV-027 — El checkpoint de jornada 4 conserva el historial fechado *(verifica BR-SAV-020, BR-SAV-019, BR-SAV-005, BR-SAV-015)*
 
@@ -570,12 +571,11 @@ DADO el juego en la web CUANDO se elige la opción de sesión dos veces seguidas
 elección emite un pedido de sesión, ninguna emite un pedido de nuevo juego, de continuar ni de
 salir, y el menú sigue aceptando un pedido de nuevo juego después.
 
-### AC-SAV-055 — El botón táctil pausa y reanuda *(verifica BR-SAV-026, BR-SAV-016)*
+### AC-SAV-055 — El botón táctil pausa y el menú reanuda *(verifica BR-SAV-026, BR-SAV-016)*
 
 DADO modo táctil y la jornada corriendo CUANDO se toca el botón de pausa ENTONCES el árbol queda en
-pausa y se ve el menú. CUANDO se toca el mismo lugar, ahora con la X, ENTONCES la jornada se reanuda.
-DADO Configuraciones abierta desde la pausa CUANDO se toca la X ENTONCES se cierra y la pausa queda.
-DADO la pantalla de final ENTONCES no hay botón.
+pausa, se ve el menú y no hay botón. CUANDO se toca «Reanudar» en el menú ENTONCES la jornada se
+reanuda. DADO la pantalla de final ENTONCES no hay botón.
 
 ## No objetivos
 
