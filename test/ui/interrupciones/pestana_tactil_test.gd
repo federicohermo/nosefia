@@ -117,7 +117,7 @@ func test_tactil_esta_siempre_disponible() -> void:  # AC-CFG-068
 	assert_int(pantalla.pestana()).is_equal(D.TACTIL)
 	assert_bool(_se_ve_el_ejemplo(pantalla)).is_true()
 	for del_joystick: bool in [false, true]:
-		for fila: HBoxContainer in pantalla.filas(del_joystick):
+		for fila: HFlowContainer in pantalla.filas(del_joystick):
 			assert_bool(fila.is_visible_in_tree()).is_false()
 	_preferir(M.TECLADO_Y_MOUSE)
 	pantalla.poner_joystick_conectado(true)
@@ -186,6 +186,15 @@ func test_hay_dos_leyendas_con_un_icono_y_un_texto_en_cada_renglon() -> void:  #
 	assert_float(primera.end.x).is_less(segunda.position.x)
 	assert_float(primera.position.y).is_greater_equal(celular.end.y)
 	assert_float(segunda.position.y).is_greater_equal(celular.end.y)
+	var nota := pantalla.pagina_tactil.nota()
+	assert_bool(nota.is_visible_in_tree()).is_true()
+	assert_str(nota.text).is_equal(PaginaTactil.TEXTO_DE_LA_NOTA)
+	var caja := nota.get_global_rect()
+	assert_float(caja.position.y).is_greater_equal(celular.end.y)
+	assert_bool(caja.intersects(primera)).is_false()
+	assert_bool(caja.intersects(segunda)).is_false()
+	var lista := (pantalla.marco().get_node("Desplazador") as Control).get_global_rect()
+	assert_bool(lista.encloses(caja)).is_true()
 
 
 func test_tactil_no_reasigna_ni_espera_nada() -> void:  # AC-CFG-071
@@ -213,7 +222,8 @@ func test_en_vertical_las_pestanas_van_en_una_fila_y_alcanzan_para_un_dedo() -> 
 	await _tocar_la_pestana(pantalla, D.TACTIL)
 	var encuadre := Rect2(Vector2.ZERO, TELEFONO_VERTICAL)
 	var primera := _boton_de_pestana(pantalla, D.TECLADO).get_global_rect()
-	var tocables: Array[Button] = [_volver(pantalla), _flecha(pantalla)]
+	var tocables: Array[Button] = [_volver(pantalla)]
+	assert_bool(_flecha(pantalla).is_visible_in_tree()).is_false()
 	for cual: int in PESTANAS:
 		var pestana := _boton_de_pestana(pantalla, cual)
 		assert_float(pestana.get_global_rect().position.y).is_equal_approx(
@@ -249,6 +259,19 @@ func test_en_vertical_el_contenido_de_cada_pestana_entra_en_el_ancho() -> void: 
 	)
 
 
+func test_l1_y_r1_se_ven_en_apaisado_y_no_en_vertical() -> void:  # AC-CFG-072
+	var pantalla := await _pantalla(APAISADO, true)
+	var pildoras: Array[GlifoDeEntrada] = pantalla.get("_pildoras_de_las_pestanas")
+	assert_array(pildoras).is_not_empty()
+	for pildora: GlifoDeEntrada in pildoras:
+		assert_bool(pildora.is_visible_in_tree()).is_true()
+	await _girar(pantalla, TELEFONO_VERTICAL)
+	for pildora: GlifoDeEntrada in pildoras:
+		assert_bool(pildora.is_visible_in_tree()).is_false()
+	assert_bool(pantalla.atender(_boton(JOY_BUTTON_RIGHT_SHOULDER))).is_true()
+	assert_int(pantalla.pestana()).is_equal(D.MANDO)
+
+
 func test_girar_conserva_la_pestana_y_vuelve_al_mismo_diseno() -> void:  # AC-CFG-072
 	var pantalla := await _pantalla(TELEFONO_VERTICAL)
 	await _tocar_la_pestana(pantalla, D.TACTIL)
@@ -262,7 +285,7 @@ func test_girar_conserva_la_pestana_y_vuelve_al_mismo_diseno() -> void:  # AC-CF
 	)
 	await _girar(pantalla, TELEFONO_VERTICAL)
 	assert_int(pantalla.pestana()).is_equal(D.TACTIL)
-	assert_vector(pantalla.marco().size).is_equal(LienzoDeManada.TAMANO_VERTICAL)
+	assert_float(pantalla.marco().size.x).is_equal(LienzoDeManada.TAMANO_VERTICAL.x)
 	(
 		assert_bool(pantalla.pagina_tactil.celular.get_global_rect().is_equal_approx(vertical))
 		. is_true()

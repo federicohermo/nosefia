@@ -55,9 +55,9 @@ func _entrada(asignacion: AsignacionDeControles, accion: StringName, ranura: int
 	return Vector2i(entrada["tipo"], entrada["codigo"])
 
 
-func _nombres(filas: Array[HBoxContainer], fijas: bool) -> Array[String]:
+func _nombres(filas: Array[HFlowContainer], fijas: bool) -> Array[String]:
 	var nombres: Array[String] = []
-	for fila: HBoxContainer in filas:
+	for fila: HFlowContainer in filas:
 		if fila.has_meta(&"fijo") == fijas:
 			nombres.append((fila.get_child(0) as Label).text)
 	return nombres
@@ -121,7 +121,7 @@ func test_cada_accion_dice_en_su_renglon_sus_funciones_de_menu() -> void:  # AC-
 	var por_pestana: Dictionary = {false: AsignacionDeControles.ACCIONES, true: en_el_joystick}
 	for del_joystick: bool in por_pestana:
 		var nombres: Array[String] = []
-		for fila: HBoxContainer in pantalla.filas(del_joystick):
+		for fila: HFlowContainer in pantalla.filas(del_joystick):
 			nombres.append((fila.get_child(0) as Label).text)
 		var acciones: Array = por_pestana[del_joystick]
 		for accion: StringName in acciones:
@@ -211,7 +211,7 @@ func test_lo_fijo_lleva_su_marca_y_no_tiene_nada_que_elegir() -> void:  # AC-CFG
 		)
 	)
 	for del_dispositivo: bool in [false, true]:
-		for fila: HBoxContainer in pantalla.filas(del_dispositivo):
+		for fila: HFlowContainer in pantalla.filas(del_dispositivo):
 			if fila.has_meta(&"fijo"):
 				assert_array(fila.find_children("*", "Button", true, false)).is_empty()
 				assert_bool(fila.modulate.a < 1.0).is_true()
@@ -275,7 +275,7 @@ func test_cada_glifo_del_joystick_va_en_el_rectangulo_de_una_tecla() -> void:  #
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var del_joystick := 0
-	for fila: HBoxContainer in pantalla.filas(true):
+	for fila: HFlowContainer in pantalla.filas(true):
 		for nodo: Node in fila.find_children("*", "GlifoDeEntrada", true, false):
 			var glifo := nodo as GlifoDeEntrada
 			del_joystick += 1

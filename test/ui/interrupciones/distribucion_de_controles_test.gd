@@ -34,7 +34,7 @@ func _desplazador(pantalla: PantallaDeControles) -> ScrollContainer:
 	return filas.get_parent() as ScrollContainer
 
 
-func _nombre(fila: HBoxContainer) -> String:
+func _nombre(fila: HFlowContainer) -> String:
 	return (fila.get_child(0) as Label).text
 
 
@@ -44,18 +44,22 @@ func _borde(caja: StyleBox) -> int:
 	return 0
 
 
-func test_cada_pestana_entra_entera_sin_desplazar() -> void:  # AC-CFG-031
+func test_cada_pestana_entra_entera_sin_desplazar() -> void:  # AC-CFG-031, AC-CFG-070
 	var pantalla := await _pantalla()
 	var desplazador := _desplazador(pantalla)
 	var area := desplazador.get_global_rect()
+	var barra := desplazador.get_v_scroll_bar()
 	for del_joystick: bool in [false, true]:
 		await _mostrar(pantalla, del_joystick)
-		var barra := desplazador.get_v_scroll_bar()
 		assert_bool(barra.max_value > barra.page + TOLERANCIA).is_false()
-		for fila: HBoxContainer in pantalla.filas(del_joystick):
+		for fila: HFlowContainer in pantalla.filas(del_joystick):
 			var caja := fila.get_global_rect()
 			assert_bool(caja.end.y <= area.end.y + TOLERANCIA).is_true()
 			assert_bool(caja.end.x <= area.end.x + TOLERANCIA).is_true()
+	pantalla.elegir_pestana(DibujoDeDispositivo.Dispositivo.TACTIL)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_bool(barra.max_value > barra.page + TOLERANCIA).is_false()
 
 
 func test_todos_los_renglones_de_una_pestana_miden_lo_mismo() -> void:  # AC-CFG-031
@@ -63,7 +67,7 @@ func test_todos_los_renglones_de_una_pestana_miden_lo_mismo() -> void:  # AC-CFG
 	for del_joystick: bool in [false, true]:
 		await _mostrar(pantalla, del_joystick)
 		var filas := pantalla.filas(del_joystick)
-		for fila: HBoxContainer in filas:
+		for fila: HFlowContainer in filas:
 			assert_float(fila.size.y).is_equal_approx(filas[0].size.y, TOLERANCIA)
 
 
@@ -104,7 +108,7 @@ func test_cada_pestana_alinea_a_la_izquierda_sus_glifos() -> void:  # AC-CFG-031
 	for del_joystick: bool in [false, true]:
 		await _mostrar(pantalla, del_joystick)
 		var bordes: Array[float] = []
-		for fila: HBoxContainer in pantalla.filas(del_joystick):
+		for fila: HFlowContainer in pantalla.filas(del_joystick):
 			bordes.append(_borde_izquierdo(fila.get_child(1)))
 		for borde: float in bordes:
 			assert_float(borde).is_equal_approx(bordes[0], TOLERANCIA)
@@ -115,7 +119,7 @@ func test_la_marca_fijo_entra_en_su_bloque() -> void:  # AC-CFG-035
 	var area := _desplazador(pantalla).get_global_rect()
 	for del_joystick: bool in [false, true]:
 		await _mostrar(pantalla, del_joystick)
-		for fila: HBoxContainer in pantalla.filas(del_joystick):
+		for fila: HFlowContainer in pantalla.filas(del_joystick):
 			if not fila.has_meta(&"fijo"):
 				continue
 			var marca := fila.get_child(fila.get_child_count() - 1) as Label
@@ -184,7 +188,7 @@ func test_cada_pestana_centra_la_lista_con_las_pestanas() -> void:  # AC-CFG-031
 	)
 	for del_joystick: bool in [false, true]:
 		await _mostrar(pantalla, del_joystick)
-		for fila: HBoxContainer in pantalla.filas(del_joystick):
+		for fila: HFlowContainer in pantalla.filas(del_joystick):
 			var caja := fila.get_global_rect()
 			assert_float(caja.get_center().x).is_equal_approx(centro_de_las_pestanas, TOLERANCIA)
 			assert_bool(caja.position.x >= area.position.x - TOLERANCIA).is_true()
@@ -282,12 +286,12 @@ func test_las_teclas_y_su_cabecera_arrancan_en_el_mismo_borde() -> void:  # AC-C
 	var pantalla := await _pantalla()
 	await _mostrar(pantalla, false)
 	var filas := pantalla.filas(false)
-	var cabecera := filas[0].get_parent().get_child(0) as HBoxContainer
+	var cabecera := filas[0].get_parent().get_child(0) as HFlowContainer
 	for columna: int in [1, 2]:
 		var borde_de_la_cabecera := (
 			(cabecera.get_child(columna) as Control).get_global_rect().position.x
 		)
-		for fila: HBoxContainer in filas:
+		for fila: HFlowContainer in filas:
 			if fila.get_child(columna).find_children("*", "GlifoDeEntrada", true, false).is_empty():
 				continue
 			assert_float(_borde_izquierdo(fila.get_child(columna))).is_equal_approx(
@@ -361,10 +365,10 @@ func test_cada_pestana_junta_su_dibujo_con_su_texto_y_los_centra() -> void:  # A
 
 func test_vision_va_solo_en_joystick_despues_de_movimiento() -> void:  # AC-CFG-031
 	var pantalla := await _pantalla()
-	for fila: HBoxContainer in pantalla.filas(false):
+	for fila: HFlowContainer in pantalla.filas(false):
 		assert_str(_nombre(fila)).is_not_equal(PantallaDeControles.TEXTO_DE_VISION)
 	var del_joystick: Array[String] = []
-	for fila: HBoxContainer in pantalla.filas(true):
+	for fila: HFlowContainer in pantalla.filas(true):
 		del_joystick.append(_nombre(fila))
 	(
 		assert_str(del_joystick[del_joystick.find(PantallaDeControles.TEXTO_DE_MOVIMIENTO) + 1])
