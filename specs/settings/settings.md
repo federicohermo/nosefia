@@ -778,10 +778,10 @@ tomar el foco.
 DADO el diseño apaisado y un joystick conectado ENTONCES la pestaña JOYSTICK dice
 «● JOYSTICK CONECTADO», está habilitada y L1 y R1 se ven junto a las pestañas; DADO ninguno ENTONCES no dice nada, está apagada y L1 y R1 no
 se ven. DADO ningún joystick CUANDO se elige JOYSTICK ENTONCES se ve el aviso de conectar un joystick
-y ninguna acción. DADO la pantalla abierta en TECLADO Y MOUSE CUANDO se conecta un joystick ENTONCES
-la pestaña se habilita, L1 y R1 aparecen y sigue elegida TECLADO Y MOUSE. DADO la pantalla abierta en
-JOYSTICK CUANDO se desconecta ENTONCES la pestaña se apaga, L1 y R1 desaparecen y pasa a TECLADO Y
-MOUSE.
+y ninguna acción. DADO el diseño apaisado y la pantalla abierta en TECLADO Y MOUSE CUANDO se conecta
+un joystick ENTONCES la pestaña se habilita, L1 y R1 aparecen y sigue elegida TECLADO Y MOUSE. DADO la
+pantalla abierta en JOYSTICK CUANDO se desconecta ENTONCES la pestaña se apaga, L1 y R1 desaparecen y
+pasa a TECLADO Y MOUSE.
 
 ### AC-CFG-035 — Los renglones fijos *(verifica BR-CFG-031)*
 
