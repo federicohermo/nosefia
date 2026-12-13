@@ -32,6 +32,8 @@ static var _ultimos_cierres: Dictionary[bool, float] = {}
 @export var contenido: Control
 @export var volteada := false
 
+## El ancho con que `_draw` trazó la línea, en las unidades de la cabecera.
+var ancho_trazado := NAN
 ## De 0, el cierre de la solapa anterior, a 1, el que pide el ancho de lo que lleva adentro.
 var avance := 1.0:
 	set(valor):
@@ -83,7 +85,7 @@ func _process(delta: float) -> void:
 
 ## El ancho de la línea, en las unidades de la cabecera. Nunca menos de un píxel de la pantalla:
 ## más fina, en un teléfono se pierde a tramos y de la solapa queda sólo la diagonal.
-func grosor() -> float:
+func _grosor() -> float:
 	var escala := get_global_transform_with_canvas().get_scale().abs()
 	var menor := minf(escala.x, escala.y)
 	return maxf(GROSOR, 1.0 / menor) if menor > 0.0 else GROSOR
@@ -96,6 +98,7 @@ func grosor() -> float:
 ## Lo que sobresale tapa el borde de la solapa: ese tramo no se dibuja, porque el relleno del botón
 ## es translúcido y la línea se vería cruzándolo.
 func _draw() -> void:
+	ancho_trazado = _grosor()
 	var escala := Vector2(size.x / ANCHO, size.y / ALTO)
 	var cierre := 282.61 * escala.x
 	var desde := cierre if is_nan(_desde) else _desde
@@ -128,8 +131,8 @@ func _draw() -> void:
 	if tapado.x < cierre:
 		antes.append(Vector2(tapado.x, borde))
 		despues.insert(0, Vector2(minf(tapado.y, cierre), borde))
-		draw_polyline(antes, COLOR, grosor())
-		draw_polyline(despues, COLOR, grosor())
+		draw_polyline(antes, COLOR, ancho_trazado)
+		draw_polyline(despues, COLOR, ancho_trazado)
 		return
 	antes.append_array(despues)
-	draw_polyline(antes, COLOR, grosor())
+	draw_polyline(antes, COLOR, ancho_trazado)

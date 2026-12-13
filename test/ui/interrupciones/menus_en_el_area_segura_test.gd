@@ -70,8 +70,8 @@ func _lineas_finas(raiz: Node, tamano: Vector2i) -> Array[String]:
 			continue
 		vistas += 1
 		var escala := linea.get_global_transform_with_canvas().get_scale()
-		var en_pantalla := linea.grosor() * minf(absf(escala.x), absf(escala.y))
-		if en_pantalla < 1.0:
+		var en_pantalla := linea.ancho_trazado * minf(absf(escala.x), absf(escala.y))
+		if is_nan(en_pantalla) or en_pantalla < 1.0:
 			fallas.append("%s %s mide %.2f píxeles" % [tamano, linea.name, en_pantalla])
 	if vistas == 0:
 		fallas.append("%s %s sin líneas a la vista" % [tamano, raiz.name])
