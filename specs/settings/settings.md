@@ -454,8 +454,10 @@ preferencias y asignaciones. Volver al menú y empezar un nuevo juego NO DEBEN t
 
 MIENTRAS la pantalla está en vertical, Configuraciones DEBE usar un diseño vertical: el nombre de
 cada fila arriba de sus controles, y los controles a lo ancho de la pantalla. En un teléfono de
-390×844 puntos, cada barra y cada botón DEBE medir al menos 44×44 puntos. Nada DEBE salirse a lo
-ancho, tampoco con la letra al máximo (`BR-CFG-008`). En apaisado la pantalla DEBE verse como
+390×844 puntos, cada barra y cada botón DEBE medir al menos 44×44 puntos, y el texto al menos 16
+puntos. «Volver» DEBE quedar al pie, quieto mientras la lista se desplaza. Nada DEBE salirse a lo
+ancho, tampoco con la letra al máximo (`BR-CFG-008`). Nada DEBE quedar en la franja de arriba que
+ocupan los controles táctiles. En apaisado la pantalla DEBE verse como
 antes de este diseño. CUANDO la pantalla gira, DEBE reacomodarse sin cerrarse, sin cambiar un
 valor y sin perder el lugar de la lista.
 
@@ -924,7 +926,8 @@ disco devuelve el modo mostrado, y el juego ya usa ese modo.
 
 DADO Configuraciones en una pantalla de 390×844 ENTONCES el nombre de cada fila queda arriba de
 sus controles, cada barra y cada botón miden al menos 44×44 puntos y ninguno se sale a lo ancho,
-también con la letra al máximo. DADO la pantalla en 1920×1080 ENTONCES cada nombre queda a la
+también con la letra al máximo. El texto mide al menos 16 puntos, nada queda en la franja de los
+controles táctiles, y «Volver» queda al pie sin moverse cuando la lista llega al final. DADO la pantalla en 1920×1080 ENTONCES cada nombre queda a la
 izquierda de sus controles, en la misma fila.
 
 ### AC-CFG-059 — Arrastrar la lista y arrastrar una barra *(verifica BR-CFG-048, BR-CFG-004)*
