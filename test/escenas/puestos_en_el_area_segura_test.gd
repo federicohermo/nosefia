@@ -18,7 +18,7 @@ func after_test() -> void:
 
 
 ## Lo que asoma fuera del área segura, y lo que queda debajo de los botones táctiles de arriba o
-## del aviso más largo, que se corta en renglones y no tapa un botón.
+## de los avisos más largos, que se cortan en renglones y no tapan un botón.
 func _fallas(raiz: Node, tamano: Vector2i, donde: String) -> Array[String]:
 	var fallas: Array[String] = []
 	for falla: String in Telefono.fuera_del_area(raiz, tamano):
@@ -27,7 +27,7 @@ func _fallas(raiz: Node, tamano: Vector2i, donde: String) -> Array[String]:
 	for nombre: StringName in [ControlesTactiles.SALIDA, ControlesTactiles.CELULAR]:
 		if _control(nombre).is_visible_in_tree():
 			arriba.append(_rect(_control(nombre)))
-	var avisos := await _el_aviso_mas_largo()
+	var avisos := await _los_avisos_mas_largos(tamano.x < tamano.y)
 	var segura := Telefono.area(tamano).grow(0.5)
 	for aviso: Rect2 in avisos:
 		if not segura.encloses(aviso):
@@ -50,8 +50,9 @@ func _fallas(raiz: Node, tamano: Vector2i, donde: String) -> Array[String]:
 	return fallas
 
 
-## Avisa el logro de nombre más largo y da lo que ocupan los avisos a la vista, ya entrados.
-func _el_aviso_mas_largo() -> Array[Rect2]:
+## Avisa el logro de nombre más largo y, en vertical, también la hora de cierre, que lleva título.
+## Da lo que ocupan los avisos a la vista, ya entrados.
+func _los_avisos_mas_largos(vertical: bool) -> Array[Rect2]:
 	var largo: Logros.Logro = Logros.Logro.values()[0]
 	for logro: Logros.Logro in Logros.Logro.values():
 		if Logros.nombre(logro).length() > Logros.nombre(largo).length():
@@ -59,6 +60,8 @@ func _el_aviso_mas_largo() -> Array[Rect2]:
 	var pila: PilaDeNotificaciones = _almacen.get_node("Interfaz/PilaDeNotificaciones")
 	pila.vaciar()
 	pila.avisar_logro(largo)
+	if vertical:
+		pila.actualizar_tiempo(Notificaciones.UMBRAL_DEL_AVISO)
 	await (
 		get_tree()
 		. create_timer(PilaDeNotificaciones.DURACION_DE_ENTRADA * 2.0, true, false, true)
@@ -69,7 +72,7 @@ func _el_aviso_mas_largo() -> Array[Rect2]:
 	for cartel: Control in pila.get_node("Marco/Pila").get_children():
 		if cartel.is_visible_in_tree():
 			avisos.append(_rect(cartel))
-	assert_array(avisos).is_not_empty()
+	assert_int(avisos.size()).is_equal(2 if vertical else 1)
 	return avisos
 
 

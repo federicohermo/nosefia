@@ -79,6 +79,7 @@ func _ready() -> void:
 	ArrastreDeLista.en(_renglones.get_parent() as ScrollContainer)
 	ArrastreDeLista.en(_aviso.get_parent() as ScrollContainer)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
+	add_to_group(PilaDeNotificaciones.GRUPO_DE_ABAJO)
 	_ajustar_al_viewport()
 	_cobrar.text = TEXTO_DE_COBRAR
 	_despachar.text = TEXTO_DE_DESPACHAR
@@ -131,6 +132,10 @@ func mostrar_sin_nadie() -> void:
 func ocultar() -> void:
 	visible = false
 	_sobre_un_fragmento = false
+
+
+func _al_cambiar_los_avisos() -> void:
+	_ajustar_al_viewport()
 
 
 func fragmento_bajo_el_cursor() -> bool:

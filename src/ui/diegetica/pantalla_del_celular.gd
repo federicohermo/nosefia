@@ -203,6 +203,9 @@ var _lista_del_pedido: ListaDelPedido
 var _hacer_pedido: Button
 var _enviar_pedido: Button
 var _barra_de_estado: BarraDeEstadoDelCelular
+## Debajo de la barra de estado, en vertical, lo que ocupan los avisos: la barra queda entre los
+## botones táctiles y el resto empieza al pie de la pila.
+var _hueco_de_los_avisos: Control
 var _arrastrando: bool = false
 var _posicion_del_arrastre: float = 0.0
 var _desplazamiento_del_arrastre: float = 0.0
@@ -270,7 +273,12 @@ func _ready() -> void:
 	_velo.hide()
 	set_process(false)
 	get_viewport().size_changed.connect(_ajustar)
+	add_to_group(PilaDeNotificaciones.GRUPO_DE_ABAJO)
 	_ajustar()
+
+
+func _al_cambiar_los_avisos() -> void:
+	_pintar_posicion()
 
 
 func _notification(que: int) -> void:
@@ -1000,7 +1008,7 @@ func _letra_legible(control: Control, letras: Array[StringName], vertical: bool)
 
 ## La app ocupa la pantalla entera y entra y sale por abajo. Su ancho de diseño llena el ancho de la
 ## pantalla, y su alto, todo el alto; lo que muestra queda dentro del área segura. La barra de
-## estado baja hasta el borde de los botones táctiles, así que lo demás empieza debajo de ellos.
+## estado baja hasta el borde de los botones táctiles, y lo demás empieza debajo de los avisos.
 func _posar_en_vertical() -> void:
 	var encuadre := get_viewport().get_visible_rect().size
 	var escala := encuadre.x / TAMANO.x
@@ -1012,13 +1020,18 @@ func _posar_en_vertical() -> void:
 	var marco := _telefono.get_theme_stylebox(&"panel") as StyleBoxFlat
 	marco.content_margin_top = segura.position.y / escala
 	marco.content_margin_bottom = (encuadre.y - segura.end.y) / escala
+	var botones := 0.0
 	var franja := 0.0
 	if zona_del_boton.has_area():
+		botones = ControlesTactiles.franja_de_arriba(encuadre).end.y / escala
 		franja = ControlesTactiles.franja_con_los_avisos(encuadre).end.y / escala
 	var arriba := marco.content_margin_top
 	_barra_de_estado.custom_minimum_size.y = maxf(
-		BarraDeEstadoDelCelular.TAMANO_DEL_ICONO.y, franja - arriba
+		BarraDeEstadoDelCelular.TAMANO_DEL_ICONO.y, botones - arriba
 	)
+	var hueco := franja - arriba - _barra_de_estado.custom_minimum_size.y
+	_hueco_de_los_avisos.custom_minimum_size.y = maxf(0.0, hueco)
+	_hueco_de_los_avisos.visible = hueco > 0.0
 	var foto := _foto_ampliada.get_theme_stylebox(&"panel") as StyleBoxFlat
 	foto.content_margin_top = foto.content_margin_bottom + franja
 
@@ -1030,6 +1043,7 @@ func _pintar_posicion() -> void:
 		return
 	_telefono.size = TAMANO
 	_barra_de_estado.custom_minimum_size.y = BarraDeEstadoDelCelular.TAMANO_DEL_ICONO.y
+	_hueco_de_los_avisos.hide()
 	var foto := _foto_ampliada.get_theme_stylebox(&"panel") as StyleBoxFlat
 	foto.content_margin_top = foto.content_margin_bottom
 	_telefono.scale = Vector2.ONE
@@ -1449,6 +1463,12 @@ func _agregar_la_barra_de_estado() -> void:
 	var contenido := _cabecera.get_parent()
 	contenido.add_child(_barra_de_estado)
 	contenido.move_child(_barra_de_estado, 0)
+	_hueco_de_los_avisos = Control.new()
+	_hueco_de_los_avisos.name = "HuecoDeLosAvisos"
+	_hueco_de_los_avisos.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hueco_de_los_avisos.hide()
+	contenido.add_child(_hueco_de_los_avisos)
+	contenido.move_child(_hueco_de_los_avisos, 1)
 
 
 func _ordenar_el_historial() -> void:

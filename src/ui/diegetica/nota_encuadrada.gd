@@ -29,6 +29,7 @@ func _ready() -> void:
 	RotuloDeSalida.poner_en(_salida)
 	_papel_apaisado = _papel.position
 	get_viewport().size_changed.connect(_ajustar)
+	add_to_group(PilaDeNotificaciones.GRUPO_DE_ABAJO)
 	_ajustar()
 	ocultar()
 
@@ -51,6 +52,10 @@ func mostrar(nota: NotaPegada, imagen: Texture2D) -> void:
 
 func ocultar() -> void:
 	visible = false
+
+
+func _al_cambiar_los_avisos() -> void:
+	_ajustar()
 
 
 ## Los renglones de la lectura que van tachados.

@@ -39,6 +39,7 @@ func _ready() -> void:
 	_caja.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
 	get_viewport().size_changed.connect(_acomodar)
+	add_to_group(PilaDeNotificaciones.GRUPO_DE_ABAJO)
 	_ajustar_al_viewport()
 	_acomodar()
 	for boton in find_children("*", "BaseButton", true, false):
@@ -82,6 +83,10 @@ func mostrar() -> void:
 
 func ocultar() -> void:
 	visible = false
+
+
+func _al_cambiar_los_avisos() -> void:
+	_acomodar()
 
 
 ## Reparte el registro según la orientación. Lo que mide el lienzo lo decide `_ajustar_al_viewport`.

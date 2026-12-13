@@ -48,6 +48,10 @@ const MARGEN := 24.0
 ## Lo que ocupan arriba los botones táctiles de las esquinas, como parte del lado corto de la
 ## pantalla: el más alto termina a 88 puntos de 430, más el aire.
 const FRANJA_DE_LAS_ESQUINAS := 96.0 / 430.0
+const GRUPO := &"pila_de_notificaciones"
+## Lo que en vertical empieza debajo de la pila: cuando la pila cambia de alto, se acomoda de nuevo.
+const GRUPO_DE_ABAJO := &"debajo_de_los_avisos"
+const METODO_DE_ABAJO := &"_al_cambiar_los_avisos"
 
 
 class AvisoEnPantalla:
@@ -83,9 +87,13 @@ var _arriba := 0.0
 var _costados := Vector2.ZERO
 ## El margen de arriba que piden los controles táctiles.
 var _pedido := 0.0
+## Lo que mide en el marco un cartel de un renglón: lo menos que la pila reserva.
+var _un_renglon := 0.0
+var _pie_avisado := NAN
 
 
 func _ready() -> void:
+	add_to_group(GRUPO)
 	_arriba = _marco.offset_top
 	_costados = Vector2(_marco.offset_left, _marco.offset_right)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
@@ -99,6 +107,40 @@ func _process(delta: float) -> void:
 	_animar(delta)
 	_estado.avanzar(delta)
 	_pintar()
+	_avisar_el_pie()
+
+
+## Hasta dónde baja la pila en `pantalla`, en sus píxeles. Sin una pila en esa pantalla, cero.
+static func pie_en(pantalla: Vector2) -> float:
+	var hasta := 0.0
+	var arbol := Engine.get_main_loop() as SceneTree
+	for pila: PilaDeNotificaciones in arbol.get_nodes_in_group(GRUPO):
+		if pila.get_viewport().get_visible_rect().size == pantalla:
+			hasta = maxf(hasta, pila.pie())
+	return hasta
+
+
+## Hasta dónde baja lo que la pila ocupa, en píxeles de la pantalla: los carteles a la vista y los
+## que salen, y nunca menos que un cartel de un renglón.
+func pie() -> float:
+	var caja := _pila.get_global_rect()
+	var renglon := _un_renglon * _pila.get_global_transform().get_scale().y
+	var hasta := caja.position.y + maxf(caja.size.y, renglon)
+	for aviso: AvisoEnPantalla in _saliendo:
+		hasta = maxf(hasta, aviso.cartel.get_global_rect().end.y)
+	return hasta
+
+
+## En vertical lo de abajo empieza al pie de la pila: si cambió, se acomoda.
+func _avisar_el_pie() -> void:
+	var pantalla := get_viewport().get_visible_rect().size
+	if pantalla.x >= pantalla.y:
+		return
+	var hasta := pie()
+	if is_equal_approx(hasta, _pie_avisado):
+		return
+	_pie_avisado = hasta
+	get_tree().call_group(GRUPO_DE_ABAJO, METODO_DE_ABAJO)
 
 
 ## La pila empieza a `margen` píxeles del borde de arriba, o más abajo si la escena o las
@@ -317,6 +359,7 @@ func _ajustar_al_viewport() -> void:
 	_marco.scale = Vector2.ONE * factor
 	_tactil = DetectorDeModoDeEntrada.tactil_activo()
 	_ubicar()
+	_medir_un_renglon()
 	for aviso: AvisoEnPantalla in _activos.values():
 		_partir_el_texto(aviso.cartel)
 
@@ -343,6 +386,16 @@ func _ubicar() -> void:
 	_marco.position.y = maxf(
 		segura.position.y + _arriba, maxf(_pedido, segura.position.y + esquinas)
 	)
+
+
+## Arma un cartel de un renglón, lo mide como se vería y lo saca en el acto.
+func _medir_un_renglon() -> void:
+	var molde := _cartel(Notificaciones.Tipo.CLIENTE)
+	_marco.add_child(molde)
+	_partir_el_texto(molde)
+	_un_renglon = molde.get_combined_minimum_size().y
+	_marco.remove_child(molde)
+	molde.free()
 
 
 func _en_la_franja() -> bool:

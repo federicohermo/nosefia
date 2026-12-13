@@ -27,9 +27,6 @@ const ESQUINA_DE_LA_SALIDA := Vector2(22, 18)
 const ESQUINA_DEL_CELULAR := Vector2(22, 16)
 ## Lo que separa a los avisos del botón del celular.
 const AIRE_BAJO_EL_CELULAR := 8.0
-## En vertical, lo que se reserva bajo el celular para el primer aviso: uno de un renglón, con
-## aire.
-const ALTO_DE_UN_AVISO := 56.0
 ## En apaisado, lo más ancho que va un aviso a la izquierda del celular. El que no entra se corta
 ## en renglones.
 const ANCHO_DE_LOS_AVISOS := 200.0
@@ -143,16 +140,12 @@ static func franja_de_arriba(pantalla: Vector2) -> Rect2:
 	return Rect2(0.0, 0.0, pantalla.x, pie)
 
 
-## La franja de arriba de los puestos y del celular. En vertical llega también al pie del primer
-## aviso, que baja desde el celular: el aviso no tapa su encabezado.
+## La franja de arriba de los puestos y del celular. En vertical llega también al pie de la pila de
+## avisos, que baja desde el celular: ningún aviso tapa su encabezado.
 static func franja_con_los_avisos(pantalla: Vector2) -> Rect2:
 	var franja := franja_de_arriba(pantalla)
 	if pantalla.x < pantalla.y:
-		var pie := (
-			zona_del_celular(pantalla).end.y
-			+ (AIRE_BAJO_EL_CELULAR + ALTO_DE_UN_AVISO) * unidad_de(pantalla)
-		)
-		franja.end.y = maxf(franja.end.y, pie)
+		franja.end.y = maxf(franja.end.y, PilaDeNotificaciones.pie_en(pantalla))
 	return franja
 
 

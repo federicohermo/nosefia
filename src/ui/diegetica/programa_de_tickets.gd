@@ -55,6 +55,7 @@ func _ready() -> void:
 	for hijo: Control in panel.get_children():
 		_en_el_panel[hijo] = hijo.position
 	get_viewport().size_changed.connect(_ajustar)
+	add_to_group(PilaDeNotificaciones.GRUPO_DE_ABAJO)
 	_ajustar()
 	ocultar()
 
@@ -90,6 +91,10 @@ func mostrar(generador: GeneradorDeTickets) -> void:
 func ocultar() -> void:
 	cerrar_las_listas()
 	visible = false
+
+
+func _al_cambiar_los_avisos() -> void:
+	_ajustar()
 
 
 func _ajustar() -> void:
