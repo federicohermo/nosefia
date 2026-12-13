@@ -581,6 +581,12 @@ func test_en_vertical_cada_cartel_entra_entero_bajo_los_botones() -> void:  # AC
 	for cartel: Control in carteles:
 		var caja := cartel.get_global_rect()
 		var texto: Label = cartel.find_children("*", "Label", true, false).back()
+		for linea: Label in cartel.find_children("*", "Label", true, false):
+			if (
+				linea.get_theme_font_size("font_size") * linea.get_global_transform().get_scale().y
+				< 16
+			):
+				fallas.append("%s tiene letra menor de 16 px" % linea.text)
 		if caja.position.x < 0.0 or caja.end.x > viewport.size.x + 0.5:
 			fallas.append("%s sale a lo ancho: %s" % [texto.text, caja])
 		if caja.position.y < borde:

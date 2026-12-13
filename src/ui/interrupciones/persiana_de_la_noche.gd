@@ -154,6 +154,11 @@ func _callar() -> void:
 func _pintar() -> void:
 	var pantalla := get_viewport().get_visible_rect().size
 	LienzoDeManada.ajustar(_marco, pantalla)
+	var vertical := pantalla.x < pantalla.y
+	_placa.add_theme_font_size_override("font_size", 168 if vertical else 96)
+	# La placa ocupa sólo la banda central de la persiana.
+	_placa.anchor_top = 0.35 if vertical else 0.0
+	_placa.anchor_bottom = 0.65 if vertical else 1.0
 	_persiana.size = pantalla
 	if _bajando:
 		var bajado := EntradaALaNoche.avance_de_la_bajada(_avance_de_la_bajada)

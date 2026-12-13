@@ -54,6 +54,24 @@ func _fallas_de_encaje(vista: SubViewport, controles: Array[Control]) -> Array[S
 	return fallas
 
 
+## La capa táctil dibuja la pausa y el celular en las esquinas de arriba: lo que entra en esa
+## franja queda tapado.
+func _fallas_de_franja(vista: SubViewport, controles: Array[Control]) -> Array[String]:
+	var abajo_del_celular := (
+		ControlesTactiles.ESQUINA_DEL_CELULAR.y + ControlesTactiles.LADO_DEL_CELULAR
+	)
+	var franja := (
+		abajo_del_celular
+		/ ControlesTactiles.LADO_CORTO_DEL_DISENO
+		* minf(vista.size.x, vista.size.y)
+	)
+	var fallas: Array[String] = []
+	for control in controles:
+		if control.get_global_rect().position.y < franja - 0.5:
+			fallas.append("%s entra en la franja de la pausa" % control.name)
+	return fallas
+
+
 func _fallas_de_toque(botones: Array[Control]) -> Array[String]:
 	var fallas: Array[String] = []
 	for boton in botones:
@@ -90,39 +108,62 @@ func _avanzar_el_reloj(pantalla: Node, ahora: Array[int], microsegundos: int) ->
 		pantalla.call("_process", 0.0)
 
 
+func _arrastrar(vista: SubViewport, punto: Vector2, recorrido: Vector2) -> void:
+	var toque := InputEventScreenTouch.new()
+	toque.position = punto
+	toque.pressed = true
+	vista.push_input(toque, true)
+	var gesto := InputEventScreenDrag.new()
+	gesto.position = punto + recorrido
+	gesto.relative = recorrido
+	vista.push_input(gesto, true)
+	toque.position = gesto.position
+	toque.pressed = false
+	vista.push_input(toque, true)
+
+
+func _lectura_legible(control: Control, clave := &"font_size") -> bool:
+	return control.get_theme_font_size(clave) * control.get_global_transform().get_scale().y >= 16.0
+
+
 func _fallas_del_paso(vista: SubViewport, pantalla: PantallaDeInstrucciones) -> Array[String]:
 	var contenido: Control = pantalla.get("_contenido")
-	var bloques: Array[Control] = []
-	var fotos: Array[Control] = []
+	var ventana: Control = pantalla.get("_recuadro")
+	var caja := ventana.get_global_rect()
+	var limite := 0.0
 	var fallas: Array[String] = []
 	for hijo: Control in contenido.get_children():
-		if not contenido.get_global_rect().grow(0.5).encloses(hijo.get_global_rect()):
-			fallas.append("%s se recorta" % hijo.get_class())
-		if hijo is Panel:
-			fotos.append(hijo)
-	for hijo: Control in contenido.get_children():
-		if not _es_la_imagen_de_un_marco(hijo, fotos):
-			bloques.append(hijo)
-	for indice in range(1, fotos.size()):
-		if fotos[indice].position.y < fotos[indice - 1].get_rect().end.y:
-			fallas.append("las fotos van lado a lado")
+		limite = maxf(limite, hijo.get_global_rect().end.y)
+		if hijo is RichTextLabel and not _lectura_legible(hijo, &"normal_font_size"):
+			fallas.append("letra menor de 16 px")
+		if hijo is Panel and hijo.get_global_rect().size.x < vista.size.x - 40:
+			fallas.append("la foto no usa la columna")
 	var botones: Array[Control] = [pantalla.get("_volver"), pantalla.get("_siguiente")]
-	var marco: Array[Control] = [pantalla.get("_retrato"), contenido, pantalla.get("_contador")]
-	marco.append(pantalla.get("_pie"))
-	fallas.append_array(_fallas_de_encaje(vista, bloques))
-	fallas.append_array(_fallas_de_encaje(vista, marco + botones))
+	var fijos: Array[Control] = [
+		pantalla.get("_retrato"), ventana, pantalla.get("_contador"), pantalla.get("_pie")
+	]
+	fallas.append_array(_fallas_de_encaje(vista, fijos + botones))
 	fallas.append_array(_fallas_de_toque(botones))
+	fallas.append_array(_fallas_de_franja(vista, fijos + botones))
+	if (
+		not _lectura_legible(pantalla.get("_pie"))
+		or not _lectura_legible(pantalla.get("_contador"))
+	):
+		fallas.append("pie o contador menor de 16 px")
+	var boton := botones.back() as Control
+	var lugar := boton.get_global_rect()
+	if lugar.end.y < vista.size.y - TOQUE_MINIMO:
+		fallas.append("la acción queda lejos del borde inferior")
+	var inicio := contenido.global_position.y
+	for i in 12:
+		if limite + contenido.global_position.y - inicio <= caja.end.y + 1.0:
+			break
+		_arrastrar(vista, caja.get_center(), Vector2.UP * caja.size.y * 0.45)
+	if limite + contenido.global_position.y - inicio > caja.end.y + 1.0:
+		fallas.append("el dedo no llega al final del paso")
+	if boton.get_global_rect() != lugar:
+		fallas.append("el arrastre mueve el botón")
 	return fallas
-
-
-## Lo único que puede ir adentro del marco de una foto es su imagen, la que lo cubre.
-func _es_la_imagen_de_un_marco(nodo: Control, marcos: Array[Control]) -> bool:
-	var imagen := nodo as TextureRect
-	if imagen == null or imagen.stretch_mode != TextureRect.STRETCH_KEEP_ASPECT_COVERED:
-		return false
-	return marcos.any(
-		func(marco: Control) -> bool: return marco.get_rect().grow(0.5).encloses(nodo.get_rect())
-	)
 
 
 func test_las_instrucciones_van_en_una_columna() -> void:  # AC-SHF-145
@@ -184,8 +225,13 @@ func test_el_epilogo_entra_entero() -> void:  # AC-SHF-147
 			pantalla.avanzar(2.0 * RecorridoDelEpilogo.SEGUNDOS_DEL_FUNDIDO)
 			await await_idle_frame()
 			var texto: Control = pantalla.get("_texto")
+			assert_bool(_lectura_legible(texto)).is_true()
+			assert_float(pantalla.boton().get_global_rect().end.y).is_greater(
+				TELEFONO.y - TOQUE_MINIMO
+			)
 			var lectura: Array[Control] = [texto, pantalla.boton()]
 			fallas.append_array(_fallas_de_encaje(vista, lectura))
+			fallas.append_array(_fallas_de_franja(vista, lectura))
 			fallas.append_array(_fallas_de_toque([pantalla.boton()]))
 			var fondo: Control = pantalla.get("_fondo")
 			if not fondo.get_global_rect().grow(0.5).encloses(Rect2(Vector2.ZERO, TELEFONO)):
@@ -212,7 +258,12 @@ func test_la_pantalla_de_final_entra_entera() -> void:  # AC-SHF-148
 		for texto: String in textos:
 			(pantalla.get("_mensaje") as Label).text = texto
 			await await_idle_frame()
+			assert_bool(_lectura_legible(partes.back())).is_true()
+			assert_float(botones.back().get_global_rect().end.y).is_greater(
+				TELEFONO.y - TOQUE_MINIMO
+			)
 			fallas.append_array(_fallas_de_encaje(vista, partes + botones))
+			fallas.append_array(_fallas_de_franja(vista, partes + botones))
 			fallas.append_array(_fallas_de_toque(botones))
 	assert_array(fallas).is_empty()
 
@@ -332,6 +383,11 @@ func _fallas_de_la_reflexion(vista: SubViewport, pantalla: PantallaDeHipotesis) 
 	botones.assign(pantalla.botones())
 	var bloques: Array[Control] = [encabezado, marco]
 	var fallas := _fallas_de_encaje(vista, bloques + botones)
+	fallas.append_array(_fallas_de_franja(vista, bloques + botones))
+	if not _lectura_legible(texto) or not _lectura_legible(encabezado):
+		fallas.append("letra menor de 16 px")
+	if botones.back().get_global_rect().end.y < TELEFONO.y - TOQUE_MINIMO:
+		fallas.append("acción lejos del pulgar")
 	fallas.append_array(_fallas_de_toque(botones))
 	if not marco.get_global_rect().grow(0.5).encloses(texto.get_global_rect()):
 		fallas.append("el texto sale del marco")
@@ -395,3 +451,24 @@ func test_girar_no_mueve_la_opcion_ni_pide_nada() -> void:  # AC-INV-232
 	assert_str(pantalla.texto()).is_equal(segunda)
 	assert_array(_retrato_de(pantalla)).is_equal(antes)
 	assert_array(pedidos).is_empty()
+
+
+func test_consultar_las_notas_conserva_la_opcion_en_vertical() -> void:  # AC-INV-232
+	var vista := _vista(TELEFONO)
+	var pantalla := _hipotesis(vista)
+	pantalla.mostrar(_reflexion(4))
+	var opcion := pantalla.texto()
+	var notas := pantalla.find_child("Notas", true, false) as Button
+	assert_object(notas).is_not_null()
+	if notas == null:
+		return
+	assert_bool(notas.is_visible_in_tree()).is_true()
+	notas.pressed.emit()
+	(
+		assert_bool((pantalla.find_child("Texto", true, false) as Label).is_visible_in_tree())
+		. is_false()
+	)
+	assert_bool(notas.is_visible_in_tree()).is_true()
+	notas.pressed.emit()
+	assert_bool((pantalla.find_child("Texto", true, false) as Label).is_visible_in_tree()).is_true()
+	assert_str(pantalla.texto()).is_equal(opcion)

@@ -27,10 +27,12 @@ const TEXTO_DE_NUEVA_PARTIDA := "COMENZAR NUEVA PARTIDA"
 const TEXTO_DE_VOLVER := MenuDePausa.TEXTO_DE_VOLVER_AL_MENU
 
 ## Las medidas del diseño vertical, en píxeles de su lienzo.
-const TAMANO_DEL_BOTON_VERTICAL := Vector2(880, 140)
+const TAMANO_DEL_BOTON_VERTICAL := Vector2(992, 144)
 const LETRA_DEL_BOTON_VERTICAL := 48
-const LETRA_DEL_TEXTO_VERTICAL := 44
+const LETRA_DEL_TEXTO_VERTICAL := 50
 
+@export var _barra_superior: Control
+@export var _barra_inferior: Control
 @export var _marco: Control
 @export var _encabezado: Label
 @export var _titulo: Label
@@ -101,11 +103,31 @@ func _pedir(salida: Signal) -> void:
 
 func _ajustar_al_viewport() -> void:
 	var disponible := get_viewport().get_visible_rect().size
-	LienzoDeManada.ajustar(_marco, disponible)
+	LienzoDeManada.ajustar_lectura(_marco, disponible)
 	var diseno := LienzoDeManada.tamano_del_diseno(disponible)
 	var vertical := diseno == LienzoDeManada.TAMANO_VERTICAL
-	# En vertical el bloque no entra en su alto: crece desde el centro, y no hacia abajo.
 	var contenido := _encabezado.get_parent() as Control
+	contenido.anchor_top = 0.0 if vertical else 0.5
+	contenido.anchor_bottom = 1.0 if vertical else 0.5
+	contenido.offset_left = -496.0 if vertical else -520.0
+	contenido.offset_right = 496.0 if vertical else 520.0
+	contenido.offset_top = 412.0 if vertical else -272.0
+	contenido.offset_bottom = -44.0 if vertical else 296.0
+	# En vertical el aire se reparte arriba y abajo del bloque: el título queda en el medio de lo
+	# que dejan libre la barra y los botones.
+	for etiqueta: Label in [_encabezado, _mensaje]:
+		etiqueta.size_flags_vertical = (Control.SIZE_EXPAND_FILL if vertical else Control.SIZE_FILL)
+	_encabezado.vertical_alignment = (
+		VERTICAL_ALIGNMENT_BOTTOM if vertical else VERTICAL_ALIGNMENT_CENTER
+	)
+	_mensaje.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	for etiqueta: Label in [_encabezado, _titulo, _mensaje]:
+		etiqueta.horizontal_alignment = (
+			HORIZONTAL_ALIGNMENT_LEFT if vertical else HORIZONTAL_ALIGNMENT_CENTER
+		)
+	_barra_superior.offset_top = 264.0 if vertical else 46.0
+	_barra_superior.offset_bottom = _barra_superior.offset_top + 70.3
+	_barra_inferior.visible = not vertical
 	contenido.grow_vertical = (
 		Control.GROW_DIRECTION_BOTH if vertical else Control.GROW_DIRECTION_END
 	)
