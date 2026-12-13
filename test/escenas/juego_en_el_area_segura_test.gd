@@ -73,7 +73,7 @@ func test_los_botones_van_dentro_del_area_segura_y_la_pausa_y_el_celular_arriba(
 		await _cuadros()
 
 
-func test_los_avisos_y_el_subtitulo_no_tapan_los_botones_ni_deslizar() -> void:
+func test_los_avisos_el_subtitulo_y_el_dialogo_no_tapan_los_botones_ni_deslizar() -> void:
 	for tamano: Vector2i in Telefono.TAMANOS:
 		await _abrir_en(tamano)
 		var avisos: PilaDeNotificaciones = _almacen.get_node("Interfaz/PilaDeNotificaciones")
@@ -88,6 +88,9 @@ func test_los_avisos_y_el_subtitulo_no_tapan_los_botones_ni_deslizar() -> void:
 			if _control(nombre).is_visible_in_tree():
 				ocupado.append(_rect(_control(nombre)))
 		var tapan: Array[Rect2] = [_texto_del_subtitulo(hud.get_node("Subtitulo"))]
+		hud.decir_comprador(DICHO_LARGO)
+		await _cuadros()
+		tapan.append(_rect(hud.get_node("Comprador")))
 		for cartel: Control in avisos.find_children("*", "PanelContainer", true, false):
 			if cartel.is_visible_in_tree():
 				tapan.append(_rect(cartel))

@@ -463,17 +463,17 @@ func _acomodar(pantalla: Vector2) -> void:
 	_hud.dejar_libres_los_controles(zona_libre(pantalla), pantalla, unidad)
 
 
-## Del lado de mirar y fuera del alcance de los avisos, que bajan desde el celular, y del
-## subtítulo, que sube desde el pie. En vertical, por encima del abanico; en apaisado, entre el
-## centro y los botones de acción, a media altura.
+## Del lado de mirar y fuera del alcance de los avisos, que bajan desde el celular, y de los
+## diálogos, que suben desde el pie de la zona libre. En vertical, por encima del abanico; en
+## apaisado, en la mitad derecha de la zona libre, entre el pie de los avisos y el techo del
+## diálogo más largo.
 func _acomodar_la_indicacion(vertical: bool, segura: Rect2) -> void:
 	_deslizar.reset_size()
 	var centro := Vector2(segura.end.x - segura.size.x * 0.25, segura.end.y - 274.0)
 	if not vertical:
-		var racimo := segura.end.x - ESQUINA_DE_EXAMINAR.x - LADO_DEL_BOTON
-		centro = Vector2(
-			(segura.get_center().x + racimo) / 2.0, segura.position.y + segura.size.y * 0.62
-		)
+		var libre := zona_libre(_pantalla)
+		var unidad := _marco.scale.x
+		centro = (libre.position + libre.size * Vector2(0.7, 0.35)) / unidad
 	_deslizar.position = centro - _deslizar.size / 2.0
 
 
