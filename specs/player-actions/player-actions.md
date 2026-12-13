@@ -3,7 +3,7 @@ schema_version: 1
 capability_id: CAP-PLY
 status: ratified
 owner: por definir
-provenance: GDD «Controles»; fichas «8. Tarea: Reposición», «Notas», «Interfaces virtuales durante la jornada» y «Referencia de controles»; decisiones de #368, #369, #370, #373 y #382; migración de los specs 003, 004, 006, 014, 034, 043; fichas de interacción, limpieza y basura revisadas el 2026-10-15; decisiones de #425, bordes de GJ-52 (#428) e interacción directa con compradores (#429); ocho jornadas de #526; cuartito de limpieza de #541; depósito trabado en la jornada 1 y baño abierto en todas de #574; salida voluntaria de #573; ticket escrito de #580; agacharse de #177; empuje de útiles y bolsas de #563; hoja que se frena con lo pesado de #218; patada a la unidad de #219; compuerta del mostrador empujada de #695; Esc que sale de las interfaces de #607; joystick de #380; la fila «7B» de la lista de pistas e hipótesis y la fila «Palanca» de «Objetos interactuables», de #790; la fila «Llave» de «Objetos interactuables», de #810; la tapa del contenedor que ofrece lo mismo que el cuerpo de #868, ficha GJ-84; correr con Shift y agacharse en Ctrl, decididos por el dueño sin issue; correr a 1,4 y agacharse como interruptor, del QA de #942; vista en vertical y referencia dentro de la pantalla, GJ-107 y decisiones del 2026-12-11 (#988); el toque en modo táctil, decisiones del dueño del 2026-12-11 sobre los controles para celular, #987; controles en pantalla, GJ-107, frame «CONTROLES – TÁCTIL» y decisiones del 2026-12-11, #989; controles táctiles según la guía de Apple «Game controls», QA del 2026-12-12 sobre #989; los puestos del local con el dedo y en vertical, GJ-107 y decisiones del 2026-12-11, #992; diseño vertical propio de cada puesto y textos legibles a 390×844, QA del 2026-12-12 sobre #992
+provenance: GDD «Controles»; fichas «8. Tarea: Reposición», «Notas», «Interfaces virtuales durante la jornada» y «Referencia de controles»; decisiones de #368, #369, #370, #373 y #382; migración de los specs 003, 004, 006, 014, 034, 043; fichas de interacción, limpieza y basura revisadas el 2026-10-15; decisiones de #425, bordes de GJ-52 (#428) e interacción directa con compradores (#429); ocho jornadas de #526; cuartito de limpieza de #541; depósito trabado en la jornada 1 y baño abierto en todas de #574; salida voluntaria de #573; ticket escrito de #580; agacharse de #177; empuje de útiles y bolsas de #563; hoja que se frena con lo pesado de #218; patada a la unidad de #219; compuerta del mostrador empujada de #695; Esc que sale de las interfaces de #607; joystick de #380; la fila «7B» de la lista de pistas e hipótesis y la fila «Palanca» de «Objetos interactuables», de #790; la fila «Llave» de «Objetos interactuables», de #810; la tapa del contenedor que ofrece lo mismo que el cuerpo de #868, ficha GJ-84; correr con Shift y agacharse en Ctrl, decididos por el dueño sin issue; correr a 1,4 y agacharse como interruptor, del QA de #942; vista en vertical y referencia dentro de la pantalla, GJ-107 y decisiones del 2026-12-11 (#988); el toque en modo táctil, decisiones del dueño del 2026-12-11 sobre los controles para celular, #987; controles en pantalla, GJ-107, frame «CONTROLES – TÁCTIL» y decisiones del 2026-12-11, #989; controles táctiles según la guía de Apple «Game controls», QA del 2026-12-12 sobre #989; los puestos del local con el dedo y en vertical, GJ-107 y decisiones del 2026-12-11, #992; diseño vertical propio de cada puesto y textos legibles a 390×844, QA del 2026-12-12 sobre #992; varios dedos a la vez, Agacharse al alcance del pulgar y la vista que sigue al paso, QA del 2026-12-13 en un Android sobre #989
 ---
 
 # Capacidad: lo que el empleado puede hacer
@@ -760,6 +760,11 @@ botón sin soltar el joystick. Cada dedo DEBE seguir siendo del control donde em
 levanta: el del joystick que pasa a la mitad derecha sigue caminando, y el que gira y pasa sobre un
 botón sigue girando y no lo aprieta.
 
+El recorrido de cada dedo DEBE medirse desde su propia posición anterior, nunca desde la de otro
+dedo. MIENTRAS haya un dedo apoyado, un movimiento del puntero NO DEBE dejar el modo táctil ni
+soltar ningún control: el navegador del teléfono entrega cada dedo que se mueve también como un
+movimiento del puntero.
+
 CUANDO se pausa, se suspende el control, la ventana pierde el foco, el sistema cancela el toque o se
 deja el modo táctil, el sistema DEBE soltar todo lo apretado: no queda caminando, corriendo ni con
 una acción apretada. CUANDO se reanuda NO DEBE caminar ni correr hasta que un dedo vuelva al
@@ -814,9 +819,13 @@ el único modo de llegar a la pantalla conjunta.
 Los controles DEBEN medir en proporción al lado más corto de la pantalla, con las medidas del diseño
 sobre una pantalla de 430 de alto: pausa 56, celular 72, joystick 160, botones de acción 80 y el de
 Interactuar 108, el más grande de los botones de acción. Los botones DEBEN anclarse a las esquinas.
-Los de acción forman un abanico abajo a la derecha alrededor de Interactuar. En vertical DEBE
-mantenerse el orden y los tamaños, y ningún botón DEBE pisar a otro. En una pantalla de 390×844
-ningún botón DEBE medir menos de 44 puntos de lado.
+En apaisado los de acción forman un abanico abajo a la derecha alrededor de Interactuar. En
+vertical el abanico no entra a lo ancho: los cuatro DEBEN formar un bloque de dos por dos contra la
+esquina de abajo a la derecha, con Interactuar en la esquina, Agacharse sobre él contra el borde
+derecho, y Agarrar/Soltar y Examinar a su izquierda, con los mismos tamaños. En toda pantalla
+Agacharse, el único botón de acción que se ve siempre, DEBE quedar al alcance del pulgar derecho:
+su centro en el tercio derecho y en la mitad de abajo del área segura. Ningún botón DEBE pisar a
+otro. En una pantalla de 390×844 ningún botón DEBE medir menos de 44 puntos de lado.
 
 ### BR-PLY-092 — En modo táctil la salida no nombra el mouse
 
@@ -852,6 +861,20 @@ entera. La computadora con el celular a la vista es de
 
 En una pantalla de 390×844, cada botón, renglón y fila que se toca en los puestos de BR-PLY-094 DEBE
 medir al menos 44 puntos de lado, y cada texto que se lee al menos 16 puntos.
+
+### BR-PLY-096 — En modo táctil la vista sigue al paso
+
+MIENTRAS un dedo camina con el joystick de la pantalla (BR-PLY-083) y el control no está
+suspendido, el sistema DEBE girar la vista hacia el lado al que apunta la perilla, de a poco y sin
+saltos. La velocidad DEBE crecer con el ángulo entre la perilla y adelante, hasta la velocidad del
+giro al paso del dominio a 90 grados, y con la inclinación. Con la perilla hacia adelante NO DEBE
+girar. Con la perilla hacia atrás, a más de **120 grados** de adelante, NO DEBE girar: se
+retrocede con la misma vista. Como el adelante sigue a la vista (BR-PLY-002), mantener la perilla
+a un costado da la vuelta hacia ese lado.
+
+Deslizar en la mitad derecha (BR-PLY-084) DEBE seguir girando la vista también mientras se camina,
+y los dos giros DEBEN sumarse. Con teclado y mouse, y con el joystick de un mando, la vista NO DEBE
+seguir al paso.
 
 ## Criterios de aceptación
 
@@ -2219,6 +2242,42 @@ DADO el modo táctil en 1180×820 CUANDO se abre la computadora, también en la 
 panel de la ventanilla ENTONCES cada letra del título queda fuera de la X y dentro de la pantalla, y
 en el panel la cabecera acompaña al título. CUANDO se deja el modo táctil ENTONCES el título vuelve a
 su lugar.
+
+### AC-PLY-260 — Dos dedos con la copia del navegador *(verifica BR-PLY-085)*
+
+DADO el modo Automático y un dedo que camina con el joystick CUANDO otro dedo desliza en la mitad
+derecha y cada movimiento suyo llega también como movimiento del puntero ENTONCES el juego sigue en
+modo táctil, el jugador camina y la vista gira. CUANDO un tercer dedo toca Agacharse ENTONCES se
+agacha y sigue caminando. CUANDO se levantan todos los dedos y se mueve el mouse ENTONCES el modo
+deja de ser táctil.
+
+### AC-PLY-261 — Cada dedo mide su propio recorrido *(verifica BR-PLY-085, BR-PLY-084)*
+
+DADO un dedo en el joystick y otro en la mitad derecha CUANDO el que gira se mueve y su movimiento
+llega medido desde la posición del dedo del joystick ENTONCES la vista gira lo mismo que si ese
+dedo se hubiera movido solo.
+
+### AC-PLY-262 — Agacharse al alcance del pulgar *(verifica BR-PLY-089)*
+
+DADO una pantalla de 844×390, 390×844, 412×915, 1180×820 o 820×1180 ENTONCES el centro de Agacharse
+está en el tercio derecho y en la mitad de abajo. DADO 390×844 o 412×915 ENTONCES Agacharse está
+sobre Interactuar y contra el borde derecho, y Agarrar/Soltar y Examinar quedan a su izquierda.
+
+### AC-PLY-263 — Cuánto gira la vista en un paso *(verifica BR-PLY-096)*
+
+DADO la perilla hacia adelante ENTONCES la vista no gira. DADO la perilla a fondo a la derecha
+durante un segundo ENTONCES la vista gira a la derecha la velocidad del giro al paso, y a la
+izquierda lo mismo hacia el otro lado. DADO media inclinación ENTONCES gira la mitad. DADO la perilla
+en diagonal hacia adelante ENTONCES gira hacia ese lado y menos que de costado. DADO la perilla
+apenas antes del ángulo de retroceso ENTONCES gira; apenas después, o hacia atrás, ENTONCES no gira.
+DADO el control suspendido ENTONCES no gira.
+
+### AC-PLY-264 — Sólo el joystick de la pantalla lleva la vista *(verifica BR-PLY-096)*
+
+DADO el modo táctil y un dedo que lleva la perilla a la derecha CUANDO pasa un paso ENTONCES la
+vista gira a la derecha, y CUANDO en ese paso otro dedo desliza ENTONCES los giros se suman. DADO la
+perilla hacia atrás ENTONCES la vista no gira. DADO la tecla de la derecha, o el joystick izquierdo
+de un mando a la derecha, sin el dedo en el joystick de la pantalla ENTONCES la vista no gira.
 
 ## No objetivos
 
