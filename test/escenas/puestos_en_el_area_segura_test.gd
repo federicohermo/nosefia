@@ -31,7 +31,10 @@ func _fallas(raiz: Node, tamano: Vector2i, donde: String) -> Array[String]:
 			for parte: Rect2 in _lo_que_se_ve(control):
 				if parte.intersects(boton):
 					fallas.append(
-						"%s %s: %s en %s queda debajo de %s" % [donde, tamano, control.name, parte, boton]
+						(
+							"%s %s: %s en %s queda debajo de %s"
+							% [donde, tamano, control.name, parte, boton]
+						)
 					)
 					break
 	return fallas
