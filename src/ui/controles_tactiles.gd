@@ -132,15 +132,37 @@ static func zona_del_celular(pantalla: Vector2) -> Rect2:
 ## La franja de arriba en una pantalla de `pantalla` píxeles: de borde a borde, hasta el pie de la
 ## salida y del celular apretados. Ningún texto ni puesto va debajo.
 static func franja_de_arriba(pantalla: Vector2) -> Rect2:
-	var pie := (
+	var segura := LienzoDeManada.area_segura(pantalla)
+	var pie := segura.position.y + _alto_de_la_franja() * unidad_de(pantalla)
+	return Rect2(0.0, 0.0, pantalla.x, pie)
+
+
+## Dónde va el centro de DESLIZAR en un área segura `segura`, medida en puntos del diseño. Del
+## lado de mirar y fuera del alcance de los avisos, que bajan desde el celular, y de los diálogos,
+## que suben desde el pie de la zona libre. En vertical, por encima del abanico; en apaisado, en la
+## mitad derecha de la zona libre, entre el pie de los avisos y el techo del diálogo más largo.
+static func centro_de_la_indicacion(segura: Rect2, vertical: bool) -> Vector2:
+	if vertical:
+		return Vector2(segura.end.x - segura.size.x * 0.25, segura.end.y - 274.0)
+	var libre := LIBRE_EN_APAISADO
+	var arriba := segura.position.y + _alto_de_la_franja()
+	var zona := Rect2(
+		segura.position.x + libre.x,
+		arriba,
+		segura.size.x - libre.x - libre.y,
+		segura.end.y - libre.z - arriba
+	)
+	return zona.position + zona.size * Vector2(0.7, 0.35)
+
+
+static func _alto_de_la_franja() -> float:
+	return (
 		maxf(
 			ESQUINA_DE_LA_SALIDA.y + LADO_DE_LA_SALIDA,
 			ESQUINA_DEL_CELULAR.y + PantallaDelCelular.LADO_DEL_BOTON
 		)
 		+ REALCE
 	)
-	var segura := LienzoDeManada.area_segura(pantalla)
-	return Rect2(0.0, 0.0, pantalla.x, segura.position.y + pie * unidad_de(pantalla))
 
 
 ## Lo que dejan libre la franja de arriba y los botones de acción, adentro del área segura, en
@@ -463,18 +485,9 @@ func _acomodar(pantalla: Vector2) -> void:
 	_hud.dejar_libres_los_controles(zona_libre(pantalla), pantalla, unidad)
 
 
-## Del lado de mirar y fuera del alcance de los avisos, que bajan desde el celular, y de los
-## diálogos, que suben desde el pie de la zona libre. En vertical, por encima del abanico; en
-## apaisado, en la mitad derecha de la zona libre, entre el pie de los avisos y el techo del
-## diálogo más largo.
 func _acomodar_la_indicacion(vertical: bool, segura: Rect2) -> void:
 	_deslizar.reset_size()
-	var centro := Vector2(segura.end.x - segura.size.x * 0.25, segura.end.y - 274.0)
-	if not vertical:
-		var libre := zona_libre(_pantalla)
-		var unidad := _marco.scale.x
-		centro = (libre.position + libre.size * Vector2(0.7, 0.35)) / unidad
-	_deslizar.position = centro - _deslizar.size / 2.0
+	_deslizar.position = centro_de_la_indicacion(segura, vertical) - _deslizar.size / 2.0
 
 
 func _armar() -> void:
