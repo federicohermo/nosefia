@@ -13,10 +13,6 @@ signal terminado
 
 const TEXTO_DEL_BOTON := "SIGUIENTE"
 
-## Las medidas del diseño vertical, en píxeles de su lienzo.
-const TAMANO_DEL_BOTON_VERTICAL := Vector2(992, 144)
-const LETRA_DEL_BOTON_VERTICAL := 48
-const LETRA_DEL_TEXTO_VERTICAL := 50
 const MARGEN_DEL_TEXTO_VERTICAL := 44.0
 
 @export var _placa: Control
@@ -112,7 +108,7 @@ func _pintar() -> void:
 ## Acomoda el marco en `disponible`. La franja de lectura sale del marco hasta los dos bordes: con
 ## una ventana más ancha que el diseño, la sombra no se corta a los costados.
 func ajustar_a(disponible: Vector2) -> void:
-	LienzoDeManada.ajustar_lectura(_marco, disponible)
+	LienzoDeManada.ajustar(_marco, disponible)
 	var diseno := LienzoDeManada.tamano_del_diseno(disponible)
 	var vertical := diseno == LienzoDeManada.TAMANO_VERTICAL
 	_contenido.anchor_top = 0 if vertical else 0.5
@@ -132,10 +128,13 @@ func ajustar_a(disponible: Vector2) -> void:
 	_contenido.offset_left = margen
 	_contenido.offset_right = -margen
 	_texto.add_theme_font_size_override(
-		"font_size", LETRA_DEL_TEXTO_VERTICAL if vertical else _letra_apaisada
+		"font_size", LienzoDelTelefono.LETRA_DE_LECTURA if vertical else _letra_apaisada
 	)
 	LienzoDeManada.agrandar_en_vertical(
-		_boton, disponible, TAMANO_DEL_BOTON_VERTICAL, LETRA_DEL_BOTON_VERTICAL
+		_boton,
+		disponible,
+		Vector2(0, LienzoDelTelefono.LADO_TOCABLE),
+		LienzoDelTelefono.LETRA_DE_LECTURA
 	)
 	_lectura.offset_left = -_marco.position.x / _marco.scale.x
 	_lectura.offset_right = (disponible.x - _marco.position.x) / _marco.scale.x

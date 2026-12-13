@@ -2,7 +2,8 @@
 ## solapa fija para un título corto, y uno largo se le salía por el costado.
 ##
 ## Dada vuelta es el pie: la solapa cuelga abajo a la derecha y se ensancha hacia la izquierda.
-## No se hace más honda: lo que lleva adentro puede sobresalir por abajo.
+## No se hace más honda: lo que lleva adentro puede sobresalir por abajo. Lo que queda entero fuera
+## de la línea, como VOLVER arriba del pie en vertical, no la ensancha.
 ##
 ## Al aparecer, la solapa crece o se achica desde la última que se ocultó en ese mismo lugar:
 ## pasar de una pantalla a la otra, de ida y de vuelta, no la hace saltar. Las pantallas que se
@@ -110,7 +111,8 @@ func _draw() -> void:
 			caja = Rect2(size - caja.end, caja.size)
 		else:
 			caja.size.x = contenido.get_minimum_size().x
-		cierre = maxf(cierre, caja.end.x + AIRE)
+		if caja.end.y > 0.0 and caja.position.y < size.y:
+			cierre = maxf(cierre, caja.end.x + AIRE)
 		if caja.position.y < borde and caja.end.y > borde:
 			tapado = Vector2(caja.position.x, caja.end.x)
 	cierre = lerpf(desde, cierre, avance)

@@ -150,17 +150,10 @@ func _afirmar_vertical(pantalla: Node, marco: Control, tocables: Array, donde: S
 			_afirmar_tocables(tocables, donde)
 
 
-func _textos(raiz: Node) -> Array:
-	return _a_la_vista(raiz).filter(func(c: Control) -> bool: return c is Label or c is BaseButton)
-
-
 func _afirmar_salida_sin_mouse(salida: Label, raiz: Node) -> void:
-	for control: Control in _textos(raiz):
-		assert_str(control.get("text")).not_contains("CLIC")
-	assert_str(salida.text).is_equal(RotuloDeSalida.TEXTO_TACTIL)
-	var icono: TextureRect = salida.get_node("Icono")
-	assert_bool(icono.is_visible_in_tree()).is_true()
-	assert_object(icono.texture).is_same(ControlesTactiles.ICONO_CERRAR)
+	assert_bool(salida.is_visible_in_tree()).is_false()
+	assert_bool(_a_la_vista(raiz).has(salida)).is_false()
+	assert_bool(_control(ControlesTactiles.SALIDA).is_visible_in_tree()).is_true()
 
 
 func test_la_x_cierra_la_computadora_la_caja_y_las_notas() -> void:  # AC-PLY-239
@@ -185,7 +178,7 @@ func test_la_x_cierra_la_computadora_la_caja_y_las_notas() -> void:  # AC-PLY-23
 		assert_bool(puesto[1].call("esta_abierta")).is_false()
 
 
-func test_las_salidas_no_nombran_el_mouse() -> void:  # AC-PLY-240
+func test_en_modo_tactil_la_salida_es_solo_la_x() -> void:  # AC-PLY-240
 	await _abrir()
 	_computadora().call("abrir")
 	await _cuadros()
@@ -213,12 +206,13 @@ func test_al_dejar_el_modo_tactil_vuelven_los_textos() -> void:  # AC-PLY-240
 	_dedo(0, _punto_de_la_mirada(), true)
 	_dedo(0, _punto_de_la_mirada(), false)
 	await _cuadros()
-	assert_str(salida.text).is_equal(RotuloDeSalida.TEXTO_TACTIL)
+	assert_bool(salida.visible).is_false()
+	assert_bool(atajo.visible).is_false()
 	_mover_el_mouse()
 	await _cuadros()
 	assert_str(salida.text).is_equal(AppCaja.TEXTO_DE_SALIDA)
+	assert_bool(salida.visible).is_true()
 	assert_bool(atajo.visible).is_true()
-	assert_bool((salida.get_node("Icono") as CanvasItem).visible).is_false()
 
 
 func test_arrastrar_el_registro_desplaza_sin_anotar() -> void:  # AC-PLY-241, AC-PLY-243

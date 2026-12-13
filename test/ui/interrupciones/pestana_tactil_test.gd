@@ -276,6 +276,7 @@ func test_girar_conserva_la_pestana_y_vuelve_al_mismo_diseno() -> void:  # AC-CF
 	var pantalla := await _pantalla(TELEFONO_VERTICAL)
 	await _tocar_la_pestana(pantalla, D.TACTIL)
 	var vertical := pantalla.pagina_tactil.celular.get_global_rect()
+	var ancho_vertical := pantalla.marco().size.x
 	await _girar(pantalla, TELEFONO_APAISADO)
 	assert_int(pantalla.pestana()).is_equal(D.TACTIL)
 	assert_vector(pantalla.marco().size).is_equal(LienzoDeManada.TAMANO_DEL_DISENO)
@@ -285,7 +286,7 @@ func test_girar_conserva_la_pestana_y_vuelve_al_mismo_diseno() -> void:  # AC-CF
 	)
 	await _girar(pantalla, TELEFONO_VERTICAL)
 	assert_int(pantalla.pestana()).is_equal(D.TACTIL)
-	assert_float(pantalla.marco().size.x).is_equal(LienzoDeManada.TAMANO_VERTICAL.x)
+	assert_float(pantalla.marco().size.x).is_equal(ancho_vertical)
 	(
 		assert_bool(pantalla.pagina_tactil.celular.get_global_rect().is_equal_approx(vertical))
 		. is_true()

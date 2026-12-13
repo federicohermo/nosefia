@@ -228,7 +228,7 @@ func _crecer_con(contenido: String) -> void:
 func _ajustar() -> void:
 	var disponible := get_viewport().get_visible_rect().size
 	var vertical := LienzoDeManada.tamano_del_diseno(disponible) == LienzoDeManada.TAMANO_VERTICAL
-	LienzoDeManada.ajustar_lectura(_lienzo, disponible)
+	LienzoDeManada.ajustar(_lienzo, disponible)
 	_vertical = vertical
 	_ventana.volver_al_inicio()
 	_ventana.clip_contents = vertical

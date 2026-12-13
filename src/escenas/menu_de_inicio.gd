@@ -31,9 +31,6 @@ const TEXTOS: Dictionary[MenuDeInicio.Opcion, String] = {
 const TEXTO_DEL_AVISO := "HAY CAMBIOS SIN SUBIR A LA NUBE"
 
 const ANCHO_DEL_BOTON_APAISADO := 427.0
-const TAMANO_DEL_BOTON_VERTICAL := Vector2(0, 144)
-const LETRA_DEL_BOTON_VERTICAL := 64
-const LETRA_DEL_AVISO_VERTICAL := 52
 ## En vertical el título, el aviso, las opciones, la fila y el pie del marco van uno abajo del
 ## otro, y la columna entera queda centrada en el área segura. Píxeles del lienzo.
 const AIRE_BAJO_EL_TITULO := 72.0
@@ -235,12 +232,13 @@ func _acomodar() -> void:
 	)
 	_fila.vertical = vertical
 	_fila.alignment = BoxContainer.ALIGNMENT_BEGIN if vertical else BoxContainer.ALIGNMENT_CENTER
+	var letra := LienzoDelTelefono.LETRA_DE_LECTURA
 	for boton: Button in _botones.values():
 		LienzoDeManada.agrandar_en_vertical(
-			boton, size, TAMANO_DEL_BOTON_VERTICAL, LETRA_DEL_BOTON_VERTICAL
+			boton, size, Vector2(0, LienzoDelTelefono.LADO_TOCABLE), letra
 		)
 	if _aviso != null:
-		LienzoDeManada.agrandar_en_vertical(_aviso, size, Vector2.ZERO, LETRA_DEL_AVISO_VERTICAL)
+		LienzoDeManada.agrandar_en_vertical(_aviso, size, Vector2.ZERO, letra)
 	if vertical:
 		_apilar_en_vertical()
 		MarcoDeMenu.centrar_la_columna(_marco)

@@ -52,9 +52,6 @@ const ANCHO_DE_LA_COLUMNA_VERTICAL := 960.0
 const LADO_DE_LA_IMAGEN_VERTICAL := 120.0
 ## Con la foto al ancho, el nombre de una pista se lee junto a la suya y no a la siguiente.
 const SEPARACION_DE_LAS_ENTRADAS_VERTICAL := 56
-const TAMANO_DE_VOLVER_VERTICAL := Vector2(0, 144)
-const LETRA_VERTICAL := 52
-const LETRA_DEL_TITULO_VERTICAL := 68
 
 @export var _marco: Control
 @export var _titulo: Label
@@ -221,7 +218,7 @@ func _acomodar(disponible: Vector2, vertical: bool) -> void:
 		columna.custom_minimum_size.x = ancho
 		var encabezado := columna.get_child(0) as Label
 		LienzoDeManada.agrandar_en_vertical(
-			encabezado, disponible, Vector2.ZERO, LETRA_DEL_TITULO_VERTICAL
+			encabezado, disponible, Vector2.ZERO, LienzoDelTelefono.LETRA_DE_TITULO
 		)
 		var desplazable := columna.get_child(1) as ScrollContainer
 		desplazable.vertical_scroll_mode = (
@@ -229,10 +226,13 @@ func _acomodar(disponible: Vector2, vertical: bool) -> void:
 		)
 	_acomodar_las_entradas(disponible)
 	LienzoDeManada.agrandar_en_vertical(
-		_volver, disponible, TAMANO_DE_VOLVER_VERTICAL, LETRA_DEL_TITULO_VERTICAL
+		_volver,
+		disponible,
+		Vector2(0, LienzoDelTelefono.LADO_TOCABLE),
+		LienzoDelTelefono.LETRA_DE_LECTURA
 	)
 	LienzoDeManada.agrandar_en_vertical(
-		_titulo, disponible, Vector2.ZERO, LETRA_DEL_TITULO_VERTICAL
+		_titulo, disponible, Vector2.ZERO, LienzoDelTelefono.LETRA_DE_TITULO
 	)
 
 
@@ -259,7 +259,10 @@ func _acomodar_las_entradas(disponible: Vector2) -> void:
 			else:
 				imagen.custom_minimum_size = Vector2.ONE * lado
 			LienzoDeManada.agrandar_en_vertical(
-				entrada.get_child(1) as Label, disponible, Vector2.ZERO, LETRA_VERTICAL
+				entrada.get_child(1) as Label,
+				disponible,
+				Vector2.ZERO,
+				LienzoDelTelefono.LETRA_DE_LECTURA
 			)
 
 

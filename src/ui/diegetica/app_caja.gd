@@ -148,7 +148,7 @@ func _ready() -> void:
 	_scroll.gui_input.connect(_al_tocar_la_lista)
 	_scroll.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	RotuloDeSalida.poner_en(_salida)
-	RotuloDeSalida.poner_en(_atajo_de_salida, "")
+	RotuloDeSalida.poner_en(_atajo_de_salida)
 	ArrastreDeLista.en(_scroll)
 
 

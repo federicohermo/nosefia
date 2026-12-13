@@ -63,7 +63,6 @@ const ALTO_DE_LA_PESTANA := 60.0
 ## Lo que la pestaña deja a cada lado de su dibujo y su texto.
 const AIRE_DE_LA_PESTANA := 36.0
 const AIRE_DE_LA_PESTANA_VERTICAL := 20.0
-const LETRA_DE_LA_PESTANA_VERTICAL := 52
 const COLOR_DE_LA_PESTANA := Color("f0f4d1")
 const ALTO_DE_LA_FILA := 58.0
 ## La cabecera de las columnas es sólo texto: no necesita el alto de una tecla.
@@ -84,22 +83,17 @@ const MARGENES_VERTICALES: Dictionary[String, Vector4] = {
 	"Cabecera": Vector4(40, 24, -40, 126),
 	"Titulo": Vector4(62, 31, -52, 115),
 	"Pie": Vector4(40, -60, -40, -18),
-	"Volver": Vector4(44, -192, -44, -48),
+	"Volver": Vector4(44, -216, -44, -84),
 }
 ## El comienzo de la lista, debajo del título, y sus costados.
 const ARRIBA_DE_LA_LISTA_VERTICAL := 164.0
 const COSTADO_VERTICAL := 44.0
 const SEPARACION_DEL_PIE_VERTICAL := 24.0
 const ALTO_DEL_MENSAJE_VERTICAL := 80.0
-const TAMANO_DE_VOLVER_VERTICAL := Vector2(0, 144)
-const LETRA_DE_VOLVER_VERTICAL := 56
-const LETRA_DEL_TITULO_VERTICAL := 64
-const LETRA_DEL_MENSAJE_VERTICAL := 52
-## Con este aumento la letra de la lista mide lo que la de Configuraciones en vertical.
-const AUMENTO_VERTICAL := 52.0 / 36.0
-## El alto de una tecla en vertical, en píxeles de la lista: alcanza para un dedo en un teléfono
-## de 360 de ancho.
-const ALTO_DE_LA_CELDA_VERTICAL := 96.0
+## Con este aumento la letra de la lista, de 36 en el diseño, mide la de lectura en vertical.
+const AUMENTO_VERTICAL := LienzoDelTelefono.LETRA_DE_LECTURA / 36.0
+## El alto de una tecla en vertical, en píxeles de la lista: lo que un dedo acierta.
+const ALTO_DE_LA_CELDA_VERTICAL := LienzoDelTelefono.LADO_TOCABLE / AUMENTO_VERTICAL
 const SEPARACION_DE_LAS_COLUMNAS_VERTICAL := 24
 ## Entre una acción y la siguiente, que en vertical ocupa dos renglones.
 const SEPARACION_DE_LAS_ACCIONES_VERTICAL := 28
@@ -911,23 +905,18 @@ func _ajustar_al_viewport() -> void:
 	var disponible := get_viewport().get_visible_rect().size
 	LienzoDeManada.ajustar(_marco, disponible)
 	_vertical = LienzoDeManada.tamano_del_diseno(disponible) == LienzoDeManada.TAMANO_VERTICAL
-	if _vertical:
-		var lugar := LienzoDeManada.area_segura(disponible)
-		_marco.size = lugar.size / _marco.scale
-		_marco.position = lugar.position
 	# El velo llega a los bordes de la pantalla, fuera del área segura.
 	_velo.visible = _vertical
 	_velo.position = -_marco.position / _marco.scale
 	_velo.size = disponible / _marco.scale
+	var letra := LienzoDelTelefono.LETRA_DE_LECTURA
 	LienzoDeManada.agrandar_en_vertical(
-		_volver, disponible, TAMANO_DE_VOLVER_VERTICAL, LETRA_DE_VOLVER_VERTICAL
+		_volver, disponible, Vector2(0, LienzoDelTelefono.LADO_TOCABLE), letra
 	)
 	LienzoDeManada.agrandar_en_vertical(
-		_titulo, disponible, Vector2.ZERO, LETRA_DEL_TITULO_VERTICAL
+		_titulo, disponible, Vector2.ZERO, LienzoDelTelefono.LETRA_DE_TITULO
 	)
-	LienzoDeManada.agrandar_en_vertical(
-		_mensaje, disponible, Vector2.ZERO, LETRA_DEL_MENSAJE_VERTICAL
-	)
+	LienzoDeManada.agrandar_en_vertical(_mensaje, disponible, Vector2.ZERO, letra)
 	for nombre: String in MARGENES_VERTICALES:
 		var caja := (
 			_caja_vertical(MARGENES_VERTICALES[nombre]) if _vertical else _cajas_en_apaisado[nombre]
@@ -1013,7 +1002,7 @@ func _acomodar_las_pestanas() -> void:
 		contenido.vertical = _vertical
 		var rotulo := contenido.get_child(1) as Label
 		if _vertical:
-			rotulo.add_theme_font_size_override("font_size", LETRA_DE_LA_PESTANA_VERTICAL)
+			rotulo.add_theme_font_size_override("font_size", LienzoDelTelefono.LETRA_DE_LECTURA)
 			rotulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			rotulo.custom_minimum_size.x = ancho - 2.0 * AIRE_DE_LA_PESTANA_VERTICAL
 			boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL

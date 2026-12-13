@@ -26,11 +26,6 @@ const TITULOS: Dictionary[FinalConPantalla.Cual, String] = {
 const TEXTO_DE_NUEVA_PARTIDA := "COMENZAR NUEVA PARTIDA"
 const TEXTO_DE_VOLVER := MenuDePausa.TEXTO_DE_VOLVER_AL_MENU
 
-## Las medidas del diseño vertical, en píxeles de su lienzo.
-const TAMANO_DEL_BOTON_VERTICAL := Vector2(992, 144)
-const LETRA_DEL_BOTON_VERTICAL := 48
-const LETRA_DEL_TEXTO_VERTICAL := 50
-
 @export var _barra_superior: Control
 @export var _barra_inferior: Control
 @export var _marco: Control
@@ -103,7 +98,7 @@ func _pedir(salida: Signal) -> void:
 
 func _ajustar_al_viewport() -> void:
 	var disponible := get_viewport().get_visible_rect().size
-	LienzoDeManada.ajustar_lectura(_marco, disponible)
+	LienzoDeManada.ajustar(_marco, disponible)
 	var diseno := LienzoDeManada.tamano_del_diseno(disponible)
 	var vertical := diseno == LienzoDeManada.TAMANO_VERTICAL
 	var contenido := _encabezado.get_parent() as Control
@@ -133,10 +128,13 @@ func _ajustar_al_viewport() -> void:
 	)
 	for boton: Button in [_boton_de_nueva_partida, _boton_de_volver]:
 		LienzoDeManada.agrandar_en_vertical(
-			boton, disponible, TAMANO_DEL_BOTON_VERTICAL, LETRA_DEL_BOTON_VERTICAL
+			boton,
+			disponible,
+			Vector2(0, LienzoDelTelefono.LADO_TOCABLE),
+			LienzoDelTelefono.LETRA_DE_LECTURA
 		)
 	for control: Control in _letras_apaisadas:
 		var letra := _letras_apaisadas[control]
 		if vertical:
-			letra = LETRA_DEL_BOTON_VERTICAL if control is Button else LETRA_DEL_TEXTO_VERTICAL
+			letra = LienzoDelTelefono.LETRA_DE_LECTURA
 		control.add_theme_font_size_override("font_size", letra)

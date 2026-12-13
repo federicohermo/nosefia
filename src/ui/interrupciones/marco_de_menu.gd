@@ -19,10 +19,6 @@ const FRANJA_TACTIL := 240.0
 static func ajustar(marco: Control, disponible: Vector2, centrar: bool = true) -> void:
 	LienzoDeManada.ajustar(marco, disponible)
 	var vertical := LienzoDeManada.tamano_del_diseno(disponible) == LienzoDeManada.TAMANO_VERTICAL
-	if vertical:
-		var lugar := LienzoDeManada.area_segura(disponible)
-		marco.size = lugar.size / marco.scale
-		marco.position = lugar.position
 	for bloque: Control in marco.get_children():
 		if bloque.has_meta(&"solo_vertical"):
 			bloque.visible = vertical

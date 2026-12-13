@@ -16,8 +16,6 @@ const LADO_DEL_PUNTO := 0.2
 const DURACION_DEL_LATIDO := 0.9
 const DESFASE_DEL_PUNTO := 0.15
 const TAMANO_DE_LA_BARRA_VERTICAL := Vector2(972, 44)
-const LETRA_VERTICAL := 86
-const LETRA_DEL_DETALLE_VERTICAL := 52
 const SEPARACION_VERTICAL := 36
 
 @export var presentacion: Presentacion = Presentacion.INICIAL
@@ -129,9 +127,12 @@ func _acomodar() -> void:
 		TextServer.AUTOWRAP_WORD_SMART if vertical else TextServer.AUTOWRAP_OFF
 	)
 	_detalle.clip_text = not vertical
-	LienzoDeManada.agrandar_en_vertical(_barra, size, TAMANO_DE_LA_BARRA_VERTICAL, LETRA_VERTICAL)
-	LienzoDeManada.agrandar_en_vertical(_texto, size, Vector2.ZERO, LETRA_VERTICAL)
-	LienzoDeManada.agrandar_en_vertical(_detalle, size, Vector2.ZERO, LETRA_DEL_DETALLE_VERTICAL)
+	var letra := LienzoDelTelefono.LETRA_DESTACADA
+	LienzoDeManada.agrandar_en_vertical(_barra, size, TAMANO_DE_LA_BARRA_VERTICAL, letra)
+	LienzoDeManada.agrandar_en_vertical(_texto, size, Vector2.ZERO, letra)
+	LienzoDeManada.agrandar_en_vertical(
+		_detalle, size, Vector2.ZERO, LienzoDelTelefono.LETRA_DE_LECTURA
+	)
 
 
 ## Los puntos en fila desde `inicio`, cada uno latiendo un poco después del anterior.

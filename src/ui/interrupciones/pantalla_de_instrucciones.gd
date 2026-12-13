@@ -36,8 +36,6 @@ const ARRIBA_DEL_RETRATO := 250.0
 ## En vertical el retrato muestra el busto: el escritorio queda abajo, fuera del recorte.
 const ALTO_DEL_BUSTO := 640.0
 const ESCALA_DEL_RETRATO_EN_VERTICAL := 0.42
-const LETRA_DE_BOTON_EN_VERTICAL := 54
-const LETRA_DEL_NOMBRE_EN_VERTICAL := 60
 const ALTO_DEL_PROGRESO := 14.0
 const SEPARACION_DEL_PROGRESO := 12.0
 const COLOR_DEL_BORDE := Color("c8c8c8")
@@ -48,7 +46,6 @@ const RELLENO_DEL_GLOBO := 36.0
 const ESCALA_DE_LA_CAJA_EN_VERTICAL := 1.6
 const LETRA_DEL_TEXTO := 40
 const LETRA_DE_LA_LEYENDA := 30
-const LETRA_EN_VERTICAL := 48
 ## Lo que miden el borde de una foto, de los dos lados.
 const BORDE_DE_LA_FOTO := 12.0
 ## Cada foto lleva su leyenda; la pantalla en que cae depende de la jornada.
@@ -306,7 +303,7 @@ func _fotos_en_columna(fotos: Array[Mensaje], altura: float) -> float:
 			ficha["titulo"],
 			Vector2(relleno, altura),
 			ancho - 2.0 * relleno,
-			LETRA_EN_VERTICAL,
+			LienzoDelTelefono.LETRA_DE_LECTURA,
 			COLOR_DE_RESALTE
 		)
 		altura += titulo.get_content_height()
@@ -314,7 +311,7 @@ func _fotos_en_columna(fotos: Array[Mensaje], altura: float) -> float:
 			ficha["sector"],
 			Vector2(relleno, altura),
 			ancho - 2.0 * relleno,
-			LETRA_EN_VERTICAL,
+			LienzoDelTelefono.LETRA_DE_LECTURA,
 			COLOR_DE_SECTOR
 		)
 		altura += sector.get_content_height()
@@ -324,7 +321,7 @@ func _fotos_en_columna(fotos: Array[Mensaje], altura: float) -> float:
 			_caja_y_ticket(
 				Vector2(relleno, altura),
 				relleno + TAMANO_DE_LA_CAJA.x * escala + SEPARACION_HORIZONTAL,
-				LETRA_EN_VERTICAL,
+				LienzoDelTelefono.LETRA_DE_LECTURA,
 				escala
 			)
 			altura += TAMANO_DE_LA_CAJA.y * escala
@@ -344,7 +341,7 @@ func _componer_en_globos(paso: InstruccionesDelJefe.Paso) -> void:
 			_resaltar(mensaje.texto),
 			Vector2(RELLENO_DEL_GLOBO, altura + RELLENO_DEL_GLOBO),
 			ancho - 2.0 * RELLENO_DEL_GLOBO,
-			LETRA_EN_VERTICAL
+			LienzoDelTelefono.LETRA_DE_LECTURA
 		)
 		var fin := texto.position.y + texto.get_content_height() + RELLENO_DEL_GLOBO
 		_globo(Rect2(0, altura, ancho, fin - altura), texto)
@@ -354,7 +351,7 @@ func _componer_en_globos(paso: InstruccionesDelJefe.Paso) -> void:
 		"[center]%s[/center]" % _nota_del_celular,
 		Vector2(0, altura),
 		ancho,
-		LETRA_EN_VERTICAL,
+		LienzoDelTelefono.LETRA_DE_LECTURA,
 		COLOR_DE_SECTOR
 	)
 	_contenido.size.y = nota.position.y + nota.get_content_height()
@@ -608,9 +605,9 @@ func _disponer() -> void:
 	for control: Control in _letras_apaisadas:
 		var letra := _letras_apaisadas[control]
 		if _vertical:
-			letra = LETRA_DE_BOTON_EN_VERTICAL if control is Button else LETRA_EN_VERTICAL
+			letra = LienzoDelTelefono.LETRA_DE_LECTURA
 		if _vertical and control == _pie:
-			letra = LETRA_DEL_NOMBRE_EN_VERTICAL
+			letra = LienzoDelTelefono.LETRA_DE_TITULO
 		control.add_theme_font_size_override("font_size", letra)
 	for control: Control in lugares:
 		control.position = lugares[control].position
@@ -643,7 +640,7 @@ func _ajustar() -> void:
 	var disponible := get_viewport().get_visible_rect().size
 	var diseno := LienzoDeManada.tamano_del_diseno(disponible)
 	var anterior := _marco.size
-	LienzoDeManada.ajustar_lectura(_marco, disponible)
+	LienzoDeManada.ajustar(_marco, disponible)
 	if (
 		(diseno == LienzoDeManada.TAMANO_VERTICAL) != _vertical
 		or (_vertical and anterior != _marco.size)

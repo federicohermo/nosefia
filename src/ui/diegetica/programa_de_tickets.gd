@@ -7,8 +7,9 @@ signal impresion_pedida
 signal boton_pulsado
 signal eleccion_pedida(renglon: int, producto: Producto)
 
-## El panel en vertical ocupa el ancho de la pantalla: los renglones suben debajo del título y los
-## botones bajan al pie, donde llega el pulgar. Las medidas van en unidades del panel.
+## El panel en vertical va a la escala de la letra de lectura y centrado, sin pasar el ancho ni el
+## alto libres: los renglones suben debajo del título y los botones bajan al pie, donde llega el
+## pulgar, siempre debajo de los renglones. Las medidas van en unidades del panel.
 const TITULO_EN_VERTICAL := 40.0
 const RENGLONES_EN_VERTICAL := 150.0
 const AIRE_BAJO_LOS_BOTONES := 40.0
@@ -115,25 +116,37 @@ func _ajustar() -> void:
 func _ubicar_el_panel(libre: Rect2) -> void:
 	var panel := interior.get_parent() as Control
 	var vertical := libre.has_area()
-	var escala := libre.size.x / panel.size.x if vertical else 1.0
-	var alto := libre.size.y / escala if vertical else _alto_del_panel
+	var primero := _en_el_panel[selectores[0]].y
+	var pie_de_los_botones := _en_el_panel[imprimir].y + imprimir.size.y
+	var escala := 1.0
+	var alto := _alto_del_panel
+	if vertical:
+		var minimo := RENGLONES_EN_VERTICAL - primero + pie_de_los_botones + AIRE_BAJO_LOS_BOTONES
+		var lectura := (
+			LienzoDelTelefono.LETRA_DE_LECTURA / filas[0].get_theme_font_size(&"font_size")
+		)
+		escala = minf(lectura, minf(libre.size.x / panel.size.x, libre.size.y / minimo))
+		alto = libre.size.y / escala
 	panel.pivot_offset = Vector2.ZERO if vertical else _pivote_del_panel
 	panel.scale = Vector2.ONE * escala if vertical else _escala_del_panel
-	panel.position = libre.position if vertical else _posicion_del_panel
+	panel.position = (
+		Vector2(libre.get_center().x - panel.size.x * escala / 2.0, libre.position.y)
+		if vertical
+		else _posicion_del_panel
+	)
 	panel.size.y = alto
 	interior.size.y = alto - (_alto_del_panel - _alto_del_interior)
-	var primero := _en_el_panel[selectores[0]].y
 	var titulo := panel.get_node("Titulo")
 	for hijo: Control in _en_el_panel:
 		var desde := _en_el_panel[hijo]
-		var corrido := 0.0
+		var corrido := Vector2.ZERO
 		if vertical and hijo == titulo:
-			corrido = TITULO_EN_VERTICAL - desde.y
+			corrido = Vector2(_en_el_panel[selectores[0]].x, TITULO_EN_VERTICAL) - desde
 		elif vertical and (hijo == borrar or hijo == imprimir):
-			corrido = alto - AIRE_BAJO_LOS_BOTONES - (_en_el_panel[imprimir].y + imprimir.size.y)
+			corrido.y = alto - AIRE_BAJO_LOS_BOTONES - pie_de_los_botones
 		elif vertical and hijo != interior:
-			corrido = RENGLONES_EN_VERTICAL - primero
-		hijo.position = desde + Vector2(0.0, corrido)
+			corrido.y = RENGLONES_EN_VERTICAL - primero
+		hijo.position = desde + corrido
 	for selector in selectores:
 		selector.limitar_hasta(interior.position.y + interior.size.y)
 

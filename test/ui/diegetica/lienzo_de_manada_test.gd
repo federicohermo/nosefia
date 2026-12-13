@@ -31,9 +31,10 @@ func test_vertical_sale_solo_cuando_es_mas_alto_que_ancho() -> void:
 
 func test_un_marco_con_diseno_vertical_toma_el_tamano_de_cada_orientacion() -> void:
 	var marco := _marco(true)
-	LienzoDeManada.ajustar(marco, LienzoDeManada.TAMANO_VERTICAL)
-	assert_vector(marco.size).is_equal(LienzoDeManada.TAMANO_VERTICAL)
-	assert_vector(marco.scale).is_equal(Vector2.ONE)
+	var pantalla := LienzoDeManada.TAMANO_VERTICAL
+	LienzoDeManada.ajustar(marco, pantalla)
+	assert_vector(marco.size * marco.scale).is_equal_approx(pantalla, Vector2.ONE * 1e-3)
+	assert_float(marco.size.x).is_greater_equal(LienzoDelTelefono.ANCHO)
 	assert_vector(marco.position).is_equal(Vector2.ZERO)
 	LienzoDeManada.ajustar(marco, LienzoDeManada.TAMANO_DEL_DISENO)
 	assert_vector(marco.size).is_equal(LienzoDeManada.TAMANO_DEL_DISENO)
@@ -63,7 +64,7 @@ func test_una_pantalla_sin_tamano_no_rompe() -> void:
 func test_la_lectura_vertical_llega_al_pie_del_telefono() -> void:  # AC-SHF-149
 	var telefono := Vector2(390, 844)
 	var marco := _marco(true)
-	LienzoDeManada.ajustar_lectura(marco, telefono)
+	LienzoDeManada.ajustar(marco, telefono)
 	assert_float(marco.position.y).is_zero()
 	assert_float(marco.size.y).is_equal_approx(telefono.y / marco.scale.y, 1e-3)
 
@@ -72,8 +73,8 @@ func test_la_lectura_apaisada_no_guarda_rastro_de_la_vertical() -> void:  # AC-S
 	var tableta := Vector2(1180, 820)
 	var marco := _marco(true)
 	var referencia := _marco(true)
-	LienzoDeManada.ajustar_lectura(marco, Vector2(390, 844))
-	LienzoDeManada.ajustar_lectura(marco, tableta)
+	LienzoDeManada.ajustar(marco, Vector2(390, 844))
+	LienzoDeManada.ajustar(marco, tableta)
 	LienzoDeManada.ajustar(referencia, tableta)
 	assert_vector(marco.position).is_equal(referencia.position)
 	assert_vector(marco.size).is_equal(referencia.size)

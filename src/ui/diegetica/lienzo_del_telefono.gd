@@ -1,11 +1,16 @@
-## El lienzo de los puestos en vertical: 1080 de ancho y el alto que tenga el área segura, así que
-## la ocupa entera y no deja bandas. En apaisado es el lienzo de Manada de siempre.
+## El lienzo vertical de todas las pantallas: menús, lecturas, puestos y celular. Ocupa el área
+## segura entera y no deja bandas. En apaisado es el lienzo de Manada de siempre.
 ##
-## Las medidas salen de un teléfono de 360 de ancho, el más angosto que se considera: ahí una
-## unidad del lienzo mide un tercio de punto. En uno más ancho todo queda un poco más grande.
+## Es la única escala de la interfaz en vertical. Una unidad del lienzo mide un tercio de punto en
+## cualquier teléfono, así que una medida de acá mide lo mismo en todos. Un teléfono más ancho
+## tiene un lienzo más ancho, no letras más grandes. Las medidas de abajo son las de todas las
+## pantallas: ninguna trae las suyas.
 class_name LienzoDelTelefono
 extends RefCounted
 
+const UNIDADES_POR_PUNTO := 3.0
+## Lo más angosto que es el lienzo: el ancho de un teléfono de 360 puntos. En uno más angosto el
+## lienzo se achica entero, para que entre.
 const ANCHO := 1080.0
 ## 16 puntos: la letra más chica que se lee sin zoom.
 const LETRA_DE_LECTURA := 48
@@ -31,11 +36,18 @@ static func ajustar(marco: Control, pantalla: Vector2) -> bool:
 		LienzoDeManada.ajustar(marco, pantalla)
 		return false
 	var segura := LienzoDeManada.area_segura(pantalla)
-	var escala := segura.size.x / ANCHO
-	marco.size = Vector2(ANCHO, segura.size.y / escala)
+	var escala := escala_en(pantalla)
+	marco.size = segura.size / escala
 	marco.scale = Vector2.ONE * escala
 	marco.position = segura.position
 	return true
+
+
+## Los píxeles de `pantalla` que ocupa una unidad del lienzo vertical.
+static func escala_en(pantalla: Vector2) -> float:
+	var segura := LienzoDeManada.area_segura(pantalla)
+	var por_punto := AreaSegura.pixeles_por_punto(pantalla) / UNIDADES_POR_PUNTO
+	return minf(por_punto, segura.size.x / ANCHO)
 
 
 ## Lo que en el lienzo de `marco` dejan libre la franja de arriba y los botones de acción, con

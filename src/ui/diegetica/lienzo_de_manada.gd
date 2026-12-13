@@ -35,13 +35,16 @@ static func area_segura(disponible: Vector2) -> Rect2:
 
 
 ## Escala `marco` para que el lienzo entre en el área segura de una pantalla de `disponible`
-## píxeles, y lo centra ahí.
+## píxeles, y lo centra ahí. Un marco con diseño vertical, en vertical, toma el lienzo del
+## teléfono: llena el área segura con la escala de toda la interfaz.
 static func ajustar(marco: Control, disponible: Vector2) -> void:
-	var diseno := TAMANO_DEL_DISENO
+	var vertical := tamano_del_diseno(disponible) == TAMANO_VERTICAL
+	if marco.has_meta(_CON_DISENO_VERTICAL) and vertical:
+		LienzoDelTelefono.ajustar(marco, disponible)
+		return
 	if marco.has_meta(_CON_DISENO_VERTICAL):
-		diseno = tamano_del_diseno(disponible)
-		marco.size = diseno
-	encajar(marco, area_segura(disponible), diseno)
+		marco.size = TAMANO_DEL_DISENO
+	encajar(marco, area_segura(disponible))
 
 
 ## Escala `marco`, con un lienzo de `diseno`, para que entre en `lugar`, y lo centra ahí. `lugar`
@@ -80,12 +83,3 @@ static func agrandar_en_vertical(
 	control.custom_minimum_size = control.get_meta(_TAMANO_APAISADO)
 	control.remove_theme_font_size_override(&"font_size")
 
-
-## Extiende el lienzo de punta a punta del área segura del teléfono. En una ventana casi cuadrada
-## conserva la altura mínima del diseño para que entren las acciones.
-static func ajustar_lectura(marco: Control, disponible: Vector2) -> void:
-	ajustar(marco, disponible)
-	if tamano_del_diseno(disponible) == TAMANO_VERTICAL:
-		var lugar := area_segura(disponible)
-		marco.position.y = lugar.position.y
-		marco.size.y = lugar.size.y / marco.scale.y

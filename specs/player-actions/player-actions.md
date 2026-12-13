@@ -818,11 +818,10 @@ Los de acción forman un abanico abajo a la derecha alrededor de Interactuar. En
 mantenerse el orden y los tamaños, y ningún botón DEBE pisar a otro. En una pantalla de 390×844
 ningún botón DEBE medir menos de 44 puntos de lado.
 
-### BR-PLY-092 — En modo táctil la salida no nombra el mouse
+### BR-PLY-092 — En modo táctil la salida es sólo la X
 
 MIENTRAS el juego está en modo táctil, los textos de salida de la computadora, del programa de
-tickets, de las notas y del panel de la ventanilla NO DEBEN nombrar el mouse: DEBEN decir «VOLVER AL
-LOCAL» junto al ícono de la X, y el atajo «CLIC DERECHO» NO DEBE verse. Ese texto no es un botón: la
+tickets, de las notas y del panel de la ventanilla, y el atajo «CLIC DERECHO», NO DEBEN verse: la
 salida es la X de BR-PLY-087. Fuera del modo táctil los textos son los de siempre. El cambio de modo
 DEBE verse también con la pantalla ya abierta.
 
@@ -2176,9 +2175,9 @@ CUANDO en cambio llega el clic derecho de un mouse ENTONCES también se cierra.
 ### AC-PLY-240 — Los textos de salida *(verifica BR-PLY-092)*
 
 DADO el modo táctil CUANDO se abre la computadora, el programa de tickets, una nota o el panel de la
-ventanilla ENTONCES ningún texto visible contiene «CLIC DERECHO», y cada uno muestra «VOLVER AL
-LOCAL» con el ícono de la X. DADO teclado y mouse ENTONCES los textos son los de siempre. DADO una
-pantalla ya abierta CUANDO el modo cambia ENTONCES los textos cambian sin reabrirla.
+ventanilla ENTONCES ningún texto de salida se ve, y la X de BR-PLY-087 sí. DADO teclado y mouse
+ENTONCES los textos son los de siempre. DADO una pantalla ya abierta CUANDO el modo cambia ENTONCES
+los textos aparecen o se esconden sin reabrirla.
 
 ### AC-PLY-241 — Arrastrar el registro *(verifica BR-PLY-093)*
 

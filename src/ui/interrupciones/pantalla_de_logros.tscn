@@ -89,7 +89,7 @@ offset_bottom = -140.0
 horizontal_scroll_mode = 0
 scroll_deadzone = 24
 script = ExtResource("6_lista")
-metadata/margenes_verticales = Vector4(44, 164, -44, -236)
+metadata/margenes_verticales = Vector4(44, 164, -44, -240)
 
 [node name="Columnas" type="BoxContainer" parent="Fondo/Panel/Desplazador"]
 layout_mode = 2
@@ -111,5 +111,5 @@ offset_bottom = -62.0
 grow_horizontal = 0
 grow_vertical = 0
 theme_type_variation = &"BotonDelMenu"
-metadata/margenes_verticales = Vector4(44, -192, -44, -48)
+metadata/margenes_verticales = Vector4(44, -216, -44, -84)
 metadata/anclas_verticales = Vector4(0, 1, 1, 1)

@@ -148,11 +148,11 @@ func test_agarrar_avanza_el_dialogo_hasta_cerrar() -> void:  # AC-CTR-189
 		_almacen.free()
 
 
-func test_la_salida_del_panel_no_nombra_el_mouse() -> void:  # AC-PLY-240
+func test_en_modo_tactil_el_panel_no_muestra_su_salida() -> void:  # AC-PLY-240
 	await _con_el_panel_de_cobro(APAISADO)
 	var salida: Label = _panel().get("_salida")
-	assert_str(salida.text).is_equal(RotuloDeSalida.TEXTO_TACTIL)
-	assert_bool((salida.get_node("Icono") as CanvasItem).is_visible_in_tree()).is_true()
+	assert_bool(salida.is_visible_in_tree()).is_false()
+	assert_bool(_control(ControlesTactiles.SALIDA).is_visible_in_tree()).is_true()
 
 
 func test_en_tablet_apaisada_la_x_no_tapa_el_titulo_del_panel() -> void:  # AC-PLY-245
