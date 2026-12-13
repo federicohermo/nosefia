@@ -181,3 +181,19 @@ func test_girar_no_cierra_ni_pierde_el_valor_el_foco_ni_el_lugar() -> void:  # A
 		assert_float(barra.value).is_equal_approx(Preferencias.maximo(C.BRILLO), 1e-6)
 		assert_bool(barra.has_focus()).is_true()
 	assert_int(lista.scroll_vertical).is_equal(lugar)
+
+
+func test_volver_queda_quieto_al_pie_mientras_la_lista_se_desplaza() -> void:  # AC-CFG-058
+	var tamano := Vector2i(360, 800)
+	var pantalla := _pantalla(tamano)
+	await _asentar()
+	var lista := _lista(pantalla)
+	var volver: Control = pantalla.get_node("Fondo/Panel/Volver")
+	var pie := volver.get_global_rect()
+	lista.scroll_vertical = int(lista.get_v_scroll_bar().max_value)
+	await _asentar()
+	var ultimo := _tocables(pantalla.filas().back()).back() as Control
+	assert_bool(lista.get_global_rect().grow(1.0).encloses(ultimo.get_global_rect())).is_true()
+	assert_bool(volver.get_global_rect().is_equal_approx(pie)).is_true()
+	assert_float(pie.end.y).is_greater_equal(tamano.y - 32.0)
+	assert_float(pie.size.y).is_greater_equal(DEDO)

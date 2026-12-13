@@ -30,15 +30,16 @@ const TEXTOS: Dictionary[MenuDeInicio.Opcion, String] = {
 
 const TEXTO_DEL_AVISO := "HAY CAMBIOS SIN SUBIR A LA NUBE"
 
-## Dónde va cada bloque del menú en el apaisado y en el vertical, con la x desde el centro. En
-## vertical la columna apoya abajo y la fila la sigue: las dos se leen como una sola columna con
-## cualquier cantidad de opciones.
-const SITIO_DEL_TITULO: Array[Rect2] = [Rect2(-302, 261, 604, 159), Rect2(-453, 240, 906, 238)]
-const SITIO_DE_LA_COLUMNA: Array[Rect2] = [Rect2(-214, 440, 427, 360), Rect2(-440, 540, 880, 760)]
-const SITIO_DE_LA_FILA: Array[Rect2] = [Rect2(-443, 816, 886, 60), Rect2(-440, 1314, 880, 308)]
-const TAMANO_DEL_BOTON_VERTICAL := Vector2(880, 140)
+const ANCHO_DEL_BOTON_APAISADO := 427.0
+const TAMANO_DEL_BOTON_VERTICAL := Vector2(0, 144)
 const LETRA_DEL_BOTON_VERTICAL := 64
-const LETRA_DEL_AVISO_VERTICAL := 44
+const LETRA_DEL_AVISO_VERTICAL := 52
+## En vertical las opciones apoyan sobre el pie del teléfono, y el aviso queda entre ellas y el
+## título. Píxeles del lienzo, salvo la altura del aviso, que es una parte del marco.
+const PIE_VERTICAL := 60.0
+const AIRE_SOBRE_LA_FILA := 20.0
+const ALTURA_DEL_AVISO_VERTICAL := 0.55
+const ALTO_DEL_AVISO_VERTICAL := 150.0
 
 ## El frame de Figma pone estas dos en una fila debajo de la columna.
 const EN_LA_FILA: Array[MenuDeInicio.Opcion] = [
@@ -49,7 +50,6 @@ const EN_LA_FILA: Array[MenuDeInicio.Opcion] = [
 @export var _opciones: VBoxContainer
 @export var _pedidos: PedidosDelMenu
 @export var _marco: Control
-@export var _titulo: Control
 @export var _fila: BoxContainer
 @export var _configuraciones: PantallaDeConfiguraciones
 @export var _logros_pantalla: PantallaDeLogros
@@ -133,7 +133,7 @@ func _ready() -> void:
 		boton.theme_type_variation = &"BotonDelMenu"
 		_botones[opcion] = boton
 		if opcion in EN_LA_FILA:
-			boton.custom_minimum_size.x = SITIO_DE_LA_COLUMNA[0].size.x
+			boton.custom_minimum_size.x = ANCHO_DEL_BOTON_APAISADO
 			_fila.add_child(boton)
 		else:
 			_opciones.add_child(boton)
@@ -223,12 +223,8 @@ func _aviso_de_pendientes() -> Label:
 
 ## El lienzo vertical apila las opciones en el orden de siempre.
 func _acomodar() -> void:
-	LienzoDeManada.ajustar(_marco, size)
+	MarcoDeMenu.ajustar(_marco, size)
 	var vertical := LienzoDeManada.tamano_del_diseno(size) == LienzoDeManada.TAMANO_VERTICAL
-	var diseno := 1 if vertical else 0
-	_ubicar(_titulo, SITIO_DEL_TITULO[diseno])
-	_ubicar(_opciones, SITIO_DE_LA_COLUMNA[diseno])
-	_ubicar(_fila, SITIO_DE_LA_FILA[diseno])
 	_opciones.alignment = (
 		BoxContainer.ALIGNMENT_END if vertical else BoxContainer.ALIGNMENT_CENTER
 	)
@@ -238,15 +234,15 @@ func _acomodar() -> void:
 		LienzoDeManada.agrandar_en_vertical(
 			boton, size, TAMANO_DEL_BOTON_VERTICAL, LETRA_DEL_BOTON_VERTICAL
 		)
+	if vertical:
+		var pie := _marco.size.y - PIE_VERTICAL
+		_fila.offset_top = pie - _fila.get_combined_minimum_size().y
+		_fila.offset_bottom = pie
+		_opciones.offset_bottom = _fila.offset_top - AIRE_SOBRE_LA_FILA
 	if _aviso != null:
+		_aviso.offset_top = -(_marco.size.y * ALTURA_DEL_AVISO_VERTICAL) if vertical else -180.0
+		_aviso.offset_bottom = _aviso.offset_top + (ALTO_DEL_AVISO_VERTICAL if vertical else 50.0)
 		LienzoDeManada.agrandar_en_vertical(_aviso, size, Vector2.ZERO, LETRA_DEL_AVISO_VERTICAL)
-
-
-static func _ubicar(control: Control, sitio: Rect2) -> void:
-	control.offset_left = sitio.position.x
-	control.offset_top = sitio.position.y
-	control.offset_right = sitio.end.x
-	control.offset_bottom = sitio.end.y
 
 
 ## Los botones muestran lo que contesta el menú: el texto de la sesión, qué está habilitado, y el

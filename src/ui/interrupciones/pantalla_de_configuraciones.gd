@@ -49,18 +49,14 @@ const ANCHO_DEL_BOTON := 72.0
 ## Cuánto hay que inclinar un eje del joystick para que cuente como una entrada: en reposo no.
 const INCLINACION_QUE_CUENTA := 0.5
 
-## Los costados de la lista y su pie, desde los bordes del lienzo.
-const COSTADO_DE_LA_LISTA := 360.0
-const COSTADO_DE_LA_LISTA_VERTICAL := 40.0
-const PIE_DE_LA_LISTA := -130.0
-const PIE_DE_LA_LISTA_VERTICAL := -210.0
 ## En vertical el nombre ocupa su renglón: con este ancho no entra ningún control a su lado.
 const ANCHO_DEL_NOMBRE_VERTICAL := 900.0
 const TAMANO_DEL_CONTROL_VERTICAL := Vector2(140, 140)
-const TAMANO_DE_VOLVER_VERTICAL := Vector2(400, 130)
-const LETRA_VERTICAL := 44
+const TAMANO_DE_VOLVER_VERTICAL := Vector2(0, 144)
+const LETRA_VERTICAL := 52
 const LETRA_DEL_BOTON_VERTICAL := 56
-const SEPARACION_DE_FILAS_VERTICAL := 24
+const LETRA_DEL_TITULO_VERTICAL := 64
+const SEPARACION_DE_FILAS_VERTICAL := 44
 
 @export var _marco: Control
 @export var _titulo: Label
@@ -328,7 +324,7 @@ func _ajustar_al_viewport() -> void:
 	var vertical := LienzoDeManada.tamano_del_diseno(disponible) == LienzoDeManada.TAMANO_VERTICAL
 	if _en_vertical and not vertical:
 		_lugar_de_la_lista = _desplazador.scroll_vertical
-	LienzoDeManada.ajustar(_marco, disponible)
+	MarcoDeMenu.ajustar(_marco, disponible)
 	_acomodar(disponible, vertical)
 	if vertical and not _en_vertical:
 		_volver_al_lugar()
@@ -336,10 +332,6 @@ func _ajustar_al_viewport() -> void:
 
 
 func _acomodar(disponible: Vector2, vertical: bool) -> void:
-	var costado := COSTADO_DE_LA_LISTA_VERTICAL if vertical else COSTADO_DE_LA_LISTA
-	_desplazador.offset_left = costado
-	_desplazador.offset_right = -costado
-	_desplazador.offset_bottom = PIE_DE_LA_LISTA_VERTICAL if vertical else PIE_DE_LA_LISTA
 	if vertical:
 		_filas.add_theme_constant_override(&"separation", SEPARACION_DE_FILAS_VERTICAL)
 	else:
@@ -359,7 +351,9 @@ func _acomodar(disponible: Vector2, vertical: bool) -> void:
 	LienzoDeManada.agrandar_en_vertical(
 		_volver, disponible, TAMANO_DE_VOLVER_VERTICAL, LETRA_DEL_BOTON_VERTICAL
 	)
-	LienzoDeManada.agrandar_en_vertical(_titulo, disponible, Vector2.ZERO, LETRA_DEL_BOTON_VERTICAL)
+	LienzoDeManada.agrandar_en_vertical(
+		_titulo, disponible, Vector2.ZERO, LETRA_DEL_TITULO_VERTICAL
+	)
 
 
 ## La lista tarda dos cuadros en medir sus filas: antes, el lugar se recorta.
