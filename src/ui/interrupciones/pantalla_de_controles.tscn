@@ -33,7 +33,7 @@ mouse_filter = 2
 visible = false
 layout_mode = 0
 mouse_filter = 2
-color = Color(0.012, 0.035, 0.032, 0.88)
+color = Color(0.012, 0.035, 0.032, 0.97)
 
 [node name="Cabecera" type="Control" parent="Fondo/Panel" node_paths=PackedStringArray("contenido")]
 layout_mode = 0

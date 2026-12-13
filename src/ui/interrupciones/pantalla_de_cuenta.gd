@@ -65,9 +65,10 @@ const COSTADO_DE_LA_COLUMNA := 560.0
 const COSTADO_DE_LA_COLUMNA_VERTICAL := 40.0
 const TECHO_DE_LA_COLUMNA := 300.0
 const TECHO_CON_TECLADO := 140.0
-const TECHO_DE_LA_COLUMNA_VERTICAL := 404.0
+const TECHO_DE_LA_COLUMNA_VERTICAL := 164.0
 const ALTO_DE_LA_COLUMNA := 460.0
-## Sin campo, la columna apoya sobre «Volver»: es lo que ocupa el pie del vertical.
+## Sin campo, la columna va centrada entre el título y «Volver»: es lo que ocupa el pie del
+## vertical.
 const PIE_DE_LA_COLUMNA_VERTICAL := 270.0
 ## Las medidas del diseño vertical, en píxeles de su lienzo.
 const TAMANO_DEL_CONTROL_VERTICAL := Vector2(0, 140)
@@ -474,7 +475,15 @@ func _acomodar_la_columna() -> void:
 			if _campo.visible
 			else maxf(
 				TECHO_DE_LA_COLUMNA_VERTICAL,
-				_marco.size.y - PIE_DE_LA_COLUMNA_VERTICAL - _columna.get_combined_minimum_size().y
+				(
+					(
+						TECHO_DE_LA_COLUMNA_VERTICAL
+						+ _marco.size.y
+						- PIE_DE_LA_COLUMNA_VERTICAL
+						- _columna.get_combined_minimum_size().y
+					)
+					/ 2.0
+				)
 			)
 		)
 	elif _campo.visible and DetectorDeModoDeEntrada.tactil_activo():

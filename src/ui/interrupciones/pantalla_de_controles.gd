@@ -17,9 +17,9 @@
 ##
 ## TÁCTIL sólo informa: muestra `PaginaTactil`, está siempre y en modo táctil es la de apertura.
 ##
-## En vertical el marco llena el teléfono, con las medidas de Configuraciones, que se turna con
-## ésta: el título debajo de la franja de los controles táctiles, la lista en el medio, y al pie, en
-## la zona del pulgar, el mensaje, las pestañas y VOLVER. La lista se agranda para que su letra mida
+## En vertical el marco llena el área segura del teléfono, con las medidas de Configuraciones, que
+## se turna con ésta: el título arriba, la lista en el medio, y al pie, en la zona del pulgar, el
+## mensaje, las pestañas y VOLVER. La lista se agranda para que su letra mida
 ## lo que la de Configuraciones, y cada renglón parte en dos lo que no le entra: el nombre arriba y
 ## sus teclas abajo. Lo que no entra se desplaza con el dedo.
 ##
@@ -81,13 +81,13 @@ const CAJA_DE_LA_FLECHA := Rect2(51.0, 440.0, 60.0, 60.0)
 ## abajo. Uno negativo se mide desde el borde de enfrente. En apaisado quedan donde las pone la
 ## escena. Son las de Configuraciones.
 const MARGENES_VERTICALES: Dictionary[String, Vector4] = {
-	"Cabecera": Vector4(40, 264, -40, 366),
-	"Titulo": Vector4(62, 271, -52, 355),
+	"Cabecera": Vector4(40, 24, -40, 126),
+	"Titulo": Vector4(62, 31, -52, 115),
 	"Pie": Vector4(40, -60, -40, -18),
 	"Volver": Vector4(44, -192, -44, -48),
 }
 ## El comienzo de la lista, debajo del título, y sus costados.
-const ARRIBA_DE_LA_LISTA_VERTICAL := 404.0
+const ARRIBA_DE_LA_LISTA_VERTICAL := 164.0
 const COSTADO_VERTICAL := 44.0
 const SEPARACION_DEL_PIE_VERTICAL := 24.0
 const ALTO_DEL_MENSAJE_VERTICAL := 80.0
@@ -912,10 +912,13 @@ func _ajustar_al_viewport() -> void:
 	LienzoDeManada.ajustar(_marco, disponible)
 	_vertical = LienzoDeManada.tamano_del_diseno(disponible) == LienzoDeManada.TAMANO_VERTICAL
 	if _vertical:
-		_marco.size = disponible / _marco.scale
-		_marco.position = Vector2.ZERO
+		var lugar := LienzoDeManada.area_segura(disponible)
+		_marco.size = lugar.size / _marco.scale
+		_marco.position = lugar.position
+	# El velo llega a los bordes de la pantalla, fuera del área segura.
 	_velo.visible = _vertical
-	_velo.size = _marco.size
+	_velo.position = -_marco.position / _marco.scale
+	_velo.size = disponible / _marco.scale
 	LienzoDeManada.agrandar_en_vertical(
 		_volver, disponible, TAMANO_DE_VOLVER_VERTICAL, LETRA_DE_VOLVER_VERTICAL
 	)

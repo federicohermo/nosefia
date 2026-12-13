@@ -16,6 +16,11 @@ const _COMPLETAS := "completas"
 const _LOGROS := "logros"
 const _JOYSTICK := "joystick"
 const _TACTIL := "tactil"
+const _ZONA_SEGURA := "zona_segura"
+
+## El área segura de un iPhone con isla, en puntos: arriba, abajo, izquierda y derecha.
+const ZONA_DEL_IPHONE_VERTICAL := Vector4(59, 34, 0, 0)
+const ZONA_DEL_IPHONE_APAISADA := Vector4(0, 21, 59, 59)
 
 ## `familia_del_joystick` cuando la búsqueda no fija ninguna.
 const SIN_FAMILIA := -1
@@ -43,6 +48,11 @@ var familia_del_joystick: int = SIN_FAMILIA
 var tactil := false
 ## Vacío si no vino.
 var camino: String = ""
+## Que la pantalla simule el área segura de un teléfono. `?zona_segura=iphone` toma la de un iPhone
+## con isla en cada orientación, y cuatro números en puntos valen para las dos.
+var con_zona_segura := false
+var zona_segura_vertical := Vector4.ZERO
+var zona_segura_apaisada := Vector4.ZERO
 
 
 ## La partida de una búsqueda (`location.search`), con o sin `?`. `null` si no trae ningún parámetro
@@ -75,6 +85,8 @@ static func desde_busqueda(busqueda: String) -> PartidaDePrueba:
 	if del_joystick == "1" or _FAMILIAS_DEL_JOYSTICK.has(del_joystick):
 		prueba.joystick = true
 		prueba.familia_del_joystick = _FAMILIAS_DEL_JOYSTICK.get(del_joystick, SIN_FAMILIA)
+		reconocido = true
+	if _leer_la_zona_segura(prueba, parametros.get(_ZONA_SEGURA, "")):
 		reconocido = true
 	if prueba.jornada >= 0 and parametros.get(_CAMINO, "") != "":
 		prueba.camino = parametros[_CAMINO]
@@ -115,6 +127,26 @@ func guardado(caso: CasoDeInvestigacion) -> Dictionary:
 			}
 		)
 	)
+
+
+static func _leer_la_zona_segura(prueba: PartidaDePrueba, texto: String) -> bool:
+	if texto == "iphone":
+		prueba.zona_segura_vertical = ZONA_DEL_IPHONE_VERTICAL
+		prueba.zona_segura_apaisada = ZONA_DEL_IPHONE_APAISADA
+		prueba.con_zona_segura = true
+		return true
+	var numeros := texto.split(",")
+	if numeros.size() != 4:
+		return false
+	var zona := Vector4.ZERO
+	for i in 4:
+		if not numeros[i].is_valid_float() or numeros[i].to_float() < 0.0:
+			return false
+		zona[i] = numeros[i].to_float()
+	prueba.zona_segura_vertical = zona
+	prueba.zona_segura_apaisada = zona
+	prueba.con_zona_segura = true
+	return true
 
 
 static func _parametros(busqueda: String) -> Dictionary[String, String]:
