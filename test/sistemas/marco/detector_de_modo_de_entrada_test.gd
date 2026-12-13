@@ -73,11 +73,19 @@ func test_la_copia_del_clic_llega_antes_que_el_toque_y_ya_cuenta() -> void:  # A
 	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_true()
 
 
+func _levantado(indice: int = 0) -> InputEventScreenTouch:
+	var toque := _toque()
+	toque.index = indice
+	toque.pressed = false
+	return toque
+
+
 func test_el_mouse_y_las_teclas_apagan_el_modo_tactil() -> void:  # AC-CFG-049
 	var detector := _detector()
 	for entrada: InputEvent in [_movimiento(), _clic(), _tecla()]:
 		_avisos.clear()
 		detector.atender(_toque())
+		detector.atender(_levantado())
 		detector.atender(entrada)
 		detector.atender(entrada)
 		assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_false()
@@ -95,6 +103,23 @@ func test_un_movimiento_sin_recorrido_y_un_boton_suelto_no_apagan() -> void:  # 
 	for entrada: InputEvent in [quieto, suelto, tecla]:
 		detector.atender(entrada)
 	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_true()
+
+
+## El navegador del teléfono entrega cada dedo que se mueve también como un movimiento del puntero,
+## que no es la copia del motor.
+func test_con_un_dedo_apoyado_el_puntero_no_apaga() -> void:  # AC-PLY-260
+	var detector := _detector()
+	var segundo := _toque()
+	segundo.index = 1
+	detector.atender(_toque())
+	detector.atender(segundo)
+	detector.atender(_movimiento())
+	detector.atender(_levantado(0))
+	detector.atender(_movimiento())
+	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_true()
+	detector.atender(_levantado(1))
+	detector.atender(_movimiento())
+	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_false()
 
 
 func test_escribir_en_un_campo_de_texto_no_apaga() -> void:  # AC-CFG-049

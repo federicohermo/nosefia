@@ -13,6 +13,9 @@ signal modo_tactil_cambiado(activo: bool)
 static var _preferido := ModoDeEntrada.Modo.AUTOMATICO
 static var _fijado_por_la_url := false
 static var _ultimo_fue_un_toque := false
+## El navegador del teléfono entrega cada dedo que se mueve también como un movimiento del puntero,
+## que no es la copia del motor: con un dedo apoyado, ese movimiento no prueba que haya un mouse.
+static var _dedos_apoyados: Dictionary[int, bool] = {}
 
 var _avisado := false
 
@@ -26,6 +29,7 @@ static func olvidar() -> void:
 	_preferido = ModoDeEntrada.Modo.AUTOMATICO
 	_fijado_por_la_url = false
 	_ultimo_fue_un_toque = false
+	_dedos_apoyados.clear()
 
 
 func _ready() -> void:
@@ -55,6 +59,12 @@ func aplicar_la_prueba(prueba: PartidaDePrueba) -> void:
 
 
 func atender(evento: InputEvent) -> void:
+	if evento is InputEventScreenTouch:
+		var toque := evento as InputEventScreenTouch
+		if toque.pressed and not toque.canceled:
+			_dedos_apoyados[toque.index] = true
+		else:
+			_dedos_apoyados.erase(toque.index)
 	if _es_un_toque(evento):
 		_ultimo_fue_un_toque = true
 	elif _es_mouse_o_tecla(evento):
@@ -74,7 +84,10 @@ func _es_mouse_o_tecla(evento: InputEvent) -> bool:
 	if evento is InputEventMouseButton:
 		return evento.is_pressed()
 	if evento is InputEventMouseMotion:
-		return (evento as InputEventMouseMotion).relative != Vector2.ZERO
+		return (
+			_dedos_apoyados.is_empty()
+			and (evento as InputEventMouseMotion).relative != Vector2.ZERO
+		)
 	if evento is InputEventKey:
 		return evento.is_pressed() and not evento.is_echo() and not _escribiendo()
 	return false

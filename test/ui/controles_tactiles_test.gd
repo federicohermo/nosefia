@@ -47,6 +47,29 @@ func test_los_controles_entran_en_cada_pantalla() -> void:  # AC-PLY-235
 		)
 
 
+func test_agacharse_queda_al_alcance_del_pulgar() -> void:  # AC-PLY-262
+	await _abrir()
+	var telefonos: Array[Vector2i] = [Vector2i(390, 844), Vector2i(412, 915)]
+	for tamano: Vector2i in PANTALLAS + telefonos:
+		get_window().size = tamano
+		await _cuadros()
+		var agacharse := _rect(_control(ControlesTactiles.AGACHARSE))
+		var donde := "%s en %s" % [agacharse, tamano]
+		assert_float(agacharse.get_center().x).override_failure_message(donde).is_greater(
+			tamano.x * 2.0 / 3.0
+		)
+		assert_float(agacharse.get_center().y).override_failure_message(donde).is_greater(
+			tamano.y / 2.0
+		)
+		if tamano not in telefonos:
+			continue
+		var interactuar := _rect(_control(ControlesTactiles.INTERACTUAR))
+		assert_float(agacharse.end.y).is_less_equal(interactuar.position.y)
+		assert_float(agacharse.get_center().x).is_between(interactuar.position.x, interactuar.end.x)
+		for nombre: StringName in [ControlesTactiles.AGARRAR, ControlesTactiles.EXAMINAR]:
+			assert_float(_rect(_control(nombre)).end.x).is_less_equal(agacharse.position.x)
+
+
 func test_los_avisos_no_tapan_el_boton_del_celular() -> void:  # AC-PLY-234
 	await _abrir()
 	var avisos: Control = _almacen.get_node("Interfaz/PilaDeNotificaciones/Marco")

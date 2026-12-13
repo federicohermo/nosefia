@@ -93,6 +93,8 @@ var _partida := Partida.nueva()
 
 ## Cada dedo apoyado y el control en el que empezó.
 var _dedos: Dictionary[int, StringName] = {}
+## Dónde está cada dedo apoyado, en píxeles de la pantalla.
+var _posiciones: Dictionary[int, Vector2] = {}
 ## La acción que cada dedo tiene apretada.
 var _apretadas: Dictionary[int, StringName] = {}
 ## Las acciones que aprieta el joystick: sólo se sueltan éstas, no las del teclado.
@@ -245,12 +247,19 @@ func _input(evento: InputEvent) -> void:
 	if evento is InputEventScreenTouch:
 		var toque := evento as InputEventScreenTouch
 		if toque.pressed and not toque.canceled:
+			_posiciones[toque.index] = toque.position
 			_apoyar(toque.index, toque.position / _marco.scale)
 		else:
+			_posiciones.erase(toque.index)
 			_levantar(toque.index)
 	elif evento is InputEventScreenDrag:
 		var arrastre := evento as InputEventScreenDrag
-		_arrastrar(arrastre.index, arrastre.position / _marco.scale, arrastre.relative)
+		# El motor web mide `relative` desde el último dedo que se movió, no desde éste.
+		var recorrido: Vector2 = (
+			arrastre.position - _posiciones.get(arrastre.index, arrastre.position)
+		)
+		_posiciones[arrastre.index] = arrastre.position
+		_arrastrar(arrastre.index, arrastre.position / _marco.scale, recorrido)
 	elif evento is InputEventMouse and evento.device == InputEvent.DEVICE_ID_EMULATION:
 		_quedarse_con_la_copia(evento as InputEventMouse)
 

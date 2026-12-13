@@ -114,3 +114,44 @@ func test_se_corre_desde_el_borde_del_joystick() -> void:  # AC-PLY-221
 	assert_bool(ReglasDelJugador.correr_por_inclinacion(umbral - 0.01, umbral)).is_false()
 	assert_bool(ReglasDelJugador.correr_por_inclinacion(umbral, umbral)).is_true()
 	assert_bool(ReglasDelJugador.correr_por_inclinacion(1.0, umbral)).is_true()
+
+
+## La perilla del joystick de la pantalla en el ángulo `angulo` desde adelante, hacia la derecha si
+## es positivo: `x` a la derecha e `y` adelante, como la caminata.
+func _perilla(angulo: float, fuerza: float = 1.0) -> Vector2:
+	return Vector2(sin(angulo), cos(angulo)) * fuerza
+
+
+func test_hacia_adelante_la_vista_no_sigue_al_paso() -> void:  # AC-PLY-263
+	for paso: Vector2 in [_perilla(0.0), _perilla(0.0, 0.5), Vector2.ZERO]:
+		assert_float(ReglasDelJugador.giro_al_paso(paso, 1.0)).is_equal(0.0)
+
+
+func test_de_costado_la_vista_gira_hacia_el_paso() -> void:  # AC-PLY-263
+	var velocidad := ReglasDelJugador.GIRO_AL_PASO
+	assert_float(velocidad).is_greater(0.0)
+	var derecha := _perilla(PI / 2.0)
+	assert_float(ReglasDelJugador.giro_al_paso(derecha, 1.0)).is_equal_approx(velocidad, 1e-5)
+	var izquierda := _perilla(-PI / 2.0)
+	assert_float(ReglasDelJugador.giro_al_paso(izquierda, 1.0)).is_equal_approx(-velocidad, 1e-5)
+	var a_media := _perilla(PI / 2.0, 0.5)
+	assert_float(ReglasDelJugador.giro_al_paso(a_media, 1.0)).is_equal_approx(velocidad / 2.0, 1e-5)
+	assert_float(ReglasDelJugador.giro_al_paso(derecha, 0.5)).is_equal_approx(velocidad / 2.0, 1e-5)
+
+
+func test_en_diagonal_gira_menos_que_de_costado() -> void:  # AC-PLY-263
+	var diagonal := ReglasDelJugador.giro_al_paso(_perilla(PI / 4.0), 1.0)
+	assert_float(diagonal).is_greater(0.0)
+	assert_float(diagonal).is_less(ReglasDelJugador.giro_al_paso(_perilla(PI / 2.0), 1.0))
+
+
+func test_hacia_atras_la_vista_no_gira() -> void:  # AC-PLY-263
+	var retroceso := ReglasDelJugador.ANGULO_DE_RETROCESO
+	assert_float(retroceso).is_greater(PI / 2.0)
+	assert_float(retroceso).is_less(PI)
+	for lado: float in [1.0, -1.0]:
+		var antes := ReglasDelJugador.giro_al_paso(_perilla(lado * (retroceso - 0.01)), 1.0)
+		assert_float(antes * lado).is_greater(0.0)
+		var despues := ReglasDelJugador.giro_al_paso(_perilla(lado * (retroceso + 0.01)), 1.0)
+		assert_float(despues).is_equal(0.0)
+	assert_float(ReglasDelJugador.giro_al_paso(_perilla(PI), 1.0)).is_equal(0.0)
