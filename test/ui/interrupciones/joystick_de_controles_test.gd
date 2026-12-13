@@ -3,6 +3,7 @@
 extends GdUnitTestSuite
 
 const ESCENA := "res://src/ui/interrupciones/pantalla_de_controles.tscn"
+const MANDO := DibujoDeDispositivo.Dispositivo.MANDO
 const FORMAS_DEL_TECLADO: Array[GlifoDeEntrada.Forma] = [
 	GlifoDeEntrada.Forma.TECLA, GlifoDeEntrada.Forma.RANURA_LIBRE
 ]
@@ -58,7 +59,7 @@ func test_sin_joystick_la_pestana_se_elige_y_avisa_en_vez_de_la_lista() -> void:
 	assert_bool(pestana.focus_mode != Control.FOCUS_NONE).is_true()
 	assert_bool(_aviso_de_conectar(pantalla).is_visible_in_tree()).is_false()
 	pestana.pressed.emit()
-	assert_bool(pantalla.pestana_del_joystick()).is_true()
+	assert_int(pantalla.pestana()).is_equal(MANDO)
 	assert_bool(_aviso_de_conectar(pantalla).is_visible_in_tree()).is_true()
 	assert_str(_aviso_de_conectar(pantalla).text).is_not_empty()
 	for fila: HFlowContainer in pantalla.filas(true):
@@ -75,7 +76,7 @@ func test_con_joystick_la_pestana_se_elige_y_muestra_sus_acciones() -> void:  # 
 		)
 		assert_bool(pestana.focus_mode != Control.FOCUS_NONE).is_true()
 		pestana.pressed.emit()
-		assert_bool(pantalla.pestana_del_joystick()).is_equal(del_joystick)
+		assert_bool(pantalla.pestana() == MANDO).is_equal(del_joystick)
 		assert_bool(pantalla.filas(del_joystick)[0].is_visible_in_tree()).is_true()
 		assert_bool(_aviso_de_conectar(pantalla).is_visible_in_tree()).is_false()
 
@@ -94,7 +95,7 @@ func test_sin_joystick_no_se_ve_ningun_glifo_de_joystick() -> void:  # AC-CFG-03
 func test_conectar_con_la_pantalla_abierta_habilita_la_pestana() -> void:  # AC-CFG-034
 	var pantalla := _pantalla(false)
 	pantalla.poner_joystick_conectado(true)
-	assert_bool(pantalla.pestana_del_joystick()).is_false()
+	assert_int(pantalla.pestana()).is_not_equal(MANDO)
 	assert_bool(pantalla.filas(false)[0].is_visible_in_tree()).is_true()
 	pantalla.elegir_pestana(DibujoDeDispositivo.Dispositivo.MANDO)
 	assert_bool(pantalla.filas(true)[0].is_visible_in_tree()).is_true()
@@ -105,16 +106,16 @@ func test_conectar_estando_en_el_aviso_muestra_las_acciones_de_la_pestana() -> v
 	var pantalla := _pantalla(false)
 	pantalla.elegir_pestana(DibujoDeDispositivo.Dispositivo.MANDO)
 	pantalla.poner_joystick_conectado(true)
-	assert_bool(pantalla.pestana_del_joystick()).is_true()
+	assert_int(pantalla.pestana()).is_equal(MANDO)
 	assert_bool(pantalla.filas(true)[0].is_visible_in_tree()).is_true()
 	assert_bool(_aviso_de_conectar(pantalla).is_visible_in_tree()).is_false()
 
 
 func test_desconectar_con_joystick_elegida_pasa_a_teclado_y_mouse() -> void:  # AC-CFG-034
 	var pantalla := _pantalla(true, true)
-	assert_bool(pantalla.pestana_del_joystick()).is_true()
+	assert_int(pantalla.pestana()).is_equal(MANDO)
 	pantalla.poner_joystick_conectado(false)
-	assert_bool(pantalla.pestana_del_joystick()).is_false()
+	assert_int(pantalla.pestana()).is_not_equal(MANDO)
 	assert_bool(pantalla.filas(false)[0].is_visible_in_tree()).is_true()
 	assert_bool(_aviso_de_conectar(pantalla).is_visible_in_tree()).is_false()
 	for pildora: GlifoDeEntrada in _pildoras(pantalla):
@@ -124,9 +125,9 @@ func test_desconectar_con_joystick_elegida_pasa_a_teclado_y_mouse() -> void:  # 
 func test_desconectar_con_teclado_elegida_no_cambia_de_pestana() -> void:  # AC-CFG-034
 	var pantalla := _pantalla(true)
 	pantalla.poner_joystick_conectado(false)
-	assert_bool(pantalla.pestana_del_joystick()).is_false()
+	assert_int(pantalla.pestana()).is_not_equal(MANDO)
 
 
 func test_el_ultimo_dispositivo_joystick_sin_joystick_abre_en_teclado() -> void:  # AC-CFG-032
-	assert_bool(_pantalla(false, true).pestana_del_joystick()).is_false()
-	assert_bool(_pantalla(true, true).pestana_del_joystick()).is_true()
+	assert_int(_pantalla(false, true).pestana()).is_not_equal(MANDO)
+	assert_int(_pantalla(true, true).pestana()).is_equal(MANDO)

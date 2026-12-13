@@ -70,7 +70,7 @@ func _asignar(pantalla: PantallaDeControles, accion: StringName, ranura: int, co
 
 func test_se_ve_una_sola_pestana_a_la_vez() -> void:  # AC-CFG-031
 	var pantalla := _pantalla()
-	assert_bool(pantalla.pestana_del_joystick()).is_false()
+	assert_int(pantalla.pestana()).is_not_equal(DISPOSITIVO.MANDO)
 	assert_bool(pantalla.filas(false)[0].is_visible_in_tree()).is_true()
 	assert_bool(pantalla.filas(true)[0].is_visible_in_tree()).is_false()
 	pantalla.elegir_pestana(DISPOSITIVO.MANDO)
@@ -109,9 +109,9 @@ func test_las_pestanas_se_eligen_con_el_mouse_o_por_foco() -> void:  # AC-CFG-03
 	tactil.pressed.emit()
 	assert_int(pantalla.pestana()).is_equal(DISPOSITIVO.TACTIL)
 	del_joystick.pressed.emit()
-	assert_bool(pantalla.pestana_del_joystick()).is_true()
+	assert_int(pantalla.pestana()).is_equal(DISPOSITIVO.MANDO)
 	del_teclado.pressed.emit()
-	assert_bool(pantalla.pestana_del_joystick()).is_false()
+	assert_int(pantalla.pestana()).is_not_equal(DISPOSITIVO.MANDO)
 
 
 func test_cada_accion_dice_en_su_renglon_sus_funciones_de_menu() -> void:  # AC-CFG-031, AC-CFG-042
@@ -129,12 +129,12 @@ func test_cada_accion_dice_en_su_renglon_sus_funciones_de_menu() -> void:  # AC-
 
 
 func test_abre_en_la_pestana_que_le_piden_y_sin_dato_en_teclado_y_mouse() -> void:  # AC-CFG-032
-	assert_bool(_pantalla().pestana_del_joystick()).is_false()
-	assert_bool(_pantalla(true).pestana_del_joystick()).is_true()
+	assert_int(_pantalla().pestana()).is_not_equal(DISPOSITIVO.MANDO)
+	assert_int(_pantalla(true).pestana()).is_equal(DISPOSITIVO.MANDO)
 	var pantalla := _pantalla(true)
 	pantalla.cerrar()
 	pantalla.abrir()
-	assert_bool(pantalla.pestana_del_joystick()).is_false()
+	assert_int(pantalla.pestana()).is_not_equal(DISPOSITIVO.MANDO)
 
 
 func test_configuraciones_abre_en_la_pestana_del_ultimo_dispositivo() -> void:  # AC-CFG-032
@@ -148,24 +148,24 @@ func test_configuraciones_abre_en_la_pestana_del_ultimo_dispositivo() -> void:  
 	var controles: PantallaDeControles = configuraciones.get("_controles")
 	controles.poner_joystick_conectado(true)
 	ajustar.pressed.emit()
-	assert_bool(controles.pestana_del_joystick()).is_false()
+	assert_int(controles.pestana()).is_not_equal(DISPOSITIVO.MANDO)
 	controles.cerrar()
 	configuraciones.anotar_el_dispositivo(_boton(JOY_BUTTON_A))
 	ajustar.pressed.emit()
-	assert_bool(controles.pestana_del_joystick()).is_true()
+	assert_int(controles.pestana()).is_equal(DISPOSITIVO.MANDO)
 	controles.cerrar()
 	configuraciones.anotar_el_dispositivo(_tecla(KEY_F))
 	ajustar.pressed.emit()
-	assert_bool(controles.pestana_del_joystick()).is_false()
+	assert_int(controles.pestana()).is_not_equal(DISPOSITIVO.MANDO)
 	controles.cerrar()
 	configuraciones.anotar_el_dispositivo(_eje(1.0))
 	ajustar.pressed.emit()
-	assert_bool(controles.pestana_del_joystick()).is_true()
+	assert_int(controles.pestana()).is_equal(DISPOSITIVO.MANDO)
 	controles.cerrar()
 	configuraciones.anotar_el_dispositivo(_tecla(KEY_F))
 	configuraciones.anotar_el_dispositivo(_eje(0.0))
 	ajustar.pressed.emit()
-	assert_bool(controles.pestana_del_joystick()).is_false()
+	assert_int(controles.pestana()).is_not_equal(DISPOSITIVO.MANDO)
 
 
 func test_l1_y_r1_cambian_de_pestana_sin_dar_la_vuelta() -> void:  # AC-CFG-033
@@ -188,7 +188,7 @@ func test_l1_esperando_un_boton_se_asigna_y_no_cambia_de_pestana() -> void:  # A
 	var pantalla := _pantalla(true)
 	pantalla.elegir(AsignacionDeControles.EXAMINAR, EN_EL_JOYSTICK)
 	assert_bool(pantalla.atender(_boton(JOY_BUTTON_LEFT_SHOULDER))).is_true()
-	assert_bool(pantalla.pestana_del_joystick()).is_true()
+	assert_int(pantalla.pestana()).is_equal(DISPOSITIVO.MANDO)
 	assert_int(_avisos.size()).is_equal(1)
 	assert_vector(_entrada(_avisos[0], AsignacionDeControles.EXAMINAR, EN_EL_JOYSTICK)).is_equal(
 		Vector2i(DEL_JOYSTICK, JOY_BUTTON_LEFT_SHOULDER)

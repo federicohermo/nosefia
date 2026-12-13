@@ -9,6 +9,7 @@ const EN_EL_JOYSTICK := AsignacionDeControles.RANURA_DEL_JOYSTICK
 const XBOX := FamiliaDeJoystick.Familia.XBOX
 const PLAYSTATION := FamiliaDeJoystick.Familia.PLAYSTATION
 const NINTENDO := FamiliaDeJoystick.Familia.NINTENDO
+const MANDO := DibujoDeDispositivo.Dispositivo.MANDO
 const BOTONES_DE_CARA: Array[int] = [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_Y]
 
 var _avisos: Array[AsignacionDeControles] = []
@@ -208,7 +209,7 @@ func test_la_prueba_con_joystick_habilita_la_pestana_sin_cambiar_la_familia() ->
 	var antes := pantalla.glifo_de(AsignacionDeControles.AGARRAR, EN_EL_JOYSTICK).texto
 	pantalla.aplicar_la_prueba(PartidaDePrueba.desde_busqueda("?joystick=1"))
 	pantalla.abrir(true)
-	assert_bool(pantalla.pestana_del_joystick()).is_true()
+	assert_int(pantalla.pestana()).is_equal(MANDO)
 	assert_str(pantalla.aviso_del_joystick()).is_not_empty()
 	assert_str(pantalla.glifo_de(AsignacionDeControles.AGARRAR, EN_EL_JOYSTICK).texto).is_equal(
 		antes
@@ -230,5 +231,5 @@ func test_sin_prueba_o_sin_joystick_la_pantalla_queda_como_estaba() -> void:
 		var pantalla := _pantalla_sin_joystick()
 		pantalla.aplicar_la_prueba(prueba)
 		pantalla.abrir(true)
-		assert_bool(pantalla.pestana_del_joystick()).is_false()
+		assert_int(pantalla.pestana()).is_not_equal(MANDO)
 		assert_str(pantalla.aviso_del_joystick()).is_empty()
