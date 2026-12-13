@@ -110,7 +110,7 @@ func _ajustar_al_viewport() -> void:
 		return
 	var lienzo := _marco.scale.x
 	var margen := MARGEN_CON_EL_CELULAR * lienzo
-	var celular := _marco.position.x + PantallaDelCelular.borde_izquierdo_en_la_conjunta() * lienzo
+	var celular := _marco.position.x + PantallaDelCelular.BORDE_IZQUIERDO_EN_LA_CONJUNTA * lienzo
 	var libre := Rect2(margen, margen, celular - 2.0 * margen, ventana.y - 2.0 * margen)
 	LienzoDeManada.ajustar(_marco, libre.size)
 	_marco.position += libre.position

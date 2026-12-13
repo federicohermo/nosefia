@@ -192,9 +192,6 @@ func test_reiniciar_restaura_tapa_abierta() -> void:  # AC-CLN-034
 	almacen.call("_al_abrir_la_jornada", ReglasDeLaPartida.PRIMERA_JORNADA_COMPLETA + 1)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	var contenedor: StaticBody3D = almacen.get_node(
-		BASE_DEL_CONTENEDOR + "deposito_contenedor_grande_cuerpo/StaticBody3D"
-	)
 	assert_bool(tapa.call("recibe_objetos")).is_true()
 	assert_vector(tapa.bisagra.global_position).is_equal_approx(
 		abierta.origin, Vector3.ONE * 0.00001

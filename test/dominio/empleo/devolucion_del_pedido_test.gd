@@ -3,7 +3,6 @@
 extends GdUnitTestSuite
 
 const PEDIDO := ReglasDeLaPartida.PRIMERA_JORNADA_COMPLETA + 3
-const ReglasDelCierre := preload("res://src/dominio/almacen/reglas_del_cierre.gd")
 const T := Tarea.Tipo
 
 
@@ -23,20 +22,9 @@ func _antecedentes() -> Antecedentes:
 ## La devolución de la noche con el pedido sin cumplir, o cumplido si `sin_cumplir` va vacío.
 func _devolucion(jornada: int, sin_cumplir: Array[T], equivocado: bool = false) -> Array[String]:
 	var llamados: Array[Partida.Llamado] = []
-	var desorden: Array[ReglasDelCierre.Clase] = []
-	return DevolucionDelJefe.armar(
-		jornada,
-		0,
-		_antecedentes(),
-		sin_cumplir,
-		llamados,
-		false,
-		false,
-		desorden,
-		false,
-		false,
-		equivocado
-	)
+	var hechos := DevolucionDelJefe.Hechos.new()
+	hechos.pedido_equivocado = equivocado
+	return DevolucionDelJefe.armar(jornada, 0, _antecedentes(), sin_cumplir, llamados, hechos)
 
 
 func test_sin_pedido_o_sin_wifi_tarea_5_reclama_el_pedido() -> void:  # AC-EMP-115

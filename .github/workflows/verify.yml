@@ -110,7 +110,7 @@ jobs:
           CACHE_CLAVE_RESTAURADA: ${{ steps.restaurar-importaciones.outputs.cache-matched-key }}
         run: python .github/scripts/cache_importaciones.py preparar
 
-      - run: pip install "gdtoolkit==4.*"
+      - run: pip install "gdtoolkit==4.8.*"
 
       - name: verificar
         run: >-

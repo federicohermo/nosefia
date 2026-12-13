@@ -120,7 +120,7 @@ def _correr(
             nodo,
             1,
             f"no se encontró `{comando[0]}`.\n"
-            "Las herramientas de GDScript se instalan con: pip install \"gdtoolkit==4.*\"",
+            "Las herramientas de GDScript se instalan con: pip install \"gdtoolkit==4.8.*\"",
             time.monotonic() - arranque,
         )
     salida = (proceso.stdout or "") + (proceso.stderr or "")

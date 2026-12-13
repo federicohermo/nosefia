@@ -136,7 +136,6 @@ func test_pausar_cada_etapa_conserva_la_secuencia_y_la_mano() -> void:  # AC-SHF
 		assert_bool(agarre.pedir_agarrar(caja.get("datos"), caja)).is_true()
 		var sostenido := agarre.manos().sostenido()
 		var padre := caja.get_parent()
-		var entrada: Node3D = almacen.get_node(ENTRADA)
 		var salida: SalidaDelAlmacen = almacen.get("_salida")
 		var pausa: ControlDePausa = almacen.get_node("Interfaz/ControlDePausa")
 		var pantalla: PantallaDeDevolucion = almacen.get("_pantalla")
