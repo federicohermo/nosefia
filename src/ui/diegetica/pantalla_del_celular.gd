@@ -4,8 +4,8 @@
 ## nodos reales; lo que se desliza es el chat, y lo que queda quieto debajo es la lista. Una copia
 ## congelada de la vista que se va ocupa el lugar que los nodos reales ya no pueden tener.
 ##
-## En vertical el teléfono deja el lugar del lienzo y ocupa todo lo que hay debajo de los botones
-## táctiles.
+## En vertical el teléfono es una app: ocupa la pantalla entera, con la barra de estado en la franja
+## de los botones táctiles y el resto debajo.
 class_name PantallaDelCelular
 extends CanvasLayer
 
@@ -38,10 +38,24 @@ const CENTRO_A_LA_DERECHA := Vector2(1624.0, 540.0)
 ## Cuánto sobresale la funda del teléfono por la izquierda y por la derecha.
 const SOBRESALE_LA_FUNDA := 24.5
 const SOBRESALE_LA_FUNDA_ARRIBA := 24.0
+const RADIO_DEL_MARCO := 26
+const MARGEN_DEL_MARCO := 12
+const SOMBRA_DEL_MARCO := 24
+const RADIO_DE_LA_FOTO := 23
+## En vertical, lo que separa a la app de los costados de la pantalla: 16 puntos en una de 390.
+const MARGEN_LATERAL_EN_VERTICAL := 16.0
+const LATERAL_DEL_CHAT_EN_VERTICAL := 6
 ## Lo que mide por lado, como mínimo, lo que se aprieta en vertical, en las unidades del teléfono:
 ## en una pantalla de 390×844 son más de 44 puntos.
 const LADO_PARA_UN_DEDO := 66.0
 const MINIMO_DE_DISENO := &"minimo_de_diseno"
+const LETRA_DE_DISENO := &"letra_de_diseno"
+## La letra más chica en vertical, en las unidades del teléfono: 16 puntos en el teléfono más
+## angosto, de 360 de ancho, donde el teléfono ocupa el ancho entero (16 × 522 / 360).
+const LETRA_MINIMA_EN_VERTICAL := 24
+## Una foto del chat en vertical llena el historial: su ancho y la proporción de su imagen.
+const ANCHO_DE_LA_FOTO_EN_VERTICAL := 420.0
+const PROPORCION_DE_LA_FOTO := &"proporcion_de_la_foto"
 const TEXTO_DE_DAR_LA_RAZON := "DARLE LA RAZÓN"
 const TEXTO_DE_RECHAZAR := "RECHAZAR QUEJA"
 ## La captura de la transferencia: el tamaño del diseño y dónde va cada texto sobre la imagen.
@@ -231,9 +245,11 @@ func _ready() -> void:
 	_agregar_la_funda()
 	_agregar_la_barra_de_estado()
 	LienzoDeManada.admitir_vertical(_lienzo)
-	_mensajes.child_entered_tree.connect(_para_el_dedo)
+	_mensajes.child_entered_tree.connect(_acomodar_a_la_orientacion)
 	_mensajes.child_entered_tree.connect(_escuchar_el_dedo)
-	_pie.child_entered_tree.connect(_para_el_dedo)
+	_pie.child_entered_tree.connect(_acomodar_a_la_orientacion)
+	for panel: Control in [_telefono, _foto_ampliada]:
+		panel.add_theme_stylebox_override(&"panel", panel.get_theme_stylebox(&"panel").duplicate())
 	_pintar_la_ayuda()
 	_scroll.gui_input.connect(_al_tocar_el_historial)
 	_scroll.get_v_scroll_bar().changed.connect(_actualizar_desplazamiento)
@@ -437,7 +453,7 @@ func recibir(mensaje: Mensaje, indice: int, primer_nuevo: int = Celular.AL_FINAL
 	_burbujas.insert(lugar, burbuja)
 	_mensajes.add_child(burbuja)
 	_ordenar_el_historial()
-	if opcion() != null:
+	if opcion() != null and _opcion.get_parent() == _mensajes:
 		_mensajes.move_child(_opcion, _mensajes.get_child_count() - 1)
 	_pintar_el_pedido()
 	var quieto := not _arrastrando and not _inercia.en_curso()
@@ -467,10 +483,24 @@ func _agregar_la_opcion() -> void:
 	_opcion.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_opcion.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_opcion.pressed.connect(func() -> void: opcion_elegida.emit())
-	_mensajes.add_child(_opcion)
+	_ubicar_la_opcion()
 	_actualizar_desplazamiento.call_deferred()
 	if not _foto_ampliada.visible:
 		_opcion.grab_focus(true)
+
+
+## En vertical la opción queda fija abajo, en la zona del pulgar, sobre el campo del mensaje. En
+## apaisado es lo último del historial.
+func _ubicar_la_opcion() -> void:
+	if opcion() == null:
+		return
+	var destino := _pie if _en_vertical() else _mensajes
+	if _opcion.get_parent() == null:
+		destino.add_child(_opcion)
+	elif _opcion.get_parent() != destino:
+		_opcion.reparent(destino, false)
+	destino.move_child(_opcion, 0 if destino == _pie else -1)
+	_vestir_la_opcion()
 
 
 func ampliar(foto: Mensaje, adjunto: Mensaje) -> void:
@@ -685,7 +715,8 @@ func _escuchar_el_dedo(raiz: Node) -> void:
 	var controles := raiz.find_children("*", "Control", true, false)
 	controles.append(raiz)
 	for control: Control in controles:
-		if control.mouse_filter == Control.MOUSE_FILTER_STOP:
+		var apretable := control.mouse_filter == Control.MOUSE_FILTER_STOP
+		if apretable and not control.gui_input.is_connected(_al_tocar_lo_apretable):
 			control.gui_input.connect(_al_tocar_lo_apretable)
 
 
@@ -916,7 +947,8 @@ func _copiar_contenido() -> Control:
 func _ajustar() -> void:
 	var encuadre := get_viewport().get_visible_rect().size
 	LienzoDeManada.ajustar(_lienzo, encuadre)
-	_para_el_dedo(_telefono)
+	_acomodar_a_la_orientacion(_telefono)
+	_ubicar_la_opcion()
 	_ubicar_el_recordatorio()
 	_pintar_posicion()
 
@@ -926,41 +958,71 @@ func _en_vertical() -> bool:
 	return LienzoDeManada.tamano_del_diseno(encuadre) == LienzoDeManada.TAMANO_VERTICAL
 
 
-## Los botones de `raiz` crecen en vertical hasta donde un dedo acierta, y vuelven en apaisado.
-func _para_el_dedo(raiz: Node) -> void:
-	var botones := raiz.find_children("*", "BaseButton", true, false)
-	if raiz is BaseButton:
-		botones.append(raiz)
+## En vertical lo apretable de `raiz` crece hasta donde un dedo acierta, la letra hasta donde se
+## lee y las fotos del chat hasta el ancho del historial. En apaisado todo vuelve al diseño.
+func _acomodar_a_la_orientacion(raiz: Node) -> void:
 	var vertical := _en_vertical()
-	for boton: BaseButton in botones:
-		if not boton.has_meta(MINIMO_DE_DISENO):
-			boton.set_meta(MINIMO_DE_DISENO, boton.custom_minimum_size)
-		var minimo: Vector2 = boton.get_meta(MINIMO_DE_DISENO)
-		boton.custom_minimum_size = (
-			minimo.max(Vector2.ONE * LADO_PARA_UN_DEDO) if vertical else minimo
+	var controles := raiz.find_children("*", "Control", true, false)
+	if raiz is Control:
+		controles.append(raiz)
+	for control: Control in controles:
+		var apretable: bool = control is BaseButton or control is LineEdit and control.editable
+		if apretable:
+			if not control.has_meta(MINIMO_DE_DISENO):
+				control.set_meta(MINIMO_DE_DISENO, control.custom_minimum_size)
+			var minimo: Vector2 = control.get_meta(MINIMO_DE_DISENO)
+			var en_vertical := minimo.max(Vector2.ONE * LADO_PARA_UN_DEDO)
+			if control.has_meta(PROPORCION_DE_LA_FOTO):
+				var proporcion: float = control.get_meta(PROPORCION_DE_LA_FOTO)
+				en_vertical = Vector2(ANCHO_DE_LA_FOTO_EN_VERTICAL, ANCHO_DE_LA_FOTO_EN_VERTICAL)
+				en_vertical.y *= proporcion
+			control.custom_minimum_size = en_vertical if vertical else minimo
+		if control is Label or control is Button or control is LineEdit:
+			_letra_legible(control, [&"font_size"], vertical)
+		elif control is RichTextLabel:
+			_letra_legible(control, [&"normal_font_size", &"bold_font_size"], vertical)
+
+
+func _letra_legible(control: Control, letras: Array[StringName], vertical: bool) -> void:
+	if not control.has_meta(LETRA_DE_DISENO):
+		control.set_meta(LETRA_DE_DISENO, control.get_theme_font_size(letras[0]))
+	var de_diseno: int = control.get_meta(LETRA_DE_DISENO)
+	if de_diseno >= LETRA_MINIMA_EN_VERTICAL:
+		return
+	for letra: StringName in letras:
+		control.add_theme_font_size_override(
+			letra, LETRA_MINIMA_EN_VERTICAL if vertical else de_diseno
 		)
 
 
-## El teléfono con su funda, tan grande como entre debajo de los botones táctiles y centrado: a
-## su costado no hay lugar para el registro ni para las notas.
+## La app ocupa la pantalla entera y entra y sale por abajo. Su ancho de diseño llena el ancho de la
+## pantalla, y su alto, todo el alto. La barra de estado baja hasta el borde de los botones
+## táctiles, así que lo demás empieza debajo de ellos.
 func _posar_en_vertical() -> void:
 	var encuadre := get_viewport().get_visible_rect().size
-	var arriba := zona_del_boton.end.y
-	var funda := Vector2(SOBRESALE_LA_FUNDA, SOBRESALE_LA_FUNDA_ARRIBA)
-	var entero := TAMANO + funda * 2.0
-	var escala := minf(encuadre.x / entero.x, (encuadre.y - arriba) / entero.y)
-	var centro := Vector2(encuadre.x, arriba + encuadre.y) / 2.0
-	var a_la_vista := centro - TAMANO * escala / 2.0
-	var y := lerpf(encuadre.y + funda.y * escala, a_la_vista.y, _recorrido.posicion())
+	var escala := encuadre.x / TAMANO.x
+	_telefono.size = Vector2(TAMANO.x, encuadre.y / escala)
 	_telefono.scale = Vector2.ONE * escala / _lienzo.scale
-	_telefono.position = (Vector2(a_la_vista.x, y) - _lienzo.position) / _lienzo.scale
+	var y := lerpf(encuadre.y, 0.0, _recorrido.posicion())
+	_telefono.position = (Vector2(0.0, y) - _lienzo.position) / _lienzo.scale
+	var franja := zona_del_boton.end.y / escala
+	var arriba := _telefono.get_theme_stylebox(&"panel").get_margin(SIDE_TOP)
+	_barra_de_estado.custom_minimum_size.y = maxf(
+		BarraDeEstadoDelCelular.TAMANO_DEL_ICONO.y, franja - arriba
+	)
+	var foto := _foto_ampliada.get_theme_stylebox(&"panel") as StyleBoxFlat
+	foto.content_margin_top = foto.content_margin_bottom + franja
 
 
 func _pintar_posicion() -> void:
-	_telefono.size = TAMANO
+	_pintar_el_marco()
 	if _en_vertical():
 		_posar_en_vertical()
 		return
+	_telefono.size = TAMANO
+	_barra_de_estado.custom_minimum_size.y = BarraDeEstadoDelCelular.TAMANO_DEL_ICONO.y
+	var foto := _foto_ampliada.get_theme_stylebox(&"panel") as StyleBoxFlat
+	foto.content_margin_top = foto.content_margin_bottom
 	_telefono.scale = Vector2.ONE
 	var arriba := CENTRO.y - TAMANO.y / 2.0
 	var centro := (
@@ -973,16 +1035,72 @@ func _pintar_posicion() -> void:
 	)
 
 
+## En vertical el teléfono no es un aparato: sin funda, sin esquinas, sin sombra y sin marco a los
+## costados. La barra de estado se centra entre los botones táctiles.
+func _pintar_el_marco() -> void:
+	var vertical := _en_vertical()
+	(_telefono.get_node("Funda") as Control).visible = not vertical
+	_barra_de_estado.alignment = (
+		BoxContainer.ALIGNMENT_CENTER if vertical else BoxContainer.ALIGNMENT_END
+	)
+	var marco := _telefono.get_theme_stylebox(&"panel") as StyleBoxFlat
+	marco.set_corner_radius_all(0 if vertical else RADIO_DEL_MARCO)
+	marco.shadow_size = 0 if vertical else SOMBRA_DEL_MARCO
+	marco.set_content_margin_all(0.0 if vertical else MARGEN_DEL_MARCO)
+	marco.content_margin_left = MARGEN_LATERAL_EN_VERTICAL if vertical else MARGEN_DEL_MARCO
+	marco.content_margin_right = marco.content_margin_left
+	# Antes de la primera vista el historial lleva el panel del tema, que no es de este celular.
+	if _scroll.has_theme_stylebox_override(&"panel"):
+		var historial := _scroll.get_theme_stylebox(&"panel") as StyleBoxFlat
+		historial.content_margin_left = _lateral_del_historial()
+		historial.content_margin_right = historial.content_margin_left
+	var foto := _foto_ampliada.get_theme_stylebox(&"panel") as StyleBoxFlat
+	foto.set_corner_radius_all(0 if vertical else RADIO_DE_LA_FOTO)
+	foto.expand_margin_left = marco.content_margin_left if vertical else 0.0
+	foto.expand_margin_right = foto.expand_margin_left
+	_vestir_la_opcion()
+
+
+## En vertical el marco ya deja el aire de los costados: el historial casi no suma.
+func _lateral_del_historial() -> int:
+	if _en_vertical():
+		return 0 if _vista == Vista.MENU else LATERAL_DEL_CHAT_EN_VERTICAL
+	return 12 if _vista == Vista.MENU else 22
+
+
+## Fija abajo, la opción es el botón principal: todo el ancho y el color de «Darle la razón».
+func _vestir_la_opcion() -> void:
+	if opcion() == null:
+		return
+	var vertical := _en_vertical()
+	_opcion.size_flags_horizontal = (Control.SIZE_FILL if vertical else Control.SIZE_SHRINK_CENTER)
+	for estado: StringName in [&"normal", &"hover", &"pressed", &"focus"]:
+		var fondo := BURBUJA.darkened(0.12) if estado == &"focus" else BURBUJA
+		if vertical:
+			_opcion.add_theme_stylebox_override(estado, _estilo(fondo, 12, 16))
+		else:
+			_opcion.remove_theme_stylebox_override(estado)
+	for color: StringName in [
+		&"font_color", &"font_hover_color", &"font_pressed_color", &"font_focus_color"
+	]:
+		if vertical:
+			_opcion.add_theme_color_override(color, PAPEL)
+		else:
+			_opcion.remove_theme_color_override(color)
+
+
 func _componer(menu: bool, notas: bool = false) -> void:
-	var marco := _estilo(PAPEL if menu else FONDO_DE_LA_PANTALLA, 26, 12)
+	var fondo := PAPEL if menu else FONDO_DE_LA_PANTALLA
+	var marco := _estilo(fondo, RADIO_DEL_MARCO, MARGEN_DEL_MARCO)
 	marco.shadow_color = Color(0.0, 0.0, 0.0, 0.35)
-	marco.shadow_size = 24
+	marco.shadow_size = SOMBRA_DEL_MARCO
 	marco.shadow_offset = Vector2(0.0, 12.0)
 	_telefono.add_theme_stylebox_override("panel", marco)
+	_pintar_el_marco()
 	_cabecera.add_theme_stylebox_override(
 		"panel", _estilo(FONDO_DE_NOTAS if notas else PAPEL, 16, 16)
 	)
-	var historial := _estilo(FONDO_DE_NOTAS if notas else PAPEL, 12, 12 if menu else 22)
+	var historial := _estilo(FONDO_DE_NOTAS if notas else PAPEL, 12, _lateral_del_historial())
 	if menu:
 		historial.content_margin_top = 4
 		historial.content_margin_bottom = 4
@@ -1138,6 +1256,9 @@ func _burbuja_de(mensaje: Mensaje, indice: int) -> PanelContainer:
 			ANCHO_MAXIMO_DEL_TEXTO,
 			ALTO_DE_LA_CAPTURA_EN_EL_CHAT if mensaje.tiene_captura() else 240
 		)
+		var imagen := foto.texture_normal.get_size()
+		if imagen.x > 0.0:
+			foto.set_meta(PROPORCION_DE_LA_FOTO, imagen.y / imagen.x)
 		foto.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		foto.pressed.connect(
 			func() -> void: foto_pedida.emit(int(panel.get_meta("indice_de_mensaje")))
