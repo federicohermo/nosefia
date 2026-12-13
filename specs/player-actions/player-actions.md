@@ -813,10 +813,10 @@ el único modo de llegar a la pantalla conjunta.
 
 Los controles DEBEN medir en proporción al lado más corto de la pantalla, con las medidas del diseño
 sobre una pantalla de 430 de alto: pausa 56, celular 72, joystick 160, botones de acción 80 y el de
-Interactuar 108, el más grande. Los botones DEBEN anclarse a las esquinas. Los de acción forman un
-abanico abajo a la derecha alrededor de Interactuar. En vertical DEBE mantenerse el orden y los
-tamaños, y ningún botón DEBE pisar a otro. En una pantalla de 390×844 ningún botón DEBE medir
-menos de 44 puntos de lado.
+Interactuar 108, el más grande de los botones de acción. Los botones DEBEN anclarse a las esquinas.
+Los de acción forman un abanico abajo a la derecha alrededor de Interactuar. En vertical DEBE
+mantenerse el orden y los tamaños, y ningún botón DEBE pisar a otro. En una pantalla de 390×844
+ningún botón DEBE medir menos de 44 puntos de lado.
 
 ### BR-PLY-092 — En modo táctil la salida no nombra el mouse
 
