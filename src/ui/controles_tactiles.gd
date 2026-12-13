@@ -1,5 +1,5 @@
-## Los controles del modo táctil del local: el joystick, los botones de acción, la pausa o la
-## salida, el botón del celular y el deslizar que gira la vista.
+## Los controles del modo táctil del local: el joystick que nace bajo el pulgar, los botones de
+## acción, la pausa o la salida, el botón del celular y el deslizar que gira la vista.
 ##
 ## **No decide ninguna regla**: cada botón entrega la misma acción que el mouse, y quien ya la
 ## atiende contesta. Van a las esquinas de la pantalla y no a las del lienzo centrado, así que no
@@ -12,15 +12,9 @@ signal mirada_deslizada(recorrido: Vector2)
 
 const LADO_CORTO_DEL_DISENO := 430.0
 
-## Debajo de los avisos, que van sobre toda interfaz. En pausa sube sobre el menú, para que la X se
-## vea; ahí sólo queda la X.
-const CAPA_DEL_LOCAL := 4
-const CAPA_SOBRE_LA_PAUSA := 7
-
 const LADO_DEL_JOYSTICK := 160.0
 const LADO_DE_LA_PERILLA := 64.0
 const LADO_DE_LA_SALIDA := 56.0
-const LADO_DEL_CELULAR := 72.0
 const LADO_DEL_BOTON := 80.0
 const LADO_DE_INTERACTUAR := 108.0
 
@@ -29,9 +23,6 @@ const ESQUINA_DE_LA_SALIDA := Vector2(22, 18)
 const ESQUINA_DEL_CELULAR := Vector2(22, 16)
 ## Lo que separa a los avisos del botón del celular.
 const AIRE_BAJO_EL_CELULAR := 8.0
-const ESQUINA_DEL_JOYSTICK := Vector2(56, 30)
-## En vertical el joystick se corre al borde: en su lugar pisa a Examinar.
-const ESQUINA_DEL_JOYSTICK_EN_VERTICAL := Vector2(16, 30)
 const ESQUINA_DE_AGARRAR := Vector2(40, 146)
 const ESQUINA_DE_AGACHARSE := Vector2(154, 134)
 const ESQUINA_DE_EXAMINAR := Vector2(162, 16)
@@ -41,12 +32,13 @@ const ESQUINA_DE_INTERACTUAR := Vector2(24, 20)
 const LIBRE_EN_APAISADO := Vector3(228, 254, 24)
 const LIBRE_EN_VERTICAL := Vector3(16, 16, 300)
 
-const ATENUADO := 0.4
+## Cuánto sobresale de su borde el botón apretado, para que el dedo no lo tape.
+const REALCE := 14.0
+const FONDO_APRETADO := Color(1.0, 1.0, 1.0, 0.35)
 const FONDO := Color(0.0, 0.0, 0.0, 0.45)
 const FONDO_DEL_JOYSTICK := Color(0.0, 0.0, 0.0, 0.35)
 const BORDE := Color.WHITE
 const BORDE_CALIDO := Color("e6e8e3")
-const COLOR_DEL_DIVISOR := Color(1.0, 1.0, 1.0, 0.3)
 
 const ICONO_PAUSA := preload("res://assets/ui/manada/tactil/pausa.svg")
 const ICONO_CERRAR := preload("res://assets/ui/manada/tactil/cerrar.svg")
@@ -86,9 +78,11 @@ const BOTONES := {
 var _marco: Control
 var _controles: Dictionary[StringName, Control] = {}
 var _iconos: Dictionary[StringName, TextureRect] = {}
+## Las dos caras de cada botón: la suelta y la apretada.
+var _caras: Dictionary[StringName, Array] = {}
 var _perilla: Panel
-var _divisor: Control
 var _deslizar: HBoxContainer
+var _partida := Partida.nueva()
 
 ## Cada dedo apoyado y el control en el que empezó.
 var _dedos: Dictionary[int, StringName] = {}
@@ -120,6 +114,11 @@ func pintar_referencia(lineas: Array[ReferenciaDeControles.Linea]) -> void:
 	_lineas = lineas.duplicate()
 
 
+## La partida recuerda si la vista ya se giró deslizando.
+func seguir_la_partida(partida: Partida) -> void:
+	_partida = partida
+
+
 func _process(_delta: float) -> void:
 	_soltar_el_agache_tocado()
 	var activo := DetectorDeModoDeEntrada.tactil_activo()
@@ -135,7 +134,7 @@ func _process(_delta: float) -> void:
 
 func _notification(que: int) -> void:
 	if que in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
-		_soltar_todo()
+		_olvidar_los_dedos()
 
 
 func _input(evento: InputEvent) -> void:
@@ -159,23 +158,35 @@ func _input(evento: InputEvent) -> void:
 func _quedarse_con_la_copia(copia: InputEventMouse) -> void:
 	var boton := copia as InputEventMouseButton
 	if boton != null and boton.pressed:
-		_la_copia_es_de_un_control = _control_en(boton.position / _marco.scale) != &""
+		var punto := boton.position / _marco.scale
+		_la_copia_es_de_un_control = (
+			_control_en(punto) != &"" or (_en_juego and not _en_la_mitad_derecha(punto))
+		)
 	if _la_copia_es_de_un_control:
 		get_viewport().set_input_as_handled()
 
 
 func _apoyar(dedo: int, punto: Vector2) -> void:
 	var control := _control_en(punto)
-	if control == JOYSTICK:
-		if JOYSTICK in _dedos.values():
-			return
-		_dedos[dedo] = control
-		_inclinar(punto)
-	elif control != &"":
+	if control != &"":
 		_dedos[dedo] = control
 		_tocar(dedo, control)
-	elif punto.x * _marco.scale.x > get_viewport().get_visible_rect().size.x / 2.0:
+	elif _en_la_mitad_derecha(punto):
 		_dedos[dedo] = MIRADA
+	elif _en_juego and JOYSTICK not in _dedos.values():
+		_dedos[dedo] = JOYSTICK
+		_sacar_el_joystick(punto)
+
+
+func _en_la_mitad_derecha(punto: Vector2) -> bool:
+	return punto.x * _marco.scale.x > get_viewport().get_visible_rect().size.x / 2.0
+
+
+func _sacar_el_joystick(punto: Vector2) -> void:
+	var joystick := _controles[JOYSTICK]
+	joystick.position = punto - joystick.size / 2.0
+	joystick.visible = true
+	_inclinar(punto)
 
 
 func _arrastrar(dedo: int, punto: Vector2, recorrido: Vector2) -> void:
@@ -186,6 +197,8 @@ func _arrastrar(dedo: int, punto: Vector2, recorrido: Vector2) -> void:
 		var pantalla := get_viewport().get_visible_rect().size
 		var lado_corto := minf(pantalla.x, pantalla.y)
 		mirada_deslizada.emit(recorrido * LienzoDeManada.TAMANO_DEL_DISENO.y / lado_corto)
+		if _en_juego and recorrido != Vector2.ZERO:
+			_partida.vista_deslizada = true
 
 
 func _levantar(dedo: int) -> void:
@@ -197,11 +210,11 @@ func _levantar(dedo: int) -> void:
 		_apretadas.erase(dedo)
 
 
-## El control visible que hay en `punto`, o vacío. La salida es cuadrada; los demás, redondos.
+## El botón visible que hay en `punto`, o vacío. La salida es cuadrada; los demás, redondos.
 func _control_en(punto: Vector2) -> StringName:
 	for nombre: StringName in _controles:
 		var control := _controles[nombre]
-		if not control.is_visible_in_tree():
+		if nombre == JOYSTICK or not control.is_visible_in_tree():
 			continue
 		var adentro := (
 			Rect2(control.position, control.size).has_point(punto)
@@ -283,14 +296,24 @@ func _soltar_el_joystick() -> void:
 	for accion: StringName in _empujadas.keys():
 		_empujar(accion, 0.0)
 	_poner_la_perilla(Vector2.ZERO)
+	_controles[JOYSTICK].visible = false
 
 
+## El dedo que está sobre un botón lo conserva: el botón se ve apretado hasta que se levanta.
 func _soltar_todo() -> void:
 	for dedo: int in _apretadas:
 		_entregar(_apretadas[dedo], false)
 	_apretadas.clear()
-	_dedos.clear()
+	for dedo: int in _dedos.keys():
+		if _dedos[dedo] in [JOYSTICK, MIRADA]:
+			_dedos.erase(dedo)
 	_soltar_el_joystick()
+
+
+## Sin foco o fuera del modo táctil, el levantar del dedo puede no llegar.
+func _olvidar_los_dedos() -> void:
+	_soltar_todo()
+	_dedos.clear()
 
 
 func _cambiar_de_modo(activo: bool) -> void:
@@ -298,8 +321,9 @@ func _cambiar_de_modo(activo: bool) -> void:
 	_marco.visible = activo
 	if activo:
 		return
-	_soltar_todo()
+	_olvidar_los_dedos()
 	_pantalla = Vector2.ZERO
+	_celular.oculto_en_pausa = false
 	_celular.zona_del_boton = Rect2()
 	_hud.volver_a_lo_ancho()
 	_avisos.subir()
@@ -311,23 +335,32 @@ func _pintar() -> void:
 	if _en_juego and not en_juego:
 		_soltar_todo()
 	_en_juego = en_juego
-	layer = CAPA_SOBRE_LA_PAUSA if en_pausa else CAPA_DEL_LOCAL
-	for nombre: StringName in [JOYSTICK, AGARRAR, INTERACTUAR, AGACHARSE]:
-		_controles[nombre].visible = en_juego
-	_divisor.visible = en_juego
-	_deslizar.visible = en_juego
-	_controles[EXAMINAR].visible = en_juego or (bool(_examinando.call()) and not en_pausa)
+	# En pausa no queda nada sobre el menú, que ya tiene cómo reanudar.
+	_marco.visible = not en_pausa
+	_celular.oculto_en_pausa = en_pausa
+	_controles[AGACHARSE].visible = en_juego
+	_deslizar.visible = en_juego and not _partida.vista_deslizada
+	var examinando := bool(_examinando.call()) and not en_pausa
 	for nombre: StringName in BOTONES:
 		var ofrece := BotonesTactiles.ofrece(BOTONES[nombre], _lineas)
-		_controles[nombre].modulate.a = 1.0 if ofrece else ATENUADO
+		_controles[nombre].visible = (en_juego or examinando) and ofrece
 	var con_algo := BotonesTactiles.con_algo_en_la_mano(_lineas)
 	_poner_el_icono(AGARRAR, ICONO_SOLTAR if con_algo else ICONO_CAJA)
 	var de_esc := _pausa.accion_de_esc()
 	_controles[SALIDA].visible = de_esc != Pausa.Accion.NADA
 	var pausa := de_esc == Pausa.Accion.PAUSAR and not _sale_con_el_clic(de_esc)
 	_poner_el_icono(SALIDA, ICONO_PAUSA if pausa else ICONO_CERRAR)
-	# En pausa el recordatorio queda debajo del menú: su zona no le tiene que sacar toques.
-	_controles[CELULAR].visible = _celular.recordatorio_a_la_vista and not en_pausa
+	_controles[CELULAR].visible = _celular.recordatorio_a_la_vista
+	_marcar_los_apretados()
+
+
+func _marcar_los_apretados() -> void:
+	var tocados := _dedos.values()
+	for nombre: StringName in _caras:
+		var cara: StyleBox = _caras[nombre][1 if nombre in tocados else 0]
+		# Reescribir la misma cara lo redibuja en cada cuadro.
+		if _controles[nombre].get_theme_stylebox(&"panel") != cara:
+			_controles[nombre].add_theme_stylebox_override(&"panel", cara)
 
 
 ## En la ventanilla Esc pausa, y la salida es la del clic derecho.
@@ -352,8 +385,6 @@ func _acomodar(pantalla: Vector2) -> void:
 	celular.position = Vector2(
 		lienzo.x - ESQUINA_DEL_CELULAR.x - celular.size.x, ESQUINA_DEL_CELULAR.y
 	)
-	var joystick := ESQUINA_DEL_JOYSTICK_EN_VERTICAL if vertical else ESQUINA_DEL_JOYSTICK
-	_controles[JOYSTICK].position = Vector2(joystick.x, lienzo.y - joystick.y - LADO_DEL_JOYSTICK)
 	var esquinas := {
 		AGARRAR: ESQUINA_DE_AGARRAR,
 		AGACHARSE: ESQUINA_DE_AGACHARSE,
@@ -363,19 +394,16 @@ func _acomodar(pantalla: Vector2) -> void:
 	for nombre: StringName in esquinas:
 		var control := _controles[nombre]
 		control.position = lienzo - (esquinas[nombre] as Vector2) - control.size
-	_acomodar_la_zona_de_deslizar(vertical)
+	_acomodar_la_indicacion(vertical)
 	_celular.zona_del_boton = Rect2(celular.position * unidad, celular.size * unidad)
 	_avisos.bajar((celular.position.y + celular.size.y + AIRE_BAJO_EL_CELULAR) * unidad)
 	var libre := (LIBRE_EN_VERTICAL if vertical else LIBRE_EN_APAISADO) * unidad
 	_hud.dejar_libres_los_controles(libre.x, libre.y, libre.z, unidad)
 
 
-## El divisor y la indicación: en vertical, por encima del abanico.
-func _acomodar_la_zona_de_deslizar(vertical: bool) -> void:
+## En vertical, por encima del abanico.
+func _acomodar_la_indicacion(vertical: bool) -> void:
 	var lienzo := _marco.size
-	_divisor.position = Vector2(lienzo.x / 2.0 - 1.0, lienzo.y - (420.0 if vertical else 325.0))
-	_divisor.size = Vector2(2.0, 180.0 if vertical else 300.0)
-	_divisor.queue_redraw()
 	_deslizar.reset_size()
 	var centro := (
 		Vector2(lienzo.x * 0.75, lienzo.y - 274.0)
@@ -392,12 +420,14 @@ func _armar() -> void:
 	_marco.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_marco.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_marco)
-	_armar_la_zona_de_deslizar()
+	_armar_la_indicacion()
 	_armar_el_joystick()
 	var salida := _caja(SALIDA, LADO_DE_LA_SALIDA, _estilo(FONDO, BORDE, 2, 0.0))
 	_armar_el_icono(SALIDA, salida, ICONO_PAUSA)
+	_preparar_el_realce(SALIDA, 0.0)
 	# El celular lo dibuja su pantalla, con su aviso: acá sólo está la zona que se toca.
-	_agregar(CELULAR, Control.new(), LADO_DEL_CELULAR)
+	_caja(CELULAR, PantallaDelCelular.LADO_DEL_BOTON, StyleBoxEmpty.new())
+	_preparar_el_realce(CELULAR, PantallaDelCelular.LADO_DEL_BOTON / 2.0)
 	_armar_el_boton(AGARRAR, LADO_DEL_BOTON, ICONO_CAJA, BORDE)
 	_armar_el_boton(INTERACTUAR, LADO_DE_INTERACTUAR, ICONO_MANO, BORDE_CALIDO)
 	_armar_el_boton(EXAMINAR, LADO_DEL_BOTON, ICONO_OJO, BORDE)
@@ -407,6 +437,14 @@ func _armar() -> void:
 func _armar_el_boton(nombre: StringName, lado: float, icono: Texture2D, borde: Color) -> void:
 	var boton := _caja(nombre, lado, _estilo(FONDO, borde, 3, lado / 2.0))
 	_armar_el_icono(nombre, boton, icono)
+	_preparar_el_realce(nombre, lado / 2.0)
+
+
+func _preparar_el_realce(nombre: StringName, radio: float) -> void:
+	var redondeo := 0.0 if radio == 0.0 else radio + REALCE
+	var apretada := _estilo(FONDO_APRETADO, BORDE, 3, redondeo)
+	apretada.set_expand_margin_all(REALCE)
+	_caras[nombre] = [_controles[nombre].get_theme_stylebox(&"panel"), apretada]
 
 
 func _armar_el_joystick() -> void:
@@ -418,19 +456,10 @@ func _armar_el_joystick() -> void:
 	_perilla.name = "Perilla"
 	aro.add_child(_perilla)
 	_poner_la_perilla(Vector2.ZERO)
+	aro.visible = false
 
 
-func _armar_la_zona_de_deslizar() -> void:
-	_divisor = Control.new()
-	_divisor.name = "Divisor"
-	_divisor.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_divisor.draw.connect(
-		func() -> void:
-			_divisor.draw_dashed_line(
-				Vector2(1, 0), Vector2(1, _divisor.size.y), COLOR_DEL_DIVISOR, 2.0, 5.0
-			)
-	)
-	_marco.add_child(_divisor)
+func _armar_la_indicacion() -> void:
 	_deslizar = HBoxContainer.new()
 	_deslizar.name = "Deslizar"
 	_deslizar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -445,7 +474,7 @@ func _armar_la_zona_de_deslizar() -> void:
 	_marco.add_child(_deslizar)
 
 
-func _caja(nombre: StringName, lado: float, estilo: StyleBoxFlat) -> Panel:
+func _caja(nombre: StringName, lado: float, estilo: StyleBox) -> Panel:
 	var panel := _panel(lado, estilo)
 	_agregar(nombre, panel, lado)
 	return panel
@@ -474,7 +503,7 @@ func _poner_el_icono(nombre: StringName, textura: Texture2D) -> void:
 	icono.position = (_controles[nombre].size - icono.size) / 2.0
 
 
-static func _panel(lado: float, estilo: StyleBoxFlat) -> Panel:
+static func _panel(lado: float, estilo: StyleBox) -> Panel:
 	var panel := Panel.new()
 	panel.size = Vector2.ONE * lado
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
