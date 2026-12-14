@@ -1074,6 +1074,10 @@ func _pintar_el_marco() -> void:
 	_barra_de_estado.alignment = (
 		BoxContainer.ALIGNMENT_CENTER if vertical else BoxContainer.ALIGNMENT_END
 	)
+	# El teléfono vertical es más ancho que el diseño: la búsqueda llena su ancho.
+	_busqueda.size_flags_horizontal = (
+		Control.SIZE_FILL if vertical else Control.SIZE_SHRINK_CENTER
+	)
 	var marco := _telefono.get_theme_stylebox(&"panel") as StyleBoxFlat
 	marco.set_corner_radius_all(0 if vertical else RADIO_DEL_MARCO)
 	marco.shadow_size = 0 if vertical else SOMBRA_DEL_MARCO

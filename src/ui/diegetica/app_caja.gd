@@ -148,6 +148,7 @@ func _ready() -> void:
 	_scroll.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	RotuloDeSalida.poner_en(_salida)
 	RotuloDeSalida.poner_en(_atajo_de_salida)
+	_salida.visibility_changed.connect(_mostrar_la_informacion)
 	ArrastreDeLista.en(_scroll)
 
 
@@ -241,6 +242,13 @@ func acomodar(vertical: bool) -> void:
 	LienzoDelTelefono.letra(_atajo_de_salida, LienzoDelTelefono.LETRA_DE_LECTURA, vertical)
 	for fila in _armadas:
 		_acomodar_la_fila(fila)
+	_mostrar_la_informacion()
+
+
+## En vertical el panel de información lleva sólo la salida: sin ella, en modo táctil, no queda
+## una barra vacía al pie.
+func _mostrar_la_informacion() -> void:
+	(get_node("Columnas/Informacion") as Control).visible = not _vertical or _salida.visible
 
 
 ## La fila conserva sus columnas: en vertical se esconden dos y la marca dice las tres.
