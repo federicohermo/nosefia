@@ -840,7 +840,11 @@ func _actualizar_desplazamiento() -> void:
 	_pintar_cursor(forma)
 
 
+## Con el dedo no hay cursor. Además, cambiar su forma bajo el puntero mete un movimiento en medio
+## del evento en curso, y el soltado ya no le llega a quien está debajo.
 func _pintar_cursor(forma: Control.CursorShape) -> void:
+	if DetectorDeModoDeEntrada.tactil_activo():
+		return
 	_scroll.mouse_default_cursor_shape = forma
 	for hijo: Node in _mensajes.find_children("*", "Control", true, false):
 		var control := hijo as Control
