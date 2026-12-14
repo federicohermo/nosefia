@@ -1,6 +1,6 @@
-## Qué gesto del mouse hace cada botón de acción del modo táctil: la caja es el clic izquierdo, la
-## mano el derecho y el ojo examina. Lo que el gesto hace, o si no hace nada, lo sigue contestando
-## quien ya atiende al mouse.
+## Qué gesto del mouse hace cada botón de acción del modo táctil: Agarrar/Soltar es el clic
+## izquierdo, Interactuar el derecho y Examinar examina. Lo que el gesto hace, o si no hace nada,
+## lo sigue contestando quien ya atiende al mouse.
 class_name BotonesTactiles
 extends RefCounted
 
