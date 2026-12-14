@@ -461,13 +461,13 @@ preferencias y asignaciones. Volver al menú y empezar un nuevo juego NO DEBEN t
 MIENTRAS la pantalla está en vertical, Configuraciones DEBE usar un diseño vertical: el nombre de
 cada fila arriba de sus controles, y los controles a lo ancho de la pantalla. En un teléfono de
 390×844 puntos, cada barra y cada botón DEBE medir al menos 44×44 puntos, y el texto al menos 16
-puntos. Con la letra de siempre, en 390×844 la lista DEBE entrar entera, sin desplazarse. El título,
-las filas y «Volver» DEBEN formar un bloque centrado en el alto, que no toca los bordes de arriba ni
-de abajo. «Volver» DEBE quedar al pie del bloque, quieto mientras la lista se desplaza. Nada DEBE
-salirse a lo ancho, tampoco con la letra al máximo (`BR-CFG-008`). Nada DEBE quedar fuera del área
-segura del teléfono. En apaisado la pantalla DEBE verse como
-antes de este diseño. CUANDO la pantalla gira, DEBE reacomodarse sin cerrarse, sin cambiar un
-valor y sin perder el lugar de la lista.
+puntos. Con la letra de siempre, en 390×844 la lista DEBE entrar entera, sin desplazarse. El lugar
+del bloque y su aire son los de BR-PLY-098 de
+[`player-actions`](../player-actions/player-actions.md). «Volver» DEBE quedar al pie del bloque,
+quieto mientras la lista se desplaza. Nada DEBE salirse a lo ancho, tampoco con la letra al máximo
+(`BR-CFG-008`). Nada DEBE quedar fuera del área segura del teléfono. En apaisado la pantalla DEBE
+verse como antes de este diseño. CUANDO la pantalla gira, DEBE reacomodarse sin cerrarse, sin
+cambiar un valor y sin perder el lugar de la lista.
 
 ### BR-CFG-048 — La lista se desplaza con el dedo, y la barra se arrastra
 

@@ -852,6 +852,16 @@ entera. La computadora con el celular a la vista es de
 En una pantalla de 390×844, cada botón, renglón y fila que se toca en los puestos de BR-PLY-094 DEBE
 medir al menos 44 puntos de lado, y cada texto que se lee al menos 16 puntos.
 
+### BR-PLY-098 — En vertical, los menús y las lecturas no tocan los bordes
+
+MIENTRAS la pantalla está en vertical, los menús y las lecturas —las instrucciones del jefe, el
+epílogo, la pantalla de final y las hipótesis— DEBEN dejar al menos 24 puntos de aire respecto de
+los bordes del dispositivo, adentro del área segura. Un menú DEBE dejarlos arriba y abajo. Una
+lectura DEBE dejarlos debajo de los botones del pie. El bloque de un menú DEBE ir junto —el título,
+el contenido y el botón del pie— y centrado en el alto cuando entra. SI no entra, ENTONCES DEBE
+ocupar el alto sin perder el aire. Mientras la cuenta pide el email o el código, su bloque DEBE
+subir lo que pide BR-CLD-020 de [`cloud-save`](../cloud-save/cloud-save.md).
+
 ## Criterios de aceptación
 
 ### AC-PLY-001 — La diagonal no corre *(verifica BR-PLY-001)*
@@ -2218,6 +2228,18 @@ DADO el modo táctil en 1180×820 CUANDO se abre la computadora, también en la 
 panel de la ventanilla ENTONCES cada letra del título queda fuera de la X y dentro de la pantalla, y
 en el panel la cabecera acompaña al título. CUANDO se deja el modo táctil ENTONCES el título vuelve a
 su lugar.
+
+### AC-PLY-267 — El bloque de un menú va junto, centrado y con aire *(verifica BR-PLY-098)*
+
+DADO 390×844 CUANDO se abre Configuraciones, o la cuenta con sesión, ENTONCES el aire de arriba del
+bloque es igual al de abajo, ninguno mide menos de 24 puntos adentro del área segura y «Volver»
+queda junto al contenido. DADO 360×640 con la letra al máximo ENTONCES el bloque entra en el área
+segura con ese aire.
+
+### AC-PLY-268 — Los pies de las lecturas dejan aire *(verifica BR-PLY-098)*
+
+DADO 390×844 CUANDO se abre las instrucciones del jefe, las hipótesis, el epílogo o la pantalla de
+final ENTONCES debajo de los botones del pie quedan al menos 24 puntos adentro del área segura.
 
 ## No objetivos
 
