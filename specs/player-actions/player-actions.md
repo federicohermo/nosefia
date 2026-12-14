@@ -3,7 +3,7 @@ schema_version: 1
 capability_id: CAP-PLY
 status: ratified
 owner: por definir
-provenance: GDD «Controles»; fichas «8. Tarea: Reposición», «Notas», «Interfaces virtuales durante la jornada» y «Referencia de controles»; decisiones de #368, #369, #370, #373 y #382; migración de los specs 003, 004, 006, 014, 034, 043; fichas de interacción, limpieza y basura revisadas el 2026-10-15; decisiones de #425, bordes de GJ-52 (#428) e interacción directa con compradores (#429); ocho jornadas de #526; cuartito de limpieza de #541; depósito trabado en la jornada 1 y baño abierto en todas de #574; salida voluntaria de #573; ticket escrito de #580; agacharse de #177; empuje de útiles y bolsas de #563; hoja que se frena con lo pesado de #218; patada a la unidad de #219; compuerta del mostrador empujada de #695; Esc que sale de las interfaces de #607; joystick de #380; la fila «7B» de la lista de pistas e hipótesis y la fila «Palanca» de «Objetos interactuables», de #790; la fila «Llave» de «Objetos interactuables», de #810; la tapa del contenedor que ofrece lo mismo que el cuerpo de #868, ficha GJ-84; correr con Shift y agacharse en Ctrl, decididos por el dueño sin issue; correr a 1,4 y agacharse como interruptor, del QA de #942; vista en vertical y referencia dentro de la pantalla, GJ-107 y decisiones del 2026-12-11 (#988); el toque en modo táctil, decisiones del dueño del 2026-12-11 sobre los controles para celular, #987; controles en pantalla, GJ-107, frame «CONTROLES – TÁCTIL» y decisiones del 2026-12-11, #989; controles táctiles según la guía de Apple «Game controls», QA del 2026-12-12 sobre #989; los puestos del local con el dedo y en vertical, GJ-107 y decisiones del 2026-12-11, #992; diseño vertical propio de cada puesto y textos legibles a 390×844, QA del 2026-12-12 sobre #992; varios dedos a la vez, Agacharse al alcance del pulgar y la vista que sigue al paso, QA del 2026-12-13 en un Android sobre #989; los íconos de los botones de acción según la mano y la mira, QA del 2026-12-14 sobre #989
+provenance: GDD «Controles»; fichas «8. Tarea: Reposición», «Notas», «Interfaces virtuales durante la jornada» y «Referencia de controles»; decisiones de #368, #369, #370, #373 y #382; migración de los specs 003, 004, 006, 014, 034, 043; fichas de interacción, limpieza y basura revisadas el 2026-10-15; decisiones de #425, bordes de GJ-52 (#428) e interacción directa con compradores (#429); ocho jornadas de #526; cuartito de limpieza de #541; depósito trabado en la jornada 1 y baño abierto en todas de #574; salida voluntaria de #573; ticket escrito de #580; agacharse de #177; empuje de útiles y bolsas de #563; hoja que se frena con lo pesado de #218; patada a la unidad de #219; compuerta del mostrador empujada de #695; Esc que sale de las interfaces de #607; joystick de #380; la fila «7B» de la lista de pistas e hipótesis y la fila «Palanca» de «Objetos interactuables», de #790; la fila «Llave» de «Objetos interactuables», de #810; la tapa del contenedor que ofrece lo mismo que el cuerpo de #868, ficha GJ-84; correr con Shift y agacharse en Ctrl, decididos por el dueño sin issue; correr a 1,4 y agacharse como interruptor, del QA de #942; vista en vertical y referencia dentro de la pantalla, GJ-107 y decisiones del 2026-12-11 (#988); el toque en modo táctil, decisiones del dueño del 2026-12-11 sobre los controles para celular, #987; controles en pantalla, GJ-107, frame «CONTROLES – TÁCTIL» y decisiones del 2026-12-11, #989; controles táctiles según la guía de Apple «Game controls», QA del 2026-12-12 sobre #989; los puestos del local con el dedo y en vertical, GJ-107 y decisiones del 2026-12-11, #992; diseño vertical propio de cada puesto y textos legibles a 390×844, QA del 2026-12-12 sobre #992; varios dedos a la vez, Agacharse al alcance del pulgar y la vista que sigue al paso, QA del 2026-12-13 en un Android sobre #989; los íconos de los botones de acción según la mano y la mira, QA del 2026-12-14 sobre #989; el ícono que sigue al objeto y no al verbo, con el lector, el producto y la caja de tickets, segunda parte del QA del 2026-12-14 sobre #989
 ---
 
 # Capacidad: lo que el empleado puede hacer
@@ -875,22 +875,38 @@ Deslizar en la mitad derecha (BR-PLY-084) DEBE seguir girando la vista también 
 y los dos giros DEBEN sumarse. Con teclado y mouse, y con el joystick de un mando, la vista NO DEBE
 seguir al paso.
 
-### BR-PLY-097 — El ícono de cada botón dice la acción que ofrece
+### BR-PLY-097 — El ícono de cada botón dice el objeto de la acción
 
-El ícono de **Agarrar/Soltar**, **Interactuar** y **Examinar** DEBE decir la acción que el botón
-ofrece en ese momento: la línea de la referencia (BR-PLY-035) de su gesto, que sale de lo que hay
-en la mano y de lo que está en la mira.
+El ícono de **Agarrar/Soltar** e **Interactuar** DEBE decir **el objeto** que la acción del botón
+usa en ese momento, no el verbo: un mismo objeto DEBE tener un solo ícono en todas sus acciones.
+De arriba abajo, vale lo primero que se cumple:
 
-- **Agarrar/Soltar:** una caja al agarrar; «Soltar» al dejar; una caja con una flecha hacia adentro
-  al meter un producto; una puerta al abrir y al cerrar; una mano que entrega al entregar; un balde
-  al llenar, vaciar, verter y mojar; y un globo de diálogo al hablar.
-- **Interactuar:** una mano al interactuar; una caja con una flecha hacia afuera al sacar un
-  producto; y una mopa al limpiar.
-- **Examinar:** un ojo al examinar, y una flecha de volver mientras se examina.
+1. **Entregar:** una mano que entrega.
+2. **Una herramienta que la acción usa.** El balde y la mopa DEBEN mostrar su ícono al agarrarlos,
+   dejarlos, llenar, vaciar, verter, mojar y limpiar. La de la mano gana sobre la de la mira.
+3. **Una persona en la mira:** un globo de diálogo, al hablar y mientras la conversación espera el
+   gesto.
+4. **Una puerta en la mira:** la puerta. Las de las heladeras, el portón y la compuerta del
+   mostrador son puertas.
+5. **El lector en la mira:** un lector de códigos de barras.
+6. **El objeto de la acción:**
 
-Con cualquier otra línea, o sin ninguna, el botón DEBE mostrar su ícono de base: Agarrar/Soltar,
-«Soltar» mientras hay algo en la mano y la caja si no; Interactuar, la mano; y Examinar, el ojo. El
-cambio de ícono NO DEBE cambiar el tamaño ni el lugar del botón.
+| Objeto | Ícono |
+|---|---|
+| caja de producto | una caja |
+| producto suelto, lata y bidón de jabón | una botella |
+| ticket, caja registradora, nota pegada, documento y cuaderno | un ticket |
+| bolsa de basura, tacho y contenedor con su tapa | una bolsa |
+| llave, palanca, colilla, computadora, router, tablero y lo demás | una mano |
+
+El objeto de la acción es lo que se lleva al dejar, llenar, vaciar, mojar y limpiar; el producto
+al sacarlo de su caja y al meterlo; y lo que está en la mira al agarrar, abrir, cerrar, mirar y
+verter. El clic izquierdo que usa algo fijo —el router, el lector o la puerta de salida— muestra
+lo mirado aunque haya algo en la mano. El que tira algo muestra lo que se tira, y con la mano
+vacía, lo mirado.
+
+El botón **Examinar** DEBE mostrar un ojo al examinar y una flecha de volver mientras se examina,
+con cualquier objeto. El cambio de ícono NO DEBE cambiar el tamaño ni el lugar del botón.
 
 ## Criterios de aceptación
 
@@ -2127,12 +2143,11 @@ línea del clic izquierdo es de Agarrar/Soltar.
 DADO el jugador de pie CUANDO toca Agacharse y levanta el dedo en el mismo cuadro ENTONCES baja a
 la altura agachado y se queda ahí. CUANDO lo toca otra vez ENTONCES vuelve a la de pie.
 
-### AC-PLY-229 — Ocultos sin gesto y «Soltar» *(verifica BR-PLY-086)*
+### AC-PLY-229 — Ocultos sin gesto *(verifica BR-PLY-086)*
 
 DADO una referencia sin líneas ENTONCES Agarrar/Soltar, Interactuar y Examinar no se ven y
-Agacharse sí. CUANDO la referencia ofrece un gesto ENTONCES aparece su botón. DADO algo en la mano
-sin nada en la mira ENTONCES Agarrar/Soltar muestra el ícono «Soltar». CUANDO la mano queda vacía
-ENTONCES vuelve el ícono de la caja.
+Agacharse sí. CUANDO la referencia ofrece un gesto ENTONCES aparece su botón, y CUANDO deja de
+ofrecerlo se oculta.
 
 ### AC-PLY-230 — Con una interfaz abierta o examinando *(verifica BR-PLY-082)*
 
@@ -2295,21 +2310,67 @@ vista gira a la derecha, y CUANDO en ese paso otro dedo desliza ENTONCES los gir
 perilla hacia atrás ENTONCES la vista no gira. DADO la tecla de la derecha, o el joystick izquierdo
 de un mando a la derecha, sin el dedo en el joystick de la pantalla ENTONCES la vista no gira.
 
-### AC-PLY-265 — Cada línea tiene su ícono *(verifica BR-PLY-097)*
+### AC-PLY-265 — Cada línea toma el ícono de lo que usa *(verifica BR-PLY-097)*
 
-DADO una referencia con una línea que tiene ícono propio ENTONCES el botón de su gesto muestra ese
-ícono y los otros dos, el de base. DADO una línea sin ícono propio, o ninguna, ENTONCES cada botón
-muestra el de base. DADO algo en la mano ENTONCES el de base de Agarrar/Soltar es «Soltar». DADO
-una línea del clic izquierdo y otra del derecho ENTONCES cada botón muestra la de su gesto.
+DADO una línea de la referencia ENTONCES el botón de su gesto muestra el ícono del objeto que esa
+línea usa: lo que se lleva, lo que se mira o el producto. DADO una línea del clic izquierdo y otra
+del derecho ENTONCES cada botón muestra la de su gesto. DADO cualquier objeto ENTONCES Examinar
+muestra el ojo, o volver.
 
 ### AC-PLY-266 — El ícono cambia en el local *(verifica BR-PLY-097)*
 
 DADO la mira sobre una puerta ENTONCES Agarrar/Soltar muestra la puerta, sin cambiar de tamaño ni
-de lugar. DADO la mano vacía sobre una caja de producto ENTONCES Interactuar muestra «Sacar». DADO
-un producto en la mano sobre su caja ENTONCES Agarrar/Soltar muestra «Meter». DADO la mopa mojada
-sobre una mancha ENTONCES Interactuar muestra la mopa. DADO un comprador en la ventanilla y la mira
-sobre ella ENTONCES Agarrar/Soltar muestra el globo. DADO algo en examen ENTONCES Examinar muestra
-la flecha de volver, y CUANDO el examen termina ENTONCES vuelve el ojo.
+de lugar. DADO la mano vacía sobre una caja de producto ENTONCES Agarrar/Soltar muestra la caja e
+Interactuar, el producto. DADO la mopa mojada sobre una mancha ENTONCES Interactuar muestra la
+mopa. DADO un comprador en la ventanilla y la mira sobre él ENTONCES Agarrar/Soltar muestra el
+globo. DADO algo en examen ENTONCES Examinar muestra la flecha de volver, y CUANDO el examen
+termina ENTONCES vuelve el ojo.
+
+### AC-PLY-275 — La herramienta conserva su ícono *(verifica BR-PLY-097)*
+
+DADO el balde o la mopa en la mira con la mano vacía, o en la mano, ENTONCES agarrarla y dejarla
+muestran su ícono, igual que llenar, vaciar, verter, mojar y limpiar. DADO la mopa en la mano y el
+balde en la mira ENTONCES se ve la mopa. DADO un producto en la mano y el balde en la mira sin una
+acción que lo use ENTONCES se ve el producto.
+
+### AC-PLY-276 — La conversación conserva el globo *(verifica BR-PLY-097)*
+
+DADO la mira sobre una persona ENTONCES hablar muestra el globo con cualquier cosa en la mano, y
+entregar muestra la mano que entrega. CUANDO la conversación se abre y espera el gesto ENTONCES
+el botón sigue con el globo.
+
+### AC-PLY-277 — Un objeto, un ícono *(verifica BR-PLY-097)*
+
+DADO una caja, un producto, un papel, una bolsa u otra cosa suelta ENTONCES agarrarla y dejarla
+muestran el mismo ícono, y los de objetos distintos no se repiten. DADO una unidad de la góndola
+o de su caja ENTONCES sacarla, meterla y dejarla muestran el producto.
+
+### AC-PLY-278 — Frente al lector se ve el lector *(verifica BR-PLY-097)*
+
+DADO un producto en la mano y la mira sobre el lector ENTONCES Agarrar/Soltar muestra el lector
+de códigos de barras.
+
+### AC-PLY-279 — Lo que se abre muestra lo que es *(verifica BR-PLY-097)*
+
+DADO la mira sobre la caja registradora ENTONCES Agarrar/Soltar muestra el ticket; sobre la tapa
+del contenedor, la bolsa; sobre la computadora, la mano; y sobre una puerta, la puerta. Abrir y
+cerrar NO DEBEN mostrar la puerta sobre algo que no lo es.
+
+### AC-PLY-280 — Tirar muestra lo tirado *(verifica BR-PLY-097)*
+
+DADO algo en la mano y la mira sobre donde se tira ENTONCES se ve el ícono de lo que se tira, y
+con la mano vacía sobre un tacho, la bolsa. DADO el router, el lector o la puerta de salida
+ENTONCES se ve lo mirado aunque haya algo en la mano.
+
+### AC-PLY-281 — Cada cosa que se levanta se conoce *(verifica BR-PLY-097)*
+
+DADO cada objeto del almacén que se puede llevar en la mano ENTONCES se sabe si es balde, mopa,
+caja, producto, papel, bolsa u otra cosa.
+
+### AC-PLY-282 — Lo fijo dice qué es *(verifica BR-PLY-097)*
+
+DADO la mira sobre una persona, el lector, un tacho, el contenedor, su tapa o una nota ENTONCES se
+sabe qué es, además de la línea que ofrece.
 
 ## No objetivos
 
