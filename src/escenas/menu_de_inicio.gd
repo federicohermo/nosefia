@@ -84,6 +84,8 @@ var _musica: AudioStreamPlayer
 var _inicio_del_fundido: int = 0
 var _lectura_inicial := 0.0
 var _parte_de_la_lectura := PARTE_DE_LA_LECTURA
+var _inicio_de_la_barra: int = 0
+var _cuadro_de_la_barra: int = 0
 var _ahora: Callable = Time.get_ticks_usec
 
 
@@ -357,12 +359,12 @@ func _process(delta: float) -> void:
 		return
 	if _lectura_inicial < 1.0:
 		var leido := (_carga.progreso() - _lectura_inicial) / (1.0 - _lectura_inicial)
-		_pantalla.pintar(_parte_de_la_lectura * clampf(leido, 0.0, 1.0))
+		_pintar_la_barra(_parte_de_la_lectura * clampf(leido, 0.0, 1.0))
 		_pantalla.contar_lectura(_carga.progreso())
 	_espera.avanzar(delta)
 	var camino := _camino_de_la_entrada()
 	if _calentamiento_en_el_menu == null and camino != EntradaAlAlmacen.Camino.CALENTAR_UN_ALMACEN:
-		_pantalla.pintar(_espera.avance() * (1.0 - _parte_de_la_lectura) + _parte_de_la_lectura)
+		_pintar_la_barra(_espera.avance() * (1.0 - _parte_de_la_lectura) + _parte_de_la_lectura)
 	if _espera.puede_entrar() and _calentamiento_en_el_menu == null:
 		_espera = null
 		match camino:
@@ -446,6 +448,17 @@ func _preparar_la_entrada() -> void:
 	else:
 		_carga.pedir(ESCENA_DEL_ALMACEN)
 	_pantalla.mostrar()
+	_inicio_de_la_barra = _ahora.call()
+	_cuadro_de_la_barra = Engine.get_process_frames()
+
+
+## La barra sale siempre de cero: lo ya hecho la recorre rápido, a lo sumo como el llenado final, y
+## no aparece como un tramo ya lleno.
+func _pintar_la_barra(objetivo: float) -> void:
+	var transcurrido: float = (_ahora.call() - _inicio_de_la_barra) / 1000000.0
+	var cuadros := Engine.get_process_frames() - _cuadro_de_la_barra
+	var tope := minf(transcurrido / LLENADO_FINAL, float(cuadros) / CUADROS_DEL_LLENADO)
+	_pantalla.pintar(minf(objetivo, tope))
 
 
 ## El almacén entra al árbol detenido, detrás de la pantalla de carga, y recién pasa a ser la
@@ -465,7 +478,7 @@ func _calentar_el_almacen() -> void:
 func _pintar_el_calentamiento(progreso: float, calentamiento: CalentamientoDeShaders) -> void:
 	if not _pantalla.visible:
 		return
-	_pantalla.pintar(_parte_de_la_lectura + progreso * (1.0 - _parte_de_la_lectura))
+	_pintar_la_barra(_parte_de_la_lectura + progreso * (1.0 - _parte_de_la_lectura))
 	var total := calentamiento.objetos_a_preparar()
 	var faltan := calentamiento.objetos_por_preparar()
 	var cola: int = calentamiento.programas_en_cola.call()
