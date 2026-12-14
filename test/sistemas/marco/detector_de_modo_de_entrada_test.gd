@@ -122,6 +122,15 @@ func test_con_un_dedo_apoyado_el_puntero_no_apaga() -> void:  # AC-PLY-260
 	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_false()
 
 
+func test_sin_foco_se_olvidan_los_dedos_apoyados() -> void:  # AC-PLY-260
+	var detector := _detector()
+	for aviso: int in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
+		detector.atender(_toque())
+		detector.notification(aviso)
+		detector.atender(_movimiento())
+		assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_false()
+
+
 func test_escribir_en_un_campo_de_texto_no_apaga() -> void:  # AC-CFG-049
 	var detector := _detector()
 	detector.atender(_toque())

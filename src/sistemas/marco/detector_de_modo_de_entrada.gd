@@ -45,6 +45,12 @@ func _exit_tree() -> void:
 	get_window().window_input.disconnect(atender)
 
 
+## Sin foco, el levantar del dedo puede no llegar.
+func _notification(que: int) -> void:
+	if que in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
+		_dedos_apoyados.clear()
+
+
 ## El modo elegido en Configuraciones.
 func preferir(modo: ModoDeEntrada.Modo) -> void:
 	_preferido = modo
