@@ -154,6 +154,8 @@ var _lineas: Array[ReferenciaDeControles.Linea] = []
 var _en_la_mano := ReferenciaDeControles.Familia.NINGUNA
 var _en_la_mira := ReferenciaDeControles.Familia.NINGUNA
 var _suspendido := func() -> bool: return false
+## Si algo cubre el local entero: la persiana de la noche o las instrucciones del jefe.
+var _cubierta := func() -> bool: return false
 var _examinando := func() -> bool: return false
 var _activo := false
 var _en_juego := false
@@ -281,6 +283,11 @@ static func esquinas_de_los_botones(vertical: bool) -> Dictionary:
 ## Los píxeles de un punto del diseño de los controles en una pantalla de `pantalla` píxeles.
 static func unidad_de(pantalla: Vector2) -> float:
 	return minf(pantalla.x, pantalla.y) / LADO_CORTO_DEL_DISENO
+
+
+## Con la pantalla cubierta no se ve ningún control, como en la pausa.
+func cubrir_con(cubierta: Callable) -> void:
+	_cubierta = cubierta
 
 
 func seguir_al_jugador(suspendido: Callable, examinando: Callable) -> void:
@@ -541,9 +548,11 @@ func _pintar() -> void:
 	if _en_juego and not en_juego:
 		_soltar_todo()
 	_en_juego = en_juego
-	# En pausa no queda nada sobre el menú, que ya tiene cómo reanudar.
-	_marco.visible = not en_pausa
-	_celular.oculto_en_pausa = en_pausa
+	# En pausa no queda nada sobre el menú, que ya tiene cómo reanudar. Bajo la persiana o las
+	# instrucciones tampoco: el marco se dibuja encima de las dos.
+	var sin_controles := en_pausa or bool(_cubierta.call())
+	_marco.visible = not sin_controles
+	_celular.oculto_en_pausa = sin_controles
 	_ofrecidos[AGACHARSE] = en_juego
 	_ofrecidos[DESLIZAR] = en_juego and not _partida.vista_deslizada
 	_ofrecidos[JOYSTICK] = JOYSTICK in _dedos.values()

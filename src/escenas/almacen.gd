@@ -341,7 +341,9 @@ func _ready() -> void:
 	_jugador.uso_pedido.connect(_usar_un_tacho)
 	_jugador.consultar_interaccion_con(_contexto_sobre_un_tacho)
 	_jugador.referencia_cambiada.connect(_pintar_la_referencia)
-	(get_node("Interfaz/ControlesTactiles") as ControlesTactiles).seguir_la_partida(_partida)
+	var controles := get_node("Interfaz/ControlesTactiles") as ControlesTactiles
+	controles.seguir_la_partida(_partida)
+	controles.cubrir_con(_hay_algo_cubriendo_el_local)
 	_recolector.objeto_tirado.connect(_contenedor.recibir)
 	_recolector.objeto_tirado.connect(_al_tirar_un_objeto)
 	_repositor.agarre = _agarre
@@ -1591,6 +1593,12 @@ func _contexto_sobre_un_tacho(
 		return null
 	var con_bolsa := _recolector.tarea().tiene_bolsa(objetivo.tacho)
 	return ReferenciaDeControles.contexto_del_tacho(con_bolsa, sostenido != null)
+
+
+## La persiana de la noche o las instrucciones del jefe tapan el local: no queda ningún control.
+func _hay_algo_cubriendo_el_local() -> bool:
+	var persiana := get_node("Interfaz/PersianaDeLaNoche") as PersianaDeLaNoche
+	return persiana.en_pantalla() or _instrucciones.visible
 
 
 ## El HUD escribe las líneas; las familias son de los íconos táctiles.

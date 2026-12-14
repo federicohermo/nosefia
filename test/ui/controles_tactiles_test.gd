@@ -128,3 +128,46 @@ func _no_pisa_los_controles(texto: Control) -> void:
 		assert_bool(rect.intersects(_rect(_control(nombre)))).is_false()
 	_afirmar_libre_la_franja([texto], "subtítulo %s" % get_window().size)
 	_afirmar_legible(texto, "subtítulo %s" % get_window().size)
+
+
+func test_con_la_persiana_cerrada_no_se_ve_ningun_control() -> void:  # AC-PLY-289
+	await _abrir()
+	var persiana: PersianaDeLaNoche = _almacen.get_node("Interfaz/PersianaDeLaNoche")
+	var celular: PantallaDelCelular = _almacen.get_node("Interfaz/PantallaDelCelular")
+	celular.mostrar_recordatorio(true)
+	await _cuadros()
+	assert_bool(_control(ControlesTactiles.SALIDA).is_visible_in_tree()).is_true()
+	persiana.mostrar_baja()
+	await _cuadros()
+	_afirmar_sin_controles(celular)
+	persiana.terminar()
+	persiana.anunciar(ReglasDeLaPartida.PRIMERA_JORNADA_COMPLETA)
+	await _cuadros()
+	_afirmar_sin_controles(celular)
+	persiana.terminar()
+	await _cuadros()
+	assert_bool(_control(ControlesTactiles.SALIDA).is_visible_in_tree()).is_true()
+
+
+func test_con_las_instrucciones_del_jefe_no_se_ve_ningun_control() -> void:  # AC-PLY-289
+	await _abrir(M.TACTIL, Partida.desde({"jornada": ReglasDeLaPartida.PRIMERA_JORNADA_COMPLETA}))
+	var instrucciones: PantallaDeInstrucciones = _almacen.get_node(
+		"Interfaz/PantallaDeInstrucciones"
+	)
+	var celular: PantallaDelCelular = _almacen.get_node("Interfaz/PantallaDelCelular")
+	_almacen.call("_entrar_a_la_jornada")
+	await _cuadros()
+	assert_bool(instrucciones.visible).is_true()
+	_afirmar_sin_controles(celular)
+
+
+func _afirmar_sin_controles(celular: PantallaDelCelular) -> void:
+	var marco: Control = _controles.get_node("Marco")
+	assert_bool(marco.get_child_count() > 0).is_true()
+	for control: Control in marco.get_children():
+		(
+			assert_bool(control.is_visible_in_tree())
+			. override_failure_message("%s se ve" % control.name)
+			. is_false()
+		)
+	assert_bool(celular.recordatorio_a_la_vista).is_false()

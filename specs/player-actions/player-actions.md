@@ -795,7 +795,8 @@ siempre que se puede jugar. Qué ícono muestra cada uno lo dice BR-PLY-097.
 El botón de arriba a la izquierda DEBE ser la **pausa** cuando Esc pausaría y la **X de salida**
 cuando Esc cerraría algo, y tocarlo DEBE hacer lo mismo que Esc (BR-SAV-016, BR-PLY-054). Cuando
 Esc no hace nada, el botón NO DEBE mostrarse. Con el juego en pausa tampoco: el menú de pausa ya
-tiene cómo reanudar.
+tiene cómo reanudar. Con la persiana de la noche cerrada o las instrucciones del jefe a la vista
+tampoco se ve ningún control táctil: ni éste, ni el celular, ni los de acción, ni el joystick.
 
 En la ventanilla Esc pausa (BR-PLY-034). Por eso, MIENTRAS la ventanilla está abierta y la
 atención se puede abandonar con el clic derecho, el botón DEBE ser la X y tocarlo DEBE salir como
@@ -2443,6 +2444,12 @@ DADO un botón de acción que dejó de ofrecerse y se está fundiendo CUANDO un 
 pasa nada, y el dedo no queda atado a él. DADO uno que vuelve a ofrecerse a mitad del fundido
 ENTONCES continúa desde su transparencia de ese momento, sin pasar por transparente ni por opaco, y
 recibe toques.
+
+### AC-PLY-289 — Con la persiana o las instrucciones a la vista no se ve ningún control *(verifica BR-PLY-087)*
+
+DADO el modo táctil CUANDO la persiana de la noche está cerrada, baja o anunciando la jornada ENTONCES
+ningún control táctil se ve, tampoco el botón del celular. DADO el modo táctil CUANDO las
+instrucciones del jefe están a la vista ENTONCES tampoco. CUANDO se van, los controles vuelven.
 
 ## No objetivos
 
