@@ -67,6 +67,33 @@ func test_mover_un_volumen_o_cambiar_el_modo_de_entrada_no_recorre_el_arbol() ->
 	assert_that(control.modulate).is_equal(MARCA)
 
 
+func test_cambiar_un_control_no_recorre_el_arbol() -> void:
+	var control := _control_marcado()
+	var asignacion := AsignacionDeControles.new()
+	asignacion.asignar(
+		AsignacionDeControles.EXAMINAR,
+		AsignacionDeControles.RANURA_SECUNDARIA,
+		AsignacionDeControles.TipoDeEntrada.TECLA,
+		KEY_F
+	)
+	var preferencias := Preferencias.new()
+	preferencias.poner_controles(asignacion)
+	_ajuste.previsualizar(preferencias)
+	_ajuste.cambiar(preferencias)
+	assert_int(control.lecturas).is_zero()
+	assert_that(control.modulate).is_equal(MARCA)
+
+
+func test_la_primera_aplicacion_recorre_aunque_sean_las_de_fabrica() -> void:
+	var control := _control_marcado()
+	var primero: AjusteDePreferencias = auto_free(AjusteDePreferencias.new())
+	add_child(primero)
+	primero.aplicar(Preferencias.new())
+	assert_int(control.lecturas).is_greater(0)
+	assert_float(control.modulate.r).is_equal_approx(1.0, 1e-5)
+	assert_float(control.modulate.a).is_equal_approx(MARCA.a, 1e-5)
+
+
 func test_cambiar_solo_el_brillo_actualiza_interfaz_y_local_sin_leer() -> void:  # AC-CFG-007
 	var control := _control_marcado()
 	var entorno: WorldEnvironment = auto_free(WorldEnvironment.new())
