@@ -406,6 +406,10 @@ func _ajustar_al_viewport() -> void:
 ## En vertical las columnas se apilan y dejan de desplazarse solas: se desplaza la lista entera.
 func _acomodar(disponible: Vector2, vertical: bool) -> void:
 	_columnas.vertical = vertical
+	# En vertical la sección empieza arriba, pegada a la fila de las flechas.
+	_columnas.alignment = (
+		BoxContainer.ALIGNMENT_BEGIN if vertical else BoxContainer.ALIGNMENT_CENTER
+	)
 	var ancho := ANCHO_DE_LA_COLUMNA_VERTICAL if vertical else ANCHO_DE_LA_COLUMNA
 	for columna: Control in _columnas.get_children():
 		columna.custom_minimum_size.x = ancho
