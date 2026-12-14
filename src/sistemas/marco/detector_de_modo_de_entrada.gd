@@ -60,6 +60,15 @@ func atender(evento: InputEvent) -> void:
 	elif _es_mouse_o_tecla(evento):
 		_ultimo_fue_un_toque = false
 	_avisar()
+	if evento is InputEventScreenTouch and not evento.is_pressed():
+		_soltar_lo_que_quedo_bajo_el_dedo()
+
+
+## El mouse que emula el motor se queda donde se levantó el dedo, y el control de abajo sigue
+## dibujado con su hover. La copia del clic ya llegó: el motor la entrega antes que el toque.
+func _soltar_lo_que_quedo_bajo_el_dedo() -> void:
+	if get_window().gui_get_hovered_control() != null:
+		get_window().notify_mouse_exited()
 
 
 ## El motor entrega la copia de mouse de un toque **antes** que el toque: la copia ya lo prueba, y

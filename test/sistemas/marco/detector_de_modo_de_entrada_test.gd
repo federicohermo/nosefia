@@ -126,6 +126,25 @@ func test_escucha_en_la_ventana() -> void:
 	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_true()
 
 
+## El mouse que emula el motor se queda donde se levantó el dedo: sin esto, el botón tocado sigue
+## dibujado con su estilo de hover.
+func test_al_levantar_el_dedo_no_queda_nada_bajo_el_puntero() -> void:
+	var detector := _detector()
+	var boton: Button = auto_free(Button.new())
+	boton.size = Vector2(40, 40)
+	add_child(boton)
+	var encima := _movimiento()
+	encima.position = boton.size / 2.0
+	get_window().push_input(encima, true)
+	assert_bool(boton.is_hovered()).is_true()
+	var suelto := _toque()
+	suelto.pressed = false
+	detector.atender(suelto)
+	assert_bool(boton.is_hovered()).is_false()
+	get_window().push_input(encima, true)
+	assert_bool(boton.is_hovered()).is_true()
+
+
 func test_la_url_fija_el_modo_tactil_por_la_sesion() -> void:
 	var detector := _detector(M.TECLADO_Y_MOUSE)
 	detector.aplicar_la_prueba(PartidaDePrueba.desde_busqueda("?tactil=1"))
