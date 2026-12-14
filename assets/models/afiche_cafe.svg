@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 680" width="480" height="680">
+  <rect width="480" height="680" fill="#e7c990"/>
+  <rect x="13" y="13" width="454" height="654" rx="4" fill="#a63722"/>
+  <path fill="#d65c2d" d="M13 315L467 202V545L13 658Z"/>
+  <circle fill="#efad45" cx="240" cy="389" r="180"/>
+  <path fill="#192f2c" d="M13 505L467 430V667H13Z"/>
+  <g transform="translate(0 37) skewY(-6)" fill="none" stroke="#ffebbb" stroke-width="29">
+    <path d="M126 91V78Q126 51 91 51T56 82V157Q56 187 91 187T126 150V143"/>
+    <path d="M159 201L188 55H211L240 201M172 152H228"/>
+    <path d="M277 201V57H344M277 121H332"/>
+    <path d="M440 57H374V184H440M374 121H430M389 32L424 12"/>
+  </g>
+  <g transform="rotate(-7 240 424)">
+    <ellipse cx="236" cy="518" rx="180" ry="25" fill="#152622"/>
+    <path d="M54 498Q82 547 384 498Z" fill="#c99768"/>
+    <ellipse cx="219" cy="495" rx="166" ry="21" fill="#fff0bf"/>
+    <ellipse cx="230" cy="492" rx="105" ry="12" fill="#7b452e"/>
+    <path d="M329 386C451 344 398 463 296 453" stroke="#fff0bf" stroke-width="25" fill="none"/>
+    <path d="M95 357C94 440 142 479 179 491H267Q346 452 346 357Z" fill="#ffedc3"/>
+    <path d="M95 357Q94 454 179 491H206Q144 464 134 363Z" fill="#d99458"/>
+    <ellipse cx="220" cy="357" rx="126" ry="30" fill="#fff4d3"/>
+    <ellipse cx="220" cy="359" rx="113" ry="21" fill="#592f26"/>
+    <ellipse cx="220" cy="363" rx="98" ry="15" fill="#2f201a"/>
+    <path d="M190 341C115 298 233 285 182 229C272 281 162 302 190 341M243 344C208 300 311 261 255 207C357 261 232 312 243 344" fill="#fff0bf"/>
+  </g>
+  <g stroke="#f2bb60" fill="none" stroke-width="10">
+    <path d="M42 596H126M354 596H438M149 584Q149 563 169 563T189 584Q189 593 154 622H194M237 632V561L208 604H251M279 563V630M317 563V630M279 595H317"/>
+  </g>
+  <path fill="#ffeac5" opacity=".16" d="M0 336L171 334L253 337L480 333V340L211 339L0 342Z M235 0L240 680H243L242 317L239 0Z"/>
+  <path fill="#4f241d" opacity=".18" d="M0 342L262 338L480 340V342L0 346Z M239 0L243 312L244 680H247L242 0Z"/>
+  <path fill="#f4daa6" d="M13 13H47L29 17L22 23L13 48Z M467 580V659L442 667L456 652L462 631Z M13 401L17 430L14 461Z"/>
+</svg>

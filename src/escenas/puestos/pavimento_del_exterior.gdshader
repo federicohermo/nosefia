@@ -28,7 +28,15 @@ void fragment() {
 	vec2 playa = cerca * vec2(0.22, 0.34);
 	vec2 segunda_isla = lejos_del_surtidor * vec2(0.23, 0.4);
 	float luz = exp(-dot(playa, playa)) + 0.55 * exp(-dot(segunda_isla, segunda_isla));
-	color *= vec3(0.72, 0.82, 0.91) + vec3(3.8, 2.75, 1.87) * luz;
+	color *= vec3(0.72, 0.82, 0.91) + vec3(2.85, 2.22, 1.66) * luz;
+	// Reflejo alargado de la marquesina, roto por la rugosidad del asfalto mojado.
+	vec2 a_isla = surtidor_cercano.xz - CAMERA_POSITION_WORLD.xz;
+	vec2 eje = a_isla / max(length(a_isla), 0.001);
+	vec2 delta = punto_mundial.xz - surtidor_cercano.xz;
+	float transversal = dot(delta, vec2(-eje.y, eje.x));
+	float grano = ruido(vec2(transversal * 6.0, dot(delta, eje) * 48.0));
+	float reflejo = exp(-4.0 * transversal * transversal) * smoothstep(0.22, 0.9, grano);
+	color += vec3(0.19, 0.19, 0.14) * reflejo * luz * step(dot(delta, eje), 0.0);
 	ALBEDO = color * (1.0 - 0.55 * contacto);
 	ROUGHNESS = 0.95;
 }

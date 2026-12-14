@@ -1,14 +1,21 @@
 [gd_scene format=3]
 
+[ext_resource type="Texture2D" path="res://assets/models/afiche_cafe.svg" id="afiche"]
+[ext_resource type="Texture2D" path="res://assets/models/SEPT_JUEGOS_PROTOTIPO_pared_del_salon_color.png" id="pintura"]
 [ext_resource type="Texture2D" path="res://assets/models/SEPT_JUEGOS_PROTOTIPO_madera_lambrin.png" id="madera"]
 
 [sub_resource type="StandardMaterial3D" id="Petroleo"]
-albedo_color = Color(0.14, 0.36, 0.34, 1)
+albedo_color = Color(0.168, 0.43, 0.408, 1)
+albedo_texture = ExtResource("pintura")
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.72, 0.72, 0.72)
 roughness = 0.65
 
 [sub_resource type="StandardMaterial3D" id="Hierro"]
-albedo_color = Color(0.11, 0.14, 0.14, 1)
-roughness = 0.65
+albedo_color = Color(0.16, 0.18, 0.18, 1)
+metallic = 0.32
+roughness = 0.51
 
 [sub_resource type="StandardMaterial3D" id="Ocre"]
 albedo_color = Color(0.91, 0.49, 0.12, 1)
@@ -75,6 +82,14 @@ bottom_radius = 0.058
 height = 0.09
 radial_segments = 24
 rings = 1
+
+[sub_resource type="StandardMaterial3D" id="Cafe"]
+albedo_texture = ExtResource("afiche")
+roughness = 0.72
+
+[sub_resource type="QuadMesh" id="Papel"]
+size = Vector2(0.883, 1.25)
+material = SubResource("Cafe")
 
 [node name="ArquitecturaDelSalon" type="Node3D"]
 
@@ -393,3 +408,162 @@ scale = Vector3(1.86, 0.04, 0.016)
 gi_mode = 2
 mesh = SubResource("Caja")
 material_override = SubResource("Ocre")
+
+[node name="ParedDelBano" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+
+[node name="Placa" type="MeshInstance3D" parent="ParedDelBano"]
+position = Vector3(7.828, 2.883, 1.646)
+scale = Vector3(0.079, 0.328, 1.21)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Petroleo")
+
+[node name="Filete" type="MeshInstance3D" parent="ParedDelBano"]
+position = Vector3(7.782, 2.764, 1.646)
+scale = Vector3(0.017, 0.026, 1.21)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Ocre")
+
+[node name="Bano" type="Label3D" parent="ParedDelBano"]
+position = Vector3(7.779, 2.905, 1.646)
+rotation = Vector3(0, -1.570796, 0)
+text = "B A Ñ O"
+font_size = 96
+outline_size = 0
+pixel_size = 0.00217
+modulate = Color(1, 0.94, 0.78, 1)
+shaded = true
+gi_mode = 2
+
+[node name="Zocalo1" type="MeshInstance3D" parent="ParedDelBano"]
+position = Vector3(7.846, 0.198, 4.405)
+scale = Vector3(0.04, 0.19, 3.73)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Hierro")
+
+[node name="Guarda1" type="MeshInstance3D" parent="ParedDelBano"]
+position = Vector3(7.848, 0.506, 4.405)
+scale = Vector3(0.036, 0.435, 3.73)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Petroleo")
+
+[node name="Perfil1" type="MeshInstance3D" parent="ParedDelBano"]
+position = Vector3(7.84, 0.749, 4.405)
+scale = Vector3(0.055, 0.061, 3.73)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Hierro")
+
+[node name="Zocalo2" type="MeshInstance3D" parent="ParedDelBano"]
+position = Vector3(7.846, 0.198, 0.185)
+scale = Vector3(0.04, 0.19, 1.13)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Hierro")
+
+[node name="Guarda2" type="MeshInstance3D" parent="ParedDelBano"]
+position = Vector3(7.848, 0.506, 0.185)
+scale = Vector3(0.036, 0.435, 1.13)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Petroleo")
+
+[node name="Perfil2" type="MeshInstance3D" parent="ParedDelBano"]
+position = Vector3(7.84, 0.749, 0.185)
+scale = Vector3(0.055, 0.061, 1.13)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Hierro")
+
+[node name="MarcoAfiche" type="MeshInstance3D" parent="ParedDelBano"]
+position = Vector3(7.838, 1.835, 4.913)
+scale = Vector3(0.06, 1.292, 0.924)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Hierro")
+
+[node name="Afiche" type="MeshInstance3D" parent="ParedDelBano"]
+position = Vector3(7.806, 1.835, 4.913)
+rotation = Vector3(0, -1.570796, 0)
+gi_mode = 2
+mesh = SubResource("Papel")
+
+[node name="Encuentros" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+
+[node name="Montante1" type="MeshInstance3D" parent="Encuentros"]
+position = Vector3(-2.386, 1.515, -0.396)
+scale = Vector3(0.176, 2.82, 0.156)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Petroleo")
+
+[node name="Pie1" type="MeshInstance3D" parent="Encuentros"]
+position = Vector3(-2.38, 0.217, -0.396)
+scale = Vector3(0.204, 0.23, 0.18)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Hierro")
+
+[node name="Montante2" type="MeshInstance3D" parent="Encuentros"]
+position = Vector3(-2.386, 1.515, -4.196)
+scale = Vector3(0.176, 2.82, 0.156)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Petroleo")
+
+[node name="Pie2" type="MeshInstance3D" parent="Encuentros"]
+position = Vector3(-2.38, 0.217, -4.196)
+scale = Vector3(0.204, 0.23, 0.18)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Hierro")
+
+[node name="Protector" type="MeshInstance3D" parent="Encuentros"]
+position = Vector3(-2.445, 0.205, -2.3)
+scale = Vector3(0.08, 0.2, 7.67)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Hierro")
+
+[node name="PerfilFrente" type="MeshInstance3D" parent="Encuentros"]
+position = Vector3(4.74, 3.294, 6.195)
+scale = Vector3(6.26, 0.4, 0.17)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Hierro")
+
+[node name="FranjaFrente" type="MeshInstance3D" parent="Encuentros"]
+position = Vector3(4.74, 3.271, 6.096)
+scale = Vector3(6.26, 0.28, 0.035)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Petroleo")
+
+[node name="FileteFrente" type="MeshInstance3D" parent="Encuentros"]
+position = Vector3(4.74, 3.178, 6.072)
+scale = Vector3(6.26, 0.033, 0.023)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Ocre")
+
+[node name="Barra" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+
+[node name="TopePared" type="MeshInstance3D" parent="Barra"]
+position = Vector3(-2.445, 1.148, 2.222)
+scale = Vector3(0.066, 0.113, 1.35)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Hierro")
+
+[node name="ProtectorCaja" type="MeshInstance3D" parent="Barra"]
+position = Vector3(-2.437, 0.22, 2.222)
+scale = Vector3(0.082, 0.235, 1.35)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Hierro")

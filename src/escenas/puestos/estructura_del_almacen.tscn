@@ -4843,6 +4843,8 @@ esquinas = 1.0
 altura_de_apoyo = 0.1032
 
 [node name="salon_silla_1a" parent="."]
+position = Vector3(0.813, 0.1022, -0.613)
+rotation = Vector3(0, 1.254, 0)
 script = ExtResource("oclusion_apoyo_fijo")
 radio = 0.016
 intensidad = 0.34
@@ -4864,6 +4866,8 @@ esquinas = 1.0
 altura_de_apoyo = 0.1032
 
 [node name="salon_silla_2b" parent="."]
+position = Vector3(-0.535, 0.1022, -2.535)
+rotation = Vector3(0, -1.763, 0)
 script = ExtResource("oclusion_apoyo_fijo")
 radio = 0.016
 intensidad = 0.34
