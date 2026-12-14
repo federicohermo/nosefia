@@ -177,8 +177,9 @@ func accionar() -> void:
 
 
 func contexto_de_interaccion(_sostenido: ObjetoDelAlmacen) -> ReferenciaDeControles.Contexto:
+	var contexto := ReferenciaDeControles.contexto_de_lo_fijo(_puerta.abierta())
 	if consultar_salida.is_valid():
-		return ReferenciaDeControles.contexto_primario(
+		contexto = ReferenciaDeControles.contexto_primario(
 			(
 				ReferenciaDeControles.Linea.INTERACTUAR_PRIMARIO
 				if consultar_salida.call()
@@ -186,7 +187,8 @@ func contexto_de_interaccion(_sostenido: ObjetoDelAlmacen) -> ReferenciaDeContro
 			),
 			ReferenciaDeControles.Ruta.ACCIONAR
 		)
-	return ReferenciaDeControles.contexto_de_lo_fijo(_puerta.abierta())
+	contexto.familia = ReferenciaDeControles.Familia.PUERTA
+	return contexto
 
 
 ## Abre, cierra o intenta una trabada, y emite el aviso que dispara su sonido.

@@ -6,7 +6,9 @@ extends RefCounted
 
 enum Boton { AGARRAR, INTERACTUAR, EXAMINAR }
 ## Lo que dibuja un botón: la acción que ofrece.
-enum Icono { CAJA, SOLTAR, METER, PUERTA, ENTREGAR, BALDE, GLOBO, MANO, SACAR, MOPA, OJO, VOLVER }
+enum Icono {
+	CAJA, PRODUCTO, TICKET, BOLSA, BALDE, MOPA, PUERTA, LECTOR, GLOBO, ENTREGAR, MANO, OJO, VOLVER
+}
 
 ## El contrato de una interfaz que suspende el control y atiende los botones ella: el nodo entra al
 ## grupo y contesta con un método si la X de salida la cierra con el clic derecho, sin pasar por
@@ -15,26 +17,40 @@ const GRUPO_CON_SALIDA := &"con_salida_tactil"
 const METODO_OFRECE_SALIDA := &"ofrece_salida"
 const METODO_OFRECE_AGARRAR := &"ofrece_agarrar"
 
-## El ícono de cada línea que tiene uno propio. Con las demás, el botón muestra el de base.
-const ICONOS: Dictionary[ReferenciaDeControles.Linea, Icono] = {
-	ReferenciaDeControles.Linea.AGARRAR: Icono.CAJA,
-	ReferenciaDeControles.Linea.DEJAR: Icono.SOLTAR,
-	ReferenciaDeControles.Linea.METER_PRODUCTO: Icono.METER,
-	ReferenciaDeControles.Linea.ABRIR: Icono.PUERTA,
-	ReferenciaDeControles.Linea.CERRAR: Icono.PUERTA,
-	ReferenciaDeControles.Linea.ENTREGAR: Icono.ENTREGAR,
-	ReferenciaDeControles.Linea.LLENAR: Icono.BALDE,
-	ReferenciaDeControles.Linea.VACIAR: Icono.BALDE,
-	ReferenciaDeControles.Linea.VERTIR: Icono.BALDE,
-	ReferenciaDeControles.Linea.MOJAR: Icono.BALDE,
-	ReferenciaDeControles.Linea.HABLAR: Icono.GLOBO,
-	ReferenciaDeControles.Linea.INTERACTUAR: Icono.MANO,
-	ReferenciaDeControles.Linea.SACAR_PRODUCTO: Icono.SACAR,
-	ReferenciaDeControles.Linea.LIMPIAR: Icono.MOPA,
-	ReferenciaDeControles.Linea.EXAMINAR: Icono.OJO,
-	ReferenciaDeControles.Linea.EXAMINAR_LA_MANO: Icono.OJO,
-	ReferenciaDeControles.Linea.VOLVER: Icono.VOLVER,
+## El ícono de cada familia. Las que no tienen un dibujo propio comparten la mano.
+const ICONOS: Dictionary[ReferenciaDeControles.Familia, Icono] = {
+	ReferenciaDeControles.Familia.NINGUNA: Icono.MANO,
+	ReferenciaDeControles.Familia.OTRO: Icono.MANO,
+	ReferenciaDeControles.Familia.APARATO: Icono.MANO,
+	ReferenciaDeControles.Familia.BALDE: Icono.BALDE,
+	ReferenciaDeControles.Familia.MOPA: Icono.MOPA,
+	ReferenciaDeControles.Familia.CAJA: Icono.CAJA,
+	ReferenciaDeControles.Familia.PRODUCTO: Icono.PRODUCTO,
+	ReferenciaDeControles.Familia.PAPEL: Icono.TICKET,
+	ReferenciaDeControles.Familia.BOLSA: Icono.BOLSA,
+	ReferenciaDeControles.Familia.PERSONA: Icono.GLOBO,
+	ReferenciaDeControles.Familia.PUERTA: Icono.PUERTA,
+	ReferenciaDeControles.Familia.LECTOR: Icono.LECTOR,
 }
+
+## Las líneas cuyo objeto es lo que se lleva, y las que tratan de un producto.
+const USAN_LA_MANO: Array[ReferenciaDeControles.Linea] = [
+	ReferenciaDeControles.Linea.DEJAR,
+	ReferenciaDeControles.Linea.LLENAR,
+	ReferenciaDeControles.Linea.VACIAR,
+	ReferenciaDeControles.Linea.MOJAR,
+	ReferenciaDeControles.Linea.LIMPIAR,
+]
+const USAN_UN_PRODUCTO: Array[ReferenciaDeControles.Linea] = [
+	ReferenciaDeControles.Linea.SACAR_PRODUCTO,
+	ReferenciaDeControles.Linea.METER_PRODUCTO,
+]
+## Lo fijo que se acciona: el clic es sobre eso aunque la mano lleve algo.
+const SE_ACCIONAN: Array[ReferenciaDeControles.Familia] = [
+	ReferenciaDeControles.Familia.APARATO,
+	ReferenciaDeControles.Familia.PUERTA,
+	ReferenciaDeControles.Familia.LECTOR,
+]
 
 
 static func accion(boton: Boton) -> StringName:
@@ -54,21 +70,43 @@ static func ofrece(boton: Boton, lineas: Array[ReferenciaDeControles.Linea]) -> 
 	return false
 
 
-## Con algo en la mano la referencia ofrece examinarlo, en cualquier mira.
-static func con_algo_en_la_mano(lineas: Array[ReferenciaDeControles.Linea]) -> bool:
-	return ReferenciaDeControles.Linea.EXAMINAR_LA_MANO in lineas
+## El ícono dice el objeto de la acción y no su verbo. `mano` es la familia de lo que se lleva y
+## `mira` la de lo que se mira. Sin línea de su gesto, el botón habla de lo mirado.
+static func icono(
+	boton: Boton,
+	lineas: Array[ReferenciaDeControles.Linea],
+	mano: ReferenciaDeControles.Familia = ReferenciaDeControles.Familia.NINGUNA,
+	mira: ReferenciaDeControles.Familia = ReferenciaDeControles.Familia.NINGUNA
+) -> Icono:
+	if boton == Boton.EXAMINAR:
+		return Icono.VOLVER if ReferenciaDeControles.Linea.VOLVER in lineas else Icono.OJO
+	var linea := _linea_de(boton, lineas)
+	if linea == ReferenciaDeControles.Linea.ENTREGAR:
+		return Icono.ENTREGAR
+	return ICONOS[_familia_de_la_accion(linea, mano, mira)]
 
 
-## El ícono de `boton` con estas líneas: el de la línea de su gesto. Sin una línea con ícono
-## propio, el de base, que en Agarrar/Soltar depende de si hay algo en la mano.
-static func icono(boton: Boton, lineas: Array[ReferenciaDeControles.Linea]) -> Icono:
+static func _linea_de(
+	boton: Boton, lineas: Array[ReferenciaDeControles.Linea]
+) -> ReferenciaDeControles.Linea:
 	for linea in lineas:
-		if ReferenciaDeControles.accion(linea) == accion(boton) and linea in ICONOS:
-			return ICONOS[linea]
-	match boton:
-		Boton.AGARRAR:
-			return Icono.SOLTAR if con_algo_en_la_mano(lineas) else Icono.CAJA
-		Boton.INTERACTUAR:
-			return Icono.MANO
-		_:
-			return Icono.OJO
+		if ReferenciaDeControles.accion(linea) == accion(boton):
+			return linea
+	return ReferenciaDeControles.Linea.NINGUNA
+
+
+## De qué lado está el objeto que la acción usa. Tirar usa lo de la mano, salvo que el clic sea
+## sobre algo fijo que se acciona con la mano llena o vacía.
+static func _familia_de_la_accion(
+	linea: ReferenciaDeControles.Linea,
+	mano: ReferenciaDeControles.Familia,
+	mira: ReferenciaDeControles.Familia
+) -> ReferenciaDeControles.Familia:
+	if linea in USAN_LA_MANO:
+		return mano
+	if linea in USAN_UN_PRODUCTO:
+		return ReferenciaDeControles.Familia.PRODUCTO
+	var tira := linea == ReferenciaDeControles.Linea.INTERACTUAR_PRIMARIO
+	if tira and mano != ReferenciaDeControles.Familia.NINGUNA and mira not in SE_ACCIONAN:
+		return mano
+	return mira

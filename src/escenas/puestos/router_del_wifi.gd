@@ -58,6 +58,8 @@ func texto_al_examinar() -> String:
 
 ## El clic vale en todo estado: cuando no cambia el wifi, el empleado piensa algo.
 func contexto_de_interaccion(_sostenido: ObjetoDelAlmacen) -> ReferenciaDeControles.Contexto:
-	return ReferenciaDeControles.contexto_primario(
+	var contexto := ReferenciaDeControles.contexto_primario(
 		ReferenciaDeControles.Linea.INTERACTUAR_PRIMARIO, ReferenciaDeControles.Ruta.ACCIONAR
 	)
+	contexto.familia = ReferenciaDeControles.Familia.APARATO
+	return contexto

@@ -11,7 +11,11 @@ signal uso_sobre_superficie_pedido(punto: Vector3, normal: Vector3, cuerpo: Phys
 ## Las líneas de la referencia de controles, cuando cambian. Se arman una vez por paso de física
 ## con la mano y la mira de ese momento: un cambio de los dos en el mismo cuadro no publica una
 ## combinación intermedia.
-signal referencia_cambiada(lineas: Array[ReferenciaDeControles.Linea])
+signal referencia_cambiada(
+	lineas: Array[ReferenciaDeControles.Linea],
+	mano: ReferenciaDeControles.Familia,
+	mira: ReferenciaDeControles.Familia
+)
 
 ## Cuando la cadencia dice que toca un paso. No se emite por cuadro: ver `CadenciaDePasos`.
 signal paso_dado
@@ -90,6 +94,8 @@ var _en_pausa := false
 
 ## Lo último publicado: sólo se vuelve a publicar si cambia.
 var _referencia: Array[ReferenciaDeControles.Linea] = []
+## Las familias de la mano y de la mira publicadas junto con las líneas.
+var _familias := Vector2i.ZERO
 
 ## Lo que la mira tiene adelante ahora mismo. Se guarda el nodo y no el `id` porque agarrar
 ## necesita el `Node3D`; el dominio sigue viendo sólo el `int` que le pasa `_leer_la_mira()`.
@@ -735,10 +741,26 @@ func _publicar_la_referencia() -> void:
 	var lineas := ReferenciaDeControles.lineas(
 		sostenido != null, mira, contexto, suspendido, examinando
 	)
-	if lineas == _referencia:
+	var mano := ReferenciaDeControles.familia_de(sostenido)
+	var familias := Vector2i(mano, _familia_de_la_mira(contexto, suspendido))
+	if lineas == _referencia and familias == _familias:
 		return
 	_referencia = lineas
-	referencia_cambiada.emit(lineas)
+	_familias = familias
+	referencia_cambiada.emit(lineas, mano, familias.y)
+
+
+## Lo fijo lo declara quien lo atiende; lo levantable se conoce por sus datos.
+func _familia_de_la_mira(
+	contexto: ReferenciaDeControles.Contexto, suspendido: bool
+) -> ReferenciaDeControles.Familia:
+	if suspendido:
+		return ReferenciaDeControles.Familia.NINGUNA
+	if contexto.familia != ReferenciaDeControles.Familia.NINGUNA:
+		return contexto.familia
+	if _enfocado is Casillero:
+		return ReferenciaDeControles.Familia.PRODUCTO
+	return ReferenciaDeControles.familia_de(_datos_de(_enfocado))
 
 
 func _mira_sobre(cuerpo: Node3D) -> ReferenciaDeControles.Mira:

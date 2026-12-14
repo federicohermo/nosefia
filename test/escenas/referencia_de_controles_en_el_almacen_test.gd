@@ -252,7 +252,8 @@ func test_el_foco_y_la_mano_cambian_en_el_mismo_cuadro() -> void:  # AC-PLY-090
 	var publicadas: Array[Array] = []
 	jugador.connect(
 		"referencia_cambiada",
-		func(lineas: Array[ReferenciaDeControles.Linea]) -> void: publicadas.append(lineas)
+		func(lineas: Array[ReferenciaDeControles.Linea], _mano: int, _mira: int) -> void:
+			publicadas.append(lineas)
 	)
 	_agarrar(almacen, almacen.get_node("Objetos/Balde"))
 	jugador.set("_enfocado", almacen.get("_cajas_de_productos")[0])

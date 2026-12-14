@@ -340,7 +340,8 @@ func _ready() -> void:
 	_recolector.bolsa_sacada.connect(_al_sacar_una_bolsa)
 	_jugador.uso_pedido.connect(_usar_un_tacho)
 	_jugador.consultar_interaccion_con(_contexto_sobre_un_tacho)
-	_jugador.referencia_cambiada.connect(_hud.pintar_referencia)
+	# El HUD escribe las líneas; las familias son de los íconos táctiles.
+	_jugador.referencia_cambiada.connect(_hud.pintar_referencia.unbind(2))
 	(get_node("Interfaz/ControlesTactiles") as ControlesTactiles).seguir_la_partida(_partida)
 	_recolector.objeto_tirado.connect(_contenedor.recibir)
 	_recolector.objeto_tirado.connect(_al_tirar_un_objeto)

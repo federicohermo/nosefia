@@ -263,3 +263,45 @@ func test_examinando_ofrece_volver_por_la_accion_de_examinar() -> void:  # AC-PL
 		assert_str(R.accion(L.VOLVER)).is_equal(ReglasDeLosObjetos.ACCION_EXAMINAR)
 	assert_array(R.lineas(true, M.FIJO, R.Contexto.new(), true)).is_empty()
 	assert_array(R.lineas(true, M.FIJO, R.Contexto.new(), false, false)).is_not_empty()
+
+
+func test_cada_cosa_que_se_levanta_tiene_su_familia() -> void:  # AC-PLY-281
+	var carpeta := "res://src/dominio/"
+	var casos := {
+		"almacen/balde": R.Familia.BALDE,
+		"almacen/mopa": R.Familia.MOPA,
+		"almacen/caja_de_reposicion": R.Familia.CAJA,
+		"almacen/lata_de_tomate": R.Familia.PRODUCTO,
+		"almacen/jabon_azul": R.Familia.PRODUCTO,
+		"almacen/jabon_rosa": R.Familia.PRODUCTO,
+		"almacen/jabon_amarillo": R.Familia.PRODUCTO,
+		"almacen/bolsa_de_basura_1": R.Familia.BOLSA,
+		"almacen/bolsa_de_basura_2": R.Familia.BOLSA,
+		"almacen/bolsa_de_basura_3": R.Familia.BOLSA,
+		"almacen/cuaderno_del_deposito": R.Familia.PAPEL,
+		"investigacion/documento_impreso": R.Familia.PAPEL,
+		"investigacion/nota_bajo_la_puerta": R.Familia.PAPEL,
+		"investigacion/llave": R.Familia.OTRO,
+		"investigacion/palanca": R.Familia.OTRO,
+		"investigacion/colilla": R.Familia.OTRO,
+	}
+	for ruta: String in casos:
+		var objeto := load(carpeta + ruta + ".tres") as ObjetoDelAlmacen
+		assert_int(R.familia_de(objeto)).is_equal(casos[ruta])
+	var unidad := UnidadDeProducto.new(Catalogo.de(Producto.Id.ACTRONCITO))
+	assert_int(R.familia_de(unidad)).is_equal(R.Familia.PRODUCTO)
+	var vacio: Array[Producto] = []
+	var ticket := Ticket.new(vacio, 1, 1, "")
+	assert_int(R.familia_de(ticket)).is_equal(R.Familia.PAPEL)
+	assert_int(R.familia_de(null)).is_equal(R.Familia.NINGUNA)
+
+
+func test_cada_puesto_declara_la_familia_de_lo_que_se_mira() -> void:  # AC-PLY-282
+	assert_int(R.contexto_de_atencion(true, false, false).familia).is_equal(R.Familia.PERSONA)
+	assert_int(R.contexto_del_lector(null, true).familia).is_equal(R.Familia.LECTOR)
+	assert_int(R.contexto_del_lector(null, false).familia).is_equal(R.Familia.NINGUNA)
+	assert_int(R.contexto_del_tacho(true, false).familia).is_equal(R.Familia.BOLSA)
+	assert_int(R.contexto_del_contenedor(true).familia).is_equal(R.Familia.BOLSA)
+	assert_int(R.contexto_de_la_tapa(false, false, false).familia).is_equal(R.Familia.BOLSA)
+	assert_int(R.contexto_de_lo_fijo(false, true).familia).is_equal(R.Familia.PAPEL)
+	assert_int(R.contexto_de_lo_fijo().familia).is_equal(R.Familia.NINGUNA)

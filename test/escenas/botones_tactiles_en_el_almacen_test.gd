@@ -3,6 +3,7 @@ extends "res://test/escenas/local_tactil.gd"
 
 const Puesto := preload("res://src/escenas/puestos/ventanilla.gd")
 const RelojDePrueba := preload("res://test/reloj_de_prueba.gd")
+const Casillero := preload("res://src/escenas/puestos/zona_de_reposicion.gd")
 
 
 func _puerta_del_deposito() -> Node3D:
@@ -75,7 +76,7 @@ func test_la_caja_abre_y_la_mano_no() -> void:  # AC-PLY-227
 	assert_bool(puerta.abierta()).is_true()
 
 
-func test_sin_gesto_se_ocultan_y_soltar_con_algo_en_la_mano() -> void:  # AC-PLY-229
+func test_sin_gesto_se_ocultan() -> void:  # AC-PLY-229
 	await _abrir()
 	await _enfocar(null)
 	for nombre: StringName in [
@@ -86,12 +87,9 @@ func test_sin_gesto_se_ocultan_y_soltar_con_algo_en_la_mano() -> void:  # AC-PLY
 	await _enfocar(_almacen.get_node("Objetos/Balde"))
 	assert_bool(_se_ve(ControlesTactiles.AGARRAR)).is_true()
 	assert_bool(_se_ve(ControlesTactiles.EXAMINAR)).is_true()
-	assert_object(_icono(ControlesTactiles.AGARRAR)).is_same(ControlesTactiles.ICONO_CAJA)
 	await _balde_en_la_mano()
-	assert_object(_icono(ControlesTactiles.AGARRAR)).is_same(ControlesTactiles.ICONO_SOLTAR)
 	await _tocar(ControlesTactiles.AGARRAR)
 	await _enfocar(null)
-	assert_object(_icono(ControlesTactiles.AGARRAR)).is_same(ControlesTactiles.ICONO_CAJA)
 	assert_bool(_se_ve(ControlesTactiles.AGARRAR)).is_false()
 
 
@@ -304,34 +302,90 @@ func test_la_puerta_cambia_el_dibujo_y_no_el_boton() -> void:  # AC-PLY-266
 	assert_that(_rect(_control(caja))).is_equal(antes)
 
 
-func test_la_caja_de_producto_saca_y_mete() -> void:  # AC-PLY-266
-	await _abrir()
-	var caja: Node3D = _almacen.get("_cajas_de_productos")[Producto.Id.ACTRONCITO]
-	var icono := await _icono_sobre(caja, ControlesTactiles.INTERACTUAR)
-	assert_object(icono).is_same(_dibujo(BotonesTactiles.Icono.SACAR))
+func _caja_de_producto() -> Node3D:
+	return _almacen.get("_cajas_de_productos")[Producto.Id.ACTRONCITO]
+
+
+## Una unidad en la mano, sacada de su caja con el botón.
+func _producto_en_la_mano() -> void:
+	await _enfocar(_caja_de_producto())
 	await _tocar(ControlesTactiles.INTERACTUAR)
 	assert_object(_en_la_mano() as UnidadDeProducto).is_not_null()
-	icono = await _icono_sobre(caja, ControlesTactiles.AGARRAR)
-	assert_object(icono).is_same(_dibujo(BotonesTactiles.Icono.METER))
 
 
-func test_la_mopa_sobre_una_mancha() -> void:  # AC-PLY-266
+func test_la_caja_de_producto_saca_y_mete() -> void:  # AC-PLY-266, AC-PLY-277
 	await _abrir()
+	var caja := _caja_de_producto()
+	var icono := await _icono_sobre(caja, ControlesTactiles.AGARRAR)
+	assert_object(icono).is_same(_dibujo(BotonesTactiles.Icono.CAJA))
+	icono = await _icono_sobre(caja, ControlesTactiles.INTERACTUAR)
+	assert_object(icono).is_same(_dibujo(BotonesTactiles.Icono.PRODUCTO))
+	await _producto_en_la_mano()
+	icono = await _icono_sobre(caja, ControlesTactiles.AGARRAR)
+	assert_object(icono).is_same(_dibujo(BotonesTactiles.Icono.PRODUCTO))
+	await _enfocar(null)
+	assert_object(_icono(ControlesTactiles.AGARRAR)).is_same(
+		_dibujo(BotonesTactiles.Icono.PRODUCTO)
+	)
+	var zonas: Array[Node] = _almacen.get("_reposicion_manual").find_children(
+		"ZonaDe*", "Node3D", false, false
+	)
+	var casillero: Node3D = zonas[0].get_child(0)
+	casillero.set("papel", Casillero.Papel.AGARRAR)
+	icono = await _icono_sobre(casillero, ControlesTactiles.AGARRAR)
+	assert_object(icono).is_same(_dibujo(BotonesTactiles.Icono.PRODUCTO))
+
+
+func test_las_herramientas_conservan_su_icono() -> void:  # AC-PLY-266, AC-PLY-275
+	await _abrir()
+	var icono := await _icono_sobre(_balde, ControlesTactiles.AGARRAR)
+	assert_object(icono).is_same(_dibujo(BotonesTactiles.Icono.BALDE))
+	await _balde_en_la_mano()
+	assert_object(_icono(ControlesTactiles.AGARRAR)).is_same(_dibujo(BotonesTactiles.Icono.BALDE))
+	await _tocar(ControlesTactiles.AGARRAR)
 	var mopa: Node3D = _almacen.get_node("Objetos/Mopa")
+	icono = await _icono_sobre(mopa, ControlesTactiles.AGARRAR)
+	assert_object(icono).is_same(_dibujo(BotonesTactiles.Icono.MOPA))
 	var agarre: Agarre = _almacen.get("_agarre")
 	assert_bool(agarre.pedir_agarrar(mopa.get("datos"), mopa)).is_true()
 	var mancha: Node3D = _almacen.get("_limpieza").manchas()[0]
-	var icono := await _icono_sobre(mancha, ControlesTactiles.INTERACTUAR)
+	icono = await _icono_sobre(mancha, ControlesTactiles.INTERACTUAR)
 	assert_object(icono).is_same(_dibujo(BotonesTactiles.Icono.MOPA))
 
 
-func test_frente_al_comprador_se_habla() -> void:  # AC-PLY-266
+func test_frente_al_comprador_se_habla() -> void:  # AC-PLY-266, AC-PLY-276
 	await _abrir()
 	RelojDePrueba.avanzar_hasta(_almacen.get("_reloj"), Vector2i(20, 30))
 	await _cuadros(4)
 	var objetivo: Node3D = _almacen.get_node("Estructura/Ventanilla/Comprador/Objetivo")
 	var icono := await _icono_sobre(objetivo, ControlesTactiles.AGARRAR)
 	assert_object(icono).is_same(_dibujo(BotonesTactiles.Icono.GLOBO))
+	await _tocar(ControlesTactiles.AGARRAR)
+	var ventanilla: Puesto = _almacen.get_node("Estructura/Ventanilla")
+	assert_bool(ventanilla.ofrece_agarrar()).is_true()
+	assert_bool(_se_ve(ControlesTactiles.AGARRAR)).is_true()
+	assert_object(_icono(ControlesTactiles.AGARRAR)).is_same(_dibujo(BotonesTactiles.Icono.GLOBO))
+
+
+func test_lo_fijo_muestra_lo_que_es() -> void:  # AC-PLY-278, AC-PLY-279
+	await _abrir()
+	var casos := {
+		"Estructura/cajaregistradora/StaticBody3D": BotonesTactiles.Icono.TICKET,
+		"Estructura/base compu/StaticBody3D": BotonesTactiles.Icono.MANO,
+		(
+			"Estructura/deposito_contenedor_grande_soporte/"
+			+ "deposito_contenedor_bisagra_izquierda/CuerpoDeLaTapa"
+		):
+		BotonesTactiles.Icono.BOLSA,
+		"Estructura/puerta/CuerpoDeLaHoja": BotonesTactiles.Icono.PUERTA,
+	}
+	for ruta: String in casos:
+		var icono := await _icono_sobre(_almacen.get_node(ruta), ControlesTactiles.AGARRAR)
+		assert_object(icono).is_same(_dibujo(casos[ruta]))
+	await _producto_en_la_mano()
+	var lector: Node3D = _almacen.get_node("Estructura/Lector")
+	var icono := await _icono_sobre(lector, ControlesTactiles.AGARRAR)
+	assert_object(icono).is_same(_dibujo(BotonesTactiles.Icono.LECTOR))
 
 
 func test_examinando_el_ojo_es_volver() -> void:  # AC-PLY-266

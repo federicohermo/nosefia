@@ -50,15 +50,16 @@ const BORDE_CALIDO := Color("e6e8e3")
 const ICONO_PAUSA := preload("res://assets/ui/manada/tactil/pausa.svg")
 const ICONO_CERRAR := preload("res://assets/ui/manada/tactil/cerrar.svg")
 const ICONO_CAJA := preload("res://assets/ui/manada/tactil/caja.svg")
-const ICONO_SOLTAR := preload("res://assets/ui/manada/tactil/soltar.svg")
+const ICONO_PRODUCTO := preload("res://assets/ui/manada/tactil/producto.svg")
 const ICONO_MANO := preload("res://assets/ui/manada/tactil/mano.svg")
 const ICONO_OJO := preload("res://assets/ui/manada/tactil/ojo.svg")
-const ICONO_METER := preload("res://assets/ui/manada/tactil/meter.svg")
+const ICONO_TICKET := preload("res://assets/ui/manada/tactil/ticket.svg")
 const ICONO_PUERTA := preload("res://assets/ui/manada/tactil/puerta.svg")
 const ICONO_ENTREGAR := preload("res://assets/ui/manada/tactil/entregar.svg")
 const ICONO_BALDE := preload("res://assets/ui/manada/tactil/balde.svg")
 const ICONO_GLOBO := preload("res://assets/ui/manada/tactil/globo.svg")
-const ICONO_SACAR := preload("res://assets/ui/manada/tactil/sacar.svg")
+const ICONO_BOLSA := preload("res://assets/ui/manada/tactil/bolsa.svg")
+const ICONO_LECTOR := preload("res://assets/ui/manada/tactil/lector.svg")
 const ICONO_MOPA := preload("res://assets/ui/manada/tactil/mopa.svg")
 const ICONO_VOLVER := preload("res://assets/ui/manada/tactil/volver.svg")
 const ICONO_AGACHARSE := preload("res://assets/ui/manada/tactil/agacharse.svg")
@@ -86,15 +87,16 @@ const BOTONES := {
 ## El dibujo de cada ícono de acción.
 const ICONOS := {
 	BotonesTactiles.Icono.CAJA: ICONO_CAJA,
-	BotonesTactiles.Icono.SOLTAR: ICONO_SOLTAR,
-	BotonesTactiles.Icono.METER: ICONO_METER,
-	BotonesTactiles.Icono.PUERTA: ICONO_PUERTA,
-	BotonesTactiles.Icono.ENTREGAR: ICONO_ENTREGAR,
+	BotonesTactiles.Icono.PRODUCTO: ICONO_PRODUCTO,
+	BotonesTactiles.Icono.TICKET: ICONO_TICKET,
+	BotonesTactiles.Icono.BOLSA: ICONO_BOLSA,
 	BotonesTactiles.Icono.BALDE: ICONO_BALDE,
-	BotonesTactiles.Icono.GLOBO: ICONO_GLOBO,
-	BotonesTactiles.Icono.MANO: ICONO_MANO,
-	BotonesTactiles.Icono.SACAR: ICONO_SACAR,
 	BotonesTactiles.Icono.MOPA: ICONO_MOPA,
+	BotonesTactiles.Icono.PUERTA: ICONO_PUERTA,
+	BotonesTactiles.Icono.LECTOR: ICONO_LECTOR,
+	BotonesTactiles.Icono.GLOBO: ICONO_GLOBO,
+	BotonesTactiles.Icono.ENTREGAR: ICONO_ENTREGAR,
+	BotonesTactiles.Icono.MANO: ICONO_MANO,
 	BotonesTactiles.Icono.OJO: ICONO_OJO,
 	BotonesTactiles.Icono.VOLVER: ICONO_VOLVER,
 }
@@ -132,6 +134,8 @@ var _apretadas: Dictionary[int, StringName] = {}
 ## Las acciones que aprieta el joystick: sólo se sueltan éstas, no las del teclado.
 var _empujadas: Dictionary[StringName, bool] = {}
 var _lineas: Array[ReferenciaDeControles.Linea] = []
+var _en_la_mano := ReferenciaDeControles.Familia.NINGUNA
+var _en_la_mira := ReferenciaDeControles.Familia.NINGUNA
 var _suspendido := func() -> bool: return false
 var _examinando := func() -> bool: return false
 var _activo := false
@@ -262,8 +266,14 @@ func camina_con_el_joystick() -> bool:
 	return JOYSTICK in _dedos.values()
 
 
-func pintar_referencia(lineas: Array[ReferenciaDeControles.Linea]) -> void:
+func pintar_referencia(
+	lineas: Array[ReferenciaDeControles.Linea],
+	mano: ReferenciaDeControles.Familia,
+	mira: ReferenciaDeControles.Familia
+) -> void:
 	_lineas = lineas.duplicate()
+	_en_la_mano = mano
+	_en_la_mira = mira
 
 
 ## La partida recuerda si la vista ya se giró deslizando.
@@ -501,11 +511,14 @@ func _pintar() -> void:
 	_deslizar.visible = en_juego and not _partida.vista_deslizada
 	var examinando := bool(_examinando.call()) and not en_pausa
 	var esperan_agarrar := not en_pausa and _ofrecido(BotonesTactiles.METODO_OFRECE_AGARRAR)
+	# Quien espera Agarrar/Soltar es la conversación de la ventanilla, que no publica línea.
+	var mira := ReferenciaDeControles.Familia.PERSONA if esperan_agarrar else _en_la_mira
 	for nombre: StringName in BOTONES:
 		var esperado := nombre == AGARRAR and esperan_agarrar
 		var ofrece := esperado or BotonesTactiles.ofrece(BOTONES[nombre], _lineas)
 		_controles[nombre].visible = esperado or ((en_juego or examinando) and ofrece)
-		_poner_el_icono(nombre, ICONOS[BotonesTactiles.icono(BOTONES[nombre], _lineas)])
+		var icono := BotonesTactiles.icono(BOTONES[nombre], _lineas, _en_la_mano, mira)
+		_poner_el_icono(nombre, ICONOS[icono])
 	var de_esc := _pausa.accion_de_esc()
 	_controles[SALIDA].visible = de_esc != Pausa.Accion.NADA
 	var pausa := de_esc == Pausa.Accion.PAUSAR and not _sale_con_el_clic(de_esc)
