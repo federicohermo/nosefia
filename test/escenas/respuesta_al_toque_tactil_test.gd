@@ -268,8 +268,10 @@ func test_al_irse_la_persiana_todos_los_controles_entran_con_fundido() -> void: 
 	_asentar_los_fundidos()
 	var persiana: PersianaDeLaNoche = _almacen.get_node("Interfaz/PersianaDeLaNoche")
 	persiana.mostrar_baja()
+	assert_bool(persiana.en_pantalla()).is_true()
 	_asentar_los_fundidos()
 	persiana.terminar()
+	assert_bool(persiana.en_pantalla()).is_false()
 	_pasar(0.0)
 	_afirmar_que_entran_con_fundido()
 
