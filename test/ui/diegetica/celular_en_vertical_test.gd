@@ -212,6 +212,17 @@ func test_en_vertical_los_costados_dejan_su_aire() -> void:
 	assert_float(TELEFONO.x - historial.end.x).is_equal_approx(aire, 0.5)
 
 
+func test_en_vertical_la_ayuda_deja_abajo_el_aire_de_los_costados() -> void:
+	await _abrir(TELEFONO)
+	var conversacion := _conversacion()
+	_pantalla.mostrar_chat(conversacion, conversacion.mensajes, false, 1)
+	_terminar()
+	await _cuadros()
+	var ayuda := _en_pantalla(_pantalla.get("_ayuda"))
+	var aire := PantallaDelCelular.MARGEN_LATERAL_EN_VERTICAL
+	assert_float(TELEFONO.y - ayuda.end.y).is_equal_approx(aire, 0.5)
+
+
 func test_en_vertical_nada_queda_en_la_franja_de_los_botones() -> void:  # AC-INV-247
 	await _abrir(TELEFONO)
 	var zona := _zona_del_boton(TELEFONO)
