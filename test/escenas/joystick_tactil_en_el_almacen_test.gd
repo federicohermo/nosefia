@@ -86,6 +86,7 @@ func test_el_joystick_camina_como_el_del_mando_y_vuelve_al_centro() -> void:  # 
 	assert_bool(aro.grow(0.5).encloses(perilla)).is_true()
 	_dedo(0, lejos, false)
 	await _cuadros()
+	_asentar_los_fundidos()
 	assert_bool(_control(ControlesTactiles.JOYSTICK).visible).is_false()
 	assert_bool(_nada_apretado()).is_true()
 
@@ -300,6 +301,7 @@ func test_el_joystick_aparece_donde_apoya_el_pulgar() -> void:  # AC-PLY-255
 		_dedo(1, en, false)
 		_dedo(0, en, false)
 		await _cuadros()
+		_asentar_los_fundidos()
 		assert_bool(aro.visible).is_false()
 
 
@@ -331,6 +333,7 @@ func test_deslizar_se_va_con_el_primer_giro() -> void:  # AC-PLY-256
 	assert_bool(pista.is_visible_in_tree()).is_true()
 	_deslizar(0, _punto_de_la_mirada(), recorrido)
 	await _cuadros()
+	_asentar_los_fundidos()
 	assert_bool(pista.visible).is_false()
 	assert_bool(partida.vista_deslizada).is_true()
 

@@ -64,3 +64,26 @@ func test_sin_el_dedo_en_el_joystick_la_vista_no_sigue() -> void:  # AC-PLY-264
 	mando.axis_value = 0.0
 	_entregar(mando)
 	assert_float(giro).is_equal(0.0)
+
+
+func _velocidad() -> Vector3:
+	return _jugador.call("_velocidad_horizontal")
+
+
+func test_con_la_perilla_a_un_costado_el_cuerpo_avanza_sin_correrse() -> void:  # AC-PLY-284
+	await _abrir()
+	_jugador.set_process(false)
+	_llevar_la_perilla(Vector2.RIGHT)
+	var velocidad := _velocidad()
+	var adelante := -_jugador.global_basis.z
+	assert_float(velocidad.dot(adelante)).is_greater(0.0)
+	assert_float(velocidad.dot(_jugador.global_basis.x)).is_equal_approx(0.0, 1e-4)
+
+
+func test_con_la_tecla_sin_el_dedo_el_cuerpo_se_corre_de_lado() -> void:  # AC-PLY-284
+	await _abrir()
+	_jugador.set_process(false)
+	Input.action_press(ReglasDelJugador.ACCION_DERECHA)
+	var velocidad := _velocidad()
+	assert_float(velocidad.dot(_jugador.global_basis.x)).is_greater(0.0)
+	assert_float(velocidad.dot(-_jugador.global_basis.z)).is_equal_approx(0.0, 1e-4)

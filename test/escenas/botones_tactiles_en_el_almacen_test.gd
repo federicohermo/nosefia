@@ -20,8 +20,10 @@ func _se_ve(nombre: StringName) -> bool:
 
 ## Cuánto sobresale el realce de un botón apretado; suelto, nada.
 func _realce(nombre: StringName) -> float:
-	var estilo := _control(nombre).get_theme_stylebox(&"panel") as StyleBoxFlat
-	return 0.0 if estilo == null else estilo.get_expand_margin(SIDE_LEFT)
+	var halo := _control(nombre).get_node("Brillo") as Panel
+	if not halo.visible:
+		return 0.0
+	return (halo.get_theme_stylebox(&"panel") as StyleBoxFlat).get_expand_margin(SIDE_LEFT)
 
 
 func _icono(nombre: StringName) -> Texture2D:
@@ -90,6 +92,7 @@ func test_sin_gesto_se_ocultan() -> void:  # AC-PLY-229
 	await _balde_en_la_mano()
 	await _tocar(ControlesTactiles.AGARRAR)
 	await _enfocar(null)
+	_asentar_los_fundidos()
 	assert_bool(_se_ve(ControlesTactiles.AGARRAR)).is_false()
 
 
@@ -97,6 +100,7 @@ func test_con_la_computadora_o_examinando_se_ocultan() -> void:  # AC-PLY-230
 	await _abrir()
 	_computadora().call("abrir")
 	await _cuadros()
+	_asentar_los_fundidos()
 	for nombre: StringName in [
 		ControlesTactiles.JOYSTICK,
 		ControlesTactiles.AGARRAR,
@@ -110,6 +114,7 @@ func test_con_la_computadora_o_examinando_se_ocultan() -> void:  # AC-PLY-230
 	await _tocar(ControlesTactiles.EXAMINAR)
 	_jugador.call("_publicar_la_referencia")
 	await _cuadros()
+	_asentar_los_fundidos()
 	assert_bool(_control(ControlesTactiles.EXAMINAR).visible).is_true()
 	assert_bool(_control(ControlesTactiles.AGARRAR).visible).is_false()
 	assert_bool(_control(ControlesTactiles.JOYSTICK).visible).is_false()
@@ -138,6 +143,7 @@ func test_el_boton_es_la_pausa_o_la_salida_segun_esc() -> void:  # AC-PLY-232
 	add_child(epilogo)
 	pausa.epilogo = epilogo
 	await _cuadros()
+	_asentar_los_fundidos()
 	assert_bool(_control(ControlesTactiles.SALIDA).visible).is_false()
 
 
@@ -256,6 +262,7 @@ func test_el_boton_apretado_se_ve() -> void:  # AC-PLY-258
 		assert_float(_realce(nombre)).is_greater(0.0)
 		_dedo(0, _centro(nombre), false)
 		await _cuadros()
+		_controles.call("_process", ReglasDelJugador.DURACION_DEL_BRILLO * 2.0)
 		assert_float(_realce(nombre)).is_zero()
 
 

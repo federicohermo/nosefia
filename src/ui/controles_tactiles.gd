@@ -42,6 +42,9 @@ const LIBRE_EN_VERTICAL := Vector3(16, 16, 300)
 ## Cuánto sobresale de su borde el botón apretado, para que el dedo no lo tape.
 const REALCE := 14.0
 const FONDO_APRETADO := Color(1.0, 1.0, 1.0, 0.35)
+## El resplandor del botón apretado: sale por fuera del realce, a la vista aunque el dedo lo cubra.
+const BRILLO := Color(1.0, 1.0, 1.0, 0.55)
+const ALCANCE_DEL_BRILLO := 22
 const FONDO := Color(0.0, 0.0, 0.0, 0.45)
 const FONDO_DEL_JOYSTICK := Color(0.0, 0.0, 0.0, 0.35)
 const BORDE := Color.WHITE
@@ -78,6 +81,7 @@ const INTERACTUAR := &"Interactuar"
 const EXAMINAR := &"Examinar"
 const AGACHARSE := &"Agacharse"
 const MIRADA := &"Mirada"
+const DESLIZAR := &"Deslizar"
 
 const BOTONES := {
 	AGARRAR: BotonesTactiles.Boton.AGARRAR,
@@ -119,8 +123,14 @@ const ESQUINAS_EN_VERTICAL := {
 var _marco: Control
 var _controles: Dictionary[StringName, Control] = {}
 var _iconos: Dictionary[StringName, TextureRect] = {}
-## Las dos caras de cada botón: la suelta y la apretada.
-var _caras: Dictionary[StringName, Array] = {}
+## El brillo de cada botón apretado: un panel detrás del ícono que se apaga al soltar.
+var _halos: Dictionary[StringName, Panel] = {}
+var _brillos: Dictionary[StringName, FundidoDeControl] = {}
+## Cuáles de los controles se ofrecen ahora, y cuánto se ven mientras entran o salen. Lo que se
+## está yendo sigue dibujándose, pero ya no recibe toques.
+var _ofrecidos: Dictionary[StringName, bool] = {}
+var _fundidos: Dictionary[StringName, FundidoDeControl] = {}
+var _vibrar: Callable = _vibrar_en_el_navegador
 var _perilla: Panel
 var _deslizar: HBoxContainer
 var _partida := Partida.nueva()
@@ -281,7 +291,7 @@ func seguir_la_partida(partida: Partida) -> void:
 	_partida = partida
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_soltar_el_agache_tocado()
 	var activo := DetectorDeModoDeEntrada.tactil_activo()
 	if activo != _activo:
@@ -292,6 +302,7 @@ func _process(_delta: float) -> void:
 	if pantalla != _pantalla:
 		_acomodar(pantalla)
 	_pintar()
+	_avanzar_los_fundidos(delta)
 
 
 func _notification(que: int) -> void:
@@ -354,7 +365,6 @@ func _en_la_mitad_derecha(punto: Vector2) -> bool:
 func _sacar_el_joystick(punto: Vector2) -> void:
 	var joystick := _controles[JOYSTICK]
 	joystick.position = punto - joystick.size / 2.0
-	joystick.visible = true
 	_inclinar(punto)
 
 
@@ -383,7 +393,7 @@ func _levantar(dedo: int) -> void:
 func _control_en(punto: Vector2) -> StringName:
 	for nombre: StringName in _controles:
 		var control := _controles[nombre]
-		if nombre == JOYSTICK or not control.is_visible_in_tree():
+		if nombre == JOYSTICK or not _se_toca(nombre):
 			continue
 		var adentro := (
 			Rect2(control.position, control.size).has_point(punto)
@@ -396,6 +406,10 @@ func _control_en(punto: Vector2) -> StringName:
 
 
 func _tocar(dedo: int, control: StringName) -> void:
+	# El brillo se enciende acá y no al leer los dedos: un toque que entra y sale en un solo cuadro
+	# tiene que brillar igual.
+	_brillos[control].llenar()
+	_vibrar.call(ReglasDelJugador.VIBRACION_AL_APRETAR_MS)
 	if control == AGACHARSE:
 		# Por sondeo y no por evento: el agache se lee una vez por cuadro, y un toque entero
 		# puede entrar en uno solo.
@@ -465,7 +479,6 @@ func _soltar_el_joystick() -> void:
 	for accion: StringName in _empujadas.keys():
 		_empujar(accion, 0.0)
 	_poner_la_perilla(Vector2.ZERO)
-	_controles[JOYSTICK].visible = false
 
 
 ## El dedo que está sobre un botón lo conserva: el botón se ve apretado hasta que se levanta.
@@ -507,31 +520,54 @@ func _pintar() -> void:
 	# En pausa no queda nada sobre el menú, que ya tiene cómo reanudar.
 	_marco.visible = not en_pausa
 	_celular.oculto_en_pausa = en_pausa
-	_controles[AGACHARSE].visible = en_juego
-	_deslizar.visible = en_juego and not _partida.vista_deslizada
+	_ofrecidos[AGACHARSE] = en_juego
+	_ofrecidos[DESLIZAR] = en_juego and not _partida.vista_deslizada
+	_ofrecidos[JOYSTICK] = JOYSTICK in _dedos.values()
 	var examinando := bool(_examinando.call()) and not en_pausa
 	var esperan_agarrar := not en_pausa and _ofrecido(BotonesTactiles.METODO_OFRECE_AGARRAR)
 	for nombre: StringName in BOTONES:
 		var esperado := nombre == AGARRAR and esperan_agarrar
 		var ofrece := esperado or BotonesTactiles.ofrece(BOTONES[nombre], _lineas)
-		_controles[nombre].visible = esperado or ((en_juego or examinando) and ofrece)
+		_ofrecidos[nombre] = esperado or ((en_juego or examinando) and ofrece)
 		var icono := BotonesTactiles.icono(BOTONES[nombre], _lineas, _en_la_mano, _en_la_mira)
 		_poner_el_icono(nombre, ICONOS[icono])
 	var de_esc := _pausa.accion_de_esc()
-	_controles[SALIDA].visible = de_esc != Pausa.Accion.NADA
+	_ofrecidos[SALIDA] = de_esc != Pausa.Accion.NADA
 	var pausa := de_esc == Pausa.Accion.PAUSAR and not _sale_con_el_clic(de_esc)
 	_poner_el_icono(SALIDA, ICONO_PAUSA if pausa else ICONO_CERRAR)
-	_controles[CELULAR].visible = _celular.recordatorio_a_la_vista
-	_marcar_los_apretados()
+	_ofrecidos[CELULAR] = _celular.recordatorio_a_la_vista
 
 
-func _marcar_los_apretados() -> void:
+## Cada control entra o sale de a poco. El brillo de un botón sigue al dedo y se apaga al soltarlo.
+func _avanzar_los_fundidos(delta: float) -> void:
+	for nombre: StringName in _fundidos:
+		var fundido := _fundidos[nombre]
+		var ofrecido: bool = _ofrecidos.get(nombre, false)
+		fundido.avanzar(delta, ofrecido)
+		var nodo := _nodo_de(nombre)
+		nodo.visible = ofrecido or fundido.esta_visible()
+		nodo.modulate.a = fundido.opacidad()
 	var tocados := _dedos.values()
-	for nombre: StringName in _caras:
-		var cara: StyleBox = _caras[nombre][1 if nombre in tocados else 0]
-		# Reescribir la misma cara lo redibuja en cada cuadro.
-		if _controles[nombre].get_theme_stylebox(&"panel") != cara:
-			_controles[nombre].add_theme_stylebox_override(&"panel", cara)
+	for nombre: StringName in _brillos:
+		var brillo := _brillos[nombre]
+		brillo.avanzar(delta, nombre in tocados)
+		_halos[nombre].visible = brillo.esta_visible()
+		_halos[nombre].modulate.a = brillo.opacidad()
+
+
+func _nodo_de(nombre: StringName) -> Control:
+	return _deslizar if nombre == DESLIZAR else _controles[nombre]
+
+
+## Un control recibe toques mientras se ofrece, no mientras se está yendo.
+func _se_toca(nombre: StringName) -> bool:
+	return _marco.is_visible_in_tree() and _ofrecidos.get(nombre, false)
+
+
+## Donde el navegador no vibra, no pasa nada. `navigator.vibrate` no existe en todos.
+func _vibrar_en_el_navegador(milisegundos: int) -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("try { navigator.vibrate?.(%d); } catch (e) {}" % milisegundos)
 
 
 ## En la ventanilla Esc pausa, y la salida es la del clic derecho.
@@ -604,11 +640,21 @@ func _armar_el_boton(nombre: StringName, lado: float, icono: Texture2D, borde: C
 	_preparar_el_realce(nombre, lado / 2.0)
 
 
+## El brillo es un panel propio detrás del ícono, con el realce y un resplandor que sale de él.
 func _preparar_el_realce(nombre: StringName, radio: float) -> void:
 	var redondeo := 0.0 if radio == 0.0 else radio + REALCE
 	var apretada := _estilo(FONDO_APRETADO, BORDE, 3, redondeo)
 	apretada.set_expand_margin_all(REALCE)
-	_caras[nombre] = [_controles[nombre].get_theme_stylebox(&"panel"), apretada]
+	apretada.shadow_color = BRILLO
+	apretada.shadow_size = ALCANCE_DEL_BRILLO
+	var caja := _controles[nombre]
+	var halo := _panel(caja.size.x, apretada)
+	halo.name = "Brillo"
+	halo.visible = false
+	caja.add_child(halo)
+	caja.move_child(halo, 0)
+	_halos[nombre] = halo
+	_brillos[nombre] = FundidoDeControl.new(0.0, ReglasDelJugador.DURACION_DEL_BRILLO)
 
 
 func _armar_el_joystick() -> void:
@@ -625,7 +671,8 @@ func _armar_el_joystick() -> void:
 
 func _armar_la_indicacion() -> void:
 	_deslizar = HBoxContainer.new()
-	_deslizar.name = "Deslizar"
+	_deslizar.name = DESLIZAR
+	_fundidos[DESLIZAR] = _un_fundido()
 	_deslizar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_deslizar.add_theme_constant_override(&"separation", 8)
 	var texto := Label.new()
@@ -638,6 +685,12 @@ func _armar_la_indicacion() -> void:
 	_marco.add_child(_deslizar)
 
 
+static func _un_fundido() -> FundidoDeControl:
+	return FundidoDeControl.new(
+		ReglasDelJugador.DURACION_DEL_FUNDIDO, ReglasDelJugador.DURACION_DEL_FUNDIDO
+	)
+
+
 func _caja(nombre: StringName, lado: float, estilo: StyleBox) -> Panel:
 	var panel := _panel(lado, estilo)
 	_agregar(nombre, panel, lado)
@@ -645,6 +698,7 @@ func _caja(nombre: StringName, lado: float, estilo: StyleBox) -> Panel:
 
 
 func _agregar(nombre: StringName, control: Control, lado: float) -> void:
+	_fundidos[nombre] = _un_fundido()
 	control.name = nombre
 	control.size = Vector2.ONE * lado
 	control.mouse_filter = Control.MOUSE_FILTER_IGNORE

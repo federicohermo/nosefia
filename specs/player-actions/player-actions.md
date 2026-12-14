@@ -3,7 +3,7 @@ schema_version: 1
 capability_id: CAP-PLY
 status: ratified
 owner: por definir
-provenance: GDD «Controles»; fichas «8. Tarea: Reposición», «Notas», «Interfaces virtuales durante la jornada» y «Referencia de controles»; decisiones de #368, #369, #370, #373 y #382; migración de los specs 003, 004, 006, 014, 034, 043; fichas de interacción, limpieza y basura revisadas el 2026-10-15; decisiones de #425, bordes de GJ-52 (#428) e interacción directa con compradores (#429); ocho jornadas de #526; cuartito de limpieza de #541; depósito trabado en la jornada 1 y baño abierto en todas de #574; salida voluntaria de #573; ticket escrito de #580; agacharse de #177; empuje de útiles y bolsas de #563; hoja que se frena con lo pesado de #218; patada a la unidad de #219; compuerta del mostrador empujada de #695; Esc que sale de las interfaces de #607; joystick de #380; la fila «7B» de la lista de pistas e hipótesis y la fila «Palanca» de «Objetos interactuables», de #790; la fila «Llave» de «Objetos interactuables», de #810; la tapa del contenedor que ofrece lo mismo que el cuerpo de #868, ficha GJ-84; correr con Shift y agacharse en Ctrl, decididos por el dueño sin issue; correr a 1,4 y agacharse como interruptor, del QA de #942; vista en vertical y referencia dentro de la pantalla, GJ-107 y decisiones del 2026-12-11 (#988); el toque en modo táctil, decisiones del dueño del 2026-12-11 sobre los controles para celular, #987; controles en pantalla, GJ-107, frame «CONTROLES – TÁCTIL» y decisiones del 2026-12-11, #989; controles táctiles según la guía de Apple «Game controls», QA del 2026-12-12 sobre #989; los puestos del local con el dedo y en vertical, GJ-107 y decisiones del 2026-12-11, #992; diseño vertical propio de cada puesto y textos legibles a 390×844, QA del 2026-12-12 sobre #992; varios dedos a la vez, Agacharse al alcance del pulgar y la vista que sigue al paso, QA del 2026-12-13 en un Android sobre #989; los íconos de los botones de acción según la mano y la mira, QA del 2026-12-14 sobre #989; el ícono que sigue al objeto y no al verbo, con el lector, el producto y la caja de tickets, segunda parte del QA del 2026-12-14 sobre #989
+provenance: GDD «Controles»; fichas «8. Tarea: Reposición», «Notas», «Interfaces virtuales durante la jornada» y «Referencia de controles»; decisiones de #368, #369, #370, #373 y #382; migración de los specs 003, 004, 006, 014, 034, 043; fichas de interacción, limpieza y basura revisadas el 2026-10-15; decisiones de #425, bordes de GJ-52 (#428) e interacción directa con compradores (#429); ocho jornadas de #526; cuartito de limpieza de #541; depósito trabado en la jornada 1 y baño abierto en todas de #574; salida voluntaria de #573; ticket escrito de #580; agacharse de #177; empuje de útiles y bolsas de #563; hoja que se frena con lo pesado de #218; patada a la unidad de #219; compuerta del mostrador empujada de #695; Esc que sale de las interfaces de #607; joystick de #380; la fila «7B» de la lista de pistas e hipótesis y la fila «Palanca» de «Objetos interactuables», de #790; la fila «Llave» de «Objetos interactuables», de #810; la tapa del contenedor que ofrece lo mismo que el cuerpo de #868, ficha GJ-84; correr con Shift y agacharse en Ctrl, decididos por el dueño sin issue; correr a 1,4 y agacharse como interruptor, del QA de #942; vista en vertical y referencia dentro de la pantalla, GJ-107 y decisiones del 2026-12-11 (#988); el toque en modo táctil, decisiones del dueño del 2026-12-11 sobre los controles para celular, #987; controles en pantalla, GJ-107, frame «CONTROLES – TÁCTIL» y decisiones del 2026-12-11, #989; controles táctiles según la guía de Apple «Game controls», QA del 2026-12-12 sobre #989; los puestos del local con el dedo y en vertical, GJ-107 y decisiones del 2026-12-11, #992; diseño vertical propio de cada puesto y textos legibles a 390×844, QA del 2026-12-12 sobre #992; varios dedos a la vez, Agacharse al alcance del pulgar y la vista que sigue al paso, QA del 2026-12-13 en un Android sobre #989; los íconos de los botones de acción según la mano y la mira, QA del 2026-12-14 sobre #989; el ícono que sigue al objeto y no al verbo, con el lector, el producto y la caja de tickets, segunda parte del QA del 2026-12-14 sobre #989; el joystick que lleva al jugador en curva y la respuesta al toque con fundidos, tercera parte del QA del 2026-12-14 sobre #989
 ---
 
 # Capacidad: lo que el empleado puede hacer
@@ -861,19 +861,26 @@ entera. La computadora con el celular a la vista es de
 En una pantalla de 390×844, cada botón, renglón y fila que se toca en los puestos de BR-PLY-094 DEBE
 medir al menos 44 puntos de lado, y cada texto que se lee al menos 16 puntos.
 
-### BR-PLY-096 — En modo táctil la vista sigue al paso
+### BR-PLY-096 — En modo táctil el joystick lleva al jugador en curva
 
 MIENTRAS un dedo camina con el joystick de la pantalla (BR-PLY-083) y el control no está
-suspendido, el sistema DEBE girar la vista hacia el lado al que apunta la perilla, de a poco y sin
-saltos. La velocidad DEBE crecer con el ángulo entre la perilla y adelante, hasta la velocidad del
-giro al paso del dominio a 90 grados, y con la inclinación. Con la perilla hacia adelante NO DEBE
-girar. Con la perilla hacia atrás, a más de **120 grados** de adelante, NO DEBE girar: se
-retrocede con la misma vista. Como el adelante sigue a la vista (BR-PLY-002), mantener la perilla
-a un costado da la vuelta hacia ese lado.
+suspendido, el paso DEBE ir siempre hacia adelante de la vista, y la parte lateral de la perilla
+DEBE girar la vista hacia ese lado en vez de desplazar al jugador de costado: el jugador gira y
+camina a la vez, en curva. El paso NO DEBE detenerse al girar: DEBE conservar al menos la
+proporción de avance al girar del dominio. Con la perilla a fondo a un costado, la vista DEBE dar
+el cuarto de vuelta en menos de un segundo: el giro es claro y rápido, y alcanza para doblar en
+un pasillo y entrar a una puerta sólo con el joystick.
+
+Con la perilla casi hacia adelante, dentro de la zona muerta angular del dominio, NO DEBE girar:
+se camina derecho. Fuera de ella la velocidad DEBE crecer con el ángulo entre la perilla y
+adelante, hasta la velocidad del giro al paso del dominio a 90 grados, y con la inclinación. Con
+la perilla hacia atrás, más allá del ángulo de retroceso del dominio, NO DEBE girar: se retrocede
+con la misma vista y con el paso de la perilla, sin cambiarlo.
 
 Deslizar en la mitad derecha (BR-PLY-084) DEBE seguir girando la vista también mientras se camina,
-y los dos giros DEBEN sumarse. Con teclado y mouse, y con el joystick de un mando, la vista NO DEBE
-seguir al paso.
+y los dos giros DEBEN sumarse. Deslizar es lo que da la vista arriba y abajo, el giro en el lugar
+con el jugador quieto y la vista al retroceder. Con teclado y mouse, y con el joystick de un mando,
+la vista NO DEBE seguir al paso y el paso NO DEBE cambiar.
 
 ### BR-PLY-097 — El ícono de cada botón dice el objeto de la acción
 
@@ -908,6 +915,20 @@ con la mano vacía, lo mirado.
 
 El botón **Examinar** DEBE mostrar un ojo al examinar y una flecha de volver mientras se examina,
 con cualquier objeto. El cambio de ícono NO DEBE cambiar el tamaño ni el lugar del botón.
+
+### BR-PLY-099 — Los controles responden al toque y se funden
+
+MIENTRAS un dedo aprieta un botón, el sistema DEBE mostrar un brillo que sobresale del borde del
+botón, a la vista aunque el dedo lo tape, y DEBE hacer vibrar el dispositivo un instante donde el
+navegador lo soporta. Donde no lo soporta NO DEBE hacer nada ni dar error. CUANDO el dedo se
+levanta el brillo DEBE apagarse de a poco, no de golpe. Vale para los botones de acción, la pausa
+o la salida y el celular.
+
+CUANDO un botón de acción, la pausa o la salida, el joystick flotante o la indicación «DESLIZAR»
+pasan de ofrecerse a no ofrecerse, o al revés, DEBEN fundirse en un tiempo corto en vez de
+aparecer o desaparecer de golpe. Un control que se está yendo NO DEBE recibir toques. CUANDO uno
+vuelve a ofrecerse a mitad del fundido DEBE volver desde la transparencia que tenía, sin
+parpadear. La duración del fundido, la del brillo y la vibración son valores del dominio.
 
 ## Criterios de aceptación
 
@@ -2297,7 +2318,8 @@ sobre Interactuar y contra el borde derecho, y Agarrar/Soltar y Examinar quedan 
 
 ### AC-PLY-263 — Cuánto gira la vista en un paso *(verifica BR-PLY-096)*
 
-DADO la perilla hacia adelante ENTONCES la vista no gira. DADO la perilla a fondo a la derecha
+DADO la perilla hacia adelante, o dentro de la zona muerta angular ENTONCES la vista no gira. DADO la
+perilla apenas fuera de la zona muerta ENTONCES gira, poco. DADO la perilla a fondo a la derecha
 durante un segundo ENTONCES la vista gira a la derecha la velocidad del giro al paso, y a la
 izquierda lo mismo hacia el otro lado. DADO media inclinación ENTONCES gira la mitad. DADO la perilla
 en diagonal hacia adelante ENTONCES gira hacia ese lado y menos que de costado. DADO la perilla
@@ -2309,7 +2331,8 @@ DADO el control suspendido ENTONCES no gira.
 DADO el modo táctil y un dedo que lleva la perilla a la derecha CUANDO pasa un paso ENTONCES la
 vista gira a la derecha, y CUANDO en ese paso otro dedo desliza ENTONCES los giros se suman. DADO la
 perilla hacia atrás ENTONCES la vista no gira. DADO la tecla de la derecha, o el joystick izquierdo
-de un mando a la derecha, sin el dedo en el joystick de la pantalla ENTONCES la vista no gira.
+de un mando a la derecha, sin el dedo en el joystick de la pantalla ENTONCES la vista no gira y el
+jugador se desplaza de costado como siempre.
 
 ### AC-PLY-265 — Cada línea toma el ícono de lo que usa *(verifica BR-PLY-097)*
 
@@ -2372,6 +2395,48 @@ caja, producto, papel, bolsa u otra cosa.
 
 DADO la mira sobre una persona, el lector, un tacho, el contenedor, su tapa o una nota ENTONCES se
 sabe qué es, además de la línea que ofrece.
+
+### AC-PLY-283 — El paso va hacia adelante y la perilla gira *(verifica BR-PLY-096)*
+
+DADO la perilla a fondo a un costado ENTONCES el paso va hacia adelante de la vista, sin
+desplazamiento lateral, y no se detiene. DADO la perilla hacia adelante, o dentro de la zona muerta
+angular ENTONCES el paso va derecho. DADO la perilla pasado el ángulo de retroceso ENTONCES el paso
+es el de la perilla, sin cambios. DADO la perilla a fondo a un costado durante el tiempo que el
+giro al paso del dominio tarda en dar el cuarto de vuelta ENTONCES la vista giró el cuarto de vuelta
+y el jugador avanzó: dobló en curva, y ese tiempo es menor que un segundo.
+
+### AC-PLY-284 — Con el joystick, el cuerpo avanza y no se corre de costado *(verifica BR-PLY-096)*
+
+DADO el modo táctil y un dedo que lleva la perilla a la derecha CUANDO el jugador camina ENTONCES
+avanza hacia adelante de su vista y no hacia su derecha. DADO la tecla de la derecha sin el dedo en el
+joystick ENTONCES se desplaza hacia su derecha.
+
+### AC-PLY-285 — El botón apretado brilla y se apaga de a poco *(verifica BR-PLY-099, BR-PLY-085)*
+
+DADO un botón a la vista CUANDO un dedo lo aprieta ENTONCES su brillo sobresale del borde del botón
+y está a la mitad o más de su intensidad. CUANDO el dedo se levanta ENTONCES a mitad de la duración
+del brillo sigue a la vista, menos intenso que apretado, y al cabo de esa duración se apagó. Vale
+para los botones de acción, la pausa o la salida y el celular.
+
+### AC-PLY-286 — Al apretar vibra donde se puede *(verifica BR-PLY-099)*
+
+DADO un botón a la vista CUANDO un dedo lo aprieta ENTONCES se pide una vibración de la duración del
+dominio, una vez. DADO un navegador sin vibración ENTONCES apretar no da error y todo lo demás
+funciona igual.
+
+### AC-PLY-287 — Los controles se funden *(verifica BR-PLY-099)*
+
+DADO un botón de acción que deja de ofrecerse ENTONCES sigue a la vista, cada vez más transparente, y
+al cabo de la duración del fundido se oculta. DADO uno que empieza a ofrecerse ENTONCES se ve cada
+vez más opaco hasta la duración del fundido. Vale también para la pausa o la salida, el joystick
+flotante al apoyar y soltar el pulgar, y la indicación «DESLIZAR».
+
+### AC-PLY-288 — Un control que se va no recibe toques *(verifica BR-PLY-099)*
+
+DADO un botón de acción que dejó de ofrecerse y se está fundiendo CUANDO un dedo lo toca ENTONCES no
+pasa nada, y el dedo no queda atado a él. DADO uno que vuelve a ofrecerse a mitad del fundido
+ENTONCES continúa desde su transparencia de ese momento, sin pasar por transparente ni por opaco, y
+recibe toques.
 
 ## No objetivos
 

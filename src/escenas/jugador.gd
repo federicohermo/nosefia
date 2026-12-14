@@ -368,7 +368,7 @@ func _velocidad_horizontal() -> Vector3:
 		and cuerpo.call(ReglasDeLosObjetos.METODO_ES_GRANDE) == true
 	)
 	return _control.velocidad(
-		_entrada(),
+		_entrada_al_caminar(),
 		Input.is_action_pressed(ReglasDelJugador.ACCION_CORRER),
 		id_en_la_mano(),
 		balde_con_agua,
@@ -426,6 +426,15 @@ func _seguir_el_paso(delta: float) -> void:
 		return
 	_control.girar_al_paso(_entrada(), delta)
 	_aplicar_la_rotacion()
+
+
+## Con el joystick de la pantalla el paso va en curva: hacia adelante de la vista, que gira hacia
+## el lado de la perilla. Con teclado, mouse o mando, el paso es el de la entrada.
+func _entrada_al_caminar() -> Vector2:
+	var entrada := _entrada()
+	if _controles_tactiles != null and _controles_tactiles.camina_con_el_joystick():
+		return ReglasDelJugador.paso_en_curva(entrada)
+	return entrada
 
 
 ## `Input.get_vector` ya devuelve `x` a la derecha e `y` adelante, que es la convención con la
