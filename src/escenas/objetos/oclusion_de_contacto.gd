@@ -110,6 +110,10 @@ var rayos := 0
 ## Cuántas veces recalculó los grupos de apoyo. Lo mira el test del ahorro en mano.
 var calculos_de_apoyo := 0
 
+## Cuántas veces leyó de la GPU la geometría de una malla armada en juego. Lo mira el test de que
+## se lee una sola vez por malla.
+var lecturas_de_geometria := 0
+
 ## Cuántas veces midió la huella y su forma (casco convexo). Lo mira el test del ahorro al moverse.
 var calculos_de_forma := 0
 
@@ -126,6 +130,8 @@ var _cache_grupos: Array[PackedVector3Array] = []
 var _cache_ejes_x: Array[Vector3] = []
 var _cache_ejes_z: Array[Vector3] = []
 var _cache_medidas: Array[Array] = []
+## La geometría de las mallas sin `resource_path` que lleva este objeto. Vive y muere con él.
+var _geometrias_propias: Dictionary[Mesh, Array] = {}
 var _silueta_capsulas := PackedVector3Array()
 var _silueta_radios := PackedFloat32Array()
 var _silueta_aro := PackedFloat32Array()
@@ -629,6 +635,7 @@ func _cache_coincide(actuales: Array[Mesh], relativas: Array[Transform3D], abajo
 func _calcular_grupos(
 	actuales: Array[Mesh], relativas: Array[Transform3D], abajo: Vector3
 ) -> Array[PackedVector3Array]:
+	_olvidar_las_mallas_que_ya_no_estan(actuales)
 	var por_malla: Array[Array] = []
 	var hondo := -INF
 	for indice in actuales.size():
@@ -786,12 +793,23 @@ static func vertices_de(malla: Mesh) -> PackedVector3Array:
 	return _vertices_de_las_mallas[malla]
 
 
-static func _geometria_de(malla: Mesh) -> Array:
-	if malla.resource_path.is_empty():
-		return _leer_geometria(malla)
-	if not _geometrias_de_las_mallas.has(malla):
-		_geometrias_de_las_mallas[malla] = _leer_geometria(malla)
-	return _geometrias_de_las_mallas[malla]
+## Leer una malla es una espera a la GPU en la web: una malla armada en juego se lee una vez y su
+## geometría queda en esta instancia, no en un caché estático que la dejaría viva toda la sesión.
+func _geometria_de(malla: Mesh) -> Array:
+	if not malla.resource_path.is_empty():
+		if not _geometrias_de_las_mallas.has(malla):
+			_geometrias_de_las_mallas[malla] = _leer_geometria(malla)
+		return _geometrias_de_las_mallas[malla]
+	if not _geometrias_propias.has(malla):
+		lecturas_de_geometria += 1
+		_geometrias_propias[malla] = _leer_geometria(malla)
+	return _geometrias_propias[malla]
+
+
+func _olvidar_las_mallas_que_ya_no_estan(actuales: Array[Mesh]) -> void:
+	for malla in _geometrias_propias.keys():
+		if not actuales.has(malla):
+			_geometrias_propias.erase(malla)
 
 
 static func _leer_los_vertices(malla: Mesh) -> PackedVector3Array:
