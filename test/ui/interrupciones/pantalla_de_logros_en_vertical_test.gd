@@ -270,10 +270,30 @@ func test_la_seccion_que_llega_entra_desde_el_costado_y_termina_quieta() -> void
 	assert_float(_columna_visible(pantalla).position.x).is_less(0.0)
 
 
-func test_en_apaisado_no_hay_flechas_y_deslizar_no_cambia_nada() -> void:  # AC-ACH-015
+func test_hay_un_punto_por_seccion_y_se_distingue_el_de_la_que_se_ve() -> void:  # AC-ACH-016
+	var pantalla := _pantalla(TELEFONO)
+	await _asentar()
+	var puntos := pantalla.get_node("Fondo/Panel/Puntos") as Control
+	var secciones := pantalla.get_node("Fondo/Panel/Desplazador/Columnas").get_child_count()
+	assert_bool(puntos.visible).is_true()
+	assert_int(puntos.get_child_count()).is_equal(secciones)
+	var seccion := 0
+	for _vuelta: int in secciones:
+		for indice: int in secciones:
+			var opacidad := (puntos.get_child(indice) as Control).modulate.a
+			if indice == seccion:
+				assert_float(opacidad).is_equal(1.0)
+			else:
+				assert_float(opacidad).is_less(1.0)
+		await _tocar(pantalla, "Siguiente")
+		seccion = RuedaDeSecciones.siguiente(seccion, secciones)
+
+
+func test_en_apaisado_no_hay_flechas_y_deslizar_no_cambia_nada() -> void:  # AC-ACH-015 AC-ACH-016
 	var pantalla := _pantalla(TELEFONO_APAISADO)
 	await _asentar()
 	assert_bool((pantalla.get_node("Fondo/Panel/Navegacion") as Control).visible).is_false()
+	assert_bool((pantalla.get_node("Fondo/Panel/Puntos") as Control).visible).is_false()
 	await _deslizar(pantalla, Vector2(-2.0 * LienzoDelTelefono.LADO_TOCABLE, 0.0))
 	assert_str(pantalla.seccion_actual()).is_equal(PantallaDeLogros.TEXTO_DE_LAS_PISTAS)
 	for columna: Rect2 in _columnas(pantalla):

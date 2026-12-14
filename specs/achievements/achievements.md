@@ -258,7 +258,8 @@ pistas ENTONCES se ve logros. Un gesto corto, o más vertical que horizontal, no
 La flecha izquierda lleva a la anterior y la derecha a la siguiente, cada una con el nombre de esa
 sección, y miden al menos 44×44 puntos. Con el teclado, derecha e izquierda hacen lo mismo. La sección que llega
 entra desde el costado de donde viene y queda quieta. El orden de las secciones es circular: la siguiente de cada
-una es la anterior de la que le sigue.
+una es la anterior de la que le sigue. Debajo de la fila hay un punto por sección; el de la que se
+ve se distingue de los demás y pasa a la nueva al cambiar de sección. En apaisado los puntos no se ven.
 
 ## No objetivos
 

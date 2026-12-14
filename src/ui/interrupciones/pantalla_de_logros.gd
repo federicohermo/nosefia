@@ -62,6 +62,8 @@ const ARRIBA_DE_LA_FILA_VERTICAL := 140.0
 const LADO_DE_LA_FLECHA := Vector2(36, 63)
 const RADIO_DE_LOS_PUNTOS := 12.0
 const SEPARACION_DE_LOS_PUNTOS := 48.0
+## La opacidad del punto de una sección que no se ve.
+const OPACIDAD_DE_UN_PUNTO_APAGADO := 0.3
 const _SECCIONES: Array[String] = [TEXTO_DE_LAS_PISTAS, TEXTO_DE_LOS_FINALES, TEXTO_DE_LOS_LOGROS]
 
 @export var _marco: Control
@@ -85,7 +87,7 @@ var _siguiente: Button
 var _nombre: Label
 var _nombre_anterior: Label
 var _nombre_siguiente: Label
-var _puntos: Control
+var _puntos: HBoxContainer
 var _dedo := -1
 var _apoyo := Vector2.ZERO
 ## De qué lado entra la sección que acaba de llegar: 1 por la derecha, -1 por la izquierda.
@@ -246,7 +248,10 @@ func _mostrar_la_seccion(vertical: bool) -> void:
 	_nombre.text = _SECCIONES[_seccion]
 	_nombre_anterior.text = _SECCIONES[RuedaDeSecciones.anterior(_seccion, cantidad)]
 	_nombre_siguiente.text = _SECCIONES[RuedaDeSecciones.siguiente(_seccion, cantidad)]
-	_puntos.queue_redraw()
+	for indice: int in _puntos.get_child_count():
+		(_puntos.get_child(indice) as Control).modulate.a = (
+			1.0 if indice == _seccion else OPACIDAD_DE_UN_PUNTO_APAGADO
+		)
 
 
 func _armar_la_navegacion() -> void:
@@ -266,16 +271,20 @@ func _armar_la_navegacion() -> void:
 	_fila.add_child(_anterior)
 	_fila.add_child(_nombre)
 	_fila.add_child(_siguiente)
-	_puntos = Control.new()
+	_puntos = HBoxContainer.new()
 	_puntos.name = "Puntos"
+	_puntos.alignment = BoxContainer.ALIGNMENT_CENTER
 	_puntos.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_puntos.draw.connect(_dibujar_los_puntos)
+	_puntos.add_theme_constant_override(
+		&"separation", int(SEPARACION_DE_LOS_PUNTOS - 2.0 * RADIO_DE_LOS_PUNTOS)
+	)
 	_marco.add_child(_fila)
 	_marco.add_child(_puntos)
 	for flecha: Button in [_anterior, _siguiente]:
 		(flecha.get_node("Contenido/Figura") as TextureRect).self_modulate = (
 			_nombre.get_theme_color(&"font_color")
 		)
+	_armar_los_puntos()
 
 
 ## Un botón con la flecha al costado y, del otro lado, el nombre de la sección a la que lleva.
@@ -309,15 +318,18 @@ func _flecha(nombre: String, imagen: Texture2D, a_la_izquierda: bool, sentido: i
 	return boton
 
 
-func _dibujar_los_puntos() -> void:
-	var color := _nombre.get_theme_color(&"font_color")
-	var cantidad := _SECCIONES.size()
-	for indice: int in cantidad:
-		var x := _puntos.size.x / 2.0 + (indice - (cantidad - 1) / 2.0) * SEPARACION_DE_LOS_PUNTOS
-		var centro := Vector2(x, _puntos.size.y / 2.0)
-		_puntos.draw_circle(
-			centro, RADIO_DE_LOS_PUNTOS, color if indice == _seccion else Color(color, 0.3)
-		)
+## Un punto por sección: el de la que se ve queda opaco y los demás, apagados.
+func _armar_los_puntos() -> void:
+	var circulo := StyleBoxFlat.new()
+	circulo.set_corner_radius_all(int(RADIO_DE_LOS_PUNTOS))
+	circulo.bg_color = _nombre.get_theme_color(&"font_color")
+	for _titulo_de_la_seccion: String in _SECCIONES:
+		var punto := Panel.new()
+		punto.name = "Punto"
+		punto.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		punto.custom_minimum_size = Vector2.ONE * 2.0 * RADIO_DE_LOS_PUNTOS
+		punto.add_theme_stylebox_override(&"panel", circulo)
+		_puntos.add_child(punto)
 
 
 func _columna(titulo: String) -> VBoxContainer:

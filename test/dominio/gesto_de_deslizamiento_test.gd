@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 
 
-func test_el_gesto_se_decide_por_eje_y_umbral() -> void:  # AC-ACH-015
+func test_el_gesto_se_decide_por_eje_y_umbral() -> void:  # AC-ACH-016 AC-EMP-120
 	var minimo := 100.0
 	var izquierda := Vector2(-minimo, 0.0)
 	var derecha := Vector2(minimo, 0.0)
