@@ -89,7 +89,7 @@ offset_bottom = -140.0
 horizontal_scroll_mode = 0
 scroll_deadzone = 24
 script = ExtResource("6_lista")
-metadata/margenes_verticales = Vector4(44, 164, -44, -240)
+metadata/margenes_verticales = Vector4(44, 344, -44, -240)
 
 [node name="Columnas" type="BoxContainer" parent="Fondo/Panel/Desplazador"]
 layout_mode = 2

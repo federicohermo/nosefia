@@ -2,6 +2,9 @@
 ## `Logros`. Una entrada alcanzada muestra su imagen y su nombre —el de una pista es el título de
 ## su hipótesis—; una que no, el signo de pregunta y «?????». No decide nada ni escribe nada.
 ##
+## En vertical se ve una sola columna por vez, y se pasa a la vecina deslizando el dedo hacia un
+## costado o tocando las flechas de arriba. El orden es circular.
+##
 ## Corre también con el árbol en pausa: se abre desde el menú de pausa. Esc la cierra; en la pausa
 ## lo atiende primero el control de la pausa, que la cierra sin reanudar.
 class_name PantallaDeLogros
@@ -16,6 +19,8 @@ const TEXTO_DE_LOS_FINALES := "FINALES"
 const TEXTO_DE_LOS_LOGROS := "LOGROS"
 const TEXTO_BLOQUEADO := "?????"
 
+const FLECHA_IZQUIERDA := preload("res://assets/ui/manada/tactil/flecha_izquierda.svg")
+const FLECHA_DERECHA := preload("res://assets/ui/manada/tactil/flecha_derecha.svg")
 const IMAGEN_BLOQUEADA := preload("res://assets/ui/manada/logros/bloqueado.png")
 
 const _IMAGEN_DE_LOS_LOGROS: Dictionary[Logros.Logro, Texture2D] = {
@@ -52,6 +57,12 @@ const ANCHO_DE_LA_COLUMNA_VERTICAL := 960.0
 const LADO_DE_LA_IMAGEN_VERTICAL := 120.0
 ## Con la foto al ancho, el nombre de una pista se lee junto a la suya y no a la siguiente.
 const SEPARACION_DE_LAS_ENTRADAS_VERTICAL := 56
+## Dónde queda, en el lienzo vertical, la fila con las flechas: abajo del título de la pantalla.
+const ARRIBA_DE_LA_FILA_VERTICAL := 140.0
+const LADO_DE_LA_FLECHA := Vector2(36, 63)
+const RADIO_DE_LOS_PUNTOS := 12.0
+const SEPARACION_DE_LOS_PUNTOS := 48.0
+const _SECCIONES: Array[String] = [TEXTO_DE_LAS_PISTAS, TEXTO_DE_LOS_FINALES, TEXTO_DE_LOS_LOGROS]
 
 @export var _marco: Control
 @export var _titulo: Label
@@ -65,6 +76,21 @@ var _listas: Dictionary[StringName, VBoxContainer] = {}
 var _en_vertical := false
 ## Dónde estaba la lista en vertical: en apaisado entra entera y ese lugar se pierde.
 var _lugar_de_la_lista := 0
+var _seccion := 0
+## La fila de arriba: la flecha a la sección anterior, el nombre de la actual y la flecha a la
+## siguiente. Debajo, un punto por sección.
+var _fila: HBoxContainer
+var _anterior: Button
+var _siguiente: Button
+var _nombre: Label
+var _nombre_anterior: Label
+var _nombre_siguiente: Label
+var _puntos: Control
+var _dedo := -1
+var _apoyo := Vector2.ZERO
+## De qué lado entra la sección que acaba de llegar: 1 por la derecha, -1 por la izquierda.
+var _entrada := 0
+var _transcurrido := 0.0
 
 
 func _ready() -> void:
@@ -72,8 +98,12 @@ func _ready() -> void:
 	_titulo.text = TEXTO_DEL_TITULO
 	_volver.text = TEXTO_DE_VOLVER
 	_volver.pressed.connect(cerrar)
-	for titulo: String in [TEXTO_DE_LAS_PISTAS, TEXTO_DE_LOS_FINALES, TEXTO_DE_LOS_LOGROS]:
+	for titulo: String in _SECCIONES:
 		_columnas.add_child(_columna(titulo))
+	_armar_la_navegacion()
+	set_process(false)
+	_desplazador.gui_input.connect(_al_tocar)
+	_columnas.sort_children.connect(_correr_la_entrada)
 	LienzoDeManada.admitir_vertical(_marco)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
 	_ajustar_al_viewport()
@@ -90,6 +120,9 @@ func abrir() -> void:
 	_pintar()
 	_acomodar_las_entradas(get_viewport().get_visible_rect().size)
 	visible = true
+	_seccion = 0
+	_terminar_la_entrada()
+	_mostrar_la_seccion(_en_vertical)
 	_lugar_de_la_lista = 0
 	_desplazador.scroll_vertical = 0
 	_volver.grab_focus(true)
@@ -121,10 +154,170 @@ func marco() -> Control:
 	return _marco
 
 
+func seccion_actual() -> StringName:
+	return StringName(_SECCIONES[_seccion])
+
+
+func _input(evento: InputEvent) -> void:
+	if not visible or not _en_vertical:
+		return
+	var sentido := 0
+	if evento.is_action_pressed(&"ui_right"):
+		sentido = 1
+	elif evento.is_action_pressed(&"ui_left"):
+		sentido = -1
+	if sentido != 0:
+		get_viewport().set_input_as_handled()
+		_cambiar_de_seccion(sentido)
+
+
+func _process(delta: float) -> void:
+	_transcurrido += minf(delta, CabeceraConSolapa.PASO_MAXIMO)
+	if _transcurrido >= PantallaDeInstrucciones.DURACION_DEL_DESLIZAMIENTO:
+		_terminar_la_entrada()
+	else:
+		_correr_la_entrada()
+
+
 func _unhandled_input(evento: InputEvent) -> void:
 	if visible and evento.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		cerrar()
+
+
+## Deslizar el dedo sobre la lista cambia de sección, igual que las flechas.
+func _al_tocar(evento: InputEvent) -> void:
+	if not _en_vertical or evento is not InputEventScreenTouch:
+		return
+	var toque := evento as InputEventScreenTouch
+	if toque.pressed and _dedo == -1:
+		_dedo = toque.index
+		_apoyo = toque.position
+	elif not toque.pressed and toque.index == _dedo:
+		_dedo = -1
+		if not toque.canceled:
+			_cambiar_de_seccion(
+				GestoDeDeslizamiento.sentido(
+					toque.position - _apoyo, LienzoDelTelefono.LADO_TOCABLE
+				)
+			)
+
+
+## `sentido` es hacia dónde se avanza: 1 pasa a la siguiente sección y -1 a la anterior.
+func _cambiar_de_seccion(sentido: int) -> void:
+	if sentido == 0 or not _en_vertical:
+		return
+	var cantidad := _SECCIONES.size()
+	_seccion = (
+		RuedaDeSecciones.siguiente(_seccion, cantidad)
+		if sentido > 0
+		else RuedaDeSecciones.anterior(_seccion, cantidad)
+	)
+	_terminar_la_entrada()
+	_desplazador.scroll_vertical = 0
+	_mostrar_la_seccion(true)
+	_entrada = sentido
+	_transcurrido = 0.0
+	set_process(true)
+	_correr_la_entrada()
+
+
+## La sección que llega se desliza desde su costado con la curva de las instrucciones del jefe.
+func _correr_la_entrada() -> void:
+	if not is_processing():
+		return
+	var avance := PantallaDeInstrucciones.avance_del_resorte(
+		_transcurrido / PantallaDeInstrucciones.DURACION_DEL_DESLIZAMIENTO
+	)
+	_columnas.get_child(_seccion).position.x = _entrada * _desplazador.size.x * (1.0 - avance)
+
+
+func _terminar_la_entrada() -> void:
+	set_process(false)
+	for columna: Control in _columnas.get_children():
+		columna.position.x = 0.0
+
+
+## En vertical sólo se ve la sección actual; en apaisado, las tres.
+func _mostrar_la_seccion(vertical: bool) -> void:
+	for columna: Control in _columnas.get_children():
+		columna.visible = not vertical or columna.name == _SECCIONES[_seccion]
+	var cantidad := _SECCIONES.size()
+	_nombre.text = _SECCIONES[_seccion]
+	_nombre_anterior.text = _SECCIONES[RuedaDeSecciones.anterior(_seccion, cantidad)]
+	_nombre_siguiente.text = _SECCIONES[RuedaDeSecciones.siguiente(_seccion, cantidad)]
+	_puntos.queue_redraw()
+
+
+func _armar_la_navegacion() -> void:
+	_fila = HBoxContainer.new()
+	_fila.name = "Navegacion"
+	_fila.add_theme_constant_override(&"separation", 0)
+	_nombre = Label.new()
+	_nombre.name = "Seccion"
+	_nombre.theme_type_variation = &"TextoDelMenu"
+	_nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_nombre.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_nombre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_anterior = _flecha("Anterior", FLECHA_IZQUIERDA, true, -1)
+	_siguiente = _flecha("Siguiente", FLECHA_DERECHA, false, 1)
+	_nombre_anterior = _anterior.get_node("Contenido/Nombre")
+	_nombre_siguiente = _siguiente.get_node("Contenido/Nombre")
+	_fila.add_child(_anterior)
+	_fila.add_child(_nombre)
+	_fila.add_child(_siguiente)
+	_puntos = Control.new()
+	_puntos.name = "Puntos"
+	_puntos.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_puntos.draw.connect(_dibujar_los_puntos)
+	_marco.add_child(_fila)
+	_marco.add_child(_puntos)
+	for flecha: Button in [_anterior, _siguiente]:
+		(flecha.get_node("Contenido/Figura") as TextureRect).self_modulate = (
+			_nombre.get_theme_color(&"font_color")
+		)
+
+
+## Un botón con la flecha al costado y, del otro lado, el nombre de la sección a la que lleva.
+func _flecha(nombre: String, imagen: Texture2D, a_la_izquierda: bool, sentido: int) -> Button:
+	var boton := Button.new()
+	boton.name = nombre
+	boton.theme_type_variation = &"BotonDelMenu"
+	boton.focus_mode = Control.FOCUS_NONE
+	boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	boton.custom_minimum_size.y = LienzoDelTelefono.LADO_TOCABLE
+	boton.pressed.connect(_cambiar_de_seccion.bind(sentido))
+	var contenido := HBoxContainer.new()
+	contenido.name = "Contenido"
+	contenido.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	contenido.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	contenido.alignment = BoxContainer.ALIGNMENT_CENTER
+	var figura := TextureRect.new()
+	figura.name = "Figura"
+	figura.texture = imagen
+	figura.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	figura.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	figura.custom_minimum_size = LADO_DE_LA_FLECHA
+	figura.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var texto := Label.new()
+	texto.name = "Nombre"
+	texto.theme_type_variation = &"TextoDelMenu"
+	texto.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	contenido.add_child(figura if a_la_izquierda else texto)
+	contenido.add_child(texto if a_la_izquierda else figura)
+	boton.add_child(contenido)
+	return boton
+
+
+func _dibujar_los_puntos() -> void:
+	var color := _nombre.get_theme_color(&"font_color")
+	var cantidad := _SECCIONES.size()
+	for indice: int in cantidad:
+		var x := _puntos.size.x / 2.0 + (indice - (cantidad - 1) / 2.0) * SEPARACION_DE_LOS_PUNTOS
+		var centro := Vector2(x, _puntos.size.y / 2.0)
+		_puntos.draw_circle(
+			centro, RADIO_DE_LOS_PUNTOS, color if indice == _seccion else Color(color, 0.3)
+		)
 
 
 func _columna(titulo: String) -> VBoxContainer:
@@ -217,6 +410,7 @@ func _acomodar(disponible: Vector2, vertical: bool) -> void:
 	for columna: Control in _columnas.get_children():
 		columna.custom_minimum_size.x = ancho
 		var encabezado := columna.get_child(0) as Label
+		encabezado.visible = not vertical
 		LienzoDeManada.agrandar_en_vertical(
 			encabezado, disponible, Vector2.ZERO, LienzoDelTelefono.LETRA_DE_TITULO
 		)
@@ -225,6 +419,7 @@ func _acomodar(disponible: Vector2, vertical: bool) -> void:
 			ScrollContainer.SCROLL_MODE_DISABLED if vertical else ScrollContainer.SCROLL_MODE_AUTO
 		)
 	_acomodar_las_entradas(disponible)
+	_acomodar_la_navegacion(disponible, vertical)
 	LienzoDeManada.agrandar_en_vertical(
 		_volver,
 		disponible,
@@ -234,6 +429,26 @@ func _acomodar(disponible: Vector2, vertical: bool) -> void:
 	LienzoDeManada.agrandar_en_vertical(
 		_titulo, disponible, Vector2.ZERO, LienzoDelTelefono.LETRA_DE_TITULO
 	)
+
+
+func _acomodar_la_navegacion(disponible: Vector2, vertical: bool) -> void:
+	_mostrar_la_seccion(vertical)
+	if not vertical:
+		_terminar_la_entrada()
+	_fila.visible = vertical
+	_puntos.visible = vertical
+	var ancho := _marco.size.x - _desplazador.offset_left + _desplazador.offset_right
+	_fila.position = Vector2(_desplazador.offset_left, ARRIBA_DE_LA_FILA_VERTICAL)
+	_fila.size = Vector2(ancho, LienzoDelTelefono.LADO_TOCABLE)
+	_puntos.position = _fila.position + Vector2(0, _fila.size.y + LienzoDelTelefono.SEPARACION)
+	_puntos.size = Vector2(_fila.size.x, 2.0 * RADIO_DE_LOS_PUNTOS)
+	LienzoDeManada.agrandar_en_vertical(
+		_nombre, disponible, Vector2.ZERO, LienzoDelTelefono.LETRA_DE_TITULO
+	)
+	for texto: Label in [_nombre_anterior, _nombre_siguiente]:
+		LienzoDeManada.agrandar_en_vertical(
+			texto, disponible, Vector2.ZERO, LienzoDelTelefono.LETRA_DE_LECTURA
+		)
 
 
 func _acomodar_las_entradas(disponible: Vector2) -> void:
