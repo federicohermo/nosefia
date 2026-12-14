@@ -1,10 +1,10 @@
 ## El lienzo vertical de todas las pantallas: menús, lecturas, puestos y celular. Ocupa el área
 ## segura entera y no deja bandas. En apaisado es el lienzo de Manada de siempre.
 ##
-## Es la única escala de la interfaz en vertical. Una unidad del lienzo mide un tercio de punto en
-## cualquier teléfono, así que una medida de acá mide lo mismo en todos. Un teléfono más ancho
-## tiene un lienzo más ancho, no letras más grandes. Las medidas de abajo son las de todas las
-## pantallas: ninguna trae las suyas.
+## Es la única escala de la interfaz en vertical. Una unidad del lienzo mide un tercio de punto, así
+## que una medida de acá mide lo mismo en todo teléfono donde entra `ANCHO`; en uno más angosto el
+## lienzo se achica entero. Un teléfono más ancho tiene un lienzo más ancho, no letras más grandes.
+## Las medidas de abajo son las de todas las pantallas: ninguna trae las suyas.
 class_name LienzoDelTelefono
 extends RefCounted
 

@@ -2,6 +2,10 @@
 extends GdUnitTestSuite
 
 
+func after_test() -> void:
+	AreaSegura.olvidar()
+
+
 func _marco(con_vertical: bool) -> Control:
 	var marco: Control = auto_free(Control.new())
 	marco.size = LienzoDeManada.TAMANO_DEL_DISENO
@@ -52,6 +56,20 @@ func test_un_marco_sin_diseno_vertical_sigue_apaisado_y_achicado() -> void:
 	assert_vector(marco.position).is_equal_approx(
 		(telefono - diseno * factor) / 2.0, Vector2.ONE * 1e-3
 	)
+
+
+func test_la_unidad_vertical_sigue_a_la_densidad_y_se_achica_en_un_telefono_angosto() -> void:
+	var puntos_del_lienzo := LienzoDelTelefono.ANCHO / LienzoDelTelefono.UNIDADES_POR_PUNTO
+	for densidad: float in [1.0, 2.625, 3.0]:
+		AreaSegura.simular_densidad(densidad)
+		var holgado := Vector2(1.2, 2.4) * puntos_del_lienzo * densidad
+		assert_float(LienzoDelTelefono.escala_en(holgado)).is_equal_approx(
+			densidad / LienzoDelTelefono.UNIDADES_POR_PUNTO, 1e-4
+		)
+		var angosto := Vector2(0.8, 1.6) * puntos_del_lienzo * densidad
+		assert_float(LienzoDelTelefono.escala_en(angosto)).is_equal_approx(
+			angosto.x / LienzoDelTelefono.ANCHO, 1e-4
+		)
 
 
 func test_una_pantalla_sin_tamano_no_rompe() -> void:

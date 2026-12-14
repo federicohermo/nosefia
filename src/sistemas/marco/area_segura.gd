@@ -30,6 +30,8 @@ static var _vertical := Vector4.ZERO
 static var _apaisada := Vector4.ZERO
 static var _simulando := false
 static var _url_leida := false
+## Cero: sin simular, la informa la plataforma.
+static var _densidad_simulada := 0.0
 ## La última pantalla medida en la página, y sus márgenes en píxeles. Leer la página cuesta: se
 ## lee de nuevo sólo cuando la pantalla cambia, como al girar el teléfono.
 static var _pantalla_medida := Vector2.ZERO
@@ -79,10 +81,16 @@ static func simular_la_prueba(prueba: PartidaDePrueba) -> void:
 		_apaisada = prueba.zona_segura_apaisada
 
 
+## Simula la densidad de un teléfono: cuántos píxeles ocupa un punto.
+static func simular_densidad(pixeles: float) -> void:
+	_densidad_simulada = pixeles
+
+
 ## Vuelve al estado de un juego recién abierto.
 static func olvidar() -> void:
 	_simulando = false
 	_url_leida = false
+	_densidad_simulada = 0.0
 	_pantalla_medida = Vector2.ZERO
 
 
@@ -95,6 +103,8 @@ static func _leer_la_url() -> void:
 ## Cuántos píxeles de `pantalla` ocupa un punto: el de CSS en la web, y el del sistema en un
 ## teléfono. En una pantalla densa son varios. En el escritorio, uno.
 static func pixeles_por_punto(pantalla: Vector2) -> float:
+	if _densidad_simulada > 0.0:
+		return _densidad_simulada
 	if OS.has_feature("web"):
 		_de_la_pagina(pantalla)
 		return _pixeles_medidos

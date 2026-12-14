@@ -152,7 +152,7 @@ func _afirmar_vertical(pantalla: Node, marco: Control, tocables: Array, donde: S
 			_afirmar_tocables(tocables, donde)
 
 
-func _afirmar_salida_sin_mouse(salida: Label, raiz: Node) -> void:
+func _afirmar_salida_es_la_x(salida: Label, raiz: Node) -> void:
 	assert_bool(salida.is_visible_in_tree()).is_false()
 	assert_bool(_a_la_vista(raiz).has(salida)).is_false()
 	assert_bool(_control(ControlesTactiles.SALIDA).is_visible_in_tree()).is_true()
@@ -185,16 +185,16 @@ func test_en_modo_tactil_la_salida_es_solo_la_x() -> void:  # AC-PLY-240
 	_computadora().call("abrir")
 	await _cuadros()
 	var app := _pantalla_de_la_computadora().caja()
-	_afirmar_salida_sin_mouse(app.get("_salida"), _pantalla_de_la_computadora())
+	_afirmar_salida_es_la_x(app.get("_salida"), _pantalla_de_la_computadora())
 	assert_bool((app.get("_atajo_de_salida") as Label).visible).is_false()
 	_computadora().call("cerrar")
 	_caja().call("abrir")
 	await _cuadros()
-	_afirmar_salida_sin_mouse(_programa().salida, _programa())
+	_afirmar_salida_es_la_x(_programa().salida, _programa())
 	_caja().call("cerrar")
 	_abrir_una_nota(false)
 	await _cuadros()
-	_afirmar_salida_sin_mouse(_vista_de_la_nota().get("_salida"), _vista_de_la_nota())
+	_afirmar_salida_es_la_x(_vista_de_la_nota().get("_salida"), _vista_de_la_nota())
 
 
 func test_al_dejar_el_modo_tactil_vuelven_los_textos() -> void:  # AC-PLY-240

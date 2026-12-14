@@ -836,10 +836,10 @@ lista se cierra o se oculta con un arrastre en curso, el arrastre DEBE terminar.
 ### BR-PLY-094 — Los puestos tienen diseño vertical
 
 MIENTRAS la pantalla está en vertical, la computadora, el programa de tickets, las notas y la
-ventanilla —el panel de cobro y el diálogo— DEBEN usar un diseño propio sobre un lienzo de 1080 de
-ancho que llene la pantalla. Nada de lo que se lee ni se toca DEBE quedar debajo de la franja de
-arriba de BR-PLY-082. Lo que no entra DEBE desplazarse con el dedo, y al soltarlo en movimiento
-DEBE seguir con la inercia del celular. Los botones principales DEBEN ir al pie, fijos mientras
+ventanilla —el panel de cobro y el diálogo— DEBEN usar un diseño propio sobre un lienzo de al
+menos 1080 de ancho que llene la pantalla. Nada de lo que se lee ni se toca DEBE quedar debajo de
+la franja de arriba de BR-PLY-082. Lo que no entra DEBE desplazarse con el dedo, y al soltarlo en
+movimiento DEBE seguir con la inercia del celular. Los botones principales DEBEN ir al pie, fijos mientras
 el contenido se desplaza. En apaisado DEBEN verse como siempre, salvo la letra del diálogo, que
 en modo táctil no baja de la del comprador de BR-PLY-082. CUANDO la orientación
 cambia con un puesto abierto, DEBE reacomodarse sin cerrarse ni perder lo cargado: las cantidades
@@ -2197,9 +2197,9 @@ espacio en el panel de la ventanilla CUANDO se arrastra ENTONCES se desplaza.
 ### AC-PLY-243 — Cada puesto en vertical *(verifica BR-PLY-094, BR-PLY-095)*
 
 DADO 390×844, 360×800, 430×932 y 820×1180 CUANDO se abre la computadora, el programa de tickets,
-una nota de texto, una nota con imagen o la ventanilla ENTONCES cada una usa un lienzo de 1080 de
-ancho que llena la pantalla, y todo lo que se lee y se toca queda dentro de la pantalla y fuera
-de la franja de arriba. DADO 390×844 ENTONCES ningún botón, renglón ni fila mide menos de 44 puntos
+una nota de texto, una nota con imagen o la ventanilla ENTONCES cada una usa un lienzo de al menos
+1080 de ancho que llena la pantalla, y todo lo que se lee y se toca queda dentro de la pantalla y
+fuera de la franja de arriba. DADO 390×844 ENTONCES ningún botón, renglón ni fila mide menos de 44 puntos
 de lado y ningún texto menos de 16. DADO 390×844, 360×800 o 844×390, con el comprador hablando,
 ENTONCES su diálogo, aun el más largo, entra entre la franja de arriba y Agarrar/Soltar sin
 pisarlo, y a 390×844 se lee con 16 puntos. DADO el registro soltado mientras se desplaza
