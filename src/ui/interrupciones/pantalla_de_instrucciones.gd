@@ -207,6 +207,17 @@ func _al_volver() -> void:
 		_pintar(-1)
 
 
+## Deslizar sobre el texto en vertical hace lo mismo que los botones.
+func _al_deslizar(recorrido: Vector2) -> void:
+	if _instrucciones == null:
+		return
+	match _instrucciones.sentido_del_gesto(recorrido, LienzoDelTelefono.LADO_TOCABLE):
+		1:
+			_al_avanzar()
+		-1:
+			_al_volver()
+
+
 ## El sentido es hacia dónde avanza la lectura: 0 pinta sin movimiento.
 func _pintar(sentido: int = 0) -> void:
 	_terminar_el_deslizamiento()
@@ -395,6 +406,7 @@ func _dibujar_el_progreso() -> void:
 func _recortar_el_contenido() -> void:
 	_recuadro = Lectura.new()
 	_recuadro.hoja = _contenido
+	_recuadro.soltado.connect(_al_deslizar)
 	_recuadro.fondo = COLOR_DE_LA_PERSIANA
 	_recuadro.clip_contents = true
 	_recuadro.mouse_filter = Control.MOUSE_FILTER_IGNORE

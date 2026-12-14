@@ -291,3 +291,19 @@ func test_el_chat_guarda_solo_el_mensaje_1_elegido_de_la_tercera() -> void:  # A
 		if mensaje.jornada == COMPLETA:
 			de_la_tercera.append(mensaje.identidad)
 	assert_array(de_la_tercera).is_equal(["J3_Mensaje1_ConAltibajos"] + ENTRADAS[COMPLETA])
+
+
+func test_el_gesto_cambia_de_pantalla_por_eje_y_umbral() -> void:  # AC-EMP-120
+	var instrucciones := InstruccionesDelJefe.new(3)
+	var minimo := 100.0
+	var izquierda := Vector2(-minimo, 0.0)
+	var derecha := Vector2(minimo, 0.0)
+	assert_int(instrucciones.sentido_del_gesto(izquierda, minimo)).is_equal(1)
+	assert_int(instrucciones.sentido_del_gesto(derecha, minimo)).is_equal(0)
+	assert_int(instrucciones.sentido_del_gesto(izquierda * 0.9, minimo)).is_equal(0)
+	assert_int(instrucciones.sentido_del_gesto(Vector2(-200, 201), minimo)).is_equal(0)
+	assert_int(instrucciones.sentido_del_gesto(Vector2(-200, -199), minimo)).is_equal(1)
+	instrucciones.avanzar()
+	assert_int(instrucciones.sentido_del_gesto(derecha, minimo)).is_equal(-1)
+	instrucciones.avanzar()
+	assert_int(instrucciones.sentido_del_gesto(izquierda, minimo)).is_equal(0)

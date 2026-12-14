@@ -194,6 +194,43 @@ func test_las_instrucciones_van_en_una_columna() -> void:  # AC-SHF-145
 	assert_array(fallas).is_empty()
 
 
+func test_deslizar_sobre_el_texto_cambia_de_pantalla() -> void:  # AC-EMP-120
+	var vista := _vista(TELEFONO)
+	var ahora: Array[int] = [0]
+	var pantalla := _instrucciones(vista, ahora)
+	var pedidos: Array[bool] = []
+	pantalla.comenzar_pedido.connect(func() -> void: pedidos.append(true))
+	pantalla.mostrar(
+		InstruccionesDelJefe.de_la_jornada(GUION.mensajes, ReglasDeLaPartida.PRIMERA_JORNADA)
+	)
+	_avanzar_el_reloj(pantalla, ahora, 1000000)
+	await await_idle_frame()
+	var contador: Label = pantalla.get("_contador")
+	var contenido: Control = pantalla.get("_contenido")
+	var caja := (pantalla.get("_recuadro") as Control).get_global_rect()
+	var al_costado := Vector2(caja.size.x * 0.5, 0)
+	var primera := contador.text
+	_arrastrar(vista, caja.get_center(), Vector2.UP * caja.size.y * 0.3)
+	_avanzar_el_reloj(pantalla, ahora, 1000000)
+	assert_str(contador.text).is_equal(primera)
+	_arrastrar(vista, caja.get_center(), -al_costado)
+	assert_float(contenido.position.x).is_greater(0.0)
+	_avanzar_el_reloj(pantalla, ahora, 1000000)
+	var segunda := contador.text
+	assert_str(segunda).is_not_equal(primera)
+	_arrastrar(vista, caja.get_center(), al_costado)
+	assert_float(contenido.position.x).is_less(0.0)
+	_avanzar_el_reloj(pantalla, ahora, 1000000)
+	assert_str(contador.text).is_equal(primera)
+	var pasos: Array = pantalla.get("_pasos")
+	for paso in pasos.size():
+		_arrastrar(vista, caja.get_center(), -al_costado)
+		_avanzar_el_reloj(pantalla, ahora, 1000000)
+	assert_str(contador.text).is_equal("%d/%d" % [pasos.size(), pasos.size()])
+	assert_bool((pantalla.get("_volver") as Button).disabled).is_false()
+	assert_array(pedidos).is_empty()
+
+
 func test_la_persiana_cubre_la_pantalla_con_su_placa_entera() -> void:  # AC-SHF-146
 	var vista := _vista(TELEFONO)
 	var persiana: PersianaDeLaNoche = PERSIANA.instantiate()
