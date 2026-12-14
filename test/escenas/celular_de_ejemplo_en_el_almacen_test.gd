@@ -72,7 +72,8 @@ func test_el_joystick_del_ejemplo_aparece_bajo_el_pulgar() -> void:  # AC-CFG-06
 func _coincide(del_local: Control, del_ejemplo: Control) -> void:
 	assert_vector(del_ejemplo.position).is_equal_approx(del_local.position, TOLERANCIA)
 	assert_vector(del_ejemplo.size).is_equal_approx(del_local.size, TOLERANCIA)
-	if del_local.has_node("Icono"):
+	# Un botón de acción oculto no dice nada: el ejemplo muestra el de cada gesto.
+	if del_local.has_node("Icono") and del_local.is_visible_in_tree():
 		assert_object((del_ejemplo.get_node("Icono") as TextureRect).texture).is_same(
 			(del_local.get_node("Icono") as TextureRect).texture
 		)

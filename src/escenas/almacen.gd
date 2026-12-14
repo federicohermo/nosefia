@@ -340,8 +340,7 @@ func _ready() -> void:
 	_recolector.bolsa_sacada.connect(_al_sacar_una_bolsa)
 	_jugador.uso_pedido.connect(_usar_un_tacho)
 	_jugador.consultar_interaccion_con(_contexto_sobre_un_tacho)
-	# El HUD escribe las líneas; las familias son de los íconos táctiles.
-	_jugador.referencia_cambiada.connect(_hud.pintar_referencia.unbind(2))
+	_jugador.referencia_cambiada.connect(_pintar_la_referencia)
 	(get_node("Interfaz/ControlesTactiles") as ControlesTactiles).seguir_la_partida(_partida)
 	_recolector.objeto_tirado.connect(_contenedor.recibir)
 	_recolector.objeto_tirado.connect(_al_tirar_un_objeto)
@@ -1592,6 +1591,15 @@ func _contexto_sobre_un_tacho(
 		return null
 	var con_bolsa := _recolector.tarea().tiene_bolsa(objetivo.tacho)
 	return ReferenciaDeControles.contexto_del_tacho(con_bolsa, sostenido != null)
+
+
+## El HUD escribe las líneas; las familias son de los íconos táctiles.
+func _pintar_la_referencia(
+	lineas: Array[ReferenciaDeControles.Linea],
+	_mano: ReferenciaDeControles.Familia,
+	_mira: ReferenciaDeControles.Familia
+) -> void:
+	_hud.pintar_referencia(lineas)
 
 
 func _al_sacar_una_bolsa(tacho: TareaDeLaBasura.Tacho) -> void:
