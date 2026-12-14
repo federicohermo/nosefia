@@ -218,6 +218,9 @@ func test_en_vertical_la_ayuda_deja_abajo_el_aire_de_los_costados() -> void:
 	_pantalla.mostrar_chat(conversacion, conversacion.mensajes, false, 1)
 	_terminar()
 	await _cuadros()
+	# El juego vuelve a pintar el chat con el teléfono ya quieto.
+	_pantalla.mostrar_chat(conversacion, conversacion.mensajes, false, 1)
+	await _cuadros()
 	var ayuda := _en_pantalla(_pantalla.get("_ayuda"))
 	var aire := PantallaDelCelular.MARGEN_LATERAL_EN_VERTICAL
 	assert_float(TELEFONO.y - ayuda.end.y).is_equal_approx(aire, 0.5)

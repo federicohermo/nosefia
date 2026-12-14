@@ -1109,7 +1109,7 @@ func _componer(menu: bool, notas: bool = false) -> void:
 	marco.shadow_size = SOMBRA_DEL_MARCO
 	marco.shadow_offset = Vector2(0.0, 12.0)
 	_telefono.add_theme_stylebox_override("panel", marco)
-	_pintar_el_marco()
+	_pintar_posicion()
 	_cabecera.add_theme_stylebox_override(
 		"panel", _estilo(FONDO_DE_NOTAS if notas else PAPEL, 16, 16)
 	)
