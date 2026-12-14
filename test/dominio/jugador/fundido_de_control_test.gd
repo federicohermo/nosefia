@@ -82,3 +82,13 @@ func test_las_duraciones_del_dominio_son_cortas_y_positivas() -> void:  # AC-PLY
 	assert_float(ReglasDelJugador.DURACION_DEL_BRILLO).is_less(1.0)
 	assert_int(ReglasDelJugador.VIBRACION_AL_APRETAR_MS).is_greater(0)
 	assert_int(ReglasDelJugador.VIBRACION_AL_APRETAR_MS).is_less(100)
+
+
+func test_vaciarlo_lo_deja_transparente_y_desde_ahi_vuelve_a_entrar() -> void:  # AC-PLY-287
+	var fundido := _fundido()
+	fundido.llenar()
+	fundido.vaciar()
+	assert_float(fundido.opacidad()).is_zero()
+	assert_bool(fundido.esta_visible()).is_false()
+	fundido.avanzar(DURACION / 2.0, true)
+	assert_float(fundido.opacidad()).is_equal_approx(0.5, 1e-5)

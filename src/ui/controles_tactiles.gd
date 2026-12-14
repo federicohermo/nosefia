@@ -156,6 +156,8 @@ var _en_la_mira := ReferenciaDeControles.Familia.NINGUNA
 var _suspendido := func() -> bool: return false
 ## Si algo cubre el local entero: la persiana de la noche o las instrucciones del jefe.
 var _cubierta := func() -> bool: return false
+## Se actualiza en cada cuadro: mientras dura, los controles se vacían y vuelven con el fundido.
+var _tapado := false
 var _examinando := func() -> bool: return false
 var _activo := false
 var _en_juego := false
@@ -550,7 +552,8 @@ func _pintar() -> void:
 	_en_juego = en_juego
 	# En pausa no queda nada sobre el menú, que ya tiene cómo reanudar. Bajo la persiana o las
 	# instrucciones tampoco: el marco se dibuja encima de las dos.
-	var sin_controles := en_pausa or bool(_cubierta.call())
+	_tapado = bool(_cubierta.call())
+	var sin_controles := en_pausa or _tapado
 	_marco.visible = not sin_controles
 	_celular.oculto_en_pausa = sin_controles
 	_ofrecidos[AGACHARSE] = en_juego
@@ -575,6 +578,9 @@ func _pintar() -> void:
 func _avanzar_los_fundidos(delta: float) -> void:
 	for nombre: StringName in _fundidos:
 		var fundido := _fundidos[nombre]
+		if _tapado:
+			fundido.vaciar()
+			continue
 		var ofrecido: bool = _ofrecidos.get(nombre, false)
 		fundido.avanzar(delta, ofrecido)
 		var nodo := _nodo_de(nombre)

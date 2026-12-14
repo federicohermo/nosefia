@@ -240,3 +240,50 @@ func test_si_vuelve_a_ofrecerse_a_mitad_del_fundido_sigue_desde_ahi() -> void:  
 	_dedo(0, _centro(nombre), true)
 	assert_array((_controles.get("_dedos") as Dictionary).values()).contains([nombre])
 	_dedo(0, _centro(nombre), false)
+
+
+## Todo lo que se ofrece entra con el fundido al irse lo que cubría el local: la salida también.
+func _afirmar_que_entran_con_fundido() -> void:
+	_pasar(ReglasDelJugador.DURACION_DEL_FUNDIDO / 2.0)
+	var ofrecidos: Array[StringName] = []
+	for nombre: StringName in _controles.get("_ofrecidos"):
+		if _controles.get("_ofrecidos")[nombre]:
+			ofrecidos.append(nombre)
+	assert_array(ofrecidos).contains([ControlesTactiles.SALIDA])
+	for nombre: StringName in ofrecidos:
+		(
+			assert_bool(_control(nombre).is_visible_in_tree())
+			. override_failure_message("%s no se ve" % nombre)
+			. is_true()
+		)
+		(
+			assert_float(_opacidad(nombre))
+			. override_failure_message("%s no entra con fundido" % nombre)
+			. is_between(0.1, 0.9)
+		)
+
+
+func test_al_irse_la_persiana_todos_los_controles_entran_con_fundido() -> void:  # AC-PLY-287
+	await _abrir()
+	_asentar_los_fundidos()
+	var persiana: PersianaDeLaNoche = _almacen.get_node("Interfaz/PersianaDeLaNoche")
+	persiana.mostrar_baja()
+	_asentar_los_fundidos()
+	persiana.terminar()
+	_pasar(0.0)
+	_afirmar_que_entran_con_fundido()
+
+
+func test_al_irse_las_instrucciones_todos_los_controles_entran_con_fundido() -> void:  # AC-PLY-287
+	await _abrir(M.TACTIL, Partida.desde({"jornada": ReglasDeLaPartida.PRIMERA_JORNADA_COMPLETA}))
+	_almacen.call("_entrar_a_la_jornada")
+	await _cuadros()
+	var instrucciones: PantallaDeInstrucciones = _almacen.get_node(
+		"Interfaz/PantallaDeInstrucciones"
+	)
+	assert_bool(instrucciones.visible).is_true()
+	_asentar_los_fundidos()
+	instrucciones.visible = false
+	(_almacen.get_node("Interfaz/PersianaDeLaNoche") as PersianaDeLaNoche).terminar()
+	_pasar(0.0)
+	_afirmar_que_entran_con_fundido()

@@ -25,6 +25,11 @@ func llenar() -> void:
 	_opacidad = 1.0
 
 
+## Lo que se tapó entero vuelve a entrar desde la transparencia.
+func vaciar() -> void:
+	_opacidad = 0.0
+
+
 func opacidad() -> float:
 	return _opacidad
 

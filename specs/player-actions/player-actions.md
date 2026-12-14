@@ -927,7 +927,9 @@ botón, a la vista aunque el dedo lo tape, y DEBE hacer vibrar el dispositivo un
 navegador lo soporta. Donde no lo soporta NO DEBE hacer nada ni dar error. CUANDO el dedo se
 levanta el brillo DEBE apagarse de a poco, no de golpe. Vale para los botones de acción, la salida
 y el celular. Tocar la pausa pausa el juego y oculta todos los controles en el acto (BR-PLY-087),
-sin brillo ni fundido.
+sin brillo ni fundido. Con la persiana de la noche o las instrucciones del jefe a la vista también
+se ocultan en el acto, sin fundido; al irse una u otras, todos los controles que se ofrecen, la
+salida incluida, entran con el fundido desde la transparencia.
 
 CUANDO un botón de acción, la salida, el joystick flotante o la indicación «DESLIZAR»
 pasan de ofrecerse a no ofrecerse, o al revés, DEBEN fundirse en un tiempo corto en vez de
@@ -2422,7 +2424,8 @@ joystick ENTONCES se desplaza hacia su derecha.
 DADO un botón a la vista CUANDO un dedo lo aprieta ENTONCES su brillo sobresale del borde del botón
 y está a la mitad o más de su intensidad. CUANDO el dedo se levanta ENTONCES a mitad de la duración
 del brillo sigue a la vista, menos intenso que apretado, y al cabo de esa duración se apagó. Vale
-para los botones de acción, la salida y el celular.
+para los botones de acción, la salida y el celular. La pausa, la persiana y las instrucciones lo
+exceptúan: ocultan los controles en el acto, sin brillo.
 
 ### AC-PLY-286 — Al apretar vibra donde se puede *(verifica BR-PLY-099)*
 
@@ -2436,7 +2439,10 @@ esa cláusula es verificación manual en la build web, porque las suites no corr
 DADO un botón de acción que deja de ofrecerse ENTONCES sigue a la vista, cada vez más transparente, y
 al cabo de la duración del fundido se oculta. DADO uno que empieza a ofrecerse ENTONCES se ve cada
 vez más opaco hasta la duración del fundido. Vale también para la salida, el joystick
-flotante al apoyar y soltar el pulgar, y la indicación «DESLIZAR».
+flotante al apoyar y soltar el pulgar, y la indicación «DESLIZAR». La pausa, la persiana y las
+instrucciones lo exceptúan: ocultan los controles en el acto. DADO que la persiana o las
+instrucciones se van ENTONCES a mitad de la duración del fundido cada control que se ofrece, la
+salida incluida, está a la vista y con una opacidad intermedia.
 
 ### AC-PLY-288 — Un control que se va no recibe toques *(verifica BR-PLY-099)*
 
