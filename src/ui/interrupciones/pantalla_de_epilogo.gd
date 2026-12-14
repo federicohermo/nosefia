@@ -114,7 +114,7 @@ func ajustar_a(disponible: Vector2) -> void:
 	_contenido.anchor_top = 0 if vertical else 0.5
 	_contenido.anchor_bottom = 1 if vertical else 0.5
 	_contenido.offset_top = maxf(254.0, _marco.size.y * 0.42) if vertical else -240.0
-	_contenido.offset_bottom = -44.0 if vertical else 300.0
+	_contenido.offset_bottom = -LienzoDelTelefono.AIRE if vertical else 300.0
 	_texto.size_flags_vertical = Control.SIZE_EXPAND_FILL if vertical else Control.SIZE_FILL
 	_texto.horizontal_alignment = (
 		HORIZONTAL_ALIGNMENT_LEFT if vertical else HORIZONTAL_ALIGNMENT_CENTER

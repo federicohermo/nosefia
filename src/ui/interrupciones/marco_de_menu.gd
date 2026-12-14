@@ -1,5 +1,6 @@
-## El menú en vertical llena el área segura del teléfono. Cada bloque declara en la escena sus
-## márgenes verticales y, si cambia de borde, las anclas desde las que se miden.
+## El menú en vertical va dentro del área segura del teléfono, con aire arriba y abajo. Cada bloque
+## declara en la escena sus márgenes verticales y, si cambia de borde, las anclas desde las que se
+## miden.
 ##
 ## Los bloques anclados arriba forman una columna, y la columna va centrada en el alto: el
 ## contenido no queda tirado hacia un borde. Un bloque estirado de arriba abajo, como una lista
@@ -19,6 +20,7 @@ const FRANJA_TACTIL := 240.0
 static func ajustar(marco: Control, disponible: Vector2, centrar: bool = true) -> void:
 	LienzoDeManada.ajustar(marco, disponible)
 	var vertical := LienzoDeManada.tamano_del_diseno(disponible) == LienzoDeManada.TAMANO_VERTICAL
+	dar_aire(marco, disponible)
 	for bloque: Control in marco.get_children():
 		if bloque.has_meta(&"solo_vertical"):
 			bloque.visible = vertical
@@ -50,6 +52,57 @@ static func ajustar(marco: Control, disponible: Vector2, centrar: bool = true) -
 			bloque.set_offset(lado, margenes[lado])
 	if vertical and centrar:
 		centrar_la_columna(marco)
+
+
+## En vertical, `marco` deja libre `AIRE` arriba y abajo. Va después de `LienzoDeManada.ajustar`.
+static func dar_aire(marco: Control, disponible: Vector2) -> void:
+	if not LienzoDelTelefono.es_vertical(disponible):
+		return
+	marco.size.y -= 2.0 * LienzoDelTelefono.AIRE
+	marco.position.y += LienzoDelTelefono.AIRE * marco.scale.y
+
+
+## Con el contenido ya medido y después de `ajustar`: en vertical, `marco` mide lo que piden sus
+## bloques y queda centrado, así que el título, el contenido y el pie van juntos. Lo que no entra
+## deja el marco como estaba. `arriba`, en unidades del marco, es lo que tiene que quedar en la
+## mitad de arriba de la pantalla.
+static func compactar(marco: Control, disponible: Vector2, arriba: float = 0.0) -> void:
+	if not LienzoDelTelefono.es_vertical(disponible):
+		return
+	var segura := LienzoDeManada.area_segura(disponible)
+	var escala := marco.scale.y
+	var maximo := segura.size.y / escala - 2.0 * LienzoDelTelefono.AIRE
+	marco.size.y = minf(_alto_pedido(marco), maximo)
+	var y := segura.position.y + (segura.size.y - marco.size.y * escala) / 2.0
+	if arriba > 0.0:
+		y = minf(y, disponible.y / 2.0 - arriba * escala)
+	marco.position.y = y
+	for bloque: Control in marco.get_children():
+		if bloque.has_meta(&"a_sangre"):
+			_llevar_a_los_bordes(bloque, marco, disponible)
+
+
+## El alto que necesitan los bloques: lo que va arriba más lo del pie, o una lista estirada con
+## todo su contenido.
+static func _alto_pedido(marco: Control) -> float:
+	var arriba := 0.0
+	var lista := 0.0
+	var pie := 0.0
+	for bloque: Control in marco.get_children():
+		if not bloque.visible or not bloque.has_meta(&"margenes_verticales"):
+			continue
+		if bloque.anchor_top == 1.0:
+			pie = maxf(pie, -bloque.offset_top)
+		elif bloque.anchor_bottom == 1.0:
+			var contenido: Control = bloque.get_child(0) if bloque is ScrollContainer else bloque
+			var alto := contenido.get_combined_minimum_size().y
+			lista = maxf(lista, bloque.offset_top + alto - bloque.offset_bottom)
+		else:
+			var alto := maxf(
+				bloque.offset_bottom - bloque.offset_top, bloque.get_combined_minimum_size().y
+			)
+			arriba = maxf(arriba, bloque.offset_top + alto)
+	return maxf(lista, arriba + LienzoDelTelefono.SEPARACION + pie)
 
 
 ## Centra en el alto de `marco` los bloques visibles anclados arriba. Lo que mide cada uno es lo

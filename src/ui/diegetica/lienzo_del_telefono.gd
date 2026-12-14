@@ -20,6 +20,9 @@ const LETRA_DESTACADA := 80
 const LADO_TOCABLE := 132.0
 const MARGEN := 48.0
 const SEPARACION := 24.0
+## 24 puntos: lo que queda libre arriba y abajo de los menús y las lecturas, para que no toquen
+## los bordes del dispositivo.
+const AIRE := 72.0
 
 const _LETRA_APAISADA := &"letra_apaisada"
 const _LUGAR_APAISADO := &"lugar_apaisado_del_telefono"

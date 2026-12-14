@@ -83,6 +83,7 @@ func _ready() -> void:
 	_filas.add_child(_fila_de_la_entrada())
 	_controles.controles_cambiados.connect(_al_cambiar_los_controles)
 	_controles.cerrada.connect(_al_cerrar_los_controles)
+	_filas.minimum_size_changed.connect(_centrar_el_bloque)
 	LienzoDeManada.admitir_vertical(_marco)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
 	_ajustar_al_viewport()
@@ -321,6 +322,7 @@ func _ajustar_al_viewport() -> void:
 		_lugar_de_la_lista = _desplazador.scroll_vertical
 	MarcoDeMenu.ajustar(_marco, disponible)
 	_acomodar(disponible, vertical)
+	_centrar_el_bloque()
 	if vertical and not _en_vertical:
 		_volver_al_lugar()
 	_en_vertical = vertical
@@ -344,6 +346,11 @@ func _acomodar(disponible: Vector2, vertical: bool) -> void:
 	LienzoDeManada.agrandar_en_vertical(
 		_titulo, disponible, Vector2.ZERO, LienzoDelTelefono.LETRA_DE_TITULO
 	)
+
+
+## En vertical, el título, las filas y «Volver» son un bloque centrado.
+func _centrar_el_bloque() -> void:
+	MarcoDeMenu.compactar(_marco, get_viewport().get_visible_rect().size)
 
 
 ## La lista tarda dos cuadros en medir sus filas: antes, el lugar se recorta.

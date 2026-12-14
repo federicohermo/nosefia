@@ -107,7 +107,7 @@ func _ajustar_al_viewport() -> void:
 	contenido.offset_left = -496.0 if vertical else -520.0
 	contenido.offset_right = 496.0 if vertical else 520.0
 	contenido.offset_top = 412.0 if vertical else -272.0
-	contenido.offset_bottom = -44.0 if vertical else 296.0
+	contenido.offset_bottom = -LienzoDelTelefono.AIRE if vertical else 296.0
 	# En vertical el aire se reparte arriba y abajo del bloque: el título queda en el medio de lo
 	# que dejan libre la barra y los botones.
 	for etiqueta: Label in [_encabezado, _mensaje]:

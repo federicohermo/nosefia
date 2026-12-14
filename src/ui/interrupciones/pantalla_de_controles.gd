@@ -904,6 +904,7 @@ func _quitar_el_glifo(clave: String, boton: Button) -> void:
 func _ajustar_al_viewport() -> void:
 	var disponible := get_viewport().get_visible_rect().size
 	LienzoDeManada.ajustar(_marco, disponible)
+	MarcoDeMenu.dar_aire(_marco, disponible)
 	_vertical = LienzoDeManada.tamano_del_diseno(disponible) == LienzoDeManada.TAMANO_VERTICAL
 	# El velo llega a los bordes de la pantalla, fuera del área segura.
 	_velo.visible = _vertical

@@ -212,7 +212,8 @@ func test_girar_no_cierra_ni_pierde_el_valor_el_foco_ni_el_lugar() -> void:  # A
 
 
 func test_volver_queda_quieto_al_pie_mientras_la_lista_se_desplaza() -> void:  # AC-CFG-058
-	var tamano := Vector2i(360, 800)
+	_con_la_letra_al_maximo()
+	var tamano := TELEFONO_CHICO
 	var pantalla := _pantalla(tamano)
 	await _asentar()
 	var lista := _lista(pantalla)
@@ -223,5 +224,5 @@ func test_volver_queda_quieto_al_pie_mientras_la_lista_se_desplaza() -> void:  #
 	var ultimo := _tocables(pantalla.filas().back()).back() as Control
 	assert_bool(lista.get_global_rect().grow(1.0).encloses(ultimo.get_global_rect())).is_true()
 	assert_bool(volver.get_global_rect().is_equal_approx(pie)).is_true()
-	assert_float(pie.end.y).is_greater_equal(tamano.y - 32.0)
+	assert_float(pie.end.y).is_greater_equal(tamano.y - 64.0)
 	assert_float(pie.size.y).is_greater_equal(DEDO)

@@ -131,15 +131,17 @@ func test_los_logros_quedan_en_el_area_segura_y_tapan_lo_de_atras() -> void:
 	assert_array(fallas).is_empty()
 
 
+## Pidiendo el email el bloque sube sobre el teclado (AC-CLD-032): se centra sólo con sesión.
 func test_la_cuenta_va_centrada_en_el_area_segura_y_tapa_lo_de_atras() -> void:
 	var fallas: Array[String] = []
 	for tamano: Vector2i in Telefono.TAMANOS:
-		var pantalla: PantallaDeCuenta = _montar(tamano, CUENTA)
-		pantalla.abrir("", false)
-		await _asentar()
-		fallas.append_array(_fallas(pantalla, tamano, true))
-		if tamano.x < tamano.y and not _tapa_lo_de_atras(pantalla, tamano):
-			fallas.append("%s la cuenta deja leer lo de atrás" % tamano)
+		for hay_sesion: bool in [false, true]:
+			var pantalla: PantallaDeCuenta = _montar(tamano, CUENTA)
+			pantalla.abrir("alguien@ejemplo.com", hay_sesion)
+			await _asentar()
+			fallas.append_array(_fallas(pantalla, tamano, hay_sesion))
+			if tamano.x < tamano.y and not _tapa_lo_de_atras(pantalla, tamano):
+				fallas.append("%s la cuenta deja leer lo de atrás" % tamano)
 	assert_array(fallas).is_empty()
 
 

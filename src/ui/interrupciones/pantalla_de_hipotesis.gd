@@ -277,7 +277,7 @@ func _ver_notas(abiertas: bool) -> void:
 
 func _disponer_la_lectura() -> void:
 	var ancho := _lienzo.size.x - 2 * MARGEN
-	var accion_y := _lienzo.size.y - MARGEN - 144.0
+	var accion_y := _lienzo.size.y - LienzoDelTelefono.AIRE - 144.0
 	var navegacion_y := accion_y - 164.0
 	var fin := navegacion_y if _anterior.visible else accion_y
 	_ubicar(

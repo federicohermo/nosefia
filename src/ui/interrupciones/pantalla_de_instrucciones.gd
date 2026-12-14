@@ -585,7 +585,7 @@ func _disponer() -> void:
 		var arriba := maxf(
 			ARRIBA_DEL_RETRATO, franja / _marco.scale.y + LienzoDelTelefono.SEPARACION
 		)
-		var pie := _marco.size.y - MARGEN - ALTO_DEL_BOTON
+		var pie := _marco.size.y - LienzoDelTelefono.AIRE - ALTO_DEL_BOTON
 		var ancho := _marco.size.x - 2 * MARGEN
 		var busto := Vector2(_lugares_apaisados[_retrato].size.x, ALTO_DEL_BUSTO)
 		var abajo_del_busto := arriba + ALTO_DEL_BUSTO * ESCALA_DEL_RETRATO_EN_VERTICAL
