@@ -43,7 +43,7 @@ const GIRO_DEL_JOYSTICK := deg_to_rad(180.0)
 
 ## Radianes por segundo que gira la vista hacia el paso con el joystick de la pantalla a fondo y de
 ## costado. De a poco: el giro es una ayuda y no le quita la vista al dedo que mira.
-const GIRO_AL_PASO := deg_to_rad(60.0)
+const GIRO_AL_PASO := deg_to_rad(120.0)
 
 ## Desde qué ángulo con adelante la perilla del joystick de la pantalla retrocede: más allá, la
 ## vista no sigue al paso.
