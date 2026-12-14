@@ -6,6 +6,9 @@ const ESCENA := "res://src/ui/interrupciones/pantalla_de_configuraciones.tscn"
 const C := Preferencias.Campo
 const TELEFONO := Vector2i(390, 844)
 const TELEFONO_APAISADO := Vector2i(844, 390)
+## Un teléfono chico, donde la lista no entra entera y se desplaza.
+const TELEFONO_CHICO := Vector2i(360, 640)
+const TELEFONO_CHICO_APAISADO := Vector2i(640, 360)
 ## Más ancha que el lienzo vertical en proporción: el marco queda más ancho que en un teléfono.
 const TABLET := Vector2i(820, 1180)
 ## El lado mínimo de lo que se toca, en puntos de la pantalla.
@@ -145,10 +148,18 @@ func test_en_una_tablet_los_controles_comparten_el_renglon_de_abajo() -> void:  
 			assert_float(rect.end.x).is_less_equal(float(TABLET.x))
 
 
+func test_en_390x844_la_lista_entra_sin_desplazar() -> void:  # AC-CFG-058
+	var pantalla := _pantalla(TELEFONO)
+	await _asentar()
+	var lista := _lista(pantalla)
+	var barra := lista.get_v_scroll_bar()
+	assert_float(barra.max_value - barra.page).is_less_equal(0.0)
+
+
 func test_arrastrar_fuera_de_las_barras_desplaza_y_no_cambia_nada() -> void:  # AC-CFG-059
 	Input.emulate_touch_from_mouse = true
 	_con_la_letra_al_maximo()
-	var pantalla := _pantalla(TELEFONO)
+	var pantalla := _pantalla(TELEFONO_CHICO)
 	await _asentar()
 	var lista := _lista(pantalla)
 	var menos: Button = pantalla.filas()[0].get_child(1)
@@ -166,7 +177,7 @@ func test_arrastrar_fuera_de_las_barras_desplaza_y_no_cambia_nada() -> void:  # 
 func test_arrastrar_una_barra_cambia_su_valor_y_no_desplaza() -> void:  # AC-CFG-059
 	Input.emulate_touch_from_mouse = true
 	_con_la_letra_al_maximo()
-	var pantalla := _pantalla(TELEFONO)
+	var pantalla := _pantalla(TELEFONO_CHICO)
 	await _asentar()
 	var barra := _barra(pantalla, C.EFECTOS)
 	var rect := barra.get_global_rect()
@@ -179,7 +190,7 @@ func test_arrastrar_una_barra_cambia_su_valor_y_no_desplaza() -> void:  # AC-CFG
 
 func test_girar_no_cierra_ni_pierde_el_valor_el_foco_ni_el_lugar() -> void:  # AC-CFG-060
 	_con_la_letra_al_maximo()
-	var pantalla := _pantalla(TELEFONO)
+	var pantalla := _pantalla(TELEFONO_CHICO)
 	await _asentar()
 	var barra := _barra(pantalla, C.BRILLO)
 	barra.value = Preferencias.maximo(C.BRILLO)
@@ -191,7 +202,7 @@ func test_girar_no_cierra_ni_pierde_el_valor_el_foco_ni_el_lugar() -> void:  # A
 	var lugar := lista.scroll_vertical
 	assert_int(lugar).is_greater(0)
 	var ventana := pantalla.get_viewport() as SubViewport
-	for tamano: Vector2i in [TELEFONO_APAISADO, TELEFONO]:
+	for tamano: Vector2i in [TELEFONO_CHICO_APAISADO, TELEFONO_CHICO]:
 		ventana.size = tamano
 		await _asentar()
 		assert_bool(pantalla.visible).is_true()

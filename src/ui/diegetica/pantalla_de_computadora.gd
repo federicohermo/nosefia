@@ -7,6 +7,8 @@ signal boton_pulsado
 signal conjunta_pedida
 
 const TEXTO_DEL_TITULO := "TERMINAL DE VENTAS  /  REGISTRO DE PRODUCTOS"
+## En vertical el título entra en un renglón.
+const TEXTO_DEL_TITULO_EN_VERTICAL := "REGISTRO DE PRODUCTOS"
 const TEXTO_DE_MOSTRAR_EL_CELULAR := "MOSTRAR CELULAR"
 const TEXTO_DE_OCULTAR_EL_CELULAR := "OCULTAR CELULAR"
 ## El margen, en el lienzo, entre el registro y el borde de la ventana y entre el registro y el
@@ -97,6 +99,7 @@ func _acomodar() -> void:
 	# Antes que los márgenes: su alto mínimo no los deja achicarse.
 	_caja.custom_minimum_size.y = 0.0 if vertical else _alto_de_la_caja
 	_caja.acomodar(vertical)
+	_titulo.text = TEXTO_DEL_TITULO_EN_VERTICAL if vertical else TEXTO_DEL_TITULO
 	LienzoDelTelefono.letra(_titulo, LienzoDelTelefono.LETRA_DE_LECTURA, vertical)
 	LienzoDelTelefono.letra(_boton_del_celular, LienzoDelTelefono.LETRA_DE_LECTURA, vertical)
 	var libre := LienzoDelTelefono.libre(_marco, ventana)

@@ -577,6 +577,7 @@ func test_en_vertical_cada_cartel_entra_entero_bajo_los_botones() -> void:  # AC
 	await get_tree().process_frame
 	var carteles := pila.get_node("Marco/Pila").get_children()
 	assert_int(carteles.size()).is_greater_equal(Notificaciones.Tipo.size())
+	var celular := ControlesTactiles.zona_del_celular(Vector2(viewport.size))
 	var fallas: Array[String] = []
 	for cartel: Control in carteles:
 		var caja := cartel.get_global_rect()
@@ -589,6 +590,8 @@ func test_en_vertical_cada_cartel_entra_entero_bajo_los_botones() -> void:  # AC
 				fallas.append("%s tiene letra menor de 16 px" % linea.text)
 		if caja.position.x < 0.0 or caja.end.x > viewport.size.x + 0.5:
 			fallas.append("%s sale a lo ancho: %s" % [texto.text, caja])
+		if caja.end.x > celular.end.x + 0.5:
+			fallas.append("%s pasa el borde del celular: %s" % [texto.text, caja])
 		if caja.position.y < borde:
 			fallas.append("%s tapa los botones: %s" % [texto.text, caja])
 		if caja.end.y > viewport.size.y + 0.5:

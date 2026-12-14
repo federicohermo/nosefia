@@ -138,14 +138,16 @@ func _afirmar_adentro(raiz: Node, donde: String) -> void:
 
 
 ## En vertical: el lienzo del teléfono, todo dentro de la pantalla y nada bajo la franja de
-## arriba. En el teléfono, además, se lee sin zoom y se acierta con el dedo.
+## arriba. En el teléfono, además, se lee sin zoom y se acierta con el dedo. Una nota es sólo su
+## imagen: en modo táctil no tiene textos que leer.
 func _afirmar_vertical(pantalla: Node, marco: Control, tocables: Array, donde: String) -> void:
 	var tamano := get_window().size
 	_afirmar_lienzo_del_telefono(marco)
 	_afirmar_adentro(pantalla, "%s %s" % [donde, tamano])
 	_afirmar_libre_la_franja(_a_la_vista(pantalla), "%s %s" % [donde, tamano])
 	if tamano == VERTICAL:
-		_afirmar_legible(pantalla, donde)
+		if not _textos_visibles(pantalla).is_empty():
+			_afirmar_legible(pantalla, donde)
 		if not tocables.is_empty():
 			_afirmar_tocables(tocables, donde)
 

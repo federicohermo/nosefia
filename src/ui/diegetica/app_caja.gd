@@ -28,10 +28,9 @@ const TEXTO_DE_RESTAR := "−"
 ## La fila que la cruceta tiene elegida se aclara: el panel no dibuja el foco.
 const COLOR_DE_LA_FILA_ELEGIDA := Color(1.35, 1.35, 1.35)
 
-## En vertical cada fila tiene dos pisos: arriba la foto con la marca, el rubro y el precio, y
-## abajo los botones, que crecen al tamaño del dedo.
+## En vertical cada fila va en un piso: la foto, la marca con el rubro y el precio, y los botones,
+## que crecen al tamaño del dedo.
 const LADO_DEL_BOTON := 64.0
-const LADO_DE_LA_IMAGEN_EN_VERTICAL := 160.0
 ## El ancho de cada columna fija, igual en el encabezado y en las filas. La marca y el rubro
 ## se reparten lo que sobra según su peso.
 const ALTO_DE_LA_FILA := 105.0
@@ -244,8 +243,7 @@ func acomodar(vertical: bool) -> void:
 		_acomodar_la_fila(fila)
 
 
-## La fila conserva sus columnas: en vertical se esconden dos y la marca dice las tres. En dos
-## pisos, los botones van debajo de los datos y a lo ancho.
+## La fila conserva sus columnas: en vertical se esconden dos y la marca dice las tres.
 func _acomodar_la_fila(fila: Fila) -> void:
 	var lineas: Array[String] = [fila.producto.nombre.to_upper()]
 	if _vertical:
@@ -260,18 +258,15 @@ func _acomodar_la_fila(fila: Fila) -> void:
 	)
 	fila.rubro.visible = not _vertical
 	fila.precio.visible = not _vertical
-	fila.pisos.vertical = _vertical
 	fila.panel.custom_minimum_size.y = 0.0 if _vertical else ALTO_DE_LA_FILA
-	var imagen := LADO_DE_LA_IMAGEN_EN_VERTICAL if _vertical else ANCHO_DE_LA_IMAGEN
+	var lado := LienzoDelTelefono.LADO_TOCABLE if _vertical else LADO_DEL_BOTON
+	var imagen := lado if _vertical else ANCHO_DE_LA_IMAGEN
 	fila.imagen.custom_minimum_size = Vector2(imagen, imagen if _vertical else ALTO_DE_LA_FILA)
 	(fila.imagen.get_parent() as Control).custom_minimum_size.x = imagen
-	var lado := LienzoDelTelefono.LADO_TOCABLE if _vertical else LADO_DEL_BOTON
 	for boton in fila.botones:
 		boton.custom_minimum_size = Vector2.ONE * lado
 		LienzoDelTelefono.letra(boton, LienzoDelTelefono.LETRA_DE_TITULO, _vertical)
-	fila.unidades.custom_minimum_size = Vector2(
-		lado * 1.5 if _vertical else 64.0, lado if _vertical else 64.0
-	)
+	fila.unidades.custom_minimum_size = Vector2.ONE * lado
 	LienzoDelTelefono.letra(fila.marca, LienzoDelTelefono.LETRA_DE_LECTURA, _vertical)
 	LienzoDelTelefono.letra(fila.unidades, LienzoDelTelefono.LETRA_DE_TITULO, _vertical)
 

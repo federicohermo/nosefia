@@ -7,9 +7,10 @@ signal impresion_pedida
 signal boton_pulsado
 signal eleccion_pedida(renglon: int, producto: Producto)
 
-## El panel en vertical va a la escala de la letra de lectura y centrado, sin pasar el ancho ni el
-## alto libres: los renglones suben debajo del título y los botones bajan al pie, donde llega el
-## pulgar, siempre debajo de los renglones. Las medidas van en unidades del panel.
+## El panel en vertical crece hasta que cada línea de la lista de productos alcanza para un dedo,
+## y va centrado, sin pasar el ancho ni el alto libres. Los renglones suben debajo del título y
+## los botones bajan al pie, donde llega el pulgar, siempre debajo de los renglones. Las medidas
+## van en unidades del panel.
 const TITULO_EN_VERTICAL := 40.0
 const RENGLONES_EN_VERTICAL := 150.0
 const AIRE_BAJO_LOS_BOTONES := 40.0
@@ -122,10 +123,8 @@ func _ubicar_el_panel(libre: Rect2) -> void:
 	var alto := _alto_del_panel
 	if vertical:
 		var minimo := RENGLONES_EN_VERTICAL - primero + pie_de_los_botones + AIRE_BAJO_LOS_BOTONES
-		var lectura := (
-			LienzoDelTelefono.LETRA_DE_LECTURA / filas[0].get_theme_font_size(&"font_size")
-		)
-		escala = minf(lectura, minf(libre.size.x / panel.size.x, libre.size.y / minimo))
+		var dedo := LienzoDelTelefono.LADO_TOCABLE / SelectorDeRenglon.ALTO_DEL_ITEM
+		escala = minf(dedo, minf(libre.size.x / panel.size.x, libre.size.y / minimo))
 		alto = libre.size.y / escala
 	panel.pivot_offset = Vector2.ZERO if vertical else _pivote_del_panel
 	panel.scale = Vector2.ONE * escala if vertical else _escala_del_panel

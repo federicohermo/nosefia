@@ -568,18 +568,23 @@ func _recordar_el_apaisado() -> void:
 func _disponer() -> void:
 	var lugares := _lugares_apaisados
 	if _vertical:
+		var pantalla := get_viewport().get_visible_rect().size
+		var franja := ControlesTactiles.franja_de_arriba(pantalla).end.y - _marco.position.y
+		var arriba := maxf(
+			ARRIBA_DEL_RETRATO, franja / _marco.scale.y + LienzoDelTelefono.SEPARACION
+		)
 		var pie := _marco.size.y - MARGEN - ALTO_DEL_BOTON
 		var ancho := _marco.size.x - 2 * MARGEN
 		var busto := Vector2(_lugares_apaisados[_retrato].size.x, ALTO_DEL_BUSTO)
-		var abajo_del_busto := ARRIBA_DEL_RETRATO + ALTO_DEL_BUSTO * ESCALA_DEL_RETRATO_EN_VERTICAL
+		var abajo_del_busto := arriba + ALTO_DEL_BUSTO * ESCALA_DEL_RETRATO_EN_VERTICAL
 		var x_del_nombre := MARGEN + busto.x * ESCALA_DEL_RETRATO_EN_VERTICAL + 40.0
 		var ancho_del_nombre := _marco.size.x - MARGEN - x_del_nombre
 		var inicio := abajo_del_busto + 40.0
 		var oficina := _enrique.get_parent() as Control
 		lugares = {
 			_recuadro: Rect2(MARGEN, inicio, ancho, pie - inicio - 32),
-			_pie: Rect2(x_del_nombre, ARRIBA_DEL_RETRATO + 8, ancho_del_nombre, 80),
-			_contador: Rect2(x_del_nombre, ARRIBA_DEL_RETRATO + 100, ancho_del_nombre, 64),
+			_pie: Rect2(x_del_nombre, arriba + 8, ancho_del_nombre, 80),
+			_contador: Rect2(x_del_nombre, arriba + 100, ancho_del_nombre, 64),
 			_progreso:
 			Rect2(
 				x_del_nombre,
@@ -591,7 +596,7 @@ func _disponer() -> void:
 			_volver: Rect2(0, 0, ANCHO_DE_VOLVER, ALTO_DEL_BOTON),
 			_siguiente:
 			Rect2(ANCHO_DE_VOLVER + 24, 0, ancho - ANCHO_DE_VOLVER - 24, ALTO_DEL_BOTON),
-			_retrato: Rect2(Vector2(MARGEN, ARRIBA_DEL_RETRATO), busto),
+			_retrato: Rect2(Vector2(MARGEN, arriba), busto),
 			oficina: Rect2(_lugares_apaisados[oficina].position, busto - Vector2(4, 0)),
 		}
 	_pie.text = _nombre_del_jefe.text if _vertical else _nota_del_celular

@@ -556,3 +556,31 @@ func _afirmar_producto(selector: SelectorDeRenglon, esperado: Producto) -> void:
 	assert_object(elegido).is_not_null()
 	if elegido != null:
 		assert_int(elegido.id).is_equal(esperado.id)
+
+
+func test_en_vertical_los_botones_no_pisan_los_renglones() -> void:
+	for tamano: Vector2i in [Vector2i(390, 844), Vector2i(412, 915), Vector2i(360, 640)]:
+		for jornada: int in [ReglasDeLaPartida.PRIMERA_JORNADA, 3]:
+			var vista := _abrir_en_pantalla(jornada, tamano)
+			await get_tree().process_frame
+			var renglones: Array[Control] = []
+			renglones.append_array(vista.filas)
+			renglones.append_array(vista.selectores)
+			for boton: Button in [vista.borrar, vista.imprimir]:
+				for renglon: Control in renglones:
+					if renglon.is_visible_in_tree():
+						(
+							assert_bool(
+								_rectangulo_global(boton).intersects(_rectangulo_global(renglon))
+							)
+							. override_failure_message(
+								"%s pisa un renglón en %s" % [boton.name, tamano]
+							)
+							. is_false()
+						)
+			(
+				assert_bool(
+					_rectangulo_global(vista.borrar).intersects(_rectangulo_global(vista.imprimir))
+				)
+				. is_false()
+			)

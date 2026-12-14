@@ -164,7 +164,7 @@ func _alcanza_para_un_dedo(control: Control) -> void:
 	(
 		assert_float(minf(lado.x, lado.y))
 		. override_failure_message("%s mide %s en la pantalla" % [control.name, lado])
-		. is_greater_equal(LADO_PARA_UN_DEDO)
+		. is_greater_equal(LADO_PARA_UN_DEDO - 1e-3)
 	)
 
 

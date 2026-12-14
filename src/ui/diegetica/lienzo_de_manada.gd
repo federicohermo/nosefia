@@ -82,4 +82,3 @@ static func agrandar_en_vertical(
 		return
 	control.custom_minimum_size = control.get_meta(_TAMANO_APAISADO)
 	control.remove_theme_font_size_override(&"font_size")
-

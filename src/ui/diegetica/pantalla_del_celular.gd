@@ -42,20 +42,20 @@ const RADIO_DEL_MARCO := 26
 const MARGEN_DEL_MARCO := 12
 const SOMBRA_DEL_MARCO := 24
 const RADIO_DE_LA_FOTO := 23
-## En vertical, lo que separa a la app de los costados, en puntos de una pantalla del ancho de
-## referencia.
-const MARGEN_LATERAL_EN_VERTICAL := 16.0
-const ANCHO_DE_REFERENCIA_EN_VERTICAL := 390.0
+## En vertical, lo que separa a la app de los costados, en puntos: el margen del lienzo vertical.
+const MARGEN_LATERAL_EN_VERTICAL := LienzoDelTelefono.MARGEN / LienzoDelTelefono.UNIDADES_POR_PUNTO
 const LATERAL_DEL_CHAT_EN_VERTICAL := 6
-## Lo que mide por lado, como mínimo, lo que se aprieta en vertical, en las unidades del teléfono:
-## en una pantalla de 390×844 son más de 44 puntos.
-const LADO_PARA_UN_DEDO := 66.0
+## En vertical una unidad del teléfono son dos del lienzo vertical: su letra y su lado tocable salen
+## de los de `LienzoDelTelefono`.
+const LIENZO_POR_UNIDAD := 2.0
+## Lo que mide por lado, como mínimo, lo que se aprieta en vertical, en las unidades del teléfono.
+const LADO_PARA_UN_DEDO := LienzoDelTelefono.LADO_TOCABLE / LIENZO_POR_UNIDAD
 const MINIMO_DE_DISENO := &"minimo_de_diseno"
 const LETRA_DE_DISENO := &"letra_de_diseno"
-## La letra más chica en vertical, en las unidades del teléfono: 16 puntos en el teléfono más
-## angosto, de 360 de ancho, donde el teléfono ocupa el ancho entero (16 × 522 / 360).
-const LETRA_MINIMA_EN_VERTICAL := 24
-## Una foto del chat en vertical llena el historial: su ancho y la proporción de su imagen.
+## La letra más chica en vertical, en las unidades del teléfono.
+const LETRA_MINIMA_EN_VERTICAL := int(LienzoDelTelefono.LETRA_DE_LECTURA / LIENZO_POR_UNIDAD)
+## Una foto del chat en vertical llena el historial: su ancho en un teléfono del ancho de diseño, y
+## la proporción de su imagen.
 const ANCHO_DE_LA_FOTO_EN_VERTICAL := 420.0
 const PROPORCION_DE_LA_FOTO := &"proporcion_de_la_foto"
 const TEXTO_DE_DAR_LA_RAZON := "DARLE LA RAZÓN"
@@ -964,6 +964,12 @@ func _ajustar() -> void:
 	_pintar_posicion()
 
 
+## El ancho del teléfono en vertical, en sus unidades: el de la pantalla a la escala del lienzo.
+func _ancho_en_vertical() -> float:
+	var encuadre := get_viewport().get_visible_rect().size
+	return encuadre.x / (LIENZO_POR_UNIDAD * LienzoDelTelefono.escala_en(encuadre))
+
+
 func _en_vertical() -> bool:
 	var encuadre := get_viewport().get_visible_rect().size
 	return LienzoDeManada.tamano_del_diseno(encuadre) == LienzoDeManada.TAMANO_VERTICAL
@@ -985,7 +991,8 @@ func _acomodar_a_la_orientacion(raiz: Node) -> void:
 			var en_vertical := minimo.max(Vector2.ONE * LADO_PARA_UN_DEDO)
 			if control.has_meta(PROPORCION_DE_LA_FOTO):
 				var proporcion: float = control.get_meta(PROPORCION_DE_LA_FOTO)
-				en_vertical = Vector2(ANCHO_DE_LA_FOTO_EN_VERTICAL, ANCHO_DE_LA_FOTO_EN_VERTICAL)
+				var ancho := ANCHO_DE_LA_FOTO_EN_VERTICAL * _ancho_en_vertical() / TAMANO.x
+				en_vertical = Vector2(ancho, ancho)
 				en_vertical.y *= proporcion
 			control.custom_minimum_size = en_vertical if vertical else minimo
 		if control is Label or control is Button or control is LineEdit:
@@ -1006,13 +1013,14 @@ func _letra_legible(control: Control, letras: Array[StringName], vertical: bool)
 		)
 
 
-## La app ocupa la pantalla entera y entra y sale por abajo. Su ancho de diseño llena el ancho de la
-## pantalla, y su alto, todo el alto; lo que muestra queda dentro del área segura. La barra de
+## La app ocupa la pantalla entera y entra y sale por abajo, a la escala del lienzo vertical: su
+## ancho llena el ancho de la pantalla, y su alto, todo el alto; lo que muestra queda dentro del
+## área segura. La barra de
 ## estado baja hasta el borde de los botones táctiles, y lo demás empieza debajo de los avisos.
 func _posar_en_vertical() -> void:
 	var encuadre := get_viewport().get_visible_rect().size
-	var escala := encuadre.x / TAMANO.x
-	_telefono.size = Vector2(TAMANO.x, encuadre.y / escala)
+	var escala := LIENZO_POR_UNIDAD * LienzoDelTelefono.escala_en(encuadre)
+	_telefono.size = encuadre / escala
 	_telefono.scale = Vector2.ONE * escala / _lienzo.scale
 	var y := lerpf(encuadre.y, 0.0, _recorrido.posicion())
 	_telefono.position = (Vector2(0.0, y) - _lienzo.position) / _lienzo.scale
@@ -1070,7 +1078,7 @@ func _pintar_el_marco() -> void:
 	marco.set_corner_radius_all(0 if vertical else RADIO_DEL_MARCO)
 	marco.shadow_size = 0 if vertical else SOMBRA_DEL_MARCO
 	marco.set_content_margin_all(0.0 if vertical else MARGEN_DEL_MARCO)
-	var lateral := MARGEN_LATERAL_EN_VERTICAL * TAMANO.x / ANCHO_DE_REFERENCIA_EN_VERTICAL
+	var lateral := LienzoDelTelefono.MARGEN / LIENZO_POR_UNIDAD
 	marco.content_margin_left = lateral if vertical else float(MARGEN_DEL_MARCO)
 	marco.content_margin_right = marco.content_margin_left
 	# Antes de la primera vista el historial lleva el panel del tema, que no es de este celular.
@@ -1659,6 +1667,7 @@ func _pintar_el_pedido() -> void:
 			_lista_del_pedido.armar(pedido, BURBUJA_PROPIA, TINTA, _fuente_del_chat)
 			_lista_del_pedido.seleccion_cambiada.connect(_pintar_el_pedido)
 			_mensajes.add_child(_lista_del_pedido)
+			_acomodar_a_la_orientacion(_lista_del_pedido)
 			_acomodar_la_lectura.call_deferred(true)
 		else:
 			_mensajes.move_child(_lista_del_pedido, _mensajes.get_child_count() - 1)
