@@ -197,12 +197,7 @@ func _acomodar() -> void:
 		lienzo.x - ControlesTactiles.ESQUINA_DEL_CELULAR.x - celular.size.x,
 		ControlesTactiles.ESQUINA_DEL_CELULAR.y
 	)
-	var esquinas := {
-		ControlesTactiles.AGARRAR: ControlesTactiles.ESQUINA_DE_AGARRAR,
-		ControlesTactiles.AGACHARSE: ControlesTactiles.ESQUINA_DE_AGACHARSE,
-		ControlesTactiles.EXAMINAR: ControlesTactiles.ESQUINA_DE_EXAMINAR,
-		ControlesTactiles.INTERACTUAR: ControlesTactiles.ESQUINA_DE_INTERACTUAR,
-	}
+	var esquinas := ControlesTactiles.esquinas_de_los_botones(_vertical)
 	for nombre: StringName in esquinas:
 		var boton := _controles[nombre]
 		boton.position = lienzo - (esquinas[nombre] as Vector2) - boton.size

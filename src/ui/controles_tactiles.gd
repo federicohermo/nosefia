@@ -76,6 +76,15 @@ const BOTONES := {
 	EXAMINAR: BotonesTactiles.Boton.EXAMINAR,
 }
 
+## En vertical el abanico no entra a lo ancho: un bloque de dos por dos en la esquina, con
+## Agacharse sobre Interactuar.
+const ESQUINAS_EN_VERTICAL := {
+	AGARRAR: Vector2(132, 136),
+	AGACHARSE: Vector2(30, 136),
+	EXAMINAR: Vector2(132, 34),
+	INTERACTUAR: Vector2(16, 20),
+}
+
 @export var _pausa: ControlDePausa
 @export var _celular: PantallaDelCelular
 @export var _hud: Hud
@@ -204,6 +213,18 @@ static func zona_libre(pantalla: Vector2) -> Rect2:
 	return Rect2(izquierda, arriba, derecha - izquierda, segura.end.y - libre.z - arriba)
 
 
+## La esquina de cada botón de acción, desde la de abajo a la derecha.
+static func esquinas_de_los_botones(vertical: bool) -> Dictionary:
+	if vertical:
+		return ESQUINAS_EN_VERTICAL
+	return {
+		AGARRAR: ESQUINA_DE_AGARRAR,
+		AGACHARSE: ESQUINA_DE_AGACHARSE,
+		EXAMINAR: ESQUINA_DE_EXAMINAR,
+		INTERACTUAR: ESQUINA_DE_INTERACTUAR,
+	}
+
+
 ## Los píxeles de un punto del diseño de los controles en una pantalla de `pantalla` píxeles.
 static func unidad_de(pantalla: Vector2) -> float:
 	return minf(pantalla.x, pantalla.y) / LADO_CORTO_DEL_DISENO
@@ -212,6 +233,10 @@ static func unidad_de(pantalla: Vector2) -> float:
 func seguir_al_jugador(suspendido: Callable, examinando: Callable) -> void:
 	_suspendido = suspendido
 	_examinando = examinando
+
+
+func camina_con_el_joystick() -> bool:
+	return JOYSTICK in _dedos.values()
 
 
 func pintar_referencia(lineas: Array[ReferenciaDeControles.Linea]) -> void:
@@ -504,12 +529,7 @@ func _acomodar(pantalla: Vector2) -> void:
 		segura.end.x - ESQUINA_DEL_CELULAR.x - celular.size.x,
 		segura.position.y + ESQUINA_DEL_CELULAR.y
 	)
-	var esquinas := {
-		AGARRAR: ESQUINA_DE_AGARRAR,
-		AGACHARSE: ESQUINA_DE_AGACHARSE,
-		EXAMINAR: ESQUINA_DE_EXAMINAR,
-		INTERACTUAR: ESQUINA_DE_INTERACTUAR,
-	}
+	var esquinas := esquinas_de_los_botones(vertical)
 	for nombre: StringName in esquinas:
 		var control := _controles[nombre]
 		control.position = segura.end - (esquinas[nombre] as Vector2) - control.size

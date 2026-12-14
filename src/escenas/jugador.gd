@@ -393,6 +393,7 @@ func _process(delta: float) -> void:
 	# dibujaría a saltos.
 	examen.girar(_entrada(), delta)
 	_mirar_con_el_joystick(delta)
+	_seguir_el_paso(delta)
 	_acomodar_la_vista(delta)
 	_control.avanzar_el_dibujo(delta)
 	var atrasado := _control.giro_atrasado()
@@ -407,6 +408,14 @@ func _process(delta: float) -> void:
 ## El dedo en la mitad derecha gira como el mouse: con la sensibilidad vigente y sumándose a él.
 func _al_deslizar_la_mirada(recorrido: Vector2) -> void:
 	_control.girar(recorrido)
+	_aplicar_la_rotacion()
+
+
+## Con el joystick de la pantalla, la vista sigue al paso. Cuánto gira lo decide el dominio.
+func _seguir_el_paso(delta: float) -> void:
+	if _controles_tactiles == null or not _controles_tactiles.camina_con_el_joystick():
+		return
+	_control.girar_al_paso(_entrada(), delta)
 	_aplicar_la_rotacion()
 
 

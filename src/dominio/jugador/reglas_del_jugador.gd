@@ -41,6 +41,14 @@ const INCLINACION_PARA_CORRER := 0.9
 ## en proporción a la inclinación.
 const GIRO_DEL_JOYSTICK := deg_to_rad(180.0)
 
+## Radianes por segundo que gira la vista hacia el paso con el joystick de la pantalla a fondo y de
+## costado. De a poco: el giro es una ayuda y no le quita la vista al dedo que mira.
+const GIRO_AL_PASO := deg_to_rad(60.0)
+
+## Desde qué ángulo con adelante la perilla del joystick de la pantalla retrocede: más allá, la
+## vista no sigue al paso.
+const ANGULO_DE_RETROCESO := deg_to_rad(120.0)
+
 ## Metros, medidos desde el origen del `CharacterBody3D` que está apoyado en el piso.
 const ALTURA_DE_LA_CAMARA := 1.7
 
@@ -137,6 +145,17 @@ static func multiplicador_de_correr(
 ## puede dejar de correr.
 static func correr_por_inclinacion(inclinacion: float, umbral: float) -> bool:
 	return inclinacion >= umbral or is_equal_approx(inclinacion, umbral)
+
+
+## Cuánto gira la vista hacia el paso en `segundos`, en radianes y positivo a la derecha. `paso` es
+## la perilla del joystick de la pantalla: `x` a la derecha e `y` adelante. Crece con el ángulo
+## hasta los 90 grados, y con la inclinación.
+static func giro_al_paso(paso: Vector2, segundos: float) -> float:
+	var angulo := atan2(paso.x, paso.y)
+	if absf(angulo) > ANGULO_DE_RETROCESO:
+		return 0.0
+	var de_costado := minf(absf(angulo) / (PI / 2.0), 1.0)
+	return signf(angulo) * de_costado * minf(paso.length(), 1.0) * GIRO_AL_PASO * segundos
 
 
 ## Lo que cuenta para el alcance: la distancia sobre el piso, sin la altura.
