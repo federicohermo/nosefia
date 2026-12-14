@@ -924,10 +924,11 @@ con cualquier objeto. El cambio de ícono NO DEBE cambiar el tamaño ni el lugar
 MIENTRAS un dedo aprieta un botón, el sistema DEBE mostrar un brillo que sobresale del borde del
 botón, a la vista aunque el dedo lo tape, y DEBE hacer vibrar el dispositivo un instante donde el
 navegador lo soporta. Donde no lo soporta NO DEBE hacer nada ni dar error. CUANDO el dedo se
-levanta el brillo DEBE apagarse de a poco, no de golpe. Vale para los botones de acción, la pausa
-o la salida y el celular.
+levanta el brillo DEBE apagarse de a poco, no de golpe. Vale para los botones de acción, la salida
+y el celular. Tocar la pausa pausa el juego y oculta todos los controles en el acto (BR-PLY-087),
+sin brillo ni fundido.
 
-CUANDO un botón de acción, la pausa o la salida, el joystick flotante o la indicación «DESLIZAR»
+CUANDO un botón de acción, la salida, el joystick flotante o la indicación «DESLIZAR»
 pasan de ofrecerse a no ofrecerse, o al revés, DEBEN fundirse en un tiempo corto en vez de
 aparecer o desaparecer de golpe. Un control que se está yendo NO DEBE recibir toques. CUANDO uno
 vuelve a ofrecerse a mitad del fundido DEBE volver desde la transparencia que tenía, sin
@@ -2420,19 +2421,20 @@ joystick ENTONCES se desplaza hacia su derecha.
 DADO un botón a la vista CUANDO un dedo lo aprieta ENTONCES su brillo sobresale del borde del botón
 y está a la mitad o más de su intensidad. CUANDO el dedo se levanta ENTONCES a mitad de la duración
 del brillo sigue a la vista, menos intenso que apretado, y al cabo de esa duración se apagó. Vale
-para los botones de acción, la pausa o la salida y el celular.
+para los botones de acción, la salida y el celular.
 
 ### AC-PLY-286 — Al apretar vibra donde se puede *(verifica BR-PLY-099)*
 
 DADO un botón a la vista CUANDO un dedo lo aprieta ENTONCES se pide una vibración de la duración del
-dominio, una vez. DADO un navegador sin vibración ENTONCES apretar no da error y todo lo demás
-funciona igual.
+dominio, una vez. DADO un navegador que no responde al pedido de vibrar ENTONCES apretar no da
+error y todo lo demás funciona igual. DADO un navegador sin vibración, apretar tampoco da error:
+esa cláusula es verificación manual en la build web, porque las suites no corren en un navegador.
 
 ### AC-PLY-287 — Los controles se funden *(verifica BR-PLY-099)*
 
 DADO un botón de acción que deja de ofrecerse ENTONCES sigue a la vista, cada vez más transparente, y
 al cabo de la duración del fundido se oculta. DADO uno que empieza a ofrecerse ENTONCES se ve cada
-vez más opaco hasta la duración del fundido. Vale también para la pausa o la salida, el joystick
+vez más opaco hasta la duración del fundido. Vale también para la salida, el joystick
 flotante al apoyar y soltar el pulgar, y la indicación «DESLIZAR».
 
 ### AC-PLY-288 — Un control que se va no recibe toques *(verifica BR-PLY-099)*

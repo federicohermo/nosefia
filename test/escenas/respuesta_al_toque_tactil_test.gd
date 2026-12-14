@@ -6,10 +6,11 @@ extends "res://test/escenas/local_tactil.gd"
 const DESLIZAR := &"Deslizar"
 
 
-## El brillo de un botón: su opacidad si se dibuja, y cero si no.
+## El brillo de un botón: su opacidad si se dibuja, y cero si no. Se dibuja si el nodo y todos sus
+## ancestros están visibles: `visible` solo no mira al Marco.
 func _brillo(nombre: StringName) -> float:
 	var halo := _control(nombre).get_node("Brillo") as Panel
-	return halo.modulate.a if halo.visible else 0.0
+	return halo.modulate.a if halo.is_visible_in_tree() else 0.0
 
 
 ## Cuánto sobresale el brillo del borde del botón.
@@ -22,6 +23,17 @@ func _alcance_del_brillo(nombre: StringName) -> float:
 ## El tiempo pasa sin esperar cuadros.
 func _pasar(segundos: float) -> void:
 	_controles.call("_process", segundos)
+
+
+func _computadora() -> Node3D:
+	return _almacen.get_node("Estructura/base compu/StaticBody3D")
+
+
+## Con la computadora abierta la salida es la X: tocarla cierra, no pausa.
+func _abrir_la_computadora() -> void:
+	_computadora().call("abrir")
+	await _cuadros()
+	_asentar_los_fundidos()
 
 
 ## Un botón de acción a la vista: el balde en la mira ofrece Agarrar/Soltar.
@@ -54,11 +66,14 @@ func test_el_boton_apretado_brilla_por_fuera_del_dedo() -> void:  # AC-PLY-285
 		assert_float(_brillo(nombre)).is_zero()
 
 
-func test_la_pausa_tambien_brilla() -> void:  # AC-PLY-285
+func test_la_salida_tambien_brilla() -> void:  # AC-PLY-285
 	await _abrir()
+	await _abrir_la_computadora()
 	var nombre := ControlesTactiles.SALIDA
+	assert_bool(get_tree().paused).is_false()
 	_dedo(0, _centro(nombre), true)
 	await _cuadros()
+	assert_bool(get_tree().paused).is_false()
 	assert_float(_brillo(nombre)).is_greater_equal(0.5)
 	assert_float(_alcance_del_brillo(nombre)).is_greater(0.0)
 	_dedo(0, _centro(nombre), false)
@@ -102,11 +117,21 @@ func test_al_apretar_vibra_una_vez_con_la_duracion_del_dominio() -> void:  # AC-
 	assert_array(pedidas).is_equal([ReglasDelJugador.VIBRACION_AL_APRETAR_MS])
 
 
-func test_sin_vibracion_en_el_navegador_apretar_funciona_igual() -> void:  # AC-PLY-286
+func test_si_el_navegador_no_responde_apretar_funciona_igual() -> void:  # AC-PLY-286
 	await _abrir()
+	var pedidos: Array[String] = []
+	_controles.set(
+		"_evaluar_js",
+		func(codigo: String) -> Variant:
+			pedidos.append(codigo)
+			# Lo que devuelve `JavaScriptBridge.eval` cuando el código da error.
+			return null
+	)
 	var control: ControlDelJugador = _jugador.get("_control")
 	await _tocar(ControlesTactiles.AGACHARSE)
 	await _cuadros()
+	assert_array(pedidos).has_size(1)
+	assert_str(pedidos[0]).contains(str(ReglasDelJugador.VIBRACION_AL_APRETAR_MS))
 	assert_bool(control.get("_agachado")).is_true()
 
 
@@ -134,6 +159,22 @@ func test_un_boton_que_empieza_a_ofrecerse_entra_con_un_fundido() -> void:  # AC
 	assert_float(_opacidad(nombre)).is_between(0.1, 0.9)
 	_pasar(ReglasDelJugador.DURACION_DEL_FUNDIDO)
 	assert_float(_opacidad(nombre)).is_equal(1.0)
+
+
+func test_la_salida_que_deja_de_ofrecerse_se_funde_y_luego_se_oculta() -> void:  # AC-PLY-287
+	await _abrir()
+	var nombre := ControlesTactiles.SALIDA
+	_asentar_los_fundidos()
+	assert_bool(_control(nombre).is_visible_in_tree()).is_true()
+	assert_float(_opacidad(nombre)).is_equal(1.0)
+	var epilogo: CanvasLayer = auto_free(CanvasLayer.new())
+	add_child(epilogo)
+	(_almacen.get_node("Interfaz/ControlDePausa") as ControlDePausa).epilogo = epilogo
+	_pasar(ReglasDelJugador.DURACION_DEL_FUNDIDO / 2.0)
+	assert_bool(_control(nombre).is_visible_in_tree()).is_true()
+	assert_float(_opacidad(nombre)).is_between(0.1, 0.9)
+	_pasar(ReglasDelJugador.DURACION_DEL_FUNDIDO)
+	assert_bool(_control(nombre).is_visible_in_tree()).is_false()
 
 
 func test_el_joystick_flotante_se_funde_al_apoyar_y_al_soltar() -> void:  # AC-PLY-287

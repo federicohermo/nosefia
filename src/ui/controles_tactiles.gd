@@ -134,6 +134,8 @@ var _brillos: Dictionary[StringName, FundidoDeControl] = {}
 var _ofrecidos: Dictionary[StringName, bool] = {}
 var _fundidos: Dictionary[StringName, FundidoDeControl] = {}
 var _vibrar: Callable = _vibrar_en_el_navegador
+## Evalúa código en el navegador. Los tests lo reemplazan.
+var _evaluar_js: Callable = _evaluar_en_el_navegador
 var _perilla: Panel
 ## La perilla del joystick de la pantalla tal como está, `x` a la derecha e `y` adelante.
 var _paso_tactil := Vector2.ZERO
@@ -588,8 +590,12 @@ func _se_toca(nombre: StringName) -> bool:
 
 ## Donde el navegador no vibra, no pasa nada. `navigator.vibrate` no existe en todos.
 func _vibrar_en_el_navegador(milisegundos: int) -> void:
-	if OS.has_feature("web"):
-		JavaScriptBridge.eval("try { navigator.vibrate?.(%d); } catch (e) {}" % milisegundos)
+	_evaluar_js.call("try { navigator.vibrate?.(%d); } catch (e) {}" % milisegundos)
+
+
+## Fuera de la web no hay navegador donde evaluar.
+func _evaluar_en_el_navegador(codigo: String) -> Variant:
+	return JavaScriptBridge.eval(codigo) if OS.has_feature("web") else null
 
 
 ## En la ventanilla Esc pausa, y la salida es la del clic derecho.
