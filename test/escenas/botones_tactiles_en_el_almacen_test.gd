@@ -281,3 +281,67 @@ func test_el_router_se_apaga_y_prende_con_el_boton() -> void:  # AC-PLY-259
 	await _tocar(ControlesTactiles.AGARRAR)
 	assert_int(wifi.estado()).is_equal(WifiDelLocal.Estado.CON_WIFI)
 	assert_object(_en_la_mano()).is_not_null()
+
+
+func _dibujo(icono: BotonesTactiles.Icono) -> Texture2D:
+	return ControlesTactiles.ICONOS[icono]
+
+
+## La mira sobre `cuerpo` y el ícono que queda en el botón.
+func _icono_sobre(cuerpo: Node3D, nombre: StringName) -> Texture2D:
+	await _enfocar(cuerpo)
+	assert_bool(_se_ve(nombre)).is_true()
+	return _icono(nombre)
+
+
+func test_la_puerta_cambia_el_dibujo_y_no_el_boton() -> void:  # AC-PLY-266
+	await _abrir()
+	var caja := ControlesTactiles.AGARRAR
+	await _enfocar(_balde)
+	var antes := _rect(_control(caja))
+	var icono := await _icono_sobre(_puerta_del_deposito(), caja)
+	assert_object(icono).is_same(_dibujo(BotonesTactiles.Icono.PUERTA))
+	assert_that(_rect(_control(caja))).is_equal(antes)
+
+
+func test_la_caja_de_producto_saca_y_mete() -> void:  # AC-PLY-266
+	await _abrir()
+	var caja: Node3D = _almacen.get("_cajas_de_productos")[Producto.Id.ACTRONCITO]
+	var icono := await _icono_sobre(caja, ControlesTactiles.INTERACTUAR)
+	assert_object(icono).is_same(_dibujo(BotonesTactiles.Icono.SACAR))
+	await _tocar(ControlesTactiles.INTERACTUAR)
+	assert_object(_en_la_mano() as UnidadDeProducto).is_not_null()
+	icono = await _icono_sobre(caja, ControlesTactiles.AGARRAR)
+	assert_object(icono).is_same(_dibujo(BotonesTactiles.Icono.METER))
+
+
+func test_la_mopa_sobre_una_mancha() -> void:  # AC-PLY-266
+	await _abrir()
+	var mopa: Node3D = _almacen.get_node("Objetos/Mopa")
+	var agarre: Agarre = _almacen.get("_agarre")
+	assert_bool(agarre.pedir_agarrar(mopa.get("datos"), mopa)).is_true()
+	var mancha: Node3D = _almacen.get("_limpieza").manchas()[0]
+	var icono := await _icono_sobre(mancha, ControlesTactiles.INTERACTUAR)
+	assert_object(icono).is_same(_dibujo(BotonesTactiles.Icono.MOPA))
+
+
+func test_frente_al_comprador_se_habla() -> void:  # AC-PLY-266
+	await _abrir()
+	RelojDePrueba.avanzar_hasta(_almacen.get("_reloj"), Vector2i(20, 30))
+	await _cuadros(4)
+	var objetivo: Node3D = _almacen.get_node("Estructura/Ventanilla/Comprador/Objetivo")
+	var icono := await _icono_sobre(objetivo, ControlesTactiles.AGARRAR)
+	assert_object(icono).is_same(_dibujo(BotonesTactiles.Icono.GLOBO))
+
+
+func test_examinando_el_ojo_es_volver() -> void:  # AC-PLY-266
+	await _abrir()
+	var ojo := ControlesTactiles.EXAMINAR
+	await _balde_en_la_mano()
+	assert_object(_icono(ojo)).is_same(_dibujo(BotonesTactiles.Icono.OJO))
+	await _tocar(ojo)
+	assert_object(_icono(ojo)).is_same(_dibujo(BotonesTactiles.Icono.VOLVER))
+	await _tocar(ojo)
+	# La física del jugador, que acá está quieta, es la que la vuelve a publicar al salir.
+	await _enfocar(null)
+	assert_object(_icono(ojo)).is_same(_dibujo(BotonesTactiles.Icono.OJO))

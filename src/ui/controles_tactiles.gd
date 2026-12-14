@@ -53,6 +53,14 @@ const ICONO_CAJA := preload("res://assets/ui/manada/tactil/caja.svg")
 const ICONO_SOLTAR := preload("res://assets/ui/manada/tactil/soltar.svg")
 const ICONO_MANO := preload("res://assets/ui/manada/tactil/mano.svg")
 const ICONO_OJO := preload("res://assets/ui/manada/tactil/ojo.svg")
+const ICONO_METER := preload("res://assets/ui/manada/tactil/meter.svg")
+const ICONO_PUERTA := preload("res://assets/ui/manada/tactil/puerta.svg")
+const ICONO_ENTREGAR := preload("res://assets/ui/manada/tactil/entregar.svg")
+const ICONO_BALDE := preload("res://assets/ui/manada/tactil/balde.svg")
+const ICONO_GLOBO := preload("res://assets/ui/manada/tactil/globo.svg")
+const ICONO_SACAR := preload("res://assets/ui/manada/tactil/sacar.svg")
+const ICONO_MOPA := preload("res://assets/ui/manada/tactil/mopa.svg")
+const ICONO_VOLVER := preload("res://assets/ui/manada/tactil/volver.svg")
 const ICONO_AGACHARSE := preload("res://assets/ui/manada/tactil/agacharse.svg")
 const FLECHA_IZQUIERDA := preload("res://assets/ui/manada/tactil/flecha_izquierda.svg")
 const FLECHA_DERECHA := preload("res://assets/ui/manada/tactil/flecha_derecha.svg")
@@ -74,6 +82,21 @@ const BOTONES := {
 	AGARRAR: BotonesTactiles.Boton.AGARRAR,
 	INTERACTUAR: BotonesTactiles.Boton.INTERACTUAR,
 	EXAMINAR: BotonesTactiles.Boton.EXAMINAR,
+}
+## El dibujo de cada ícono de acción.
+const ICONOS := {
+	BotonesTactiles.Icono.CAJA: ICONO_CAJA,
+	BotonesTactiles.Icono.SOLTAR: ICONO_SOLTAR,
+	BotonesTactiles.Icono.METER: ICONO_METER,
+	BotonesTactiles.Icono.PUERTA: ICONO_PUERTA,
+	BotonesTactiles.Icono.ENTREGAR: ICONO_ENTREGAR,
+	BotonesTactiles.Icono.BALDE: ICONO_BALDE,
+	BotonesTactiles.Icono.GLOBO: ICONO_GLOBO,
+	BotonesTactiles.Icono.MANO: ICONO_MANO,
+	BotonesTactiles.Icono.SACAR: ICONO_SACAR,
+	BotonesTactiles.Icono.MOPA: ICONO_MOPA,
+	BotonesTactiles.Icono.OJO: ICONO_OJO,
+	BotonesTactiles.Icono.VOLVER: ICONO_VOLVER,
 }
 
 ## En vertical el abanico no entra a lo ancho: un bloque de dos por dos en la esquina, con
@@ -482,8 +505,7 @@ func _pintar() -> void:
 		var esperado := nombre == AGARRAR and esperan_agarrar
 		var ofrece := esperado or BotonesTactiles.ofrece(BOTONES[nombre], _lineas)
 		_controles[nombre].visible = esperado or ((en_juego or examinando) and ofrece)
-	var con_algo := BotonesTactiles.con_algo_en_la_mano(_lineas)
-	_poner_el_icono(AGARRAR, ICONO_SOLTAR if con_algo else ICONO_CAJA)
+		_poner_el_icono(nombre, ICONOS[BotonesTactiles.icono(BOTONES[nombre], _lineas)])
 	var de_esc := _pausa.accion_de_esc()
 	_controles[SALIDA].visible = de_esc != Pausa.Accion.NADA
 	var pausa := de_esc == Pausa.Accion.PAUSAR and not _sale_con_el_clic(de_esc)
