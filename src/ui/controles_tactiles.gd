@@ -37,6 +37,9 @@ const ESQUINA_DE_INTERACTUAR := Vector2(24, 20)
 
 ## Lo que el subtítulo deja libre: a los lados y abajo en apaisado, y todo abajo en vertical.
 const LIBRE_EN_APAISADO := Vector3(228, 254, 24)
+## Lo menos que se deja de ancho a la lectura en apaisado: si las manos no dejan tanto, el lado sin
+## botones fijos se aprovecha.
+const ANCHO_DE_LECTURA_EN_APAISADO := 300.0
 const LIBRE_EN_VERTICAL := Vector3(16, 16, 300)
 
 ## Cuánto sobresale de su borde el botón apretado, para que el dedo no lo tape.
@@ -132,6 +135,8 @@ var _ofrecidos: Dictionary[StringName, bool] = {}
 var _fundidos: Dictionary[StringName, FundidoDeControl] = {}
 var _vibrar: Callable = _vibrar_en_el_navegador
 var _perilla: Panel
+## La perilla del joystick de la pantalla tal como está, `x` a la derecha e `y` adelante.
+var _paso_tactil := Vector2.ZERO
 var _deslizar: HBoxContainer
 var _partida := Partida.nueva()
 
@@ -214,7 +219,7 @@ static func zona_de_los_avisos(pantalla: Vector2) -> Rect2:
 ## lado de mirar y fuera del alcance de los avisos, que bajan desde el celular, y de los diálogos,
 ## que suben desde el pie de la zona libre. En vertical, por encima del abanico; en apaisado, en la
 ## mitad derecha de la zona libre, entre el pie de los avisos y el techo del diálogo más largo.
-static func centro_de_la_indicacion(segura: Rect2, vertical: bool) -> Vector2:
+static func centro_de_la_indicacion(segura: Rect2, vertical: bool, tamano: Vector2) -> Vector2:
 	if vertical:
 		return Vector2(segura.end.x - segura.size.x * 0.25, segura.end.y - 274.0)
 	var libre := LIBRE_EN_APAISADO
@@ -225,7 +230,12 @@ static func centro_de_la_indicacion(segura: Rect2, vertical: bool) -> Vector2:
 		segura.size.x - libre.x - libre.y,
 		segura.end.y - libre.z - arriba
 	)
-	return zona.position + zona.size * Vector2(0.7, 0.35)
+	var centro := zona.position + zona.size * Vector2(0.7, 0.35)
+	# En una tablet angosta el cartel puede llegar hasta Agacharse.
+	var techo := segura.end - ESQUINA_DE_AGACHARSE - Vector2.ONE * LADO_DEL_BOTON
+	if centro.x + tamano.x / 2.0 > techo.x:
+		centro.y = minf(centro.y, techo.y - tamano.y / 2.0 - REALCE)
+	return centro
 
 
 static func _alto_de_la_franja() -> float:
@@ -242,11 +252,15 @@ static func _alto_de_la_franja() -> float:
 ## píxeles de `pantalla`.
 static func zona_libre(pantalla: Vector2) -> Rect2:
 	var libre := LIBRE_EN_VERTICAL if pantalla.x < pantalla.y else LIBRE_EN_APAISADO
-	libre *= unidad_de(pantalla)
+	var unidad := unidad_de(pantalla)
+	libre *= unidad
 	var segura := LienzoDeManada.area_segura(pantalla)
 	var arriba := franja_de_arriba(pantalla).end.y
-	var izquierda := segura.position.x + libre.x
 	var derecha := segura.end.x - libre.y
+	var izquierda := segura.position.x + libre.x
+	if pantalla.x >= pantalla.y:
+		var margen := segura.position.x + LIBRE_EN_VERTICAL.x * unidad
+		izquierda = maxf(margen, minf(izquierda, derecha - ANCHO_DE_LECTURA_EN_APAISADO * unidad))
 	return Rect2(izquierda, arriba, derecha - izquierda, segura.end.y - libre.z - arriba)
 
 
@@ -274,6 +288,12 @@ func seguir_al_jugador(suspendido: Callable, examinando: Callable) -> void:
 
 func camina_con_el_joystick() -> bool:
 	return JOYSTICK in _dedos.values()
+
+
+## Sólo la perilla de la pantalla: antes de la zona muerta de las acciones y sin sumar el teclado ni
+## el mando. Con ella la vista gira en proporción a lo que el pulgar inclina.
+func paso_tactil() -> Vector2:
+	return _paso_tactil
 
 
 func pintar_referencia(
@@ -469,6 +489,7 @@ func _empujar(accion: StringName, fuerza: float) -> void:
 
 ## El centro de la perilla queda a lo sumo a su radio del borde: no sale del aro.
 func _poner_la_perilla(inclinacion: Vector2) -> void:
+	_paso_tactil = Vector2(inclinacion.x, -inclinacion.y)
 	var recorrido := (LADO_DEL_JOYSTICK - LADO_DE_LA_PERILLA) / 2.0
 	_perilla.position = (
 		(Vector2.ONE * LADO_DEL_JOYSTICK - _perilla.size) / 2.0 + inclinacion * recorrido
@@ -496,6 +517,7 @@ func _soltar_todo() -> void:
 func _olvidar_los_dedos() -> void:
 	_soltar_todo()
 	_dedos.clear()
+	_posiciones.clear()
 
 
 func _cambiar_de_modo(activo: bool) -> void:
@@ -610,7 +632,9 @@ func _acomodar(pantalla: Vector2) -> void:
 
 func _acomodar_la_indicacion(vertical: bool, segura: Rect2) -> void:
 	_deslizar.reset_size()
-	_deslizar.position = centro_de_la_indicacion(segura, vertical) - _deslizar.size / 2.0
+	_deslizar.position = (
+		centro_de_la_indicacion(segura, vertical, _deslizar.size) - _deslizar.size / 2.0
+	)
 
 
 func _armar() -> void:

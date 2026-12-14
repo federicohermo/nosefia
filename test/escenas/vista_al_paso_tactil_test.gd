@@ -41,6 +41,25 @@ func test_la_perilla_a_un_costado_lleva_la_vista() -> void:  # AC-PLY-264
 	assert_float(_giro_desde(antes)).is_equal_approx(del_dedo + al_paso, 1e-4)
 
 
+func test_media_inclinacion_de_la_perilla_gira_la_mitad() -> void:  # AC-PLY-263
+	await _abrir()
+	_jugador.set_process(false)
+	_llevar_la_perilla(Vector2.RIGHT * 0.5)
+	assert_float(_seguir_el_paso()).is_equal_approx(
+		-ReglasDelJugador.GIRO_AL_PASO * PASO * 0.5, 1e-4
+	)
+
+
+func test_la_tecla_no_desvia_la_perilla_que_apunta_adelante() -> void:  # AC-PLY-264
+	await _abrir()
+	_jugador.set_process(false)
+	_llevar_la_perilla(Vector2.UP)
+	Input.action_press(ReglasDelJugador.ACCION_DERECHA)
+	var giro := _seguir_el_paso()
+	Input.action_release(ReglasDelJugador.ACCION_DERECHA)
+	assert_float(giro).is_equal_approx(0.0, 1e-5)
+
+
 func test_hacia_atras_la_vista_no_gira() -> void:  # AC-PLY-264
 	await _abrir()
 	_jugador.set_process(false)

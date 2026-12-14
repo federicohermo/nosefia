@@ -871,6 +871,9 @@ proporción de avance al girar del dominio. Con la perilla a fondo a un costado,
 el cuarto de vuelta en menos de un segundo: el giro es claro y rápido, y alcanza para doblar en
 un pasillo y entrar a una puerta sólo con el joystick.
 
+El giro DEBE seguir la inclinación de la perilla tal como está: sin la zona muerta del movimiento
+(BR-PLY-083) y sin sumar el teclado ni el mando.
+
 Con la perilla casi hacia adelante, dentro de la zona muerta angular del dominio, NO DEBE girar:
 se camina derecho. Fuera de ella la velocidad DEBE crecer con el ángulo entre la perilla y
 adelante, hasta la velocidad del giro al paso del dominio a 90 grados, y con la inclinación. Con
@@ -2333,6 +2336,7 @@ vista gira a la derecha, y CUANDO en ese paso otro dedo desliza ENTONCES los gir
 perilla hacia atrás ENTONCES la vista no gira. DADO la tecla de la derecha, o el joystick izquierdo
 de un mando a la derecha, sin el dedo en el joystick de la pantalla ENTONCES la vista no gira y el
 jugador se desplaza de costado como siempre.
+DADO la perilla hacia adelante y la tecla de la derecha apretada a la vez ENTONCES la vista no gira.
 
 ### AC-PLY-265 — Cada línea toma el ícono de lo que usa *(verifica BR-PLY-097)*
 

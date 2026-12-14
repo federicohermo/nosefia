@@ -204,7 +204,9 @@ func _acomodar() -> void:
 	var joystick := _controles[ControlesTactiles.JOYSTICK]
 	joystick.position = Vector2(PULGAR.x, lienzo.y - PULGAR.y) - joystick.size / 2.0
 	_deslizar.reset_size()
-	var centro := ControlesTactiles.centro_de_la_indicacion(Rect2(Vector2.ZERO, lienzo), _vertical)
+	var centro := ControlesTactiles.centro_de_la_indicacion(
+		Rect2(Vector2.ZERO, lienzo), _vertical, _deslizar.size
+	)
 	_deslizar.position = centro - _deslizar.size / 2.0
 	update_minimum_size()
 

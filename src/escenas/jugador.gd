@@ -422,9 +422,12 @@ func _al_deslizar_la_mirada(recorrido: Vector2) -> void:
 
 ## Con el joystick de la pantalla, la vista sigue al paso. Cuánto gira lo decide el dominio.
 func _seguir_el_paso(delta: float) -> void:
-	if _controles_tactiles == null or not _controles_tactiles.camina_con_el_joystick():
+	if _controles_tactiles == null:
 		return
-	_control.girar_al_paso(_entrada(), delta)
+	var paso := _controles_tactiles.paso_tactil()
+	if paso.is_zero_approx():
+		return
+	_control.girar_al_paso(paso, delta)
 	_aplicar_la_rotacion()
 
 

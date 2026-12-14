@@ -96,7 +96,7 @@ func test_el_subtitulo_y_el_comprador_no_pisan_los_controles() -> void:  # AC-PL
 	await _abrir()
 	var hud: Hud = _almacen.get_node("Interfaz/Hud")
 	var largo := "una palabra tras otra ".repeat(8)
-	for tamano: Vector2i in [APAISADO, Vector2i(390, 844), Vector2i(360, 800)]:
+	for tamano: Vector2i in [APAISADO, TABLET_APAISADA, Vector2i(390, 844), Vector2i(360, 800)]:
 		get_window().size = tamano
 		await _cuadros()
 		hud.mostrar_subtitulo(largo)
