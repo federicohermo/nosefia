@@ -11,6 +11,7 @@
 [ext_resource type="LightmapGIData" path="res://src/escenas/almacen.lmbake" id="lightmap"]
 [ext_resource type="PackedScene" path="res://src/escenas/puestos/reposicion_manual.tscn" id="reposicion_manual"]
 [ext_resource type="PackedScene" path="res://src/escenas/puestos/exterior_del_almacen.tscn" id="exterior"]
+[ext_resource type="PackedScene" path="res://src/escenas/puestos/arquitectura_del_salon.tscn" id="salon"]
 
 [node name="Almacen" type="Node3D" unique_id=999617316 node_paths=PackedStringArray("_hud", "_reloj", "_ciclo", "_pantalla", "_reloj_de_mesa", "_repositor", "_estante", "_cajas_de_productos", "_jugador", "_atenciones", "_computadora", "_limpiador", "_limpieza", "_recolector", "_audio", "_reposicion_manual", "_agarre", "_bolsas", "_muebles_con_contorno", "_puertas", "_utiles_de_limpieza", "_manija_del_balde", "_tapa_del_contenedor", "_contenedor", "_caja", "_puesto_de_la_caja", "_programa_de_tickets", "_habitaciones")]
 script = ExtResource("4_almacen")
@@ -55,6 +56,8 @@ suelo = NodePath("../Estructura/SueloSolido")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.001781702, 0.011070967, 5.054474e-05)
 
 [node name="Exterior" parent="." instance=ExtResource("exterior")]
+
+[node name="ArquitecturaDelSalon" parent="." instance=ExtResource("salon")]
 
 [node name="Estructura" parent="." unique_id=1019345008 instance=ExtResource("grupo_Estructura")]
 

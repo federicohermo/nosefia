@@ -24,6 +24,11 @@ void fragment() {
 	vec2 bajo_el_auto = (punto_mundial.xz - auto_estacionado.xz) / vec2(0.45, 1.5);
 	float contacto_del_auto = exp(-dot(bajo_el_auto, bajo_el_auto));
 	float contacto = max(max(junto_al_lateral, junto_al_frente), max(contacto_de_islas, contacto_del_auto));
+	// Luz de la marquesina sobre el asfalto, centrada en las islas de la foto.
+	vec2 playa = cerca * vec2(0.22, 0.34);
+	vec2 segunda_isla = lejos_del_surtidor * vec2(0.23, 0.4);
+	float luz = exp(-dot(playa, playa)) + 0.55 * exp(-dot(segunda_isla, segunda_isla));
+	color *= vec3(0.72, 0.82, 0.91) + vec3(3.8, 2.75, 1.87) * luz;
 	ALBEDO = color * (1.0 - 0.55 * contacto);
 	ROUGHNESS = 0.95;
 }

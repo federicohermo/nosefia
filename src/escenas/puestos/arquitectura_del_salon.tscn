@@ -1,0 +1,395 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/models/SEPT_JUEGOS_PROTOTIPO_madera_lambrin.png" id="madera"]
+
+[sub_resource type="StandardMaterial3D" id="Petroleo"]
+albedo_color = Color(0.14, 0.36, 0.34, 1)
+roughness = 0.65
+
+[sub_resource type="StandardMaterial3D" id="Hierro"]
+albedo_color = Color(0.11, 0.14, 0.14, 1)
+roughness = 0.65
+
+[sub_resource type="StandardMaterial3D" id="Ocre"]
+albedo_color = Color(0.91, 0.49, 0.12, 1)
+roughness = 0.65
+
+[sub_resource type="StandardMaterial3D" id="Marfil"]
+albedo_color = Color(0.94, 0.86, 0.66, 1)
+roughness = 0.65
+
+[sub_resource type="StandardMaterial3D" id="Difusor"]
+albedo_color = Color(1, 0.91, 0.67, 1)
+roughness = 0.65
+emission_enabled = true
+emission = Color(1, 0.91, 0.67, 1)
+emission_energy_multiplier = 0.75
+
+[sub_resource type="StandardMaterial3D" id="Fondo"]
+albedo_texture = ExtResource("madera")
+uv1_scale = Vector3(6, 6, 1)
+albedo_color = Color(0.83, 0.77, 0.69, 1)
+roughness = 0.65
+
+[sub_resource type="BoxMesh" id="Caja"]
+size = Vector3(1, 1, 1)
+
+[sub_resource type="CylinderMesh" id="Cable"]
+top_radius = 0.009
+bottom_radius = 0.009
+height = 1.02
+radial_segments = 24
+rings = 1
+
+[sub_resource type="CylinderMesh" id="Roseta"]
+top_radius = 0.085
+bottom_radius = 0.085
+height = 0.048
+radial_segments = 24
+rings = 1
+
+[sub_resource type="CylinderMesh" id="Campana"]
+top_radius = 0.07
+bottom_radius = 0.236
+height = 0.165
+radial_segments = 24
+rings = 1
+
+[sub_resource type="CylinderMesh" id="Aro"]
+top_radius = 0.241
+bottom_radius = 0.241
+height = 0.026
+radial_segments = 24
+rings = 1
+
+[sub_resource type="CylinderMesh" id="Plato"]
+top_radius = 0.222
+bottom_radius = 0.222
+height = 0.018
+radial_segments = 24
+rings = 1
+
+[sub_resource type="CylinderMesh" id="Cuello"]
+top_radius = 0.058
+bottom_radius = 0.058
+height = 0.09
+radial_segments = 24
+rings = 1
+
+[node name="ArquitecturaDelSalon" type="Node3D"]
+
+[node name="Mostrador" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+
+[node name="Cielorraso" type="MeshInstance3D" parent="Mostrador"]
+position = Vector3(-0.27, 3.184, 4.39)
+scale = Vector3(4.42, 0.63, 3.78)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Fondo")
+
+[node name="Frente" type="MeshInstance3D" parent="Mostrador"]
+position = Vector3(-0.25, 3.068, 2.48)
+scale = Vector3(4.46, 0.436, 0.07)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Petroleo")
+
+[node name="Lateral" type="MeshInstance3D" parent="Mostrador"]
+position = Vector3(1.945, 3.068, 4.4)
+scale = Vector3(0.07, 0.436, 3.77)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Petroleo")
+
+[node name="PerfilFrente" type="MeshInstance3D" parent="Mostrador"]
+position = Vector3(-0.25, 3.314, 2.438)
+scale = Vector3(4.48, 0.06, 0.025)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Hierro")
+
+[node name="PerfilLateral" type="MeshInstance3D" parent="Mostrador"]
+position = Vector3(1.987, 3.314, 4.36)
+scale = Vector3(0.025, 0.06, 3.85)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Hierro")
+
+[node name="FileteFrente" type="MeshInstance3D" parent="Mostrador"]
+position = Vector3(-0.25, 2.911, 2.438)
+scale = Vector3(4.48, 0.035, 0.025)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Ocre")
+
+[node name="FileteLateral" type="MeshInstance3D" parent="Mostrador"]
+position = Vector3(1.987, 2.911, 4.36)
+scale = Vector3(0.025, 0.035, 3.85)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Ocre")
+
+[node name="BordeFrente" type="MeshInstance3D" parent="Mostrador"]
+position = Vector3(-0.25, 2.854, 2.438)
+scale = Vector3(4.48, 0.022, 0.025)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Marfil")
+
+[node name="BordeLateral" type="MeshInstance3D" parent="Mostrador"]
+position = Vector3(1.987, 2.854, 4.36)
+scale = Vector3(0.025, 0.022, 3.85)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Marfil")
+
+[node name="TuboCaja" type="MeshInstance3D" parent="Mostrador"]
+position = Vector3(-0.53, 2.86, 3.39)
+scale = Vector3(2.68, 0.029, 0.086)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Difusor")
+
+[node name="TuboCafe" type="MeshInstance3D" parent="Mostrador"]
+position = Vector3(1.32, 2.86, 4.69)
+scale = Vector3(0.086, 0.029, 2.49)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Difusor")
+
+[node name="Caja" type="Label3D" parent="Mostrador"]
+position = Vector3(-0.55, 3.095, 2.435)
+rotation = Vector3(0, 3.14159, 0)
+text = "C A J A"
+font_size = 96
+outline_size = 0
+pixel_size = 0.00265
+modulate = Color(1, 0.94, 0.78, 1)
+shaded = true
+gi_mode = 2
+
+[node name="Cafe" type="Label3D" parent="Mostrador"]
+position = Vector3(1.988, 3.095, 4.39)
+rotation = Vector3(0, 1.570796, 0)
+text = "C A F É   /   2 4  H"
+font_size = 96
+outline_size = 0
+pixel_size = 0.00242
+modulate = Color(1, 0.94, 0.78, 1)
+shaded = true
+gi_mode = 2
+
+[node name="Ventanal" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+
+[node name="Dintel" type="MeshInstance3D" parent="Ventanal"]
+position = Vector3(-2.31, 3.212, -2.3)
+scale = Vector3(0.35, 0.57, 7.68)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Petroleo")
+
+[node name="Remate" type="MeshInstance3D" parent="Ventanal"]
+position = Vector3(-2.13, 2.985, -2.3)
+scale = Vector3(0.022, 0.042, 7.68)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Ocre")
+
+[node name="Perfil" type="MeshInstance3D" parent="Ventanal"]
+position = Vector3(-2.294, 2.928, -2.3)
+scale = Vector3(0.397, 0.042, 7.68)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Hierro")
+
+[node name="Mesa1" type="Node3D" parent="."]
+position = Vector3(0.09, 0, -0.73)
+
+[node name="Roseta" type="MeshInstance3D" parent="Mesa1"]
+position = Vector3(0, 3.47, 0)
+gi_mode = 2
+mesh = SubResource("Roseta")
+material_override = SubResource("Hierro")
+
+[node name="Cable" type="MeshInstance3D" parent="Mesa1"]
+position = Vector3(0, 2.956, 0)
+gi_mode = 2
+mesh = SubResource("Cable")
+material_override = SubResource("Hierro")
+
+[node name="Cuello" type="MeshInstance3D" parent="Mesa1"]
+position = Vector3(0, 2.44, 0)
+gi_mode = 2
+mesh = SubResource("Cuello")
+material_override = SubResource("Hierro")
+
+[node name="Campana" type="MeshInstance3D" parent="Mesa1"]
+position = Vector3(0, 2.321, 0)
+gi_mode = 2
+mesh = SubResource("Campana")
+material_override = SubResource("Petroleo")
+
+[node name="Aro" type="MeshInstance3D" parent="Mesa1"]
+position = Vector3(0, 2.238, 0)
+gi_mode = 2
+mesh = SubResource("Aro")
+material_override = SubResource("Ocre")
+
+[node name="Plato" type="MeshInstance3D" parent="Mesa1"]
+position = Vector3(0, 2.221, 0)
+gi_mode = 2
+mesh = SubResource("Plato")
+material_override = SubResource("Difusor")
+
+[node name="Mesa2" type="Node3D" parent="."]
+position = Vector3(0.09, 0, -2.47)
+
+[node name="Roseta" type="MeshInstance3D" parent="Mesa2"]
+position = Vector3(0, 3.47, 0)
+gi_mode = 2
+mesh = SubResource("Roseta")
+material_override = SubResource("Hierro")
+
+[node name="Cable" type="MeshInstance3D" parent="Mesa2"]
+position = Vector3(0, 2.956, 0)
+gi_mode = 2
+mesh = SubResource("Cable")
+material_override = SubResource("Hierro")
+
+[node name="Cuello" type="MeshInstance3D" parent="Mesa2"]
+position = Vector3(0, 2.44, 0)
+gi_mode = 2
+mesh = SubResource("Cuello")
+material_override = SubResource("Hierro")
+
+[node name="Campana" type="MeshInstance3D" parent="Mesa2"]
+position = Vector3(0, 2.321, 0)
+gi_mode = 2
+mesh = SubResource("Campana")
+material_override = SubResource("Petroleo")
+
+[node name="Aro" type="MeshInstance3D" parent="Mesa2"]
+position = Vector3(0, 2.238, 0)
+gi_mode = 2
+mesh = SubResource("Aro")
+material_override = SubResource("Ocre")
+
+[node name="Plato" type="MeshInstance3D" parent="Mesa2"]
+position = Vector3(0, 2.221, 0)
+gi_mode = 2
+mesh = SubResource("Plato")
+material_override = SubResource("Difusor")
+
+[node name="Mesa3" type="Node3D" parent="."]
+position = Vector3(0.09, 0, -4.18)
+
+[node name="Roseta" type="MeshInstance3D" parent="Mesa3"]
+position = Vector3(0, 3.47, 0)
+gi_mode = 2
+mesh = SubResource("Roseta")
+material_override = SubResource("Hierro")
+
+[node name="Cable" type="MeshInstance3D" parent="Mesa3"]
+position = Vector3(0, 2.956, 0)
+gi_mode = 2
+mesh = SubResource("Cable")
+material_override = SubResource("Hierro")
+
+[node name="Cuello" type="MeshInstance3D" parent="Mesa3"]
+position = Vector3(0, 2.44, 0)
+gi_mode = 2
+mesh = SubResource("Cuello")
+material_override = SubResource("Hierro")
+
+[node name="Campana" type="MeshInstance3D" parent="Mesa3"]
+position = Vector3(0, 2.321, 0)
+gi_mode = 2
+mesh = SubResource("Campana")
+material_override = SubResource("Petroleo")
+
+[node name="Aro" type="MeshInstance3D" parent="Mesa3"]
+position = Vector3(0, 2.238, 0)
+gi_mode = 2
+mesh = SubResource("Aro")
+material_override = SubResource("Ocre")
+
+[node name="Plato" type="MeshInstance3D" parent="Mesa3"]
+position = Vector3(0, 2.221, 0)
+gi_mode = 2
+mesh = SubResource("Plato")
+material_override = SubResource("Difusor")
+
+[node name="Gondolas" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+
+[node name="Cabecera" type="MeshInstance3D" parent="Gondolas"]
+position = Vector3(7.57, 2.322, -3.21)
+scale = Vector3(0.583, 0.58, 5.66)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Petroleo")
+
+[node name="Tapajuntas" type="MeshInstance3D" parent="Gondolas"]
+position = Vector3(7.56, 2.636, -3.21)
+scale = Vector3(0.61, 0.06, 5.71)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Hierro")
+
+[node name="Banda" type="MeshInstance3D" parent="Gondolas"]
+position = Vector3(7.27, 2.201, -3.21)
+scale = Vector3(0.025, 0.043, 5.66)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Ocre")
+
+[node name="Borde" type="MeshInstance3D" parent="Gondolas"]
+position = Vector3(7.27, 2.148, -3.21)
+scale = Vector3(0.025, 0.016, 5.66)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Marfil")
+
+[node name="Almacen" type="Label3D" parent="Gondolas"]
+position = Vector3(7.265, 2.417, -3.21)
+rotation = Vector3(0, -1.570796, 0)
+text = "A L M A C É N"
+font_size = 96
+outline_size = 0
+pixel_size = 0.00255
+modulate = Color(1, 0.94, 0.78, 1)
+shaded = true
+gi_mode = 2
+
+[node name="Deposito" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+
+[node name="Jamba0" type="MeshInstance3D" parent="Deposito"]
+position = Vector3(5.872, 1.411, -7.8)
+scale = Vector3(0.135, 2.62, 0.127)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Hierro")
+
+[node name="Jamba1" type="MeshInstance3D" parent="Deposito"]
+position = Vector3(7.616, 1.411, -7.8)
+scale = Vector3(0.135, 2.62, 0.127)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Hierro")
+
+[node name="Dintel" type="MeshInstance3D" parent="Deposito"]
+position = Vector3(6.744, 2.77, -7.781)
+scale = Vector3(1.88, 0.19, 0.166)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Hierro")
+
+[node name="Filete" type="MeshInstance3D" parent="Deposito"]
+position = Vector3(6.744, 2.758, -7.695)
+scale = Vector3(1.86, 0.04, 0.016)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Ocre")
