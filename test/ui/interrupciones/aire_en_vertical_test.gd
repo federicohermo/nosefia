@@ -5,6 +5,7 @@ extends GdUnitTestSuite
 const Telefono := preload("res://test/area_segura_del_telefono.gd")
 const CONFIGURACIONES := preload("res://src/ui/interrupciones/pantalla_de_configuraciones.tscn")
 const CUENTA := preload("res://src/ui/interrupciones/pantalla_de_cuenta.tscn")
+const PAUSA := preload("res://src/ui/interrupciones/menu_de_pausa.tscn")
 const INSTRUCCIONES := preload("res://src/ui/interrupciones/pantalla_de_instrucciones.tscn")
 const HIPOTESIS := preload("res://src/ui/interrupciones/pantalla_de_hipotesis.tscn")
 const EPILOGO := preload("res://src/ui/interrupciones/pantalla_de_epilogo.tscn")
@@ -87,6 +88,23 @@ func test_con_la_letra_al_maximo_el_bloque_de_un_menu_guarda_el_aire() -> void: 
 	add_child(ajuste)
 	ajuste.aplicar(grande)
 	assert_array(await _fallas_de_los_menus(TELEFONO_CHICO)).is_empty()
+
+
+func test_el_aire_es_mayor_que_cero() -> void:  # AC-PLY-267
+	assert_float(LienzoDelTelefono.AIRE * LienzoDelTelefono.escala_en(TELEFONO)).is_greater(0.0)
+
+
+func test_un_menu_que_no_se_compacta_guarda_el_aire_arriba_y_abajo() -> void:  # AC-PLY-267
+	var pausa: MenuDePausa = _montar(TELEFONO, PAUSA)
+	pausa.mostrar()
+	await _asentar()
+	var marco: Control = pausa.get_node("Fondo/Panel")
+	var segura := Telefono.area(TELEFONO)
+	var aire := LienzoDelTelefono.AIRE * LienzoDelTelefono.escala_en(TELEFONO)
+	var arriba := marco.get_global_rect().position.y - segura.position.y
+	var abajo := segura.end.y - marco.get_global_rect().end.y
+	assert_float(minf(arriba, abajo)).is_greater_equal(aire - 0.5)
+	assert_float(minf(arriba, abajo)).is_greater(0.0)
 
 
 func test_los_botones_del_pie_de_las_lecturas_guardan_el_aire() -> void:  # AC-PLY-268
