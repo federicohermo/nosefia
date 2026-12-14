@@ -321,6 +321,11 @@ func abrir() -> void:
 	jugador.asomarse(marco, tamano, profundidad)
 	jugador.suspender()
 	atenciones.pedir_abrir()
+	var atendida := atenciones.atencion()
+	var familia := ReferenciaDeControles.Familia.NINGUNA
+	if atendida != null:
+		familia = atendida.contexto_de_interaccion(null).familia
+	jugador.declarar_la_atencion(familia)
 
 
 ## Cierra una vez y devuelve el control.
@@ -330,6 +335,7 @@ func cerrar() -> void:
 	_abierta = false
 	panel.ocultar()
 	jugador.dejar_de_asomarse()
+	jugador.declarar_la_atencion(ReferenciaDeControles.Familia.NINGUNA)
 	if reloj.corriendo():
 		jugador.reanudar()
 

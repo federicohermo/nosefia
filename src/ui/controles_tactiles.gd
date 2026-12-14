@@ -511,13 +511,11 @@ func _pintar() -> void:
 	_deslizar.visible = en_juego and not _partida.vista_deslizada
 	var examinando := bool(_examinando.call()) and not en_pausa
 	var esperan_agarrar := not en_pausa and _ofrecido(BotonesTactiles.METODO_OFRECE_AGARRAR)
-	# Quien espera Agarrar/Soltar es la conversación de la ventanilla, que no publica línea.
-	var mira := ReferenciaDeControles.Familia.PERSONA if esperan_agarrar else _en_la_mira
 	for nombre: StringName in BOTONES:
 		var esperado := nombre == AGARRAR and esperan_agarrar
 		var ofrece := esperado or BotonesTactiles.ofrece(BOTONES[nombre], _lineas)
 		_controles[nombre].visible = esperado or ((en_juego or examinando) and ofrece)
-		var icono := BotonesTactiles.icono(BOTONES[nombre], _lineas, _en_la_mano, mira)
+		var icono := BotonesTactiles.icono(BOTONES[nombre], _lineas, _en_la_mano, _en_la_mira)
 		_poner_el_icono(nombre, ICONOS[icono])
 	var de_esc := _pausa.accion_de_esc()
 	_controles[SALIDA].visible = de_esc != Pausa.Accion.NADA

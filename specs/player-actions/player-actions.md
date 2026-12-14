@@ -883,7 +883,7 @@ De arriba abajo, vale lo primero que se cumple:
 
 1. **Entregar:** una mano que entrega.
 2. **Una herramienta que la acción usa.** El balde y la mopa DEBEN mostrar su ícono al agarrarlos,
-   dejarlos, llenar, vaciar, verter, mojar y limpiar. La de la mano gana sobre la de la mira.
+   dejarlos, llenar, vaciar, mojar y limpiar. La de la mano gana sobre la de la mira.
 3. **Una persona en la mira:** un globo de diálogo, al hablar y mientras la conversación espera el
    gesto.
 4. **Una puerta en la mira:** la puerta. Las de las heladeras, el portón y la compuerta del
@@ -897,13 +897,14 @@ De arriba abajo, vale lo primero que se cumple:
 | producto suelto, lata y bidón de jabón | una botella |
 | ticket, caja registradora, nota pegada, documento y cuaderno | un ticket |
 | bolsa de basura, tacho y contenedor con su tapa | una bolsa |
-| llave, palanca, colilla, computadora, router, tablero y lo demás | una mano |
+| router, un aparato que se acciona | una mano |
+| llave, palanca, colilla, computadora, tablero y lo demás | una mano |
 
 El objeto de la acción es lo que se lleva al dejar, llenar, vaciar, mojar y limpiar; el producto
 al sacarlo de su caja y al meterlo; y lo que está en la mira al agarrar, abrir, cerrar, mirar y
-verter. El clic izquierdo que usa algo fijo —el router, el lector o la puerta de salida— muestra
-lo mirado aunque haya algo en la mano. El que tira algo muestra lo que se tira, y con la mano
-vacía, lo mirado.
+verter. El clic izquierdo que usa algo fijo —un aparato como el router, el lector o la puerta de
+salida— muestra lo mirado aunque haya algo en la mano. El que tira algo muestra lo que se tira, y
+con la mano vacía, lo mirado.
 
 El botón **Examinar** DEBE mostrar un ojo al examinar y una flecha de volver mientras se examina,
 con cualquier objeto. El cambio de ícono NO DEBE cambiar el tamaño ni el lugar del botón.

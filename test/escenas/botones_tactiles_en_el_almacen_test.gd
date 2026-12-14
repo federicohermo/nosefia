@@ -364,6 +364,8 @@ func test_frente_al_comprador_se_habla() -> void:  # AC-PLY-266, AC-PLY-276
 	var ventanilla: Puesto = _almacen.get_node("Estructura/Ventanilla")
 	assert_bool(ventanilla.ofrece_agarrar()).is_true()
 	assert_bool(_se_ve(ControlesTactiles.AGARRAR)).is_true()
+	var familias: Vector2i = _jugador.get("_familias")
+	assert_int(familias.y).is_equal(ReferenciaDeControles.Familia.PERSONA)
 	assert_object(_icono(ControlesTactiles.AGARRAR)).is_same(_dibujo(BotonesTactiles.Icono.GLOBO))
 
 

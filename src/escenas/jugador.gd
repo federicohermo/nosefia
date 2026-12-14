@@ -1,3 +1,4 @@
+# gdlint:ignore=max-public-methods
 ## La cáscara del jugador: traduce el motor al dominio y de vuelta.
 extends CharacterBody3D
 
@@ -96,6 +97,8 @@ var _en_pausa := false
 var _referencia: Array[ReferenciaDeControles.Linea] = []
 ## Las familias de la mano y de la mira publicadas junto con las líneas.
 var _familias := Vector2i.ZERO
+## Lo que se atiende mientras el control está suspendido; la mira no lo ve.
+var _atendiendo := ReferenciaDeControles.Familia.NINGUNA
 
 ## Lo que la mira tiene adelante ahora mismo. Se guarda el nodo y no el `id` porque agarrar
 ## necesita el `Node3D`; el dominio sigue viendo sólo el `int` que le pasa `_leer_la_mira()`.
@@ -725,6 +728,12 @@ func declarar_la_pausa(pausada: bool) -> void:
 	_publicar_la_referencia()
 
 
+## Quien atiende al jugador con el control suspendido declara aquí a quién; `NINGUNA` al soltarlo.
+func declarar_la_atencion(familia: ReferenciaDeControles.Familia) -> void:
+	_atendiendo = familia
+	_publicar_la_referencia()
+
+
 ## Arma la referencia con la mano y la mira de este momento, y la publica si cambió. Qué líneas
 ## valen lo decide `ReferenciaDeControles`; acá se traduce lo enfocado a su clase.
 func _publicar_la_referencia() -> void:
@@ -754,8 +763,10 @@ func _publicar_la_referencia() -> void:
 func _familia_de_la_mira(
 	contexto: ReferenciaDeControles.Contexto, suspendido: bool
 ) -> ReferenciaDeControles.Familia:
-	if suspendido:
+	if _en_pausa:
 		return ReferenciaDeControles.Familia.NINGUNA
+	if suspendido:
+		return _atendiendo
 	if contexto.familia != ReferenciaDeControles.Familia.NINGUNA:
 		return contexto.familia
 	if _enfocado is Casillero:
