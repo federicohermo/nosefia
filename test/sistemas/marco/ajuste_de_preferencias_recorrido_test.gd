@@ -10,9 +10,9 @@ const TEMA := preload("res://assets/ui/manada/tema.tres")
 const MARCA := Color(0.3, 0.6, 0.9, 0.5)
 
 
-## Un control del tema que cuenta cuántas veces se le lee la lista de propiedades.
+## Una etiqueta del tema que cuenta cuántas veces se le lee la lista de propiedades.
 class ControlContado:
-	extends Control
+	extends Label
 	var lecturas: int = 0
 
 	func _get_property_list() -> Array[Dictionary]:
@@ -88,6 +88,7 @@ func test_cambiar_solo_el_brillo_actualiza_interfaz_y_local_sin_leer() -> void: 
 func test_cambiar_solo_la_letra_escala_los_tamanos_propios_y_deja_el_brillo() -> void:  # AC-CFG-008
 	var control := _control_marcado()
 	control.add_theme_font_size_override("font_size", 44)
+	control.lecturas = 0
 	_ajuste.cambiar(_con(C.TEXTOS, 1.5))
 	assert_int(control.get_theme_font_size("font_size")).is_equal(66)
 	assert_that(control.modulate).is_equal(MARCA)
@@ -96,6 +97,7 @@ func test_cambiar_solo_la_letra_escala_los_tamanos_propios_y_deja_el_brillo() ->
 func test_volver_despues_de_previsualizar_escala_la_letra_pendiente() -> void:  # AC-CFG-008
 	var control := _control_marcado()
 	control.add_theme_font_size_override("font_size", 44)
+	control.lecturas = 0
 	var elegidas := _con(C.TEXTOS, 1.5)
 	_ajuste.previsualizar(elegidas)
 	assert_int(control.get_theme_font_size("font_size")).is_equal(44)
