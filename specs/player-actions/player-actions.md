@@ -788,8 +788,7 @@ reglas propias:
 
 Agarrar/Soltar, Interactuar y Examinar DEBEN verse sólo mientras la referencia (BR-PLY-035)
 ofrece su gesto para lo que se mira o lo que se lleva; si no, DEBEN ocultarse. Agacharse se ve
-siempre que se puede jugar. Agarrar/Soltar DEBE cambiar su ícono a «Soltar» mientras hay algo
-en la mano.
+siempre que se puede jugar. Qué ícono muestra cada uno lo dice BR-PLY-097.
 
 ### BR-PLY-087 — Arriba a la izquierda está la pausa o la salida
 
@@ -875,6 +874,23 @@ a un costado da la vuelta hacia ese lado.
 Deslizar en la mitad derecha (BR-PLY-084) DEBE seguir girando la vista también mientras se camina,
 y los dos giros DEBEN sumarse. Con teclado y mouse, y con el joystick de un mando, la vista NO DEBE
 seguir al paso.
+
+### BR-PLY-097 — El ícono de cada botón dice la acción que ofrece
+
+El ícono de **Agarrar/Soltar**, **Interactuar** y **Examinar** DEBE decir la acción que el botón
+ofrece en ese momento: la línea de la referencia (BR-PLY-035) de su gesto, que sale de lo que hay
+en la mano y de lo que está en la mira.
+
+- **Agarrar/Soltar:** una caja al agarrar; «Soltar» al dejar; una caja con una flecha hacia adentro
+  al meter un producto; una puerta al abrir y al cerrar; una mano que entrega al entregar; un balde
+  al llenar, vaciar, verter y mojar; y un globo de diálogo al hablar.
+- **Interactuar:** una mano al interactuar; una caja con una flecha hacia afuera al sacar un
+  producto; y una mopa al limpiar.
+- **Examinar:** un ojo al examinar, y una flecha de volver mientras se examina.
+
+Con cualquier otra línea, o sin ninguna, el botón DEBE mostrar su ícono de base: Agarrar/Soltar,
+«Soltar» mientras hay algo en la mano y la caja si no; Interactuar, la mano; y Examinar, el ojo. El
+cambio de ícono NO DEBE cambiar el tamaño ni el lugar del botón.
 
 ## Criterios de aceptación
 
@@ -2115,8 +2131,8 @@ la altura agachado y se queda ahí. CUANDO lo toca otra vez ENTONCES vuelve a la
 
 DADO una referencia sin líneas ENTONCES Agarrar/Soltar, Interactuar y Examinar no se ven y
 Agacharse sí. CUANDO la referencia ofrece un gesto ENTONCES aparece su botón. DADO algo en la mano
-ENTONCES Agarrar/Soltar muestra el ícono «Soltar». CUANDO la mano queda vacía ENTONCES vuelve el
-ícono de la caja.
+sin nada en la mira ENTONCES Agarrar/Soltar muestra el ícono «Soltar». CUANDO la mano queda vacía
+ENTONCES vuelve el ícono de la caja.
 
 ### AC-PLY-230 — Con una interfaz abierta o examinando *(verifica BR-PLY-082)*
 
@@ -2278,6 +2294,22 @@ DADO el modo táctil y un dedo que lleva la perilla a la derecha CUANDO pasa un 
 vista gira a la derecha, y CUANDO en ese paso otro dedo desliza ENTONCES los giros se suman. DADO la
 perilla hacia atrás ENTONCES la vista no gira. DADO la tecla de la derecha, o el joystick izquierdo
 de un mando a la derecha, sin el dedo en el joystick de la pantalla ENTONCES la vista no gira.
+
+### AC-PLY-265 — Cada línea tiene su ícono *(verifica BR-PLY-097)*
+
+DADO una referencia con una línea que tiene ícono propio ENTONCES el botón de su gesto muestra ese
+ícono y los otros dos, el de base. DADO una línea sin ícono propio, o ninguna, ENTONCES cada botón
+muestra el de base. DADO algo en la mano ENTONCES el de base de Agarrar/Soltar es «Soltar». DADO
+una línea del clic izquierdo y otra del derecho ENTONCES cada botón muestra la de su gesto.
+
+### AC-PLY-266 — El ícono cambia en el local *(verifica BR-PLY-097)*
+
+DADO la mira sobre una puerta ENTONCES Agarrar/Soltar muestra la puerta, sin cambiar de tamaño ni
+de lugar. DADO la mano vacía sobre una caja de producto ENTONCES Interactuar muestra «Sacar». DADO
+un producto en la mano sobre su caja ENTONCES Agarrar/Soltar muestra «Meter». DADO la mopa mojada
+sobre una mancha ENTONCES Interactuar muestra la mopa. DADO un comprador en la ventanilla y la mira
+sobre ella ENTONCES Agarrar/Soltar muestra el globo. DADO algo en examen ENTONCES Examinar muestra
+la flecha de volver, y CUANDO el examen termina ENTONCES vuelve el ojo.
 
 ## No objetivos
 
