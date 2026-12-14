@@ -122,7 +122,7 @@ func test_cambiar_la_malla_suelta_la_anterior() -> void:
 	var cuerpo := _cuerpo_con(_malla_armada())
 	var malla := cuerpo.get_child(0) as MeshInstance3D
 	await _esperar_la_fisica()
-	var anterior := weakref(malla.mesh)
+	var anterior: WeakRef = weakref(malla.mesh)
 	malla.mesh = _malla_armada()
 	await _girar(cuerpo)
 	assert_object(anterior.get_ref()).is_null()

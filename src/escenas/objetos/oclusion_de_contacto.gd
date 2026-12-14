@@ -807,7 +807,7 @@ func _geometria_de(malla: Mesh) -> Array:
 
 
 func _olvidar_las_mallas_que_ya_no_estan(actuales: Array[Mesh]) -> void:
-	for malla in _geometrias_propias.keys():
+	for malla: Mesh in _geometrias_propias.keys():
 		if not actuales.has(malla):
 			_geometrias_propias.erase(malla)
 
