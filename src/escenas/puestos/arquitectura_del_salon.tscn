@@ -3,11 +3,9 @@
 [ext_resource type="Texture2D" path="res://assets/models/afiche_cafe.svg" id="afiche"]
 [ext_resource type="Texture2D" path="res://assets/models/SEPT_JUEGOS_PROTOTIPO_pared_del_salon_color.png" id="pintura"]
 [ext_resource type="Texture2D" path="res://assets/models/SEPT_JUEGOS_PROTOTIPO_madera_lambrin.png" id="madera"]
-[ext_resource type="Texture2D" path="res://assets/models/sierras.svg" id="sierras"]
-[ext_resource type="Texture2D" path="res://assets/models/horario_del_parador.svg" id="horario_del_parador"]
 
 [sub_resource type="StandardMaterial3D" id="Petroleo"]
-albedo_color = Color(0.168, 0.43, 0.408, 1)
+albedo_color = Color(0.212, 0.351, 0.31, 1)
 albedo_texture = ExtResource("pintura")
 uv1_triplanar = true
 uv1_world_triplanar = true
@@ -20,7 +18,7 @@ metallic = 0.32
 roughness = 0.51
 
 [sub_resource type="StandardMaterial3D" id="Ocre"]
-albedo_color = Color(0.91, 0.49, 0.12, 1)
+albedo_color = Color(0.74, 0.377, 0.145, 1)
 roughness = 0.65
 
 [sub_resource type="StandardMaterial3D" id="Marfil"]
@@ -93,25 +91,31 @@ roughness = 0.72
 size = Vector2(0.883, 1.25)
 material = SubResource("Cafe")
 
-[sub_resource type="StandardMaterial3D" id="ViniloSierras"]
-transparency = 2
-cull_mode = 2
-albedo_texture = ExtResource("sierras")
-roughness = 0.76
+[sub_resource type="StandardMaterial3D" id="Aluminio"]
+albedo_color = Color(0.51, 0.545, 0.492, 1)
+vertex_color_use_as_albedo = true
+roughness = 0.57
+metallic = 0.17
 
-[sub_resource type="QuadMesh" id="Sierras"]
-size = Vector2(7.6, 0.772)
-material = SubResource("ViniloSierras")
+[sub_resource type="BoxMesh" id="Lama"]
+material = SubResource("Aluminio")
+size = Vector3(0.067, 0.004, 1.794)
 
-[sub_resource type="StandardMaterial3D" id="ViniloHorario"]
-transparency = 2
-cull_mode = 2
-albedo_texture = ExtResource("horario_del_parador")
-roughness = 0.76
+[sub_resource type="MultiMesh" id="TramoDePersiana"]
+transform_format = 1
+use_colors = true
+mesh = SubResource("Lama")
+instance_count = 10
+buffer = PackedFloat32Array(0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.026, 0, 0, 1, 0, 1, 1, 1, 1, 0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.078, 0, 0, 1, 0, 1, 1, 1, 1, 0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.13, 0, 0, 1, 0, 1, 1, 1, 1, 0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.182, 0, 0, 1, 0, 1, 1, 1, 1, 0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.234, 0, 0, 1, 0, 1, 1, 1, 1, 0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.286, 0, 0, 1, 0, 1, 1, 1, 1, 0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.338, 0, 0, 1, 0, 1, 1, 1, 1, 0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.39, 0, 0, 1, 0, 1, 1, 1, 1, 0.06, 0, 0, 0.026, 0, 104, 0, -0.208, 0, 0, 0.0106, -0.65, 0.08, 0.09, 0.1, 1, 0.06, 0, 0, 0.026, 0, 104, 0, -0.208, 0, 0, 0.0106, 0.65, 0.08, 0.09, 0.1, 1)
 
-[sub_resource type="QuadMesh" id="Horario"]
-size = Vector2(1.16, 0.58)
-material = SubResource("ViniloHorario")
+[sub_resource type="StandardMaterial3D" id="Hoja"]
+albedo_texture = ExtResource("pintura")
+albedo_color = Color(0.94, 0.88, 0.715, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="Cinta"]
+albedo_color = Color(0.66, 0.57, 0.397, 1)
+roughness = 0.86
 
 [node name="ArquitecturaDelSalon" type="Node3D"]
 
@@ -204,21 +208,254 @@ shaded = true
 gi_mode = 2
 
 [node name="Ventanal" type="Node3D" parent="."]
+editor_description = "Cada tramo de persiana mide 41,6 cm. Las ocho lamas y las dos cintas comparten una malla. La base queda al pie del ?ltimo tramo."
 position = Vector3(0, 0, 0)
 
-[node name="Sierras" type="MeshInstance3D" parent="Ventanal"]
-position = Vector3(-2.519, 3.011, -2.3)
-rotation = Vector3(0, 1.570796, 0)
-cast_shadow = 0
-gi_mode = 2
-mesh = SubResource("Sierras")
+[node name="Persiana1" type="Node3D" parent="Ventanal"]
+position = Vector3(-2.426, 3.387, 0.55)
 
-[node name="Horario" type="MeshInstance3D" parent="Ventanal"]
-position = Vector3(2.525, 2.067, 6.319)
-rotation = Vector3(0, 3.141593, 0)
+[node name="Tramo1" type="MultiMeshInstance3D" parent="Ventanal/Persiana1"]
 cast_shadow = 0
 gi_mode = 2
-mesh = SubResource("Horario")
+multimesh = SubResource("TramoDePersiana")
+
+[node name="Tramo2" type="MultiMeshInstance3D" parent="Ventanal/Persiana1"]
+position = Vector3(0, -0.416, 0)
+cast_shadow = 0
+gi_mode = 2
+multimesh = SubResource("TramoDePersiana")
+
+[node name="Tramo3" type="MultiMeshInstance3D" parent="Ventanal/Persiana1"]
+position = Vector3(0, -0.832, 0)
+cast_shadow = 0
+gi_mode = 2
+multimesh = SubResource("TramoDePersiana")
+
+[node name="Base" type="MeshInstance3D" parent="Ventanal/Persiana1"]
+position = Vector3(0, -1.248, 0)
+scale = Vector3(0.057, 0.029, 1.8)
+cast_shadow = 0
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Aluminio")
+
+[node name="Persiana2" type="Node3D" parent="Ventanal"]
+position = Vector3(-2.426, 3.387, -1.35)
+
+[node name="Tramo1" type="MultiMeshInstance3D" parent="Ventanal/Persiana2"]
+cast_shadow = 0
+gi_mode = 2
+multimesh = SubResource("TramoDePersiana")
+
+[node name="Tramo2" type="MultiMeshInstance3D" parent="Ventanal/Persiana2"]
+position = Vector3(0, -0.416, 0)
+cast_shadow = 0
+gi_mode = 2
+multimesh = SubResource("TramoDePersiana")
+
+[node name="Base" type="MeshInstance3D" parent="Ventanal/Persiana2"]
+position = Vector3(0, -0.832, 0)
+scale = Vector3(0.057, 0.029, 1.8)
+cast_shadow = 0
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Aluminio")
+
+[node name="Persiana3" type="Node3D" parent="Ventanal"]
+position = Vector3(-2.426, 3.387, -3.25)
+
+[node name="Tramo1" type="MultiMeshInstance3D" parent="Ventanal/Persiana3"]
+cast_shadow = 0
+gi_mode = 2
+multimesh = SubResource("TramoDePersiana")
+
+[node name="Tramo2" type="MultiMeshInstance3D" parent="Ventanal/Persiana3"]
+position = Vector3(0, -0.416, 0)
+cast_shadow = 0
+gi_mode = 2
+multimesh = SubResource("TramoDePersiana")
+
+[node name="Base" type="MeshInstance3D" parent="Ventanal/Persiana3"]
+position = Vector3(0, -0.832, 0)
+scale = Vector3(0.057, 0.029, 1.8)
+cast_shadow = 0
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Aluminio")
+
+[node name="Persiana4" type="Node3D" parent="Ventanal"]
+position = Vector3(-2.426, 3.387, -5.15)
+
+[node name="Tramo1" type="MultiMeshInstance3D" parent="Ventanal/Persiana4"]
+cast_shadow = 0
+gi_mode = 2
+multimesh = SubResource("TramoDePersiana")
+
+[node name="Tramo2" type="MultiMeshInstance3D" parent="Ventanal/Persiana4"]
+position = Vector3(0, -0.416, 0)
+cast_shadow = 0
+gi_mode = 2
+multimesh = SubResource("TramoDePersiana")
+
+[node name="Tramo3" type="MultiMeshInstance3D" parent="Ventanal/Persiana4"]
+position = Vector3(0, -0.832, 0)
+cast_shadow = 0
+gi_mode = 2
+multimesh = SubResource("TramoDePersiana")
+
+[node name="Tramo4" type="MultiMeshInstance3D" parent="Ventanal/Persiana4"]
+position = Vector3(0, -1.248, 0)
+cast_shadow = 0
+gi_mode = 2
+multimesh = SubResource("TramoDePersiana")
+
+[node name="Base" type="MeshInstance3D" parent="Ventanal/Persiana4"]
+position = Vector3(0, -1.664, 0)
+scale = Vector3(0.057, 0.029, 1.8)
+cast_shadow = 0
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Aluminio")
+
+[node name="Banderola1" type="Node3D" parent="Ventanal"]
+position = Vector3(2.5265, 3.387, 6.292)
+rotation = Vector3(0, 1.570796, 0)
+scale = Vector3(1, 1, 0.91389)
+
+[node name="Tramo1" type="MultiMeshInstance3D" parent="Ventanal/Banderola1"]
+cast_shadow = 0
+gi_mode = 2
+multimesh = SubResource("TramoDePersiana")
+
+[node name="Base" type="MeshInstance3D" parent="Ventanal/Banderola1"]
+position = Vector3(0, -0.416, 0)
+scale = Vector3(0.057, 0.029, 1.8)
+cast_shadow = 0
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Aluminio")
+
+[node name="Banderola2" type="Node3D" parent="Ventanal"]
+position = Vector3(4.1265, 3.387, 6.292)
+rotation = Vector3(0, 1.570796, 0)
+scale = Vector3(1, 1, 0.74444)
+
+[node name="Tramo1" type="MultiMeshInstance3D" parent="Ventanal/Banderola2"]
+cast_shadow = 0
+gi_mode = 2
+multimesh = SubResource("TramoDePersiana")
+
+[node name="Base" type="MeshInstance3D" parent="Ventanal/Banderola2"]
+position = Vector3(0, -0.416, 0)
+scale = Vector3(0.057, 0.029, 1.8)
+cast_shadow = 0
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Aluminio")
+
+[node name="Banderola3" type="Node3D" parent="Ventanal"]
+position = Vector3(5.627, 3.387, 6.292)
+rotation = Vector3(0, 1.570796, 0)
+scale = Vector3(1, 1, 0.80389)
+
+[node name="Tramo1" type="MultiMeshInstance3D" parent="Ventanal/Banderola3"]
+cast_shadow = 0
+gi_mode = 2
+multimesh = SubResource("TramoDePersiana")
+
+[node name="Base" type="MeshInstance3D" parent="Ventanal/Banderola3"]
+position = Vector3(0, -0.416, 0)
+scale = Vector3(0.057, 0.029, 1.8)
+cast_shadow = 0
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Aluminio")
+
+[node name="Banderola4" type="Node3D" parent="Ventanal"]
+position = Vector3(7.137, 3.387, 6.292)
+rotation = Vector3(0, 1.570796, 0)
+scale = Vector3(1, 1, 0.75444)
+
+[node name="Tramo1" type="MultiMeshInstance3D" parent="Ventanal/Banderola4"]
+cast_shadow = 0
+gi_mode = 2
+multimesh = SubResource("TramoDePersiana")
+
+[node name="Base" type="MeshInstance3D" parent="Ventanal/Banderola4"]
+position = Vector3(0, -0.416, 0)
+scale = Vector3(0.057, 0.029, 1.8)
+cast_shadow = 0
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Aluminio")
+
+[node name="Aviso" type="Node3D" parent="Ventanal"]
+position = Vector3(3.036, 1.663, 6.317)
+rotation = Vector3(0, 3.141593, -0.043)
+
+[node name="Hoja" type="MeshInstance3D" parent="Ventanal/Aviso"]
+position = Vector3(0, 0, 0)
+scale = Vector3(0.406, 0.284, 0.002)
+cast_shadow = 0
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Hoja")
+
+[node name="CintaIzquierda" type="MeshInstance3D" parent="Ventanal/Aviso"]
+position = Vector3(-0.169, 0.125, 0.003)
+rotation = Vector3(0, 0, 0.366)
+scale = Vector3(0.124, 0.032, 0.001)
+cast_shadow = 0
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Cinta")
+
+[node name="CintaDerecha" type="MeshInstance3D" parent="Ventanal/Aviso"]
+position = Vector3(0.17, 0.125, 0.003)
+rotation = Vector3(0, 0, -0.54)
+scale = Vector3(0.118, 0.034, 0.001)
+cast_shadow = 0
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Cinta")
+
+[node name="Filete" type="MeshInstance3D" parent="Ventanal/Aviso"]
+position = Vector3(0, 0.048, 0.002)
+scale = Vector3(0.35, 0.004, 0.001)
+cast_shadow = 0
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Hierro")
+
+[node name="Turno" type="Label3D" parent="Ventanal/Aviso"]
+position = Vector3(0, 0.083, 0.004)
+text = "T U R N O   N O C H E"
+font_size = 96
+outline_size = 0
+pixel_size = 0.000303
+modulate = Color(0.11, 0.12, 0.12, 1)
+shaded = true
+gi_mode = 2
+
+[node name="Orden" type="Label3D" parent="Ventanal/Aviso"]
+position = Vector3(0, -0.001, 0.004)
+text = "NO ABRIR"
+font_size = 96
+outline_size = 0
+pixel_size = 0.00069
+modulate = Color(0.54, 0.063, 0.034, 1)
+shaded = true
+gi_mode = 2
+
+[node name="Atencion" type="Label3D" parent="Ventanal/Aviso"]
+position = Vector3(0, -0.082, 0.004)
+text = "Atender por ventanilla"
+font_size = 96
+outline_size = 0
+pixel_size = 0.000316
+modulate = Color(0.11, 0.12, 0.12, 1)
+shaded = true
+gi_mode = 2
 
 [node name="Mesa1" type="Node3D" parent="."]
 position = Vector3(-0.045, 0, -0.73)
