@@ -443,8 +443,10 @@ tecla. En Teclado y mouse NO DEBE estarlo, aunque lleguen toques. En Automático
 la pantalla DEBE activar el modo táctil, y un movimiento del mouse, un clic del mouse o una tecla
 DEBEN apagarlo; manda el último que llegó. Antes de la primera entrada NO DEBE estar en modo táctil.
 Los movimientos y clics de mouse que el juego recibe como copia de un toque NO DEBEN contar como
-mouse: cuentan como el toque. Lo que se escribe en un campo de texto NO DEBE apagar el modo táctil:
-en el teléfono sale del teclado en pantalla. Un cambio de modo DEBE valer en el momento
+mouse: cuentan como el toque. En un dispositivo sin puntero fino —un teléfono sin mouse—, un
+movimiento o un clic de mouse NO DEBE apagar el modo táctil: el navegador entrega el dedo que se
+arrastra también como movimiento de mouse. Lo que se escribe en un campo de texto NO DEBE apagar
+el modo táctil: en el teléfono sale del teclado en pantalla. Un cambio de modo DEBE valer en el momento
 (`BR-CFG-009`), sin reiniciar y sin soltar lo que se lleva en la mano. Qué hace un toque en modo
 táctil es de [`player-actions`](../player-actions/player-actions.md).
 
@@ -460,11 +462,13 @@ preferencias y asignaciones. Volver al menú y empezar un nuevo juego NO DEBEN t
 
 MIENTRAS la pantalla usa el diseño táctil ([`player-actions`](../player-actions/player-actions.md),
 BR-PLY-100), Configuraciones DEBE usar un diseño en columna: el nombre de cada fila arriba de sus
-controles, y los controles a lo ancho de la pantalla. En un teléfono de 390×844 puntos, y en
+controles, y los controles a lo ancho de la pantalla. En apaisado táctil los controles miden a lo
+sumo un ancho de lectura y la lista queda a la derecha de una columna fija con «Volver»
+(BR-PLY-101 de [`player-actions`](../player-actions/player-actions.md)). En un teléfono de 390×844 puntos, y en
 apaisado táctil de 844×390 y de 1180×820, cada barra y cada botón DEBE medir al menos 44×44
 puntos, y el texto al menos 16 puntos. Con la letra de siempre, en 390×844 la lista DEBE entrar entera, sin desplazarse. El lugar
 del bloque y su aire son los de BR-PLY-098 de
-[`player-actions`](../player-actions/player-actions.md). «Volver» DEBE quedar al pie del bloque,
+[`player-actions`](../player-actions/player-actions.md). «Volver» DEBE quedar al pie del bloque, o al pie de la columna de la izquierda en apaisado táctil,
 quieto mientras la lista se desplaza. Nada DEBE salirse a lo ancho, tampoco con la letra al máximo
 (`BR-CFG-008`). Nada DEBE quedar fuera del área segura del teléfono. En apaisado de
 escritorio la pantalla DEBE verse como antes de este diseño. CUANDO la pantalla gira, o el modo de
@@ -949,7 +953,9 @@ llega un toque ENTONCES lo está. CUANDO llegan el clic y el movimiento de mouse
 toque ENTONCES sigue en modo táctil. CUANDO llega un movimiento del mouse ENTONCES se apaga. DADO
 lo mismo, con un clic del mouse o con una tecla en lugar del movimiento ENTONCES también se apaga.
 DADO sólo el clic que copia un toque ENTONCES el modo táctil se activa. DADO el modo táctil y el
-foco en un campo de texto CUANDO llega una tecla ENTONCES sigue en modo táctil. Cada vez que el
+foco en un campo de texto CUANDO llega una tecla ENTONCES sigue en modo táctil. DADO el modo táctil
+en un dispositivo sin puntero fino CUANDO llegan un movimiento y un clic del mouse ENTONCES sigue en
+modo táctil, y CUANDO llega una tecla ENTONCES se apaga. Cada vez que el
 modo táctil se activa o se apaga se avisa una vez, y una entrada que no lo cambia no avisa.
 
 ### AC-CFG-050 — El modo de entrada se guarda *(verifica BR-CFG-038)*

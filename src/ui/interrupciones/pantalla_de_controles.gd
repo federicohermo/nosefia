@@ -60,6 +60,7 @@ const TEXTO_DE_VISION := "VISIÓN"
 const SOBRESALE_EL_RECUADRO := 4.0
 const SEPARACION_DE_LAS_COLUMNAS := 64
 const ALTO_DE_LA_PESTANA := 60.0
+const SEPARACION_DE_LAS_PESTANAS := 16
 ## Lo que la pestaña deja a cada lado de su dibujo y su texto.
 const AIRE_DE_LA_PESTANA := 36.0
 const AIRE_DE_LA_PESTANA_VERTICAL := 20.0
@@ -89,6 +90,8 @@ const MARGENES_VERTICALES: Dictionary[String, Vector4] = {
 const ARRIBA_DE_LA_LISTA_VERTICAL := 164.0
 const COSTADO_VERTICAL := 44.0
 const SEPARACION_DEL_PIE_VERTICAL := 24.0
+## Entre las pestañas de la columna de la izquierda: el alto que queda sobre VOLVER es poco.
+const SEPARACION_DE_LAS_PESTANAS_LATERALES := 8
 const ALTO_DEL_MENSAJE_VERTICAL := 80.0
 ## Con este aumento la letra de la lista, de 36 en el diseño, mide la de lectura en vertical.
 const AUMENTO_VERTICAL := LienzoDelTelefono.LETRA_DE_LECTURA / 36.0
@@ -133,7 +136,9 @@ var _glifos: Dictionary = {}
 var _elegida := DibujoDeDispositivo.Dispositivo.TECLADO
 var _vertical: bool = false
 var _cajas_en_apaisado: Dictionary[String, Rect2] = {}
-var _barra: HBoxContainer
+var _barra: BoxContainer
+## Con el apaisado táctil las pestañas, el mensaje y VOLVER van en una columna a la izquierda.
+var _lateral: bool = false
 var _velo: ColorRect
 var _caja_de_la_lista := Rect2()
 var _joystick_conectado: bool = false
@@ -487,9 +492,9 @@ func _texto_de_la_espera() -> String:
 	return TEXTO_DE_ESPERA
 
 
-func _barra_de_pestanas() -> HBoxContainer:
-	var barra := HBoxContainer.new()
-	barra.add_theme_constant_override("separation", 16)
+func _barra_de_pestanas() -> BoxContainer:
+	var barra := BoxContainer.new()
+	barra.add_theme_constant_override("separation", SEPARACION_DE_LAS_PESTANAS)
 	barra.alignment = BoxContainer.ALIGNMENT_CENTER
 	var izquierda := GlifoDeEntrada.de_un_boton(
 		GlifoDeEntrada.Forma.PILDORA, _rotulo(JOY_BUTTON_LEFT_SHOULDER)
@@ -906,6 +911,7 @@ func _ajustar_al_viewport() -> void:
 	LienzoDeManada.ajustar(_marco, disponible)
 	MarcoDeMenu.dar_aire(_marco, disponible)
 	_vertical = LienzoDelTelefono.con_diseno_tactil(disponible)
+	_lateral = LienzoDelTelefono.es_apaisada_tactil(disponible)
 	# El velo llega a los bordes de la pantalla, fuera del área segura.
 	_velo.visible = _vertical
 	_velo.position = -_marco.position / _marco.scale
@@ -922,6 +928,8 @@ func _ajustar_al_viewport() -> void:
 		var caja := (
 			_caja_vertical(MARGENES_VERTICALES[nombre]) if _vertical else _cajas_en_apaisado[nombre]
 		)
+		if _lateral and nombre == "Volver":
+			caja = _caja_lateral_de_volver()
 		_poner(_marco.get_node(nombre), caja)
 	_flecha.position = CAJA_DE_LA_FLECHA.position
 	_flecha.size = CAJA_DE_LA_FLECHA.size
@@ -944,6 +952,14 @@ func _caja_vertical(margenes: Vector4) -> Rect2:
 	var arriba := margenes.y if margenes.y >= 0.0 else tamano.y + margenes.y
 	var abajo := margenes.w if margenes.w > 0.0 else tamano.y + margenes.w
 	return Rect2(margenes.x, arriba, tamano.x + margenes.z - margenes.x, abajo - arriba)
+
+
+## VOLVER al pie de la columna de la izquierda.
+func _caja_lateral_de_volver() -> Rect2:
+	var tocable := LienzoDelTelefono.LADO_TOCABLE
+	var abajo := _marco.size.y - LienzoDelTelefono.ABAJO_DEL_CONTENIDO
+	var ancho := LienzoDelTelefono.ANCHO_DE_LA_BARRA_LATERAL
+	return Rect2(LienzoDelTelefono.MARGEN_DEL_CONTENIDO, abajo - tocable, ancho, tocable)
 
 
 static func _poner(pieza: Control, caja: Rect2) -> void:
@@ -970,6 +986,10 @@ func _acomodar_el_pie() -> void:
 		_mensaje.reset_size()
 		_caja_de_la_lista = _cajas_en_apaisado["Desplazador"]
 		return
+	_mensaje.autowrap_mode = TextServer.AUTOWRAP_OFF
+	if _lateral:
+		_acomodar_la_columna_lateral()
+		return
 	var ancho := _marco.size.x - 2.0 * COSTADO_VERTICAL
 	var volver := _caja_vertical(MARGENES_VERTICALES["Volver"])
 	var alto := _barra.get_combined_minimum_size().y
@@ -994,17 +1014,50 @@ func _acomodar_el_pie() -> void:
 	)
 
 
+## En apaisado táctil, a la izquierda de arriba hacia abajo: las pestañas, el mensaje y VOLVER. La
+## lista llena el resto, dentro de los márgenes del marco.
+func _acomodar_la_columna_lateral() -> void:
+	var izquierda := LienzoDelTelefono.MARGEN_DEL_CONTENIDO
+	var ancho := LienzoDelTelefono.ANCHO_DE_LA_BARRA_LATERAL
+	var arriba := LienzoDelTelefono.ARRIBA_DEL_CONTENIDO
+	var barra := Rect2(izquierda, arriba, ancho, _barra.get_combined_minimum_size().y)
+	_poner(_barra, barra)
+	var desde := barra.end.y + SEPARACION_DEL_PIE_VERTICAL
+	var hasta := _caja_lateral_de_volver().position.y - SEPARACION_DEL_PIE_VERTICAL
+	_mensaje.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_mensaje.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_mensaje.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_poner(_mensaje, Rect2(izquierda, desde, ancho, hasta - desde))
+	var a_la_derecha := izquierda + ancho + LienzoDelTelefono.MARGEN
+	var libre := _marco.size.x - a_la_derecha - izquierda
+	var alto := _marco.size.y - arriba - LienzoDelTelefono.ABAJO_DEL_CONTENIDO
+	_caja_de_la_lista = Rect2(a_la_derecha, arriba, libre, alto)
+
+
 ## En apaisado cada pestaña mide lo que dice; en vertical se reparten el ancho, con el dibujo
 ## sobre el texto, que se parte si no entra.
 func _acomodar_las_pestanas() -> void:
 	var pestanas: Array[Button] = [_pestana_del_teclado, _pestana_del_joystick, _pestana_tactil]
+	_barra.vertical = _lateral
+	_barra.add_theme_constant_override(
+		"separation",
+		SEPARACION_DE_LAS_PESTANAS_LATERALES if _lateral else SEPARACION_DE_LAS_PESTANAS
+	)
 	var separacion := _barra.get_theme_constant(&"separation")
 	var ancho := (_marco.size.x - 2.0 * COSTADO_VERTICAL - 2.0 * separacion) / pestanas.size()
 	for boton: Button in pestanas:
 		var contenido := boton.get_child(0) as BoxContainer
-		contenido.vertical = _vertical
+		contenido.vertical = _vertical and not _lateral
 		var rotulo := contenido.get_child(1) as Label
-		if _vertical:
+		if _lateral:
+			var dibujo := contenido.get_child(0) as Control
+			var libre := LienzoDelTelefono.ANCHO_DE_LA_BARRA_LATERAL - 2.0 * AIRE_DE_LA_PESTANA
+			rotulo.add_theme_font_size_override("font_size", LienzoDelTelefono.LETRA_DE_LECTURA)
+			rotulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			rotulo.custom_minimum_size.x = libre - dibujo.get_combined_minimum_size().x - 16.0
+			boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			boton.custom_minimum_size = Vector2(0.0, LienzoDelTelefono.LADO_TOCABLE)
+		elif _vertical:
 			rotulo.add_theme_font_size_override("font_size", LienzoDelTelefono.LETRA_DE_LECTURA)
 			rotulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			rotulo.custom_minimum_size.x = ancho - 2.0 * AIRE_DE_LA_PESTANA_VERTICAL

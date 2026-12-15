@@ -90,3 +90,24 @@ func test_el_apaisado_de_escritorio_no_cambia() -> void:  # AC-PLY-304
 	_detector.preferir(M.TECLADO_Y_MOUSE)
 	assert_bool(LienzoDelTelefono.con_diseno_tactil(APAISADOS[0])).is_false()
 	assert_vector(_marco(APAISADOS[0]).size).is_equal(LienzoDeManada.TAMANO_DEL_DISENO)
+
+
+func test_una_grilla_lleva_dos_o_tres_columnas_segun_su_ancho() -> void:  # AC-PLY-307
+	var celda := LienzoDelTelefono.ANCHO_MINIMO_DE_LA_CELDA
+	var separacion := LienzoDelTelefono.SEPARACION
+	var minimas := LienzoDelTelefono.COLUMNAS_MINIMAS
+	var maximas := LienzoDelTelefono.COLUMNAS_MAXIMAS
+	assert_int(LienzoDelTelefono.columnas_de_la_grilla(0.0)).is_equal(minimas)
+	assert_int(LienzoDelTelefono.columnas_de_la_grilla(celda)).is_equal(minimas)
+	var para_tres := maximas * celda + (maximas - 1) * separacion
+	assert_int(LienzoDelTelefono.columnas_de_la_grilla(para_tres - 1.0)).is_equal(minimas)
+	assert_int(LienzoDelTelefono.columnas_de_la_grilla(para_tres)).is_equal(maximas)
+	assert_int(LienzoDelTelefono.columnas_de_la_grilla(10.0 * para_tres)).is_equal(maximas)
+
+
+func test_el_borde_de_un_boton_llega_a_un_pixel_con_cada_escala() -> void:  # AC-PLY-308
+	for pantalla: Vector2 in APAISADOS + [VERTICAL, CHICO]:
+		var escala := LienzoDelTelefono.escala_en(pantalla)
+		var borde := LienzoDelTelefono.borde_en(escala)
+		assert_float(borde * escala).is_greater_equal(LienzoDelTelefono.PIXELES_DEL_BORDE - 1e-3)
+		assert_float((borde - 1) * escala).is_less(LienzoDelTelefono.PIXELES_DEL_BORDE)

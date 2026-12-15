@@ -3,6 +3,9 @@
 ## Dibuja lo que contesta `Preferencias` y avisa cada gesto que cambió un valor. No escribe ni
 ## aplica nada: eso lo cablea quien la abre.
 ##
+## En apaisado táctil «Volver» queda al pie de una columna a la izquierda, y las filas van a la
+## derecha, con un ancho de lectura, y se desplazan con el dedo.
+##
 ## Corre también con el árbol en pausa: se abre desde el menú de pausa. Esc la cierra; en la
 ## pausa lo atiende primero el control de la pausa, que la cierra sin reanudar. Con la pantalla de
 ## controles abierta, Esc cierra primero ésa.
@@ -67,6 +70,7 @@ var _ajustar_controles: Button
 var _modo_de_entrada: Label
 var _con_el_joystick: bool = false
 var _en_vertical: bool = false
+var _en_apaisado: bool = false
 ## Dónde estaba la lista en vertical: en apaisado entra entera y ese lugar se pierde.
 var _lugar_de_la_lista: int = 0
 
@@ -321,6 +325,11 @@ func _ajustar_al_viewport() -> void:
 	if _en_vertical and not vertical:
 		_lugar_de_la_lista = _desplazador.scroll_vertical
 	MarcoDeMenu.ajustar(_marco, disponible)
+	_en_apaisado = LienzoDelTelefono.es_apaisada_tactil(disponible)
+	if _en_apaisado:
+		MarcoDeMenu.repartir_con_barra_lateral(
+			_marco, _desplazador, _volver, LienzoDelTelefono.ANCHO_DE_LECTURA
+		)
 	_acomodar(disponible, vertical)
 	_centrar_el_bloque()
 	if vertical and not _en_vertical:
@@ -336,6 +345,10 @@ func _acomodar(disponible: Vector2, vertical: bool) -> void:
 	var letra := LienzoDelTelefono.LETRA_DE_LECTURA
 	var tocable := Vector2.ONE * LienzoDelTelefono.LADO_TOCABLE
 	var tamano_del_nombre := Vector2(_marco.size.x - MARGEN_DEL_NOMBRE_VERTICAL, 0)
+	if _en_apaisado:
+		var barra := _desplazador.get_v_scroll_bar().get_combined_minimum_size().x
+		tamano_del_nombre.x = _desplazador.offset_right - _desplazador.offset_left
+		tamano_del_nombre.x += _marco.size.x - barra
 	for fila: Container in filas():
 		var nombre := fila.get_child(0) as Label
 		LienzoDeManada.agrandar_al_tacto(nombre, disponible, tamano_del_nombre, letra)
@@ -350,6 +363,8 @@ func _acomodar(disponible: Vector2, vertical: bool) -> void:
 
 ## En vertical, el título, las filas y «Volver» son un bloque centrado.
 func _centrar_el_bloque() -> void:
+	if _en_apaisado:
+		return
 	MarcoDeMenu.compactar(_marco, get_viewport().get_visible_rect().size)
 
 

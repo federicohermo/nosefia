@@ -84,6 +84,7 @@ theme_type_variation = &"Placa"
 alignment = 1
 metadata/margenes_verticales = Vector4(44, 140, -44, 834)
 metadata/anclas_verticales = Vector4(0, 0, 1, 0)
+metadata/ancho_de_lectura = true
 
 [node name="Reanudar" type="Button" parent="Fondo/Panel/Opciones"]
 custom_minimum_size = Vector2(427, 59)

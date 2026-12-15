@@ -132,19 +132,22 @@ nada de la partida. El cierre y el regreso a cada menú los fija BR-SAV-016.
 ### BR-ACH-016 — Con el diseño táctil se ve una sección por vez
 
 MIENTRAS la pantalla usa el diseño táctil ([`player-actions`](../player-actions/player-actions.md),
-BR-PLY-100), el sistema DEBE mostrar una sola de las tres secciones, a lo ancho, y abrir en pistas. SI la sección no entra, ENTONCES arrastrar el dedo hacia arriba o hacia
+BR-PLY-100), el sistema DEBE mostrar una sola de las tres secciones, y abrir en pistas. En vertical
+la sección va a lo ancho. SI la sección no entra, ENTONCES arrastrar el dedo hacia arriba o hacia
 abajo DEBE desplazarla, y al soltar DEBE seguir con el envión del dedo. CUANDO el dedo se desliza
 hacia la izquierda sobre la sección, el sistema DEBE pasar a la siguiente, y hacia la derecha, a la
 anterior. Sólo cuenta un gesto más horizontal que vertical que llega al lado mínimo de lo que se
 toca. El orden es pistas, finales y logros, y es circular: después de logros vuelve pistas, y antes
 de pistas está logros. Arriba de la sección DEBE haber una fila con el título de la actual al centro
 y una flecha a cada lado; cada flecha DEBE llevar el nombre de la sección vecina, y tocarla DEBE
-hacer lo mismo que deslizar. Debajo, un punto por sección DEBE marcar la que se ve. La sección que
-llega DEBE entrar deslizándose, con la misma curva y duración que las instrucciones del jefe. Con
+hacer lo mismo que deslizar. Debajo, un punto por sección DEBE marcar la que se ve. En apaisado
+táctil no hay flechas ni puntos: las tres secciones DEBEN ser una lista vertical a la izquierda,
+con «Volver» al pie (BR-PLY-101), y tocar una DEBE mostrarla a la derecha, en una grilla de dos o
+tres columnas según el ancho. La sección que llega DEBE entrar deslizándose, con la misma curva y duración que las instrucciones del jefe. Con
 teclado o mando, derecha DEBE pasar a la siguiente e izquierda a la anterior. La foto de una pista
 descubierta DEBE ocupar el ancho de la sección y conservar sus proporciones. En un teléfono de
-390×844 puntos, y en apaisado táctil de 844×390 y de 1180×820, «Volver» y cada flecha DEBEN medir al
-menos 44×44 puntos, y «Volver» DEBE quedar al
+390×844 puntos, y en apaisado táctil de 844×390 y de 1180×820, «Volver», cada flecha y cada sección
+de la lista DEBEN medir al menos 44×44 puntos, y «Volver» DEBE quedar al
 pie, quieto mientras la sección se desplaza. El texto DEBE medir al menos 16 puntos. Nada DEBE
 salirse a lo ancho, ni quedar fuera del área segura del teléfono. CUANDO la pantalla gira, o el modo de entrada cambia, DEBE
 reacomodarse sin cerrarse y sin perder el lugar de la lista. En apaisado de escritorio, las tres
@@ -265,8 +268,9 @@ ve se distingue de los demás y pasa a la nueva al cambiar de sección. En apais
 ### AC-ACH-020 — La pantalla en apaisado táctil *(verifica BR-ACH-016)*
 
 DADO la pantalla de logros con el modo táctil en 844×390 y en 1180×820 ENTONCES se ve sólo la
-sección de pistas, nada se sale a lo ancho, «Volver» y cada flecha miden al menos 44×44 puntos, el
-texto mide al menos 16 puntos y nada queda fuera del área segura. CUANDO se desliza el dedo hacia
+sección de pistas, con las tres secciones como lista a la izquierda y «Volver» debajo, nada se sale
+a lo ancho, «Volver» y cada sección de la lista miden al menos 44×44 puntos, el texto mide al menos
+16 puntos y nada queda fuera del área segura. CUANDO se toca finales ENTONCES se ve finales. CUANDO se desliza el dedo hacia
 la izquierda ENTONCES se ve finales, y hacia la derecha desde pistas, logros. DADO todo descubierto
 CUANDO se arrastra la sección de pistas hasta el final ENTONCES se ve la última pista, con
 «Volver» quieto al pie. DADO la lista desplazada CUANDO el modo de entrada pasa a Teclado y mouse en

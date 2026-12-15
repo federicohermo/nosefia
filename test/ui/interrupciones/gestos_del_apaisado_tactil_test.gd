@@ -139,9 +139,13 @@ func test_los_logros_vuelven_a_tres_columnas_y_conservan_la_seccion_y_el_lugar()
 	var pantalla := _logros(APAISADO, Logros.completos(CasoDeInvestigacion.de_la_partida()))
 	await _asentar()
 	await _deslizar_logros(pantalla, -1)
+	await _deslizar_logros(pantalla, -1)
 	var lista := _lista_de(pantalla)
 	var seccion := pantalla.seccion_actual()
-	lista.scroll_vertical = 120
+	var barra := lista.get_v_scroll_bar()
+	var lugar := roundi((barra.max_value - barra.page) / 2.0)
+	assert_int(lugar).is_greater(0)
+	lista.scroll_vertical = lugar
 	_detector.preferir(M.TECLADO_Y_MOUSE)
 	pantalla.get_viewport().size_changed.emit()
 	await _asentar()
@@ -155,7 +159,7 @@ func test_los_logros_vuelven_a_tres_columnas_y_conservan_la_seccion_y_el_lugar()
 	pantalla.get_viewport().size_changed.emit()
 	await _asentar()
 	assert_str(pantalla.seccion_actual()).is_equal(seccion)
-	assert_int(lista.scroll_vertical).is_equal(120)
+	assert_int(lista.scroll_vertical).is_equal(lugar)
 
 
 func test_las_instrucciones_avanzan_y_vuelven_deslizando() -> void:  # AC-SHF-160

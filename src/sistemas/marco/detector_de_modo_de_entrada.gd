@@ -19,6 +19,11 @@ static var _preferido := ModoDeEntrada.Modo.AUTOMATICO
 static var _fijado_por_la_url := false
 static var _ultimo_fue_un_toque := false
 
+## Si hay un mouse o un panel táctil de precisión. Un teléfono sin mouse no lo tiene: el navegador
+## entrega el dedo que se arrastra también como `pointermove`, y el motor lo convierte en un
+## movimiento de mouse que no es la copia de un toque. Ahí el mouse no cuenta.
+var hay_puntero_fino: Callable = _puntero_fino_de_la_web
+
 var _avisado := false
 var _dedos_apoyados: Dictionary[int, bool] = {}
 var _mouse_apoyado := false
@@ -121,12 +126,26 @@ static func _es_un_toque(evento: InputEvent) -> bool:
 
 func _es_mouse_o_tecla(evento: InputEvent) -> bool:
 	if evento is InputEventMouseButton:
-		return evento.is_pressed()
+		return evento.is_pressed() and _hay_mouse()
 	if evento is InputEventMouseMotion:
-		return (evento as InputEventMouseMotion).relative != Vector2.ZERO
+		return (evento as InputEventMouseMotion).relative != Vector2.ZERO and _hay_mouse()
 	if evento is InputEventKey:
 		return evento.is_pressed() and not evento.is_echo() and not _escribiendo()
 	return false
+
+
+## Sólo se pregunta con el modo táctil puesto: es el único caso en que el mouse cambiaría algo.
+func _hay_mouse() -> bool:
+	return not _ultimo_fue_un_toque or hay_puntero_fino.call()
+
+
+## Fuera de la web siempre hay mouse. `JavaScriptBridge.eval` devuelve un booleano como `int`, y
+## compararlo con `true` es un error.
+static func _puntero_fino_de_la_web() -> bool:
+	if not OS.has_feature("web"):
+		return true
+	var hay := str(JavaScriptBridge.eval("window.matchMedia('(any-pointer: fine)').matches"))
+	return hay != "0" and hay != "false"
 
 
 ## Lo que se escribe en un campo de texto sale, en el teléfono, del teclado en pantalla: no dice

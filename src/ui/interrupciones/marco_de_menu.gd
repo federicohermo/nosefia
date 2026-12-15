@@ -7,6 +7,9 @@
 ## que se desplaza, ya llena el alto, y entonces no hay nada que centrar. Los anclados abajo, como
 ## VOLVER, quedan fijos en el pie. Un bloque con `a_sangre` es fondo: llega a los bordes de la
 ## pantalla, fuera del área segura.
+##
+## En apaisado táctil el lienzo es más ancho que alto, y las medidas verticales lo estiran: un
+## bloque con `ancho_de_lectura` no pasa de `ANCHO_DE_LECTURA` y queda centrado.
 class_name MarcoDeMenu
 extends RefCounted
 
@@ -20,6 +23,7 @@ const FRANJA_TACTIL := 240.0
 static func ajustar(marco: Control, disponible: Vector2, centrar: bool = true) -> void:
 	LienzoDeManada.ajustar(marco, disponible)
 	var vertical := LienzoDelTelefono.con_diseno_tactil(disponible)
+	var apaisado := LienzoDelTelefono.es_apaisada_tactil(disponible)
 	dar_aire(marco, disponible)
 	for bloque: Control in marco.get_children():
 		if bloque.has_meta(&"solo_vertical"):
@@ -50,8 +54,48 @@ static func ajustar(marco: Control, disponible: Vector2, centrar: bool = true) -
 			bloque.set_anchor(lado, anclas[lado], false, true)
 		for lado: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 			bloque.set_offset(lado, margenes[lado])
+		if apaisado and bloque.has_meta(&"ancho_de_lectura"):
+			_limitar_el_ancho(bloque, marco)
 	if vertical and centrar:
 		centrar_la_columna(marco)
+
+
+## En apaisado táctil, «Volver» queda al pie de una columna fija a la izquierda, y `lista` ocupa el
+## resto, dentro de los márgenes del marco y sin pasar de `ancho_maximo`: si sobra lugar, queda
+## centrada en él. Va después de `ajustar`.
+static func repartir_con_barra_lateral(
+	marco: Control, lista: Control, volver: Control, ancho_maximo: float = INF
+) -> void:
+	var izquierda := LienzoDelTelefono.MARGEN_DEL_CONTENIDO
+	var derecha := izquierda + LienzoDelTelefono.ANCHO_DE_LA_BARRA_LATERAL
+	var abajo := LienzoDelTelefono.ABAJO_DEL_CONTENIDO
+	var libre := marco.size.x - derecha - LienzoDelTelefono.MARGEN - izquierda
+	var corrido := (libre - minf(libre, ancho_maximo)) / 2.0
+	lista.offset_left = derecha + LienzoDelTelefono.MARGEN + corrido
+	lista.offset_top = LienzoDelTelefono.ARRIBA_DEL_CONTENIDO
+	lista.offset_right = -(izquierda + corrido)
+	lista.offset_bottom = -abajo
+	volver.anchor_left = 0.0
+	volver.anchor_right = 0.0
+	volver.offset_left = izquierda
+	volver.offset_right = derecha
+	volver.offset_top = -(abajo + LienzoDelTelefono.LADO_TOCABLE)
+	volver.offset_bottom = -abajo
+
+
+## `bloque` anclado a los dos costados no pasa de `ANCHO_DE_LECTURA`: queda centrado donde estaba.
+static func _limitar_el_ancho(bloque: Control, marco: Control) -> void:
+	var ancho := marco.size.x + bloque.offset_right - bloque.offset_left
+	if bloque.anchor_left != 0.0 or bloque.anchor_right != 1.0:
+		return
+	if ancho <= LienzoDelTelefono.ANCHO_DE_LECTURA:
+		return
+	var corrido := (bloque.offset_left + bloque.offset_right) / 2.0
+	var mitad := LienzoDelTelefono.ANCHO_DE_LECTURA / 2.0
+	bloque.set_anchor(SIDE_LEFT, 0.5, false, true)
+	bloque.set_anchor(SIDE_RIGHT, 0.5, false, true)
+	bloque.offset_left = corrido - mitad
+	bloque.offset_right = corrido + mitad
 
 
 ## Con el diseño táctil, `marco` deja libre `AIRE` arriba y abajo. Va después de

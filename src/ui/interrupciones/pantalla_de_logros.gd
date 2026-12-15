@@ -3,7 +3,9 @@
 ## su hipótesis—; una que no, el signo de pregunta y «?????». No decide nada ni escribe nada.
 ##
 ## En vertical se ve una sola columna por vez, y se pasa a la vecina deslizando el dedo hacia un
-## costado o tocando las flechas de arriba. El orden es circular.
+## costado o tocando las flechas de arriba. El orden es circular. En apaisado táctil también se ve
+## una por vez, pero las secciones van en una columna fija a la izquierda, con «Volver» al pie, y la
+## sección se reparte en una grilla de 2 o 3 columnas que se desplaza con el dedo.
 ##
 ## Corre también con el árbol en pausa: se abre desde el menú de pausa. Esc la cierra; en la pausa
 ## lo atiende primero el control de la pausa, que la cierra sin reanudar.
@@ -74,8 +76,9 @@ const _SECCIONES: Array[String] = [TEXTO_DE_LAS_PISTAS, TEXTO_DE_LOS_FINALES, TE
 
 var _logros := Logros.new()
 var _caso: CasoDeInvestigacion = null
-var _listas: Dictionary[StringName, VBoxContainer] = {}
+var _listas: Dictionary[StringName, GridContainer] = {}
 var _en_vertical := false
+var _en_apaisado := false
 ## Dónde estaba la lista en vertical: en apaisado entra entera y ese lugar se pierde.
 var _lugar_de_la_lista := 0
 var _seccion := 0
@@ -88,6 +91,8 @@ var _nombre: Label
 var _nombre_anterior: Label
 var _nombre_siguiente: Label
 var _puntos: HBoxContainer
+## La columna fija de apaisado táctil: un botón por sección.
+var _barra: VBoxContainer
 var _dedo := -1
 var _apoyo := Vector2.ZERO
 ## De qué lado entra la sección que acaba de llegar: 1 por la derecha, -1 por la izquierda.
@@ -224,6 +229,16 @@ func _cambiar_de_seccion(sentido: int) -> void:
 	_correr_la_entrada()
 
 
+## Tocar una sección de la columna de la izquierda la muestra, sin deslizarla.
+func _ir_a_la_seccion(indice: int) -> void:
+	if indice == _seccion:
+		return
+	_seccion = indice
+	_terminar_la_entrada()
+	_desplazador.scroll_vertical = 0
+	_mostrar_la_seccion(true)
+
+
 ## La sección que llega se desliza desde su costado con la curva de las instrucciones del jefe.
 func _correr_la_entrada() -> void:
 	if not is_processing():
@@ -252,6 +267,7 @@ func _mostrar_la_seccion(vertical: bool) -> void:
 		(_puntos.get_child(indice) as Control).modulate.a = (
 			1.0 if indice == _seccion else OPACIDAD_DE_UN_PUNTO_APAGADO
 		)
+		(_barra.get_child(indice) as Button).set_pressed_no_signal(indice == _seccion)
 
 
 func _armar_la_navegacion() -> void:
@@ -280,11 +296,29 @@ func _armar_la_navegacion() -> void:
 	)
 	_marco.add_child(_fila)
 	_marco.add_child(_puntos)
+	_armar_la_barra()
 	for flecha: Button in [_anterior, _siguiente]:
 		(flecha.get_node("Contenido/Figura") as TextureRect).self_modulate = (
 			_nombre.get_theme_color(&"font_color")
 		)
 	_armar_los_puntos()
+
+
+## La columna fija de apaisado táctil: una sección por botón, y la que se ve queda apretada.
+func _armar_la_barra() -> void:
+	_barra = VBoxContainer.new()
+	_barra.name = "Secciones"
+	_barra.add_theme_constant_override(&"separation", int(LienzoDelTelefono.SEPARACION))
+	var grupo := ButtonGroup.new()
+	for indice: int in _SECCIONES.size():
+		var boton := Button.new()
+		boton.text = _SECCIONES[indice]
+		boton.theme_type_variation = &"BotonDelMenu"
+		boton.toggle_mode = true
+		boton.button_group = grupo
+		boton.pressed.connect(_ir_a_la_seccion.bind(indice))
+		_barra.add_child(boton)
+	_marco.add_child(_barra)
 
 
 ## Un botón con la flecha al costado y, del otro lado, el nombre de la sección a la que lleva.
@@ -345,7 +379,7 @@ func _columna(titulo: String) -> VBoxContainer:
 	desplazable.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	# En vertical el arrastre tiene que llegar a la lista de las tres columnas.
 	desplazable.mouse_filter = Control.MOUSE_FILTER_PASS
-	var lista := VBoxContainer.new()
+	var lista := GridContainer.new()
 	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	desplazable.add_child(lista)
 	columna.add_child(desplazable)
@@ -354,7 +388,7 @@ func _columna(titulo: String) -> VBoxContainer:
 
 
 func _pintar() -> void:
-	for lista: VBoxContainer in _listas.values():
+	for lista: GridContainer in _listas.values():
 		for entrada: Node in lista.get_children():
 			lista.remove_child(entrada)
 			entrada.free()
@@ -385,6 +419,7 @@ func _pintar() -> void:
 
 func _agregar(columna: StringName, alcanzada: bool, imagen: Texture2D, nombre: String) -> void:
 	var entrada := BoxContainer.new()
+	entrada.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var figura := TextureRect.new()
 	figura.texture = imagen if alcanzada else IMAGEN_BLOQUEADA
 	figura.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -409,10 +444,27 @@ func _ajustar_al_viewport() -> void:
 	if _en_vertical and not vertical:
 		_lugar_de_la_lista = _desplazador.scroll_vertical
 	MarcoDeMenu.ajustar(_marco, disponible)
+	_en_apaisado = LienzoDelTelefono.es_apaisada_tactil(disponible)
+	if _en_apaisado:
+		_repartir_en_la_barra_lateral()
 	_acomodar(disponible, vertical)
 	if vertical and not _en_vertical:
 		_volver_al_lugar()
 	_en_vertical = vertical
+
+
+## En apaisado táctil las secciones y «Volver» van en una columna a la izquierda, y el contenido
+## ocupa el resto, dentro de los márgenes del marco.
+func _repartir_en_la_barra_lateral() -> void:
+	MarcoDeMenu.repartir_con_barra_lateral(_marco, _desplazador, _volver)
+	var izquierda := LienzoDelTelefono.MARGEN_DEL_CONTENIDO
+	var alto := _SECCIONES.size() * LienzoDelTelefono.LADO_TOCABLE
+	alto += (_SECCIONES.size() - 1) * LienzoDelTelefono.SEPARACION
+	_barra.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_barra.offset_left = izquierda
+	_barra.offset_top = LienzoDelTelefono.ARRIBA_DEL_CONTENIDO
+	_barra.offset_right = izquierda + LienzoDelTelefono.ANCHO_DE_LA_BARRA_LATERAL
+	_barra.offset_bottom = _barra.offset_top + alto
 
 
 ## En vertical las columnas se apilan y dejan de desplazarse solas: se desplaza la lista entera.
@@ -451,8 +503,16 @@ func _acomodar_la_navegacion(disponible: Vector2, vertical: bool) -> void:
 	_mostrar_la_seccion(vertical)
 	if not vertical:
 		_terminar_la_entrada()
-	_fila.visible = vertical
-	_puntos.visible = vertical
+	_fila.visible = vertical and not _en_apaisado
+	_puntos.visible = _fila.visible
+	_barra.visible = _en_apaisado
+	for boton: Button in _barra.get_children():
+		LienzoDeManada.agrandar_al_tacto(
+			boton,
+			disponible,
+			Vector2(0, LienzoDelTelefono.LADO_TOCABLE),
+			LienzoDelTelefono.LETRA_DE_LECTURA
+		)
 	var ancho := _marco.size.x - _desplazador.offset_left + _desplazador.offset_right
 	_fila.position = Vector2(_desplazador.offset_left, ARRIBA_DE_LA_FILA_VERTICAL)
 	_fila.size = Vector2(ancho, LienzoDelTelefono.LADO_TOCABLE)
@@ -470,11 +530,20 @@ func _acomodar_la_navegacion(disponible: Vector2, vertical: bool) -> void:
 func _acomodar_las_entradas(disponible: Vector2) -> void:
 	var vertical := LienzoDelTelefono.con_diseno_tactil(disponible)
 	var lado := LADO_DE_LA_IMAGEN_VERTICAL if vertical else LADO_DE_LA_IMAGEN
-	for lista: VBoxContainer in _listas.values():
+	var ancho := ANCHO_DE_LA_COLUMNA_VERTICAL
+	var columnas := 1
+	if _en_apaisado:
+		var libre := _ancho_de_la_lista()
+		columnas = LienzoDelTelefono.columnas_de_la_grilla(libre)
+		ancho = (libre - (columnas - 1) * LienzoDelTelefono.SEPARACION) / columnas
+	for lista: GridContainer in _listas.values():
+		lista.columns = columnas
 		if vertical:
-			lista.add_theme_constant_override(&"separation", SEPARACION_DE_LAS_ENTRADAS_VERTICAL)
+			lista.add_theme_constant_override(&"v_separation", SEPARACION_DE_LAS_ENTRADAS_VERTICAL)
+			lista.add_theme_constant_override(&"h_separation", int(LienzoDelTelefono.SEPARACION))
 		else:
-			lista.remove_theme_constant_override(&"separation")
+			lista.remove_theme_constant_override(&"v_separation")
+			lista.remove_theme_constant_override(&"h_separation")
 		for entrada: BoxContainer in lista.get_children():
 			var imagen := entrada.get_child(0) as TextureRect
 			var foto := (
@@ -490,7 +559,7 @@ func _acomodar_las_entradas(disponible: Vector2) -> void:
 			)
 			if foto:
 				var proporcion := imagen.texture.get_size().aspect()
-				imagen.custom_minimum_size = Vector2(0, ANCHO_DE_LA_COLUMNA_VERTICAL / proporcion)
+				imagen.custom_minimum_size = Vector2(0, ancho / proporcion)
 			else:
 				imagen.custom_minimum_size = Vector2.ONE * lado
 			LienzoDeManada.agrandar_al_tacto(
@@ -499,6 +568,12 @@ func _acomodar_las_entradas(disponible: Vector2) -> void:
 				Vector2.ZERO,
 				LienzoDelTelefono.LETRA_DE_LECTURA
 			)
+
+
+## Lo que mide de ancho la lista en apaisado táctil, sin la barra de desplazamiento.
+func _ancho_de_la_lista() -> float:
+	var barra := _desplazador.get_v_scroll_bar().get_combined_minimum_size().x
+	return _marco.size.x + _desplazador.offset_right - _desplazador.offset_left - barra
 
 
 ## La lista tarda dos cuadros en medir sus entradas: antes, el lugar se recorta.
