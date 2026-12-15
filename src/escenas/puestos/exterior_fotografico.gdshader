@@ -30,19 +30,18 @@ void vertex() {
 	punto_mundial = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
-// La funda pertenece a la misma proyección que el surtidor del fondo.
-vec3 cubrir_surtidor(vec3 foto, vec2 pixel) {
-	vec2 p = (pixel - vec2(1279.0, 752.0)) / vec2(28.0, 58.0);
-	if (abs(p.x) > 1.15 || abs(p.y) > 1.06) {
+// Chapa de fuera de servicio sobre el visor del surtidor lejano.
+vec3 senalizar_surtidor(vec3 foto, vec2 pixel) {
+	vec2 p = pixel - vec2(1289.0, 738.0);
+	p.y += 0.07 * p.x;
+	float borde = max(abs(p.x) - 15.0, abs(p.y) - 13.0);
+	if (borde > 1.0) {
 		return foto;
 	}
-	float pliegue = sin(15.0 * p.x + 1.8 * p.y) + 0.6 * sin(31.0 * p.x - p.y);
-	float borde = max(abs(p.x) + 0.025 * pliegue + 0.11 * smoothstep(0.6, 1.0, -p.y),
-		abs(p.y) + 0.026 * pliegue);
-	vec3 plastico = vec3(0.024, 0.048, 0.054) * (1.0 + 0.34 * pliegue - p.y * 0.22);
-	float cinta = abs(abs(p.y + 0.14) - abs(p.x * 0.49 + 0.045));
-	plastico = mix(plastico, vec3(0.43, 0.36, 0.17), 1.0 - smoothstep(0.035, 0.062, cinta));
-	return mix(foto, plastico, 1.0 - smoothstep(0.97, 1.01, borde));
+	float disco = 1.0 - smoothstep(9.0, 10.0, length(p));
+	float barra = 1.0 - smoothstep(0.0, 1.0, max(abs(p.x) - 6.0, abs(p.y) - 1.4));
+	vec3 chapa = mix(vec3(0.56, 0.59, 0.52), vec3(0.54, 0.09, 0.055), disco - barra);
+	return mix(foto, chapa, 0.9 * (1.0 - smoothstep(-0.8, 0.5, borde)));
 }
 
 void fragment() {
@@ -65,7 +64,7 @@ void fragment() {
 		float distancia = length((pixel - vec2(1293.0, 593.0)) / vec2(45.0, 30.0));
 		float peso = 1.0 - smoothstep(0.60, 1.0, distancia);
 		foto = mix(foto, texture(marquesina_sin_lampara, clamp(parche, vec2(0.0), vec2(1.0))).rgb, peso * (1.0 - encendido_lejano));
-		foto = cubrir_surtidor(foto, pixel);
+		foto = senalizar_surtidor(foto, pixel);
 	}
 	if (fundir_suelo) {
 		foto = mix(foto, vegetacion_baja(punto_mundial.xz), smoothstep(0.525, 0.54, uv.y));
