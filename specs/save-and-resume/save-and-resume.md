@@ -258,6 +258,15 @@ logros y antes de la de configuraciones, y SI no, NO DEBE mostrarla. La opción 
 elige, DEBE abrir lo que decide [`cloud-save`](../cloud-save/cloud-save.md) (BR-CLD-019) y NO DEBE
 trabar el menú.
 
+### BR-SAV-027 — El menú de inicio, la pausa y la carga se usan con el dedo en apaisado
+
+MIENTRAS la pantalla usa el diseño táctil ([`player-actions`](../player-actions/player-actions.md),
+BR-PLY-099), el menú de inicio, el menú de pausa y la pantalla de carga DEBEN cumplir sus medidas:
+cada botón mide al menos 44×44 puntos, cada texto al menos 16, la barra de carga se ve entera, y nada
+queda fuera del área segura. Lo que no entra en el alto DEBE desplazarse con el dedo, con los
+botones principales fijos. CUANDO el modo de entrada cambia con uno de ellos abierto, DEBE
+reacomodarse sin cerrarse. En apaisado de escritorio DEBEN verse como siempre.
+
 ## Criterios de aceptación
 
 ### AC-SAV-001 — El cierre guarda una vez *(verifica BR-SAV-001)*
@@ -576,6 +585,15 @@ salir, y el menú sigue aceptando un pedido de nuevo juego después.
 DADO modo táctil y la jornada corriendo CUANDO se toca el botón de pausa ENTONCES el árbol queda en
 pausa, se ve el menú y no hay botón. CUANDO se toca «Reanudar» en el menú ENTONCES la jornada se
 reanuda. DADO la pantalla de final ENTONCES no hay botón.
+
+### AC-SAV-060 — El menú de inicio, la pausa y la carga en apaisado táctil *(verifica BR-SAV-027)*
+
+DADO el modo táctil en 844×390 y en 1180×820 CUANDO se abre el menú de inicio, el menú de pausa y
+la pantalla de carga ENTONCES cada botón mide al menos 44×44 puntos, cada texto al menos 16, la barra
+de carga entra entera y nada queda fuera del área segura. DADO el menú con más botones de los que
+entran en el alto CUANDO se arrastra el dedo hacia arriba ENTONCES el menú se desplaza y los
+botones principales no se mueven del pie. DADO el menú de pausa abierto CUANDO el modo de entrada
+pasa a Teclado y mouse ENTONCES sigue abierto con el diseño de escritorio.
 
 ## No objetivos
 

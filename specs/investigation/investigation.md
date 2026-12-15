@@ -1151,17 +1151,18 @@ mandale un mensaje para que nos los reponga. Ahí te mandé su contacto.». Ampl
 usar ese texto como adjunto (BR-INV-025). Las jornadas 1 a 5 NO DEBEN mostrar esos mensajes, y
 retomar una partida en la jornada 6 DEBE mostrarlos una sola vez, sin leer (BR-INV-023).
 
-### BR-INV-181 — En vertical la reflexión de cierre entra entera
+### BR-INV-181 — Con el diseño táctil la reflexión de cierre entra entera
 
-MIENTRAS la pantalla está en vertical, el encabezado, el recuadro con su texto, la flecha, los
+MIENTRAS la pantalla usa el diseño táctil ([`player-actions`](../player-actions/player-actions.md),
+BR-PLY-099), el encabezado, el recuadro con su texto, la flecha, los
 puntos y los botones de la reflexión de cierre DEBEN acomodarse en una columna dentro de la
 pantalla, sin solaparse, con los botones al pie. El texto de cada hipótesis y de cada reflexión
 DEBE entrar entero, y la letra NO DEBE depender de su largo. Como el recuadro tapa el celular,
 un botón DEBE mostrar las notas y, con las notas a la vista, ese mismo botón DEBE volver a la
-misma opción. Mostrar las notas NO DEBE elegir ni navegar. En una pantalla de 390×844 el
+misma opción. Mostrar las notas NO DEBE elegir ni navegar. En una pantalla de 390×844, y en apaisado táctil de 844×390 y de 1180×820, el
 texto DEBE medir al menos 16 píxeles, cada botón DEBE medir al menos 44×44 y nada DEBE quedar
-debajo de la franja superior de los botones táctiles. CUANDO la pantalla cambia de orientación, DEBE seguir el mismo texto o la misma opción, y
-NO DEBE elegir ni agregar notas.
+debajo de la franja superior de los botones táctiles. CUANDO la pantalla cambia de orientación, o el modo de entrada cambia, DEBE seguir el mismo texto o
+la misma opción, y NO DEBE elegir ni agregar notas.
 
 ## Criterios de aceptación
 
@@ -2499,6 +2500,16 @@ sigue la segunda opción, no se pidió elegir ni navegar, y el recuadro queda co
 DADO la segunda opción mostrada en 390×844 CUANDO se pulsa el botón de las notas ENTONCES el texto
 se oculta, ese botón es el único a la vista y no se pide elegir ni navegar; CUANDO se lo pulsa de
 nuevo ENTONCES sigue la segunda opción.
+
+### AC-INV-260 — La reflexión en apaisado táctil *(verifica BR-INV-181)*
+
+DADO el modo táctil en 844×390 y en 1180×820 CUANDO se muestra cada hipótesis del caso, con
+«Anterior» y «Siguiente», y cada texto de la reflexión de la jornada 3 ENTONCES el encabezado, el
+texto y los botones quedan dentro de la pantalla, sin solaparse y fuera de la franja superior, la
+letra es la misma en todos y mide al menos 16 píxeles, y cada botón mide al menos 44×44 y la acción
+queda al pie. DADO la segunda opción mostrada CUANDO el modo de entrada pasa a Teclado y mouse y
+vuelve ENTONCES sigue la segunda opción y no se pidió elegir ni navegar. DADO las notas a la vista
+CUANDO se pulsa el botón de las notas ENTONCES el texto reaparece en la misma opción.
 
 ## No objetivos
 

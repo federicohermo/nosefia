@@ -456,18 +456,20 @@ o guarda un valor que no es uno de los tres, ENTONCES DEBE usar Automático y co
 preferencias y asignaciones. Volver al menú y empezar un nuevo juego NO DEBEN tocarlo
 (`BR-CFG-011`).
 
-### BR-CFG-047 — En vertical, Configuraciones se usa con el dedo
+### BR-CFG-047 — Con el diseño táctil, Configuraciones se usa con el dedo
 
-MIENTRAS la pantalla está en vertical, Configuraciones DEBE usar un diseño vertical: el nombre de
-cada fila arriba de sus controles, y los controles a lo ancho de la pantalla. En un teléfono de
-390×844 puntos, cada barra y cada botón DEBE medir al menos 44×44 puntos, y el texto al menos 16
-puntos. Con la letra de siempre, en 390×844 la lista DEBE entrar entera, sin desplazarse. El lugar
+MIENTRAS la pantalla usa el diseño táctil ([`player-actions`](../player-actions/player-actions.md),
+BR-PLY-099), Configuraciones DEBE usar un diseño en columna: el nombre de cada fila arriba de sus
+controles, y los controles a lo ancho de la pantalla. En un teléfono de 390×844 puntos, y en
+apaisado táctil de 844×390 y de 1180×820, cada barra y cada botón DEBE medir al menos 44×44
+puntos, y el texto al menos 16 puntos. Con la letra de siempre, en 390×844 la lista DEBE entrar entera, sin desplazarse. El lugar
 del bloque y su aire son los de BR-PLY-098 de
 [`player-actions`](../player-actions/player-actions.md). «Volver» DEBE quedar al pie del bloque,
 quieto mientras la lista se desplaza. Nada DEBE salirse a lo ancho, tampoco con la letra al máximo
-(`BR-CFG-008`). Nada DEBE quedar fuera del área segura del teléfono. En apaisado la pantalla DEBE
-verse como antes de este diseño. CUANDO la pantalla gira, DEBE reacomodarse sin cerrarse, sin
-cambiar un valor y sin perder el lugar de la lista.
+(`BR-CFG-008`). Nada DEBE quedar fuera del área segura del teléfono. En apaisado de
+escritorio la pantalla DEBE verse como antes de este diseño. CUANDO la pantalla gira, o el modo de
+entrada cambia, DEBE reacomodarse sin cerrarse, sin cambiar un valor y sin perder el lugar de la
+lista.
 
 ### BR-CFG-048 — La lista se desplaza con el dedo, y la barra se arrastra
 
@@ -495,19 +497,19 @@ informativa: NO DEBE ofrecer reasignar nada, NO DEBE esperar una entrada y los c
 NO DEBEN responder. En el diseño apaisado, una flecha a la izquierda DEBE pasar a la pestaña
 JOYSTICK.
 
-### BR-CFG-058 — La pantalla de controles tiene diseño vertical
+### BR-CFG-058 — La pantalla de controles tiene diseño táctil
 
-CUANDO la pantalla es más alta que ancha, la pantalla de controles DEBE usar su diseño vertical,
-que ocupa la pantalla entera: el título arriba, la lista o el celular de ejemplo en el medio y, al
+CUANDO la pantalla usa el diseño táctil ([`player-actions`](../player-actions/player-actions.md),
+BR-PLY-099), la pantalla de controles DEBE usar su diseño en columna, que ocupa la pantalla entera: el título arriba, la lista o el celular de ejemplo en el medio y, al
 pie, las pestañas en una fila y VOLVER, quietos mientras la lista se desplaza. En TÁCTIL las
-leyendas van debajo del celular en una sola columna. Lo que no entra en el alto DEBE alcanzarse
-desplazando la lista con el dedo, y nada DEBE salirse a lo ancho. En un teléfono de 360×800 a
-430×932, el texto DEBE medir al menos 16 puntos, cada pestaña, cada tecla y VOLVER al menos 44×44
-puntos, y nada DEBE quedar fuera del área segura del teléfono. El vertical
+leyendas van debajo del celular en una sola columna, y el celular de ejemplo conserva la orientación de la
+pantalla. Lo que no entra en el alto DEBE alcanzarse
+desplazando la lista con el dedo, y nada DEBE salirse a lo ancho. En un teléfono de 360×800 a 430×932, y en apaisado táctil de 640×360 a 1180×820, el texto DEBE medir al menos 16 puntos, cada pestaña, cada tecla y VOLVER al menos 44×44
+puntos, y nada DEBE quedar fuera del área segura del teléfono. El diseño táctil
 no tiene flecha, porque las pestañas ya quedan a mano. Tampoco DEBE mostrar L1 y R1 junto a ellas,
-aunque haya un joystick conectado; los dos siguen pasando de pestaña. CUANDO la pantalla gira, el
+aunque haya un joystick conectado; los dos siguen pasando de pestaña. CUANDO la pantalla gira, o el modo de entrada cambia, el
 sistema DEBE cambiar de diseño en el momento, y NO DEBE cambiar la pestaña elegida ni dejar a medias
-la espera de una entrada. En apaisado y en una tablet apaisada DEBE usar el diseño apaisado.
+la espera de una entrada. En apaisado de escritorio DEBE usar el diseño apaisado.
 
 ## Criterios de aceptación
 
@@ -1040,6 +1042,33 @@ no se ven. En 390×844, CUANDO llega R1 ENTONCES se pasa a la pestaña siguiente
 
 DADO la pestaña JOYSTICK esperando un botón CUANDO la pantalla gira ENTONCES sigue esperando el
 botón de esa acción y lo dice, y el botón que llega después se le asigna.
+
+### AC-CFG-080 — Configuraciones en apaisado táctil *(verifica BR-CFG-047)*
+
+DADO Configuraciones con el modo táctil en 844×390 y en 1180×820 ENTONCES el nombre de cada fila
+queda arriba de sus controles, cada barra y cada botón miden al menos 44×44 puntos y ninguno se
+sale a lo ancho, también con la letra al máximo. El texto mide al menos 16 puntos, nada queda
+fuera del área segura, y «Volver» queda al pie sin moverse cuando la lista llega al final. CUANDO
+la pantalla pasa de 844×390 a 1920×1080 sin modo táctil ENTONCES cada nombre queda a la izquierda
+de sus controles, y al volver al modo táctil la lista sigue en el mismo lugar y con el mismo valor.
+
+### AC-CFG-081 — Arrastrar la lista y una barra en apaisado táctil *(verifica BR-CFG-048, BR-CFG-004)*
+
+DADO Configuraciones con el modo táctil en 844×390, donde la lista no entra entera, y la lista
+arriba de todo CUANDO se arrastra hacia arriba sobre el nombre de una fila, o sobre un botón,
+ENTONCES la lista se desplaza y ningún valor cambia. CUANDO se arrastra sobre una barra de un tope
+al otro ENTONCES la barra llega al tope y la lista no se mueve.
+
+### AC-CFG-082 — Los controles en apaisado táctil *(verifica BR-CFG-058)*
+
+DADO una pantalla de 844×390 y otra de 1180×820, con el modo táctil, en cada pestaña, ENTONCES las
+tres pestañas están en una fila al pie, sobre VOLVER, y no se mueven cuando la lista se desplaza
+hasta el final. Cada pestaña, cada tecla y VOLVER miden al menos 44×44 puntos y entran en la
+pantalla, no hay flecha y, con un joystick conectado, no se ven L1 ni R1. El texto mide al menos 16
+puntos, sin contar el dibujo del celular de ejemplo, y nada queda fuera del área segura ni se sale
+a lo ancho. DADO TÁCTIL ENTONCES el celular de ejemplo se ve apaisado y las dos leyendas quedan
+debajo, una encima de la otra, sin solaparse. DADO la pestaña JOYSTICK esperando un botón CUANDO el
+modo de entrada cambia ENTONCES sigue esperando el botón de esa acción, en la misma pestaña.
 
 ## No objetivos
 

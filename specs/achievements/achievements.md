@@ -129,10 +129,10 @@ CUANDO el jugador elige «logros» en el menú de inicio o en el menú de pausa,
 la pantalla de logros. La pantalla DEBE correr también con la partida en pausa, y NO DEBE cambiar
 nada de la partida. El cierre y el regreso a cada menú los fija BR-SAV-016.
 
-### BR-ACH-016 — En vertical se ve una sección por vez
+### BR-ACH-016 — Con el diseño táctil se ve una sección por vez
 
-MIENTRAS la pantalla está en vertical, el sistema DEBE mostrar una sola de las tres secciones, a lo
-ancho, y abrir en pistas. SI la sección no entra, ENTONCES arrastrar el dedo hacia arriba o hacia
+MIENTRAS la pantalla usa el diseño táctil ([`player-actions`](../player-actions/player-actions.md),
+BR-PLY-099), el sistema DEBE mostrar una sola de las tres secciones, a lo ancho, y abrir en pistas. SI la sección no entra, ENTONCES arrastrar el dedo hacia arriba o hacia
 abajo DEBE desplazarla, y al soltar DEBE seguir con el envión del dedo. CUANDO el dedo se desliza
 hacia la izquierda sobre la sección, el sistema DEBE pasar a la siguiente, y hacia la derecha, a la
 anterior. Sólo cuenta un gesto más horizontal que vertical que llega al lado mínimo de lo que se
@@ -143,11 +143,12 @@ hacer lo mismo que deslizar. Debajo, un punto por sección DEBE marcar la que se
 llega DEBE entrar deslizándose, con la misma curva y duración que las instrucciones del jefe. Con
 teclado o mando, derecha DEBE pasar a la siguiente e izquierda a la anterior. La foto de una pista
 descubierta DEBE ocupar el ancho de la sección y conservar sus proporciones. En un teléfono de
-390×844 puntos, «Volver» y cada flecha DEBEN medir al menos 44×44 puntos, y «Volver» DEBE quedar al
+390×844 puntos, y en apaisado táctil de 844×390 y de 1180×820, «Volver» y cada flecha DEBEN medir al
+menos 44×44 puntos, y «Volver» DEBE quedar al
 pie, quieto mientras la sección se desplaza. El texto DEBE medir al menos 16 puntos. Nada DEBE
-salirse a lo ancho, ni quedar fuera del área segura del teléfono. CUANDO la pantalla gira, DEBE
-reacomodarse sin cerrarse y sin perder el lugar de la lista. En apaisado, las tres columnas siguen
-una al lado de la otra.
+salirse a lo ancho, ni quedar fuera del área segura del teléfono. CUANDO la pantalla gira, o el modo de entrada cambia, DEBE
+reacomodarse sin cerrarse y sin perder el lugar de la lista. En apaisado de escritorio, las tres
+columnas siguen una al lado de la otra.
 
 ## Criterios de aceptación
 
@@ -247,7 +248,7 @@ ancho y «Volver» mide al menos 44×44 puntos. DADO todo descubierto en la pant
 se arrastra la sección de pistas hasta el final ENTONCES se ve la última pista, y un arrastre
 rápido sigue después de soltar. DADO todo descubierto ENTONCES la foto de cada pista ocupa el ancho de la
 sección, el texto mide al menos 16 puntos y nada queda fuera del área segura. DADO la lista
-desplazada CUANDO la pantalla pasa a 844×390 ENTONCES las tres columnas quedan una al lado de la
+desplazada CUANDO la pantalla pasa a 844×390 sin modo táctil ENTONCES las tres columnas quedan una al lado de la
 otra, y CUANDO vuelve a 390×844 ENTONCES la sección y su lugar son los mismos.
 
 ### AC-ACH-016 — Se pasa de sección *(verifica BR-ACH-016)*
@@ -259,7 +260,18 @@ La flecha izquierda lleva a la anterior y la derecha a la siguiente, cada una co
 sección, y miden al menos 44×44 puntos. Con el teclado, derecha e izquierda hacen lo mismo. La sección que llega
 entra desde el costado de donde viene y queda quieta. El orden de las secciones es circular: la siguiente de cada
 una es la anterior de la que le sigue. Debajo de la fila hay un punto por sección; el de la que se
-ve se distingue de los demás y pasa a la nueva al cambiar de sección. En apaisado los puntos no se ven.
+ve se distingue de los demás y pasa a la nueva al cambiar de sección. En apaisado de escritorio los puntos no se ven.
+
+### AC-ACH-020 — La pantalla en apaisado táctil *(verifica BR-ACH-016)*
+
+DADO la pantalla de logros con el modo táctil en 844×390 y en 1180×820 ENTONCES se ve sólo la
+sección de pistas, nada se sale a lo ancho, «Volver» y cada flecha miden al menos 44×44 puntos, el
+texto mide al menos 16 puntos y nada queda fuera del área segura. CUANDO se desliza el dedo hacia
+la izquierda ENTONCES se ve finales, y hacia la derecha desde pistas, logros. DADO todo descubierto
+CUANDO se arrastra la sección de pistas hasta el final ENTONCES se ve la última pista, con
+«Volver» quieto al pie. DADO la lista desplazada CUANDO el modo de entrada pasa a Teclado y mouse en
+844×390 ENTONCES las tres columnas quedan una al lado de la otra, y al volver al modo táctil la
+sección y su lugar son los mismos.
 
 ## No objetivos
 
