@@ -1,0 +1,110 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Chapa"]
+albedo_color = Color(0.29, 0.3, 0.27, 1)
+metallic = 0.32
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="Esmalte"]
+albedo_color = Color(0.8, 0.795, 0.698, 1)
+roughness = 0.54
+emission_enabled = true
+emission = Color(1, 0.85, 0.51, 1)
+emission_energy_multiplier = 0.18
+
+[sub_resource type="StandardMaterial3D" id="VidrioOpal"]
+albedo_color = Color(0.84, 0.83, 0.749, 1)
+roughness = 0.42
+emission_enabled = true
+emission = Color(1, 0.93, 0.75, 1)
+emission_energy_multiplier = 0.92
+
+[sub_resource type="Gradient" id="Caida"]
+offsets = PackedFloat32Array(0, 0.26, 0.52, 0.8, 1)
+colors = PackedColorArray(1, 1, 1, 1, 0.73, 0.73, 0.73, 1, 0.29, 0.29, 0.29, 1, 0.07, 0.07, 0.07, 1, 0, 0, 0, 1)
+
+[sub_resource type="GradientTexture2D" id="Halo"]
+gradient = SubResource("Caida")
+width = 256
+height = 64
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="Rebote"]
+transparency = 1
+blend_mode = 1
+depth_draw_mode = 2
+albedo_color = Color(0, 0, 0, 1)
+metallic_specular = 0.0
+emission_enabled = true
+emission = Color(1, 0.72, 0.4, 1)
+emission_operator = 1
+emission_texture = SubResource("Halo")
+emission_energy_multiplier = 0.26
+
+[sub_resource type="QuadMesh" id="LuzSobreTablas"]
+size = Vector2(2.13, 0.69)
+material = SubResource("Rebote")
+
+[sub_resource type="BoxMesh" id="Bandeja"]
+size = Vector3(1.292, 0.032, 0.15)
+material = SubResource("Chapa")
+
+[sub_resource type="BoxMesh" id="Reflector"]
+size = Vector3(1.25, 0.009, 0.134)
+material = SubResource("Esmalte")
+
+[sub_resource type="BoxMesh" id="Zocalo"]
+size = Vector3(0.042, 0.048, 0.129)
+material = SubResource("Chapa")
+
+[sub_resource type="CylinderMesh" id="Tubo"]
+top_radius = 0.018
+bottom_radius = 0.018
+height = 1.17
+radial_segments = 12
+rings = 1
+material = SubResource("VidrioOpal")
+
+[node name="Fluorescente" type="Node3D"]
+
+[node name="LuzSobreTablas" type="MeshInstance3D" parent="."]
+editor_description = "El rebote sólo cubre la cara inferior de la madera. Su emisión se apaga junto con los tubos durante el corte."
+position = Vector3(0, -0.003, 0)
+rotation = Vector3(1.570796, 0, 0)
+cast_shadow = 0
+gi_mode = 2
+mesh = SubResource("LuzSobreTablas")
+
+[node name="Bandeja" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.016, 0)
+gi_mode = 2
+mesh = SubResource("Bandeja")
+
+[node name="Reflector" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.0365, 0)
+gi_mode = 2
+mesh = SubResource("Reflector")
+
+[node name="ZocaloIzquierdo" type="MeshInstance3D" parent="."]
+position = Vector3(-0.605, -0.064, 0)
+gi_mode = 2
+mesh = SubResource("Zocalo")
+
+[node name="ZocaloDerecho" type="MeshInstance3D" parent="."]
+position = Vector3(0.605, -0.064, 0)
+gi_mode = 2
+mesh = SubResource("Zocalo")
+
+[node name="Tubo1" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.066, -0.035)
+rotation = Vector3(0, 0, 1.570796)
+gi_mode = 2
+mesh = SubResource("Tubo")
+
+[node name="Tubo2" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.066, 0.035)
+rotation = Vector3(0, 0, 1.570796)
+gi_mode = 2
+mesh = SubResource("Tubo")

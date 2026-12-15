@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://src/escenas/puestos/fluorescente.tscn" id="fluorescente"]
 [ext_resource type="Texture2D" path="res://assets/models/afiche_cafe.svg" id="afiche"]
 [ext_resource type="Texture2D" path="res://assets/models/SEPT_JUEGOS_PROTOTIPO_pared_del_salon_color.png" id="pintura"]
 [ext_resource type="Texture2D" path="res://assets/models/SEPT_JUEGOS_PROTOTIPO_madera_lambrin.png" id="madera"]
@@ -182,19 +183,21 @@ gi_mode = 2
 mesh = SubResource("Caja")
 material_override = SubResource("Ocre")
 
-[node name="TuboCaja" type="MeshInstance3D" parent="Mostrador"]
-position = Vector3(-0.61, 2.86, 3.38)
-scale = Vector3(2.62, 0.029, 0.086)
-gi_mode = 2
-mesh = SubResource("Caja")
-material_override = SubResource("Difusor")
+[node name="TuboCaja1" parent="Mostrador" instance=ExtResource("fluorescente")]
+position = Vector3(-1.27, 2.869, 3.38)
 
-[node name="TuboCafe" type="MeshInstance3D" parent="Mostrador"]
-position = Vector3(1.22, 2.86, 4.78)
-scale = Vector3(0.086, 0.029, 2.23)
-gi_mode = 2
-mesh = SubResource("Caja")
-material_override = SubResource("Difusor")
+[node name="TuboCaja2" parent="Mostrador" instance=ExtResource("fluorescente")]
+position = Vector3(0.05, 2.869, 3.38)
+
+[node name="TuboCafe1" parent="Mostrador" instance=ExtResource("fluorescente")]
+position = Vector3(1.22, 2.869, 4.22)
+rotation = Vector3(0, 1.570796, 0)
+scale = Vector3(0.85, 1, 1)
+
+[node name="TuboCafe2" parent="Mostrador" instance=ExtResource("fluorescente")]
+position = Vector3(1.22, 2.869, 5.34)
+rotation = Vector3(0, 1.570796, 0)
+scale = Vector3(0.85, 1, 1)
 
 [node name="Caja" type="Label3D" parent="Mostrador"]
 position = Vector3(-0.40159, 3.095, 2.88005)
