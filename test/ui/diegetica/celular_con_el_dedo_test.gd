@@ -23,7 +23,7 @@ var _tramos: Array[String] = []
 
 func before_test() -> void:
 	_tamano_anterior = get_window().size
-	get_window().size = Vector2i(1920, 1080)
+	get_window().size = TELEFONO
 	_detector = auto_free(DetectorDeModoDeEntrada.new())
 	add_child(_detector)
 	_detector.preferir(M.TACTIL)
