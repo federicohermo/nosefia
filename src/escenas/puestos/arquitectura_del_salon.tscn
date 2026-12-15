@@ -54,27 +54,10 @@ roughness = 0.65
 albedo_color = Color(0.91, 0.965, 1, 1)
 roughness = 0.65
 
-[sub_resource type="Shader" id="PanelPerforado"]
-code = "shader_type spatial;
-
-varying vec3 pos_local;
-
-void vertex() {
-	pos_local = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-}
-
-void fragment() {
-	vec2 grilla = fract(pos_local.zy * 20.0) - 0.5;
-	float agujero = smoothstep(0.14, 0.21, length(grilla));
-	vec3 chapa = vec3(0.062, 0.068, 0.072);
-	vec3 fondo = vec3(0.014, 0.016, 0.018);
-	ALBEDO = mix(fondo, chapa, agujero);
-	METALLIC = 0.28;
-	ROUGHNESS = 0.54;
-}"
-
-[sub_resource type="ShaderMaterial" id="ChapaGondola"]
-shader = SubResource("PanelPerforado")
+[sub_resource type="StandardMaterial3D" id="ChapaGondola"]
+albedo_color = Color(0.055, 0.06, 0.065, 1)
+metallic = 0.28
+roughness = 0.54
 
 [sub_resource type="StandardMaterial3D" id="AstillaPiso"]
 transparency = 1

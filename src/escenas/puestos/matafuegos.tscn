@@ -1,34 +1,13 @@
 [gd_scene format=3]
 
+[ext_resource type="Texture2D" path="res://assets/models/chapa_matafuegos.svg" id="baliza"]
+
 [sub_resource type="FontVariation" id="FuenteNegrita"]
 variation_embolden = 0.65
 
-[sub_resource type="Shader" id="BalizaShader"]
-code = "shader_type spatial;
-
-void fragment() {
-	vec2 uv = UV;
-	float borde = step(uv.x, 0.022) + step(0.978, uv.x) + step(uv.y, 0.012) + step(0.988, uv.y);
-	float banda = step(0.5, fract((uv.x * 3.0 + uv.y * 7.2)));
-	vec3 rojo = vec3(0.72, 0.09, 0.07);
-	vec3 blanco = vec3(0.94, 0.96, 0.97);
-	vec3 color = mix(blanco, rojo, banda);
-	bool cabecera = uv.x > 0.05 && uv.x < 0.95 && uv.y > 0.03 && uv.y < 0.145;
-	bool recuadro_abc = uv.x > 0.24 && uv.x < 0.76 && uv.y > 0.16 && uv.y < 0.245;
-	if (cabecera) {
-		color = rojo;
-	} else if (recuadro_abc) {
-		color = blanco;
-	}
-	if (borde > 0.5) {
-		color = vec3(0.76, 0.78, 0.8);
-	}
-	ALBEDO = color;
-	ROUGHNESS = 0.56;
-}"
-
-[sub_resource type="ShaderMaterial" id="ChapaBaliza"]
-shader = SubResource("BalizaShader")
+[sub_resource type="StandardMaterial3D" id="ChapaBaliza"]
+albedo_texture = ExtResource("baliza")
+roughness = 0.56
 
 [sub_resource type="QuadMesh" id="PlacaBaliza"]
 size = Vector2(0.36, 0.92)

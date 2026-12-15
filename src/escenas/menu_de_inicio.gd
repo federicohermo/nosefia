@@ -441,10 +441,6 @@ func _al_cargar_el_almacen(escena: PackedScene) -> void:
 	_almacen = escena
 	if _espera != null:
 		_espera.terminar_carga()
-	elif OS.has_feature("web"):
-		_calentamiento_diferido = _menu.sincronizando
-		if not _calentamiento_diferido:
-			_calentar_debajo_del_menu()
 
 
 func _calentar_debajo_del_menu() -> void:

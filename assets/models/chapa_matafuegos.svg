@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="640" viewBox="0 0 256 640">
+  <defs>
+    <clipPath id="marco">
+      <rect x="5" y="6" width="246" height="628" rx="6"/>
+    </clipPath>
+  </defs>
+  <rect width="256" height="640" rx="8" fill="#c2c6cc"/>
+  <g clip-path="url(#marco)">
+    <rect x="5" y="6" width="246" height="628" fill="#f0f4f7"/>
+    <g fill="#b81712">
+      <polygon points="-40,56 56,-40 100,-40 -40,100"/>
+      <polygon points="-40,144 144,-40 188,-40 -40,188"/>
+      <polygon points="-40,232 232,-40 276,-40 -40,276"/>
+      <polygon points="-40,320 296,-16 296,28 -40,364"/>
+      <polygon points="-40,408 296,72 296,116 -40,452"/>
+      <polygon points="-40,496 296,160 296,204 -40,540"/>
+      <polygon points="-40,584 296,248 296,292 -40,628"/>
+      <polygon points="4,640 296,348 296,392 48,640"/>
+      <polygon points="92,640 296,436 296,480 136,640"/>
+      <polygon points="180,640 296,524 296,568 224,640"/>
+    </g>
+    <rect x="14" y="18" width="228" height="74" rx="4" fill="#b81712"/>
+    <rect x="62" y="102" width="132" height="54" rx="4" fill="#f0f4f7"/>
+  </g>
+</svg>
