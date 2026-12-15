@@ -8,11 +8,6 @@ const ALTO := Vector2i(430, 932)
 const TABLET := Vector2i(820, 1180)
 const VERTICALES: Array[Vector2i] = [VERTICAL, ANGOSTO, ALTO, TABLET]
 ## El diseño táctil también vale apaisado: el teléfono y la tablet de lado.
-## Los puestos altos no entran en el alto de un teléfono apaisado: siguen con el apaisado de
-## escritorio.
-const CON_LA_ALTURA_DE_UN_PUESTO: Array[Vector2i] = [
-	VERTICAL, ANGOSTO, ALTO, TABLET, TABLET_APAISADA
-]
 const CON_EL_DISENO_TACTIL: Array[Vector2i] = [
 	VERTICAL, ANGOSTO, ALTO, TABLET, APAISADO, TABLET_APAISADA
 ]
@@ -326,7 +321,7 @@ func test_la_computadora_entra_con_el_diseno_tactil() -> void:  # AC-PLY-243, AC
 
 
 func test_el_programa_de_tickets_entra_con_el_diseno_tactil() -> void:  # AC-PLY-243, AC-PLY-305
-	for tamano: Vector2i in CON_LA_ALTURA_DE_UN_PUESTO:
+	for tamano: Vector2i in CON_EL_DISENO_TACTIL:
 		get_window().size = tamano
 		await _abrir(M.TACTIL, Partida.desde({"jornada": GeneradorDeTickets.JORNADA_SIN_LECTOR}))
 		_caja().call("abrir")
@@ -346,7 +341,7 @@ func test_el_programa_de_tickets_entra_con_el_diseno_tactil() -> void:  # AC-PLY
 
 
 func test_las_notas_entran_con_el_diseno_tactil() -> void:  # AC-PLY-243, AC-PLY-305
-	for tamano: Vector2i in CON_LA_ALTURA_DE_UN_PUESTO:
+	for tamano: Vector2i in CON_EL_DISENO_TACTIL:
 		get_window().size = tamano
 		await _abrir()
 		for con_imagen: bool in [false, true]:
@@ -433,3 +428,44 @@ func test_rotar_los_tickets_y_la_nota_no_cierra_ni_borra() -> void:  # AC-PLY-24
 	assert_bool(_notas().call("esta_abierta")).is_true()
 	await _girar(APAISADO)
 	assert_array(_rectangulos(_vista_de_la_nota())).is_equal(antes)
+
+
+## Cambiar el modo de entrada con un puesto abierto lo reacomoda sin cerrarlo ni borrar lo cargado.
+func _cambiar_el_modo(modo: M) -> void:
+	var detector: DetectorDeModoDeEntrada = auto_free(DetectorDeModoDeEntrada.new())
+	add_child(detector)
+	detector.preferir(modo)
+	get_window().size_changed.emit()
+	await _cuadros(4)
+
+
+func test_cambiar_el_modo_conserva_las_cantidades_del_registro() -> void:  # AC-PLY-305
+	await _abrir()
+	_computadora().call("abrir")
+	await _cuadros(4)
+	await _toque_en(_medio(_de_la_fila(1, SUMAR)))
+	var unidades := _unidades(1)
+	await _cambiar_el_modo(M.TECLADO_Y_MOUSE)
+	assert_bool(_computadora().call("esta_abierta")).is_true()
+	await _cambiar_el_modo(M.TACTIL)
+	assert_bool(_computadora().call("esta_abierta")).is_true()
+	assert_str(_unidades(1)).is_equal(unidades)
+
+
+func test_cambiar_el_modo_conserva_el_producto_del_renglon_del_ticket() -> void:  # AC-PLY-305
+	await _abrir(M.TACTIL, Partida.desde({"jornada": GeneradorDeTickets.JORNADA_SIN_LECTOR}))
+	_caja().call("abrir")
+	await _cuadros(4)
+	var selector := _programa().selectores[0]
+	await _toque_en(_medio(selector.get_node("Cabecera")))
+	await get_tree().create_timer(SelectorDeRenglon.DURACION_DE_LA_ANIMACION * 2.0).timeout
+	var items := selector.get_node("Lista/Desplazamiento/Items")
+	await _toque_en(_medio(items.get_child(SelectorDeRenglon.PRIMER_PRODUCTO)))
+	await get_tree().create_timer(SelectorDeRenglon.DURACION_DE_LA_ANIMACION * 2.0).timeout
+	var elegido := selector.elegido()
+	assert_object(elegido).is_not_null()
+	await _cambiar_el_modo(M.TECLADO_Y_MOUSE)
+	assert_bool(_caja().call("esta_abierta")).is_true()
+	await _cambiar_el_modo(M.TACTIL)
+	assert_bool(_caja().call("esta_abierta")).is_true()
+	assert_object(selector.elegido()).is_same(elegido)

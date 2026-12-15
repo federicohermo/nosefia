@@ -484,6 +484,10 @@ func _acomodar_las_entradas(disponible: Vector2) -> void:
 				and imagen.texture != null
 			)
 			entrada.vertical = foto
+			# En una tablet la foto queda al medio de una columna ancha: su leyenda la sigue.
+			(entrada.get_child(1) as Label).horizontal_alignment = (
+				HORIZONTAL_ALIGNMENT_CENTER if foto else HORIZONTAL_ALIGNMENT_LEFT
+			)
 			if foto:
 				var proporcion := imagen.texture.get_size().aspect()
 				imagen.custom_minimum_size = Vector2(0, ANCHO_DE_LA_COLUMNA_VERTICAL / proporcion)

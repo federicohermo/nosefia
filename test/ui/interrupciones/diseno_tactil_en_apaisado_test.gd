@@ -1,81 +1,7 @@
 ## Los menús y las lecturas con el modo táctil en un teléfono apaisado (844×390) y en una tablet
 ## (1180×820): se acierta con el dedo, se lee sin zoom y nada sale del área segura. Se mide en
 ## puntos, y un punto es un píxel de la vista.
-extends GdUnitTestSuite
-
-const Telefono := preload("res://test/area_segura_del_telefono.gd")
-const M := ModoDeEntrada.Modo
-const C := Preferencias.Campo
-const D := DibujoDeDispositivo.Dispositivo
-const PAUSA := "res://src/ui/interrupciones/menu_de_pausa.tscn"
-const CONFIGURACIONES := "res://src/ui/interrupciones/pantalla_de_configuraciones.tscn"
-const LOGROS := "res://src/ui/interrupciones/pantalla_de_logros.tscn"
-const CUENTA := "res://src/ui/interrupciones/pantalla_de_cuenta.tscn"
-const CONTROLES := "res://src/ui/interrupciones/pantalla_de_controles.tscn"
-const CARGA := "res://src/ui/interrupciones/pantalla_de_carga.tscn"
-const MENU := "res://src/escenas/menu_de_inicio.tscn"
-const INSTRUCCIONES := "res://src/ui/interrupciones/pantalla_de_instrucciones.tscn"
-const PERSIANA := "res://src/ui/interrupciones/persiana_de_la_noche.tscn"
-const EPILOGO := "res://src/ui/interrupciones/pantalla_de_epilogo.tscn"
-const FINAL := "res://src/ui/interrupciones/pantalla_de_final.tscn"
-const HIPOTESIS := "res://src/ui/interrupciones/pantalla_de_hipotesis.tscn"
-const GUION := preload("res://src/dominio/investigacion/conversacion_con_el_jefe.tres")
-const APAISADO := Vector2i(844, 390)
-const TABLET := Vector2i(1180, 820)
-const TAMANOS: Array[Vector2i] = [APAISADO, TABLET]
-const ESCRITORIO := Vector2i(1920, 1080)
-## El lado mínimo de lo que se toca y la letra mínima de lo que se lee, en puntos.
-const DEDO := 44.0
-const LETRA := 16.0
-const TOLERANCIA := 0.5
-const FINALES: Array[FinalConPantalla.Cual] = [
-	FinalConPantalla.Cual.DESPEDIDO,
-	FinalConPantalla.Cual.EMPLEADO_ESTRESADO,
-	FinalConPantalla.Cual.LOCURA_PARANOICA,
-	FinalConPantalla.Cual.JEFE_SABOTEADOR,
-	FinalConPantalla.Cual.JEFE_INCOMPETENTE,
-]
-
-var _detector: DetectorDeModoDeEntrada
-var _ruta: String
-var _avisos: int = 0
-
-
-func before_test() -> void:
-	DetectorDeModoDeEntrada.olvidar()
-	_detector = auto_free(DetectorDeModoDeEntrada.new())
-	add_child(_detector)
-	_detector.preferir(M.TACTIL)
-	# Las pantallas que cargan las preferencias del disco las vuelven a aplicar.
-	ArchivoDePreferencias.new().escribir(_preferencias())
-	Telefono.simular()
-	_ruta = create_temp_dir("diseno_tactil_apaisado").path_join("partida.guardado")
-	_avisos = 0
-
-
-func after_test() -> void:
-	Input.emulate_touch_from_mouse = false
-	ArchivoDePreferencias.new().escribir(Preferencias.new())
-	DetectorDeModoDeEntrada.olvidar()
-	AreaSegura.olvidar()
-	await await_idle_frame()
-
-
-func _preferencias() -> Preferencias:
-	var preferencias := Preferencias.new()
-	preferencias.poner_modo_de_entrada(M.TACTIL)
-	return preferencias
-
-
-func _montar(tamano: Vector2i, escena: String) -> Node:
-	var pantalla: Node = load(escena).instantiate()
-	auto_free(Telefono.vista(self, tamano)).add_child(pantalla)
-	return pantalla
-
-
-func _asentar() -> void:
-	for _cuadro: int in 4:
-		await get_tree().process_frame
+extends "res://test/ui/interrupciones/apoyo_del_apaisado_tactil.gd"
 
 
 func _letra(control: Control) -> float:
@@ -96,12 +22,18 @@ func _tiene_texto(control: Control) -> bool:
 
 ## Lo que se toca mide al menos un dedo, lo que se lee mide al menos la letra mínima y nada
 ## asoma del área segura. `salvo` es lo que no se mide: el dibujo del celular de ejemplo.
-func _fallas(raiz: Node, tamano: Vector2i, salvo: Node = null) -> Array[String]:
+## `con_franja` pide además que nada quede en la franja de arriba de los controles táctiles: los
+## menús se abren con el juego en pausa o antes de jugar, sin controles, y no lo piden.
+func _fallas(
+	raiz: Node, tamano: Vector2i, salvo: Node = null, con_franja: bool = false
+) -> Array[String]:
 	var fallas := Telefono.fuera_del_area(raiz, tamano)
+	var franja := ControlesTactiles.franja_con_los_avisos(Vector2(tamano))
 	for control: Control in Telefono.leidos_y_tocados(raiz):
 		if salvo != null and salvo.is_ancestor_of(control):
 			continue
-		var caja := Telefono.lo_visible(control)
+		if con_franja and Telefono.lo_visible(control).intersects(franja):
+			fallas.append("%s %s queda en la franja de arriba" % [tamano, control.name])
 		var nombre := "%s %s" % [tamano, control.name]
 		if control is ScrollBar:
 			continue
@@ -194,33 +126,6 @@ func test_configuraciones_se_acierta_y_se_lee_con_la_letra_al_maximo() -> void: 
 	assert_array(fallas).is_empty()
 
 
-func _arrastrar(pantalla: Node, desde: Vector2, hasta: Vector2) -> void:
-	var ventana := pantalla.get_viewport()
-	var apretar := InputEventMouseButton.new()
-	apretar.button_index = MOUSE_BUTTON_LEFT
-	apretar.button_mask = MOUSE_BUTTON_MASK_LEFT
-	apretar.pressed = true
-	await _puntero(ventana, apretar, desde)
-	var antes := desde
-	for paso: int in range(1, 11):
-		var ahora := desde.lerp(hasta, paso / 10.0)
-		var mover := InputEventMouseMotion.new()
-		mover.button_mask = MOUSE_BUTTON_MASK_LEFT
-		mover.relative = ahora - antes
-		await _puntero(ventana, mover, ahora)
-		antes = ahora
-	var soltar := InputEventMouseButton.new()
-	soltar.button_index = MOUSE_BUTTON_LEFT
-	await _puntero(ventana, soltar, hasta)
-
-
-func _puntero(ventana: Viewport, evento: InputEventMouse, donde: Vector2) -> void:
-	evento.position = donde
-	evento.global_position = donde
-	ventana.push_input(evento, true)
-	await get_tree().process_frame
-
-
 # AC-CFG-081, AC-PLY-302
 func test_la_lista_de_configuraciones_se_arrastra_y_volver_no_se_mueve() -> void:
 	Input.emulate_touch_from_mouse = true
@@ -296,33 +201,6 @@ func test_la_cuenta_se_acierta_y_se_lee() -> void:  # AC-PLY-301
 	assert_array(fallas).is_empty()
 
 
-func _instrucciones(tamano: Vector2i, ahora: Array[int]) -> PantallaDeInstrucciones:
-	var pantalla: PantallaDeInstrucciones = _montar(tamano, INSTRUCCIONES)
-	pantalla.set("_ahora", func() -> int: return ahora[0])
-	return pantalla
-
-
-func _avanzar_el_reloj(pantalla: Node, ahora: Array[int], microsegundos: int) -> void:
-	var hasta := ahora[0] + microsegundos
-	while ahora[0] < hasta:
-		ahora[0] = mini(ahora[0] + 10000, hasta)
-		pantalla.call("_process", 0.0)
-
-
-func _deslizar(vista: Viewport, punto: Vector2, recorrido: Vector2) -> void:
-	var toque := InputEventScreenTouch.new()
-	toque.position = punto
-	toque.pressed = true
-	vista.push_input(toque, true)
-	var gesto := InputEventScreenDrag.new()
-	gesto.position = punto + recorrido
-	gesto.relative = recorrido
-	vista.push_input(gesto, true)
-	toque.position = gesto.position
-	toque.pressed = false
-	vista.push_input(toque, true)
-
-
 func test_las_instrucciones_se_pasan_deslizando_y_entran_en_cada_paso() -> void:  # AC-SHF-160
 	var fallas: Array[String] = []
 	for tamano: Vector2i in TAMANOS:
@@ -334,7 +212,7 @@ func test_las_instrucciones_se_pasan_deslizando_y_entran_en_cada_paso() -> void:
 		for paso: int in pasos.size():
 			_avanzar_el_reloj(pantalla, ahora, 1000000)
 			await await_idle_frame()
-			fallas.append_array(_fallas(pantalla, tamano))
+			fallas.append_array(_fallas(pantalla, tamano, null, true))
 			if paso + 1 < pasos.size():
 				pantalla.call("_al_avanzar")
 		var contador: Label = pantalla.get("_contador")
@@ -361,7 +239,7 @@ func test_la_persiana_el_epilogo_y_el_final_se_leen_enteros() -> void:  # AC-SHF
 		var cortina: Control = persiana.get("_persiana")
 		if not cortina.get_global_rect().grow(TOLERANCIA).encloses(pantalla):
 			fallas.append("%s la persiana no cubre la pantalla" % tamano)
-		fallas.append_array(_fallas(persiana, tamano))
+		fallas.append_array(_fallas(persiana, tamano, null, true))
 		for final: FinalConPantalla.Cual in FINALES:
 			for placa: EpilogosDeLosFinales.Placa in EpilogosDeLosFinales.placas_de(final):
 				var epilogo: PantallaDeEpilogo = _montar(tamano, EPILOGO)
@@ -370,12 +248,12 @@ func test_la_persiana_el_epilogo_y_el_final_se_leen_enteros() -> void:  # AC-SHF
 				epilogo.set_process(false)
 				epilogo.avanzar(2.0 * RecorridoDelEpilogo.SEGUNDOS_DEL_FUNDIDO)
 				await await_idle_frame()
-				fallas.append_array(_fallas(epilogo, tamano))
+				fallas.append_array(_fallas(epilogo, tamano, null, true))
 				epilogo.queue_free()
 			var pantalla_de_final: PantallaDeFinal = _montar(tamano, FINAL)
 			pantalla_de_final.mostrar(final)
 			await await_idle_frame()
-			fallas.append_array(_fallas(pantalla_de_final, tamano))
+			fallas.append_array(_fallas(pantalla_de_final, tamano, null, true))
 			pantalla_de_final.queue_free()
 	assert_array(fallas).is_empty()
 
@@ -425,6 +303,6 @@ func test_la_reflexion_muestra_cada_hipotesis_adentro_y_tocable() -> void:
 		for _opcion: int in reflexion.opciones().size():
 			pantalla.mostrar(reflexion)
 			await await_idle_frame()
-			fallas.append_array(_fallas(pantalla, tamano))
+			fallas.append_array(_fallas(pantalla, tamano, null, true))
 			reflexion.siguiente()
 	assert_array(fallas).is_empty()

@@ -38,8 +38,11 @@ const ALTO_DEL_NOMBRE := 120.0
 const ALTO_DEL_ESTADO := 200.0
 const ALTO_DE_LA_SALIDA := 60.0
 const RELLENO := 24.0
-## Lo que en vertical no tiene lugar.
-const DECORACION_APAISADA: Array[NodePath] = [^"Cabecera", ^"Linea", ^"Solapa"]
+## Lo que en el diseño táctil no tiene lugar. La cabecera sí: enmarca el título, y acompaña a la
+## salida que lo corre.
+const DECORACION_APAISADA: Array[NodePath] = [^"Linea", ^"Solapa"]
+## Lo menos que se ve del estado del cobro cuando el alto no alcanza: lo demás se desplaza.
+const ALTO_MINIMO_DEL_ESTADO := 72.0
 
 @export var _fondo: ColorRect
 @export var _marco: Control
@@ -159,7 +162,7 @@ func _mostrar_comprador(atencion: Atencion) -> void:
 ## la pantalla: en un teléfono la del lienzo apaisado no se lee.
 func _acomodar_dialogo() -> void:
 	var pantalla := get_viewport().get_visible_rect().size
-	var vertical := LienzoDelTelefono.con_diseno_de_puesto(pantalla)
+	var vertical := LienzoDelTelefono.con_diseno_tactil(pantalla)
 	var letra := _letra_del_dialogo
 	if DetectorDeModoDeEntrada.tactil_activo() or vertical:
 		var en_pantalla := Hud.LETRA_TACTIL_DEL_COMPRADOR * ControlesTactiles.unidad_de(pantalla)
@@ -173,6 +176,8 @@ func _acomodar_dialogo() -> void:
 		_burbuja.size.x = libre.size.x
 		pie = libre.end.y
 	_burbuja.size.y = 0.0
+	# El texto parte sus renglones con el ancho nuevo antes de medirlo.
+	_burbuja.notification(Container.NOTIFICATION_SORT_CHILDREN)
 	_burbuja.size.y = maxf(ALTO_MINIMO_DEL_DIALOGO, float(_texto.get_content_height()) + 30.0)
 	# El contenedor no baja de su contenido: se apoya con el alto que le quedó.
 	_burbuja.position.y = pie - _burbuja.size.y
@@ -204,13 +209,16 @@ func _botones(hay_alguien: bool) -> void:
 
 func _ajustar_al_viewport() -> void:
 	var pantalla := get_viewport().get_visible_rect().size
-	_vertical = LienzoDelTelefono.ajustar(_marco, pantalla, true)
-	LienzoDelTelefono.ajustar(_fisico, pantalla, true)
-	var lugares := _en_vertical(LienzoDelTelefono.libre(_marco, pantalla))
+	_vertical = LienzoDelTelefono.ajustar(_marco, pantalla)
+	LienzoDelTelefono.ajustar(_fisico, pantalla)
+	var libre := LienzoDelTelefono.libre(_marco, pantalla)
+	var lugares := (
+		_en_columnas(libre)
+		if LienzoDelTelefono.es_apaisada_tactil(pantalla)
+		else _en_vertical(libre)
+	)
 	for nombre: NodePath in lugares:
-		LienzoDelTelefono.colocar(
-			_marco.get_node(nombre) as Control, pantalla, lugares[nombre], true
-		)
+		LienzoDelTelefono.colocar(_marco.get_node(nombre) as Control, pantalla, lugares[nombre])
 	for nombre in DECORACION_APAISADA:
 		(_marco.get_node(nombre) as Control).visible = not _vertical
 	for texto: Control in [
@@ -220,7 +228,7 @@ func _ajustar_al_viewport() -> void:
 	for renglon: Control in _renglones.get_children():
 		LienzoDelTelefono.letra(renglon, LienzoDelTelefono.LETRA_DE_LECTURA, _vertical)
 	# En apaisado el diálogo recupera su lugar; en vertical lo ubica `_acomodar_dialogo`.
-	LienzoDelTelefono.colocar(_burbuja, pantalla, Rect2(_burbuja.position, _burbuja.size), true)
+	LienzoDelTelefono.colocar(_burbuja, pantalla, Rect2(_burbuja.position, _burbuja.size))
 	_acomodar_dialogo.call_deferred()
 
 
@@ -231,6 +239,7 @@ func _en_vertical(libre: Rect2) -> Dictionary[NodePath, Rect2]:
 	var adentro := ancho - 2.0 * RELLENO
 	var y := libre.position.y
 	var lugares: Dictionary[NodePath, Rect2] = {
+		^"Cabecera": Rect2(x, y, ancho, ALTO_DEL_RENGLON),
 		^"Titulo": Rect2(x + RELLENO, y, adentro, ALTO_DEL_RENGLON),
 		^"Cliente": Rect2(x, y + ALTO_DEL_RENGLON + RELLENO, ancho, ALTO_DEL_RENGLON),
 		^"Nombre":
@@ -262,4 +271,50 @@ func _en_vertical(libre: Rect2) -> Dictionary[NodePath, Rect2]:
 	y += 2.0 + RELLENO
 	lugares[^"Lectura"] = Rect2(x + RELLENO, y, adentro, pedido_abajo - RELLENO - y)
 	lugares[^"PanelPedido"] = Rect2(x, pedido_arriba, ancho, pedido_abajo - pedido_arriba)
+	return lugares
+
+
+## Dónde va cada parte del panel en apaisado táctil, dentro de `libre`. Sobra ancho y falta alto:
+## el cliente y el pedido van a la izquierda, y el cobro con sus botones al pie, a la derecha. El
+## pedido y el estado se desplazan con el dedo cuando no entran.
+func _en_columnas(libre: Rect2) -> Dictionary[NodePath, Rect2]:
+	var mitad := (libre.size.x - RELLENO) / 2.0
+	var izquierda := libre.position.x
+	var derecha := izquierda + mitad + RELLENO
+	var arriba := libre.position.y
+	var abajo := libre.end.y
+	var lugares: Dictionary[NodePath, Rect2] = {
+		^"Cabecera": Rect2(izquierda, arriba, libre.size.x, ALTO_DEL_RENGLON),
+		^"Titulo":
+		Rect2(izquierda + RELLENO, arriba, libre.size.x - 2.0 * RELLENO, ALTO_DEL_RENGLON),
+		^"Salida": Rect2(izquierda, abajo - ALTO_DE_LA_SALIDA, libre.size.x, ALTO_DE_LA_SALIDA),
+	}
+	var y := arriba + ALTO_DEL_RENGLON + RELLENO
+	lugares[^"Cliente"] = Rect2(izquierda, y, mitad, ALTO_DEL_RENGLON)
+	y += ALTO_DEL_RENGLON + RELLENO
+	lugares[^"Nombre"] = Rect2(izquierda + RELLENO, y, mitad - 2.0 * RELLENO, ALTO_DEL_NOMBRE)
+	y += ALTO_DEL_NOMBRE + RELLENO
+	lugares[^"PanelPedido"] = Rect2(izquierda, y, mitad, abajo - y)
+	var adentro := mitad - 2.0 * RELLENO
+	var dentro := y + RELLENO
+	lugares[^"Pedido"] = Rect2(izquierda + RELLENO, dentro, adentro, ALTO_DEL_RENGLON)
+	dentro += ALTO_DEL_RENGLON + RELLENO
+	lugares[^"SeparadorPedido"] = Rect2(izquierda + RELLENO, dentro, adentro, 2.0)
+	dentro += 2.0 + RELLENO
+	lugares[^"Lectura"] = Rect2(izquierda + RELLENO, dentro, adentro, abajo - RELLENO - dentro)
+	var cobro_arriba := arriba + ALTO_DEL_RENGLON + RELLENO
+	lugares[^"PanelCobro"] = Rect2(derecha, cobro_arriba, mitad, abajo - cobro_arriba)
+	var boton := LienzoDelTelefono.LADO_TOCABLE
+	var base := abajo - RELLENO
+	lugares[^"Despachar"] = Rect2(derecha + RELLENO, base - boton, adentro, boton)
+	base -= boton + RELLENO
+	lugares[^"Cobrar"] = Rect2(derecha + RELLENO, base - boton, adentro, boton)
+	base -= boton + RELLENO
+	dentro = cobro_arriba + RELLENO
+	lugares[^"Cobro"] = Rect2(derecha + RELLENO, dentro, adentro, ALTO_DEL_RENGLON)
+	dentro += ALTO_DEL_RENGLON + RELLENO
+	lugares[^"SeparadorCobro"] = Rect2(derecha + RELLENO, dentro, adentro, 2.0)
+	dentro += 2.0 + RELLENO
+	var alto_del_estado := maxf(ALTO_MINIMO_DEL_ESTADO, base - dentro)
+	lugares[^"Estado"] = Rect2(derecha + RELLENO, dentro, adentro, alto_del_estado)
 	return lugares
