@@ -60,6 +60,8 @@ const ANCHO_DE_LA_FOTO_EN_VERTICAL := 420.0
 const PROPORCION_DE_LA_FOTO := &"proporcion_de_la_foto"
 const TEXTO_DE_DAR_LA_RAZON := "DARLE LA RAZÓN"
 const TEXTO_DE_RECHAZAR := "RECHAZAR QUEJA"
+## El borde izquierdo del teléfono con su funda, en el lienzo, junto al registro.
+const BORDE_IZQUIERDO_EN_LA_CONJUNTA := CENTRO_A_LA_DERECHA.x - TAMANO.x / 2.0 - SOBRESALE_LA_FUNDA
 ## La captura de la transferencia: el tamaño del diseño y dónde va cada texto sobre la imagen.
 const TAMANO_DE_LA_CAPTURA := Vector2i(736, 922)
 const ZONA_DEL_IMPORTE := Rect2(0.0, 295.0, 736.0, 187.0)
@@ -343,11 +345,6 @@ func abrir_en_la_conjunta() -> void:
 	_lateral = -1.0
 	_destino_lateral = -1.0
 	subir()
-
-
-## El borde izquierdo del teléfono con su funda, en el lienzo, junto al registro.
-static func borde_izquierdo_en_la_conjunta() -> float:
-	return CENTRO_A_LA_DERECHA.x - TAMANO.x / 2.0 - SOBRESALE_LA_FUNDA
 
 
 ## Lleva el teléfono, ya arriba o subiendo, hasta la mitad izquierda sin bajarlo.
@@ -848,7 +845,11 @@ func _actualizar_desplazamiento() -> void:
 	_pintar_cursor(forma)
 
 
+## Con el dedo no hay cursor. Además, cambiar su forma bajo el puntero mete un movimiento en medio
+## del evento en curso, y el soltado ya no le llega a quien está debajo.
 func _pintar_cursor(forma: Control.CursorShape) -> void:
+	if DetectorDeModoDeEntrada.tactil_activo():
+		return
 	_scroll.mouse_default_cursor_shape = forma
 	for hijo: Node in _mensajes.find_children("*", "Control", true, false):
 		var control := hijo as Control
@@ -1027,7 +1028,8 @@ func _posar_en_vertical() -> void:
 	var segura := LienzoDeManada.area_segura(encuadre)
 	var marco := _telefono.get_theme_stylebox(&"panel") as StyleBoxFlat
 	marco.content_margin_top = segura.position.y / escala
-	marco.content_margin_bottom = (encuadre.y - segura.end.y) / escala
+	# Abajo va el mismo aire que a los costados, además del área segura.
+	marco.content_margin_bottom = (encuadre.y - segura.end.y) / escala + marco.content_margin_left
 	var botones := 0.0
 	var franja := 0.0
 	if zona_del_boton.has_area():
@@ -1042,6 +1044,7 @@ func _posar_en_vertical() -> void:
 	_hueco_de_los_avisos.visible = hueco > 0.0
 	var foto := _foto_ampliada.get_theme_stylebox(&"panel") as StyleBoxFlat
 	foto.content_margin_top = foto.content_margin_bottom + franja
+	foto.expand_margin_bottom = marco.content_margin_bottom
 
 
 func _pintar_posicion() -> void:
@@ -1094,6 +1097,7 @@ func _pintar_el_marco() -> void:
 	foto.set_corner_radius_all(0 if vertical else RADIO_DE_LA_FOTO)
 	foto.expand_margin_left = marco.content_margin_left if vertical else 0.0
 	foto.expand_margin_right = foto.expand_margin_left
+	foto.expand_margin_bottom = 0.0
 	_vestir_la_opcion()
 
 
@@ -1132,7 +1136,7 @@ func _componer(menu: bool, notas: bool = false) -> void:
 	marco.shadow_size = SOMBRA_DEL_MARCO
 	marco.shadow_offset = Vector2(0.0, 12.0)
 	_telefono.add_theme_stylebox_override("panel", marco)
-	_pintar_el_marco()
+	_pintar_posicion()
 	_cabecera.add_theme_stylebox_override(
 		"panel", _estilo(FONDO_DE_NOTAS if notas else PAPEL, 16, 16)
 	)

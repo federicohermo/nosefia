@@ -233,6 +233,25 @@ func test_un_toque_sin_moverse_aprieta() -> void:  # AC-INV-242
 	assert_array(_opciones).has_size(1)
 
 
+func test_un_toque_sobre_el_tramo_rojo_pide_la_pista() -> void:  # AC-INV-041, AC-INV-242
+	for modo: ModoDeEntrada.Modo in [M.TACTIL, M.TECLADO_Y_MOUSE]:
+		_detector.preferir(modo)
+		await _abrir_un_chat(true)
+		var tramo: RichTextLabel
+		for texto: RichTextLabel in _lista().find_children("*", "RichTextLabel", true, false):
+			if texto.get_parsed_text().begins_with(TRAMO):
+				tramo = texto
+		_scroll().ensure_control_visible(tramo)
+		await _cuadros()
+		var en := tramo.get_global_rect().position + Vector2(20, 14)
+		if modo == M.TACTIL:
+			await _tocar(en)
+		else:
+			_arrastrar_con_el_mouse(en, Vector2.ZERO)
+			await _cuadros(2)
+		assert_array(_tramos).override_failure_message("modo %d" % modo).is_equal(["tramo"])
+
+
 func test_arrastrar_una_fila_desplaza_la_lista_y_no_abre_el_chat() -> void:  # AC-INV-243
 	await _abrir_el_menu()
 	var fila: Control = _lista().get_child(1)
