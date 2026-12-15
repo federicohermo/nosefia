@@ -122,7 +122,7 @@ func _process(delta: float) -> void:
 	_persiana.rotation.x = 0.019 + maxf(viento, 0.0) * 0.012 * sin(_tiempo * 2.8)
 	VIDRIO.set_shader_parameter("intensidad_lluvia", 0.85 + viento)
 	_pavimento.set_shader_parameter("lluvia", 0.85 + viento)
-	_lluvia.volume_db = -19.0 + 10.0 * viento
+	_lluvia.volume_db = -30.0 + 5.0 * viento
 	# Una sola aparición por turno. La banquina tiene luz propia incluso durante el corte.
 	var desde := _tiempo - _inicio_de_contraluz
 	if desde >= 0.0 and desde < 8.0:

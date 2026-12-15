@@ -949,5 +949,5 @@ mesh = SubResource("Astilla")
 material_override = SubResource("AstillaPiso")
 
 [node name="Matafuegos" parent="Emergencias" instance=ExtResource("matafuegos")]
-position = Vector3(9.85, 1.32, -0.31)
+position = Vector3(11.2, 1.32, -0.31)
 scale = Vector3(1.32, 1.32, 1.32)
