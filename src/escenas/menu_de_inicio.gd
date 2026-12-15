@@ -141,7 +141,8 @@ func _ready() -> void:
 			_opciones.add_child(boton)
 	_aviso = _aviso_de_pendientes()
 	_pintar_los_botones()
-	LienzoDeManada.admitir_vertical(_marco)
+	LienzoDeManada.admitir_diseno_tactil(_marco)
+	get_viewport().size_changed.connect(_acomodar)
 	_acomodar()
 	# El menú arranca con un botón elegido: con joystick no hay otro modo de empezar.
 	FocoDeLaInterfaz.en_el_primero.bind(_marco).call_deferred()
@@ -228,7 +229,7 @@ func _aviso_de_pendientes() -> Label:
 ## El lienzo vertical apila las opciones en el orden de siempre.
 func _acomodar() -> void:
 	MarcoDeMenu.ajustar(_marco, size, false)
-	var vertical := LienzoDeManada.tamano_del_diseno(size) == LienzoDeManada.TAMANO_VERTICAL
+	var vertical := LienzoDelTelefono.con_diseno_tactil(size)
 	_opciones.alignment = (
 		BoxContainer.ALIGNMENT_END if vertical else BoxContainer.ALIGNMENT_CENTER
 	)
@@ -236,14 +237,17 @@ func _acomodar() -> void:
 	_fila.alignment = BoxContainer.ALIGNMENT_BEGIN if vertical else BoxContainer.ALIGNMENT_CENTER
 	var letra := LienzoDelTelefono.LETRA_DE_LECTURA
 	for boton: Button in _botones.values():
-		LienzoDeManada.agrandar_en_vertical(
+		LienzoDeManada.agrandar_al_tacto(
 			boton, size, Vector2(0, LienzoDelTelefono.LADO_TOCABLE), letra
 		)
 	if _aviso != null:
-		LienzoDeManada.agrandar_en_vertical(_aviso, size, Vector2.ZERO, letra)
+		LienzoDeManada.agrandar_al_tacto(_aviso, size, Vector2.ZERO, letra)
 	if vertical:
 		_apilar_en_vertical()
-		MarcoDeMenu.centrar_la_columna(_marco)
+		if LienzoDelTelefono.es_apaisada_tactil(size):
+			_disponer_en_dos_columnas()
+		else:
+			MarcoDeMenu.centrar_la_columna(_marco)
 
 
 ## Cada bloque empieza donde termina el anterior, con lo que mide su contenido.
@@ -264,6 +268,33 @@ func _apilar_en_vertical() -> void:
 	var pie := _marco.get_node("BarraInferior") as Control
 	pie.offset_top = y + AIRE_SOBRE_EL_PIE
 	pie.offset_bottom = pie.offset_top + ALTO_DEL_PIE_VERTICAL
+
+
+## En apaisado táctil la columna entera no entra en el alto: el título queda a la izquierda, y las
+## opciones, la fila y el aviso van apilados a la derecha. Cada mitad queda centrada en el alto.
+func _disponer_en_dos_columnas() -> void:
+	var mitad := _marco.size.x / 2.0
+	var titulo := _marco.get_node("Titulo") as Control
+	var alto_del_titulo := titulo.offset_bottom - titulo.offset_top
+	titulo.anchor_right = 0.5
+	titulo.offset_right = -LienzoDelTelefono.MARGEN
+	titulo.offset_top = (_marco.size.y - alto_del_titulo) / 2.0
+	titulo.offset_bottom = titulo.offset_top + alto_del_titulo
+	var bloques: Array[Control] = [_opciones, _fila]
+	if _aviso != null and _aviso.visible:
+		bloques.push_front(_aviso)
+	var arriba := bloques[0].offset_top
+	var abajo := bloques[-1].offset_bottom
+	var corrimiento := (_marco.size.y - (abajo - arriba)) / 2.0 - arriba
+	for bloque: Control in bloques:
+		bloque.offset_left = mitad + LienzoDelTelefono.MARGEN
+		bloque.offset_top += corrimiento
+		bloque.offset_bottom += corrimiento
+	var pie := _marco.get_node("BarraInferior") as Control
+	pie.anchor_top = 1.0
+	pie.anchor_bottom = 1.0
+	pie.offset_top = -ALTO_DEL_PIE_VERTICAL
+	pie.offset_bottom = 0.0
 
 
 ## Los botones muestran lo que contesta el menú: el texto de la sesión, qué está habilitado, y el

@@ -5,6 +5,11 @@
 ##
 ## Escucha en la ventana y no en `_input`: recibe cada evento antes que cualquier pantalla que se
 ## lo quede.
+##
+## Un cambio de modo cambia el diseño de las pantallas abiertas. Se les avisa como a un cambio de
+## orientación: con `size_changed` de la ventana, que todas escuchan. El aviso espera a que no haya
+## un dedo ni un botón del mouse apoyados: el toque que activa el modo táctil cae sobre el diseño de
+## antes, y el botón que apretó tiene que seguir ahí cuando se levanta el dedo.
 class_name DetectorDeModoDeEntrada
 extends Node
 
@@ -15,6 +20,9 @@ static var _fijado_por_la_url := false
 static var _ultimo_fue_un_toque := false
 
 var _avisado := false
+var _dedos_apoyados: Dictionary[int, bool] = {}
+var _mouse_apoyado := false
+var _reacomodo_pendiente := false
 
 
 static func tactil_activo() -> bool:
@@ -54,14 +62,46 @@ func aplicar_la_prueba(prueba: PartidaDePrueba) -> void:
 		_avisar()
 
 
+func _notification(que: int) -> void:
+	if que in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
+		_dedos_apoyados.clear()
+		_mouse_apoyado = false
+		_reacomodar_si_se_puede()
+
+
 func atender(evento: InputEvent) -> void:
+	_seguir_lo_apoyado(evento)
 	if _es_un_toque(evento):
 		_ultimo_fue_un_toque = true
 	elif _es_mouse_o_tecla(evento):
 		_ultimo_fue_un_toque = false
 	_avisar()
+	_reacomodar_si_se_puede()
 	if evento is InputEventScreenTouch and not evento.is_pressed():
 		_soltar_lo_que_quedo_bajo_el_dedo()
+
+
+func _seguir_lo_apoyado(evento: InputEvent) -> void:
+	if evento is InputEventScreenTouch:
+		var toque := evento as InputEventScreenTouch
+		if toque.pressed and not toque.canceled:
+			_dedos_apoyados[toque.index] = true
+		else:
+			_dedos_apoyados.erase(toque.index)
+	elif evento is InputEventMouseButton:
+		_mouse_apoyado = evento.is_pressed()
+
+
+func _reacomodar_si_se_puede() -> void:
+	if not _reacomodo_pendiente or _mouse_apoyado or not _dedos_apoyados.is_empty():
+		return
+	_reacomodo_pendiente = false
+	_reacomodar.call_deferred()
+
+
+func _reacomodar() -> void:
+	if is_inside_tree():
+		get_viewport().size_changed.emit()
 
 
 ## El mouse que emula el motor se queda donde se levantó el dedo, y el control de abajo sigue
@@ -101,4 +141,6 @@ func _avisar() -> void:
 	if activo == _avisado:
 		return
 	_avisado = activo
+	_reacomodo_pendiente = true
 	modo_tactil_cambiado.emit(activo)
+	_reacomodar_si_se_puede()

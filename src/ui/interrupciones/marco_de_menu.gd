@@ -1,6 +1,6 @@
-## El menú en vertical va dentro del área segura del teléfono, con aire arriba y abajo. Cada bloque
-## declara en la escena sus márgenes verticales y, si cambia de borde, las anclas desde las que se
-## miden.
+## El menú con diseño táctil va dentro del área segura del teléfono, con aire arriba y abajo. Cada
+## bloque declara en la escena sus márgenes verticales y, si cambia de borde, las anclas desde las
+## que se miden.
 ##
 ## Los bloques anclados arriba forman una columna, y la columna va centrada en el alto: el
 ## contenido no queda tirado hacia un borde. Un bloque estirado de arriba abajo, como una lista
@@ -19,7 +19,7 @@ const FRANJA_TACTIL := 240.0
 ## con `centrar_la_columna`.
 static func ajustar(marco: Control, disponible: Vector2, centrar: bool = true) -> void:
 	LienzoDeManada.ajustar(marco, disponible)
-	var vertical := LienzoDeManada.tamano_del_diseno(disponible) == LienzoDeManada.TAMANO_VERTICAL
+	var vertical := LienzoDelTelefono.con_diseno_tactil(disponible)
 	dar_aire(marco, disponible)
 	for bloque: Control in marco.get_children():
 		if bloque.has_meta(&"solo_vertical"):
@@ -54,20 +54,21 @@ static func ajustar(marco: Control, disponible: Vector2, centrar: bool = true) -
 		centrar_la_columna(marco)
 
 
-## En vertical, `marco` deja libre `AIRE` arriba y abajo. Va después de `LienzoDeManada.ajustar`.
+## Con el diseño táctil, `marco` deja libre `AIRE` arriba y abajo. Va después de
+## `LienzoDeManada.ajustar`.
 static func dar_aire(marco: Control, disponible: Vector2) -> void:
-	if not LienzoDelTelefono.es_vertical(disponible):
+	if not LienzoDelTelefono.con_diseno_tactil(disponible):
 		return
 	marco.size.y -= 2.0 * LienzoDelTelefono.AIRE
 	marco.position.y += LienzoDelTelefono.AIRE * marco.scale.y
 
 
-## Con el contenido ya medido y después de `ajustar`: en vertical, `marco` mide lo que piden sus
-## bloques y queda centrado, así que el título, el contenido y el pie van juntos. Lo que no entra
-## deja el marco como estaba. `arriba`, en unidades del marco, es lo que tiene que quedar en la
+## Con el contenido ya medido y después de `ajustar`: con el diseño táctil, `marco` mide lo que
+## piden sus bloques y queda centrado, así que el título, el contenido y el pie van juntos. Lo que
+## no entra deja el marco como estaba. `arriba`, en unidades del marco, es lo que tiene que quedar en la
 ## mitad de arriba de la pantalla.
 static func compactar(marco: Control, disponible: Vector2, arriba: float = 0.0) -> void:
-	if not LienzoDelTelefono.es_vertical(disponible):
+	if not LienzoDelTelefono.con_diseno_tactil(disponible):
 		return
 	var segura := LienzoDeManada.area_segura(disponible)
 	var escala := marco.scale.y

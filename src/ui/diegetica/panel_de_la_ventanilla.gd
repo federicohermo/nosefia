@@ -159,7 +159,7 @@ func _mostrar_comprador(atencion: Atencion) -> void:
 ## la pantalla: en un teléfono la del lienzo apaisado no se lee.
 func _acomodar_dialogo() -> void:
 	var pantalla := get_viewport().get_visible_rect().size
-	var vertical := LienzoDelTelefono.es_vertical(pantalla)
+	var vertical := LienzoDelTelefono.con_diseno_tactil(pantalla)
 	var letra := _letra_del_dialogo
 	if DetectorDeModoDeEntrada.tactil_activo() or vertical:
 		var en_pantalla := Hud.LETRA_TACTIL_DEL_COMPRADOR * ControlesTactiles.unidad_de(pantalla)

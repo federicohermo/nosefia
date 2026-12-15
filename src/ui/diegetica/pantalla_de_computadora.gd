@@ -95,7 +95,7 @@ func _al_cambiar_los_avisos() -> void:
 ## En vertical el registro va de la franja de arriba al pie, y el botón del celular, abajo de todo.
 func _acomodar() -> void:
 	var ventana := get_viewport().get_visible_rect().size
-	var vertical := LienzoDelTelefono.es_vertical(ventana)
+	var vertical := LienzoDelTelefono.con_diseno_tactil(ventana)
 	# Antes que los márgenes: su alto mínimo no los deja achicarse.
 	_caja.custom_minimum_size.y = 0.0 if vertical else _alto_de_la_caja
 	_caja.acomodar(vertical)
@@ -120,7 +120,7 @@ func _acomodar() -> void:
 ## sobre el lugar de este botón: se corre a su izquierda lo justo para no quedar debajo.
 func _correr_del_celular_tactil() -> void:
 	var ventana := get_viewport().get_visible_rect().size
-	if LienzoDelTelefono.es_vertical(ventana):
+	if LienzoDelTelefono.con_diseno_tactil(ventana):
 		return
 	var corrimiento := 0.0
 	if DetectorDeModoDeEntrada.tactil_activo():
@@ -168,7 +168,7 @@ func _ajustar_al_viewport() -> void:
 	var ventana := get_viewport().get_visible_rect().size
 	LienzoDelTelefono.ajustar(_marco, ventana)
 	# En vertical no entran lado a lado: el celular se abre encima del registro.
-	var vertical := LienzoDeManada.tamano_del_diseno(ventana) == LienzoDeManada.TAMANO_VERTICAL
+	var vertical := LienzoDelTelefono.con_diseno_tactil(ventana)
 	if _conjunta and not vertical:
 		_encajar_junto_al_celular(ventana)
 	_correr_del_celular_tactil()

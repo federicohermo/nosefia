@@ -84,7 +84,7 @@ func _ready() -> void:
 	_controles.controles_cambiados.connect(_al_cambiar_los_controles)
 	_controles.cerrada.connect(_al_cerrar_los_controles)
 	_filas.minimum_size_changed.connect(_centrar_el_bloque)
-	LienzoDeManada.admitir_vertical(_marco)
+	LienzoDeManada.admitir_diseno_tactil(_marco)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
 	_ajustar_al_viewport()
 
@@ -317,7 +317,7 @@ func _pintar() -> void:
 
 func _ajustar_al_viewport() -> void:
 	var disponible := get_viewport().get_visible_rect().size
-	var vertical := LienzoDeManada.tamano_del_diseno(disponible) == LienzoDeManada.TAMANO_VERTICAL
+	var vertical := LienzoDelTelefono.con_diseno_tactil(disponible)
 	if _en_vertical and not vertical:
 		_lugar_de_la_lista = _desplazador.scroll_vertical
 	MarcoDeMenu.ajustar(_marco, disponible)
@@ -338,12 +338,12 @@ func _acomodar(disponible: Vector2, vertical: bool) -> void:
 	var tamano_del_nombre := Vector2(_marco.size.x - MARGEN_DEL_NOMBRE_VERTICAL, 0)
 	for fila: Container in filas():
 		var nombre := fila.get_child(0) as Label
-		LienzoDeManada.agrandar_en_vertical(nombre, disponible, tamano_del_nombre, letra)
+		LienzoDeManada.agrandar_al_tacto(nombre, disponible, tamano_del_nombre, letra)
 		for hijo: Control in fila.get_children().slice(1):
 			var tamano := Vector2.ZERO if hijo is Label else tocable
-			LienzoDeManada.agrandar_en_vertical(hijo, disponible, tamano, letra)
-	LienzoDeManada.agrandar_en_vertical(_volver, disponible, Vector2(0, tocable.y), letra)
-	LienzoDeManada.agrandar_en_vertical(
+			LienzoDeManada.agrandar_al_tacto(hijo, disponible, tamano, letra)
+	LienzoDeManada.agrandar_al_tacto(_volver, disponible, Vector2(0, tocable.y), letra)
+	LienzoDeManada.agrandar_al_tacto(
 		_titulo, disponible, Vector2.ZERO, LienzoDelTelefono.LETRA_DE_TITULO
 	)
 

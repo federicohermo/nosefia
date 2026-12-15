@@ -36,7 +36,7 @@ func _ready() -> void:
 	_negro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_negro)
 	_negro.hide()
-	LienzoDeManada.admitir_vertical(_marco)
+	LienzoDeManada.admitir_diseno_tactil(_marco)
 	get_viewport().size_changed.connect(_pintar)
 
 
@@ -154,7 +154,7 @@ func _callar() -> void:
 func _pintar() -> void:
 	var pantalla := get_viewport().get_visible_rect().size
 	LienzoDeManada.ajustar(_marco, pantalla)
-	var vertical := LienzoDeManada.tamano_del_diseno(pantalla) == LienzoDeManada.TAMANO_VERTICAL
+	var vertical := LienzoDelTelefono.con_diseno_tactil(pantalla)
 	_placa.add_theme_font_size_override("font_size", 168 if vertical else 96)
 	# La placa ocupa sólo la banda central de la persiana.
 	_placa.anchor_top = 0.35 if vertical else 0.0

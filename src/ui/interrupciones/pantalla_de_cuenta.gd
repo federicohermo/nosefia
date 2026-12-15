@@ -126,7 +126,7 @@ func _ready() -> void:
 	_nube.pressed.connect(_al_elegir.bind(_nube, false))
 	set_process(false)
 	_columna.minimum_size_changed.connect(_centrar_el_bloque)
-	LienzoDeManada.admitir_vertical(_marco)
+	LienzoDeManada.admitir_diseno_tactil(_marco)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
 	_ajustar_al_viewport()
 
@@ -440,9 +440,9 @@ func _ajustar_al_viewport() -> void:
 	var tocable := Vector2(0, LienzoDelTelefono.LADO_TOCABLE)
 	for control: Control in _columna.get_children():
 		var alto := Vector2.ZERO if control is Label else tocable
-		LienzoDeManada.agrandar_en_vertical(control, disponible, alto, letra)
-	LienzoDeManada.agrandar_en_vertical(_volver, disponible, tocable, letra)
-	LienzoDeManada.agrandar_en_vertical(
+		LienzoDeManada.agrandar_al_tacto(control, disponible, alto, letra)
+	LienzoDeManada.agrandar_al_tacto(_volver, disponible, tocable, letra)
+	LienzoDeManada.agrandar_al_tacto(
 		_titulo, disponible, Vector2.ZERO, LienzoDelTelefono.LETRA_DE_TITULO
 	)
 	_acomodar_la_columna()
@@ -453,7 +453,7 @@ func _ajustar_al_viewport() -> void:
 ## la columna se movería bajo el dedo.
 func _acomodar_la_columna() -> void:
 	var disponible := get_viewport().get_visible_rect().size
-	var vertical := LienzoDeManada.tamano_del_diseno(disponible) == LienzoDeManada.TAMANO_VERTICAL
+	var vertical := LienzoDelTelefono.con_diseno_tactil(disponible)
 	_mensaje.horizontal_alignment = (
 		HORIZONTAL_ALIGNMENT_LEFT if vertical else HORIZONTAL_ALIGNMENT_CENTER
 	)

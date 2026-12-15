@@ -38,7 +38,7 @@ func _ready() -> void:
 	_boton.pressed.connect(_pasar_a_la_siguiente)
 	_letra_apaisada = _texto.get_theme_font_size("font_size")
 	_margen_apaisado = _contenido.offset_left
-	LienzoDeManada.admitir_vertical(_marco)
+	LienzoDeManada.admitir_diseno_tactil(_marco)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
 	_ajustar_al_viewport()
 
@@ -109,8 +109,7 @@ func _pintar() -> void:
 ## una ventana más ancha que el diseño, la sombra no se corta a los costados.
 func ajustar_a(disponible: Vector2) -> void:
 	LienzoDeManada.ajustar(_marco, disponible)
-	var diseno := LienzoDeManada.tamano_del_diseno(disponible)
-	var vertical := diseno == LienzoDeManada.TAMANO_VERTICAL
+	var vertical := LienzoDelTelefono.con_diseno_tactil(disponible)
 	_contenido.anchor_top = 0 if vertical else 0.5
 	_contenido.anchor_bottom = 1 if vertical else 0.5
 	_contenido.offset_top = maxf(254.0, _marco.size.y * 0.42) if vertical else -240.0
@@ -130,7 +129,7 @@ func ajustar_a(disponible: Vector2) -> void:
 	_texto.add_theme_font_size_override(
 		"font_size", LienzoDelTelefono.LETRA_DE_LECTURA if vertical else _letra_apaisada
 	)
-	LienzoDeManada.agrandar_en_vertical(
+	LienzoDeManada.agrandar_al_tacto(
 		_boton,
 		disponible,
 		Vector2(0, LienzoDelTelefono.LADO_TOCABLE),

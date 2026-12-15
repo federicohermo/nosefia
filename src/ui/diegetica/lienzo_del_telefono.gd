@@ -1,10 +1,11 @@
-## El lienzo vertical de todas las pantallas: menús, lecturas, puestos y celular. Ocupa el área
-## segura entera y no deja bandas. En apaisado es el lienzo de Manada de siempre.
+## El lienzo táctil de todas las pantallas: menús, lecturas, puestos y celular. Ocupa el área
+## segura entera y no deja bandas. Vale en vertical y en apaisado con el modo táctil; en apaisado de
+## escritorio es el lienzo de Manada de siempre.
 ##
-## Es la única escala de la interfaz en vertical. Una unidad del lienzo mide un tercio de punto, así
-## que una medida de acá mide lo mismo en todo teléfono donde entra `ANCHO`; en uno más angosto el
-## lienzo se achica entero. Un teléfono más ancho tiene un lienzo más ancho, no letras más grandes.
-## Las medidas de abajo son las de todas las pantallas: ninguna trae las suyas.
+## Es la única escala de la interfaz táctil. Una unidad del lienzo mide un tercio de punto, así
+## que una medida de acá mide lo mismo en todo dispositivo donde entra `ANCHO` en su lado corto; en
+## uno más chico el lienzo se achica entero. Una pantalla más grande tiene un lienzo más grande, no
+## letras más grandes. Las medidas de abajo son las de todas las pantallas: ninguna trae las suyas.
 class_name LienzoDelTelefono
 extends RefCounted
 
@@ -23,6 +24,8 @@ const SEPARACION := 24.0
 ## 24 puntos: lo que queda libre arriba y abajo de los menús y las lecturas, para que no toquen
 ## los bordes del dispositivo.
 const AIRE := 72.0
+## Lo más ancho que va una lectura en apaisado táctil: más ancha, sus renglones no se siguen.
+const ANCHO_DE_LECTURA := 1800.0
 
 const _LETRA_APAISADA := &"letra_apaisada"
 const _LUGAR_APAISADO := &"lugar_apaisado_del_telefono"
@@ -32,9 +35,24 @@ static func es_vertical(pantalla: Vector2) -> bool:
 	return pantalla.x > 0.0 and pantalla.x < pantalla.y
 
 
-## Ajusta `marco` al área segura de `pantalla` y dice si quedó en vertical.
+## El diseño que le toca a `pantalla`: la única decisión, que las pantallas no repiten.
+static func diseno_de(pantalla: Vector2) -> DisenoDeLaPantalla.Diseno:
+	return DisenoDeLaPantalla.de(pantalla, DetectorDeModoDeEntrada.tactil_activo())
+
+
+## Si `pantalla` es apaisada y está en modo táctil.
+static func es_apaisada_tactil(pantalla: Vector2) -> bool:
+	return diseno_de(pantalla) == DisenoDeLaPantalla.Diseno.APAISADO_TACTIL
+
+
+## Si `pantalla` usa el diseño táctil: el vertical, o el apaisado con el modo táctil.
+static func con_diseno_tactil(pantalla: Vector2) -> bool:
+	return DisenoDeLaPantalla.es_tactil(diseno_de(pantalla))
+
+
+## Ajusta `marco` al área segura de `pantalla` y dice si quedó con el diseño táctil.
 static func ajustar(marco: Control, pantalla: Vector2) -> bool:
-	if not es_vertical(pantalla):
+	if not con_diseno_tactil(pantalla):
 		marco.size = LienzoDeManada.TAMANO_DEL_DISENO
 		LienzoDeManada.ajustar(marco, pantalla)
 		return false
@@ -46,11 +64,11 @@ static func ajustar(marco: Control, pantalla: Vector2) -> bool:
 	return true
 
 
-## Los píxeles de `pantalla` que ocupa una unidad del lienzo vertical.
+## Los píxeles de `pantalla` que ocupa una unidad del lienzo táctil. `ANCHO` es el lado corto.
 static func escala_en(pantalla: Vector2) -> float:
 	var segura := LienzoDeManada.area_segura(pantalla)
 	var por_punto := AreaSegura.pixeles_por_punto(pantalla) / UNIDADES_POR_PUNTO
-	return minf(por_punto, segura.size.x / ANCHO)
+	return minf(por_punto, minf(segura.size.x, segura.size.y) / ANCHO)
 
 
 ## Lo que en el lienzo de `marco` dejan libre la franja de arriba y los botones de acción, con
@@ -66,20 +84,20 @@ static func libre(marco: Control, pantalla: Vector2, con_botones: bool = false) 
 	return Rect2(MARGEN, arriba, marco.size.x - 2.0 * MARGEN, abajo - arriba)
 
 
-## En vertical `texto` lleva `letra`; en apaisado, la que trae la escena. `propiedad` es la del
-## tema: la de un `RichTextLabel` es `normal_font_size`.
+## Con el diseño táctil `texto` lleva `letra_tactil`; si no, la que trae la escena. `propiedad` es
+## la del tema: la de un `RichTextLabel` es `normal_font_size`.
 static func letra(
-	texto: Control, letra_vertical: int, vertical: bool, propiedad: StringName = &"font_size"
+	texto: Control, letra_tactil: int, tactil: bool, propiedad: StringName = &"font_size"
 ) -> void:
 	if not texto.has_meta(_LETRA_APAISADA):
-		if not vertical:
+		if not tactil:
 			return
 		texto.set_meta(_LETRA_APAISADA, texto.get_theme_font_size(propiedad))
 	var apaisada: int = texto.get_meta(_LETRA_APAISADA)
-	texto.add_theme_font_size_override(propiedad, letra_vertical if vertical else apaisada)
+	texto.add_theme_font_size_override(propiedad, letra_tactil if tactil else apaisada)
 
 
-## Mientras `pantalla` sea vertical, `control` ocupa `lugar`; en apaisado vuelve a donde estaba.
+## Mientras `pantalla` use el diseño táctil, `control` ocupa `lugar`; si no, vuelve a donde estaba.
 ## `control` va anclado arriba a la izquierda. Se ubica por sus márgenes y no por su tamaño: un
 ## tamaño se recorta con el mínimo que el control tenía en el cuadro anterior y queda recortado.
 static func colocar(control: Control, pantalla: Vector2, lugar: Rect2) -> void:
@@ -89,7 +107,7 @@ static func colocar(control: Control, pantalla: Vector2, lugar: Rect2) -> void:
 		var desde := Vector2(control.offset_left, control.offset_top)
 		var hasta := Vector2(control.offset_right, control.offset_bottom)
 		control.set_meta(_LUGAR_APAISADO, Rect2(desde, hasta - desde))
-	var destino: Rect2 = lugar if es_vertical(pantalla) else control.get_meta(_LUGAR_APAISADO)
+	var destino: Rect2 = lugar if con_diseno_tactil(pantalla) else control.get_meta(_LUGAR_APAISADO)
 	control.offset_left = destino.position.x
 	control.offset_top = destino.position.y
 	control.offset_right = destino.end.x

@@ -131,7 +131,7 @@ func _ready() -> void:
 	_progreso.visible = false
 	_marco.add_child(_progreso)
 	_recordar_el_apaisado()
-	LienzoDeManada.admitir_vertical(_marco)
+	LienzoDeManada.admitir_diseno_tactil(_marco)
 	get_viewport().size_changed.connect(_ajustar)
 	_ajustar()
 
@@ -655,14 +655,11 @@ func _recomponer() -> void:
 
 func _ajustar() -> void:
 	var disponible := get_viewport().get_visible_rect().size
-	var diseno := LienzoDeManada.tamano_del_diseno(disponible)
+	var tactil := LienzoDelTelefono.con_diseno_tactil(disponible)
 	var anterior := _marco.size
 	LienzoDeManada.ajustar(_marco, disponible)
-	if (
-		(diseno == LienzoDeManada.TAMANO_VERTICAL) != _vertical
-		or (_vertical and anterior != _marco.size)
-	):
-		_vertical = diseno == LienzoDeManada.TAMANO_VERTICAL
+	if tactil != _vertical or (_vertical and anterior != _marco.size):
+		_vertical = tactil
 		_disponer()
 		if _etapa != Etapa.OCULTA and _instrucciones != null:
 			_recomponer()

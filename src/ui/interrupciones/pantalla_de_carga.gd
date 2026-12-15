@@ -58,7 +58,8 @@ func _ready() -> void:
 				punto.color = relleno.bg_color
 				_texto.add_child(punto)
 				_puntos.append(punto)
-	LienzoDeManada.admitir_vertical(_marco)
+	LienzoDeManada.admitir_diseno_tactil(_marco)
+	get_viewport().size_changed.connect(_acomodar)
 	_acomodar()
 	set_process(false)
 
@@ -117,7 +118,7 @@ func _latir(prendido: bool) -> void:
 ## En vertical la barra se agranda y el detalle se parte en renglones en vez de recortarse.
 func _acomodar() -> void:
 	MarcoDeMenu.ajustar(_marco, size)
-	var vertical := LienzoDeManada.tamano_del_diseno(size) == LienzoDeManada.TAMANO_VERTICAL
+	var vertical := LienzoDelTelefono.con_diseno_tactil(size)
 	_marca.visible = vertical and presentacion == Presentacion.INICIAL
 	if vertical:
 		_centro.add_theme_constant_override(&"separation", SEPARACION_VERTICAL)
@@ -128,9 +129,9 @@ func _acomodar() -> void:
 	)
 	_detalle.clip_text = not vertical
 	var letra := LienzoDelTelefono.LETRA_DESTACADA
-	LienzoDeManada.agrandar_en_vertical(_barra, size, TAMANO_DE_LA_BARRA_VERTICAL, letra)
-	LienzoDeManada.agrandar_en_vertical(_texto, size, Vector2.ZERO, letra)
-	LienzoDeManada.agrandar_en_vertical(
+	LienzoDeManada.agrandar_al_tacto(_barra, size, TAMANO_DE_LA_BARRA_VERTICAL, letra)
+	LienzoDeManada.agrandar_al_tacto(_texto, size, Vector2.ZERO, letra)
+	LienzoDeManada.agrandar_al_tacto(
 		_detalle, size, Vector2.ZERO, LienzoDelTelefono.LETRA_DE_LECTURA
 	)
 

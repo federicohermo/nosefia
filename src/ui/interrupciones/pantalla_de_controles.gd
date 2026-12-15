@@ -191,7 +191,7 @@ func _ready() -> void:
 	Input.joy_connection_changed.connect(_al_cambiar_un_joystick)
 	_pintar()
 	elegir_pestana(DibujoDeDispositivo.Dispositivo.TECLADO)
-	LienzoDeManada.admitir_vertical(_marco)
+	LienzoDeManada.admitir_diseno_tactil(_marco)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
 	_ajustar_al_viewport()
 
@@ -905,19 +905,19 @@ func _ajustar_al_viewport() -> void:
 	var disponible := get_viewport().get_visible_rect().size
 	LienzoDeManada.ajustar(_marco, disponible)
 	MarcoDeMenu.dar_aire(_marco, disponible)
-	_vertical = LienzoDeManada.tamano_del_diseno(disponible) == LienzoDeManada.TAMANO_VERTICAL
+	_vertical = LienzoDelTelefono.con_diseno_tactil(disponible)
 	# El velo llega a los bordes de la pantalla, fuera del área segura.
 	_velo.visible = _vertical
 	_velo.position = -_marco.position / _marco.scale
 	_velo.size = disponible / _marco.scale
 	var letra := LienzoDelTelefono.LETRA_DE_LECTURA
-	LienzoDeManada.agrandar_en_vertical(
+	LienzoDeManada.agrandar_al_tacto(
 		_volver, disponible, Vector2(0, LienzoDelTelefono.LADO_TOCABLE), letra
 	)
-	LienzoDeManada.agrandar_en_vertical(
+	LienzoDeManada.agrandar_al_tacto(
 		_titulo, disponible, Vector2.ZERO, LienzoDelTelefono.LETRA_DE_TITULO
 	)
-	LienzoDeManada.agrandar_en_vertical(_mensaje, disponible, Vector2.ZERO, letra)
+	LienzoDeManada.agrandar_al_tacto(_mensaje, disponible, Vector2.ZERO, letra)
 	for nombre: String in MARGENES_VERTICALES:
 		var caja := (
 			_caja_vertical(MARGENES_VERTICALES[nombre]) if _vertical else _cajas_en_apaisado[nombre]
@@ -930,7 +930,9 @@ func _ajustar_al_viewport() -> void:
 	_poner_la_barra()
 	_acomodar_las_pestanas()
 	_acomodar_el_pie()
-	pagina_tactil.poner_vertical(_vertical, _ancho_de_la_lista())
+	pagina_tactil.poner_en_columna(
+		_vertical, LienzoDelTelefono.es_vertical(disponible), _ancho_de_la_lista()
+	)
 	_ajustar_las_columnas(_pagina_del_teclado)
 	_ajustar_las_columnas(_pagina_del_joystick)
 	_acomodar_la_lista()

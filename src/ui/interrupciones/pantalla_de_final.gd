@@ -50,7 +50,7 @@ func _ready() -> void:
 	_boton_de_volver.pressed.connect(_pedir.bind(volver_al_menu_pedido))
 	for control: Control in [_encabezado, _mensaje, _boton_de_nueva_partida, _boton_de_volver]:
 		_letras_apaisadas[control] = control.get_theme_font_size("font_size")
-	LienzoDeManada.admitir_vertical(_marco)
+	LienzoDeManada.admitir_diseno_tactil(_marco)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
 	_ajustar_al_viewport()
 
@@ -99,13 +99,18 @@ func _pedir(salida: Signal) -> void:
 func _ajustar_al_viewport() -> void:
 	var disponible := get_viewport().get_visible_rect().size
 	LienzoDeManada.ajustar(_marco, disponible)
-	var diseno := LienzoDeManada.tamano_del_diseno(disponible)
-	var vertical := diseno == LienzoDeManada.TAMANO_VERTICAL
+	var vertical := LienzoDelTelefono.con_diseno_tactil(disponible)
 	var contenido := _encabezado.get_parent() as Control
 	contenido.anchor_top = 0.0 if vertical else 0.5
 	contenido.anchor_bottom = 1.0 if vertical else 0.5
-	contenido.offset_left = -496.0 if vertical else -520.0
-	contenido.offset_right = 496.0 if vertical else 520.0
+	var medio := 496.0 if vertical else 520.0
+	if LienzoDelTelefono.es_apaisada_tactil(disponible):
+		medio = (
+			minf(_marco.size.x - 2.0 * LienzoDelTelefono.MARGEN, LienzoDelTelefono.ANCHO_DE_LECTURA)
+			/ 2.0
+		)
+	contenido.offset_left = -medio
+	contenido.offset_right = medio
 	contenido.offset_top = 412.0 if vertical else -272.0
 	contenido.offset_bottom = -LienzoDelTelefono.AIRE if vertical else 296.0
 	# En vertical el aire se reparte arriba y abajo del bloque: el título queda en el medio de lo
@@ -127,7 +132,7 @@ func _ajustar_al_viewport() -> void:
 		Control.GROW_DIRECTION_BOTH if vertical else Control.GROW_DIRECTION_END
 	)
 	for boton: Button in [_boton_de_nueva_partida, _boton_de_volver]:
-		LienzoDeManada.agrandar_en_vertical(
+		LienzoDeManada.agrandar_al_tacto(
 			boton,
 			disponible,
 			Vector2(0, LienzoDelTelefono.LADO_TOCABLE),

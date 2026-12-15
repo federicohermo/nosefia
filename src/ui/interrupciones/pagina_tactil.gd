@@ -1,7 +1,7 @@
 ## La pestaña TÁCTIL de la pantalla de controles: el celular de ejemplo y, debajo, las dos
-## leyendas y la nota de los botones que aparecen solos. En apaisado las leyendas van a los lados,
-## con la nota entre las dos; en vertical, una debajo de la otra y la nota al final, y el celular se
-## ve vertical, como lo tiene el jugador.
+## leyendas y la nota de los botones que aparecen solos. En apaisado de escritorio las leyendas van
+## a los lados, con la nota entre las dos; con el diseño táctil, una debajo de la otra y la nota al
+## final. El celular se ve en la orientación de la pantalla, como lo tiene el jugador.
 class_name PaginaTactil
 extends VBoxContainer
 
@@ -11,7 +11,7 @@ const ANCHO_DE_LAS_LEYENDAS := 1520.0
 const SEPARACION_DE_LOS_RENGLONES := 2
 const SEPARACION_DEL_ICONO := 18
 const LADO_DEL_ICONO := 44.0
-## La letra del diseño apaisado. En vertical queda la del tema, que se lee en un teléfono.
+## La letra del diseño apaisado. Con el diseño táctil queda la del tema, que se lee en un teléfono.
 const LETRA_EN_APAISADO := 26
 const COLOR := Color("f0f4d1")
 const TEXTO_DE_MOVERSE := "Apoyá a la izquierda: Moverse"
@@ -24,7 +24,7 @@ const TEXTO_DEL_CELULAR := "Abrir el celular"
 const TEXTO_DE_PAUSA := "Pausa"
 const TEXTO_DE_SALIR := "Salir de interfaces"
 const TEXTO_DE_LA_NOTA := "Agarrar, Interactuar y Examinar aparecen cuando se pueden usar."
-## En vertical el celular se achica para que las leyendas queden cerca.
+## En columna el celular se achica para que las leyendas queden cerca.
 const ESCALA_DEL_CELULAR_VERTICAL := 0.65
 const ANCHO_DE_LA_NOTA := 420.0
 
@@ -75,7 +75,7 @@ func _ready() -> void:
 	_nota.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_textos.append(_nota)
 	_leyendas.add_child(_nota)
-	poner_vertical(false)
+	poner_en_columna(false, false)
 
 
 func columnas() -> Array[VBoxContainer]:
@@ -86,9 +86,13 @@ func nota() -> Label:
 	return _nota
 
 
-## `ancho` es el de la columna en vertical: la nota se parte en él.
-func poner_vertical(vertical: bool, ancho: float = ANCHO_DE_LAS_LEYENDAS) -> void:
-	celular.poner_vertical(vertical)
+## `en_columna` apila las leyendas, y `ancho` es el de esa columna: la nota se parte en él.
+## `celular_vertical` es la orientación de la pantalla, que no es la del diseño.
+func poner_en_columna(
+	en_columna: bool, celular_vertical: bool, ancho: float = ANCHO_DE_LAS_LEYENDAS
+) -> void:
+	var vertical := en_columna
+	celular.poner_vertical(celular_vertical)
 	var escala := ESCALA_DEL_CELULAR_VERTICAL if vertical else 1.0
 	celular.scale = Vector2.ONE * escala
 	_lugar_del_celular.custom_minimum_size = celular.custom_minimum_size * escala

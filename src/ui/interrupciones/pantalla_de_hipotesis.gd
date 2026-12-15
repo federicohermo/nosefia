@@ -117,7 +117,7 @@ func _ready() -> void:
 		pieza.reparent(_hoja, false)
 	_notas = _boton("Notas", "Ver notas", BOTON_SECUNDARIO, Rect2(0, 0, 0, 45))
 	_notas.pressed.connect(func() -> void: _ver_notas(_ventana.visible))
-	LienzoDeManada.admitir_vertical(_lienzo)
+	LienzoDeManada.admitir_diseno_tactil(_lienzo)
 	get_viewport().size_changed.connect(_ajustar)
 	_ajustar()
 
@@ -227,7 +227,7 @@ func _crecer_con(contenido: String) -> void:
 ## Girar no toca lo que se muestra: sólo lo acomoda, así que la opción a la vista sigue.
 func _ajustar() -> void:
 	var disponible := get_viewport().get_visible_rect().size
-	var vertical := LienzoDeManada.tamano_del_diseno(disponible) == LienzoDeManada.TAMANO_VERTICAL
+	var vertical := LienzoDelTelefono.con_diseno_tactil(disponible)
 	LienzoDeManada.ajustar(_lienzo, disponible)
 	_vertical = vertical
 	_ventana.volver_al_inicio()

@@ -42,7 +42,7 @@ func _ready() -> void:
 	# de configuraciones y su fondo tapa la pantalla y se come los clics.
 	_pantalla.layer = layer + 1
 	_pantalla_de_logros.layer = layer + 1
-	LienzoDeManada.admitir_vertical(_marco)
+	LienzoDeManada.admitir_diseno_tactil(_marco)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
 	_ajustar_al_viewport()
 
@@ -109,9 +109,9 @@ func _ajustar_al_viewport() -> void:
 	MarcoDeMenu.ajustar(_marco, disponible)
 	var tocable := Vector2(0, LienzoDelTelefono.LADO_TOCABLE)
 	for boton: Button in [_reanudar, _configuraciones, _logros, _volver_al_menu]:
-		LienzoDeManada.agrandar_en_vertical(
+		LienzoDeManada.agrandar_al_tacto(
 			boton, disponible, tocable, LienzoDelTelefono.LETRA_DE_LECTURA
 		)
-	LienzoDeManada.agrandar_en_vertical(
+	LienzoDeManada.agrandar_al_tacto(
 		_titulo, disponible, Vector2.ZERO, LienzoDelTelefono.LETRA_DE_TITULO
 	)

@@ -106,7 +106,7 @@ func _ready() -> void:
 	set_process(false)
 	_desplazador.gui_input.connect(_al_tocar)
 	_columnas.sort_children.connect(_correr_la_entrada)
-	LienzoDeManada.admitir_vertical(_marco)
+	LienzoDeManada.admitir_diseno_tactil(_marco)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
 	_ajustar_al_viewport()
 
@@ -405,7 +405,7 @@ func _agregar(columna: StringName, alcanzada: bool, imagen: Texture2D, nombre: S
 
 func _ajustar_al_viewport() -> void:
 	var disponible := get_viewport().get_visible_rect().size
-	var vertical := LienzoDeManada.tamano_del_diseno(disponible) == LienzoDeManada.TAMANO_VERTICAL
+	var vertical := LienzoDelTelefono.con_diseno_tactil(disponible)
 	if _en_vertical and not vertical:
 		_lugar_de_la_lista = _desplazador.scroll_vertical
 	MarcoDeMenu.ajustar(_marco, disponible)
@@ -427,7 +427,7 @@ func _acomodar(disponible: Vector2, vertical: bool) -> void:
 		columna.custom_minimum_size.x = ancho
 		var encabezado := columna.get_child(0) as Label
 		encabezado.visible = not vertical
-		LienzoDeManada.agrandar_en_vertical(
+		LienzoDeManada.agrandar_al_tacto(
 			encabezado, disponible, Vector2.ZERO, LienzoDelTelefono.LETRA_DE_TITULO
 		)
 		var desplazable := columna.get_child(1) as ScrollContainer
@@ -436,13 +436,13 @@ func _acomodar(disponible: Vector2, vertical: bool) -> void:
 		)
 	_acomodar_las_entradas(disponible)
 	_acomodar_la_navegacion(disponible, vertical)
-	LienzoDeManada.agrandar_en_vertical(
+	LienzoDeManada.agrandar_al_tacto(
 		_volver,
 		disponible,
 		Vector2(0, LienzoDelTelefono.LADO_TOCABLE),
 		LienzoDelTelefono.LETRA_DE_LECTURA
 	)
-	LienzoDeManada.agrandar_en_vertical(
+	LienzoDeManada.agrandar_al_tacto(
 		_titulo, disponible, Vector2.ZERO, LienzoDelTelefono.LETRA_DE_TITULO
 	)
 
@@ -458,17 +458,17 @@ func _acomodar_la_navegacion(disponible: Vector2, vertical: bool) -> void:
 	_fila.size = Vector2(ancho, LienzoDelTelefono.LADO_TOCABLE)
 	_puntos.position = _fila.position + Vector2(0, _fila.size.y + LienzoDelTelefono.SEPARACION)
 	_puntos.size = Vector2(_fila.size.x, 2.0 * RADIO_DE_LOS_PUNTOS)
-	LienzoDeManada.agrandar_en_vertical(
+	LienzoDeManada.agrandar_al_tacto(
 		_nombre, disponible, Vector2.ZERO, LienzoDelTelefono.LETRA_DE_TITULO
 	)
 	for texto: Label in [_nombre_anterior, _nombre_siguiente]:
-		LienzoDeManada.agrandar_en_vertical(
+		LienzoDeManada.agrandar_al_tacto(
 			texto, disponible, Vector2.ZERO, LienzoDelTelefono.LETRA_DE_LECTURA
 		)
 
 
 func _acomodar_las_entradas(disponible: Vector2) -> void:
-	var vertical := LienzoDeManada.tamano_del_diseno(disponible) == LienzoDeManada.TAMANO_VERTICAL
+	var vertical := LienzoDelTelefono.con_diseno_tactil(disponible)
 	var lado := LADO_DE_LA_IMAGEN_VERTICAL if vertical else LADO_DE_LA_IMAGEN
 	for lista: VBoxContainer in _listas.values():
 		if vertical:
@@ -489,7 +489,7 @@ func _acomodar_las_entradas(disponible: Vector2) -> void:
 				imagen.custom_minimum_size = Vector2(0, ANCHO_DE_LA_COLUMNA_VERTICAL / proporcion)
 			else:
 				imagen.custom_minimum_size = Vector2.ONE * lado
-			LienzoDeManada.agrandar_en_vertical(
+			LienzoDeManada.agrandar_al_tacto(
 				entrada.get_child(1) as Label,
 				disponible,
 				Vector2.ZERO,
