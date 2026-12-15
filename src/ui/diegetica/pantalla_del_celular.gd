@@ -1056,12 +1056,13 @@ func _ancho_del_telefono() -> float:
 
 
 ## Lo que mide el historial del chat, en las unidades del teléfono. En dos columnas es el de la
-## columna derecha.
+## columna derecha: lo que deja la lista, que en una pantalla chica es más que su parte.
 func _ancho_del_historial_en_dos_columnas() -> float:
 	var aire := _aire_de_los_costados()
 	var ancho := _ancho_del_telefono() - aire.x - aire.y
 	if _vista != Vista.CHAT_FIJO:
-		ancho = (ancho - SEPARACION_DE_LAS_COLUMNAS) * (PARTES_DEL_ANCHO - 1.0) / PARTES_DEL_ANCHO
+		ancho -= SEPARACION_DE_LAS_COLUMNAS
+		ancho -= maxf(ancho / PARTES_DEL_ANCHO, _izquierda.get_combined_minimum_size().x)
 	return ancho - 2.0 * LATERAL_DEL_CHAT_EN_VERTICAL
 
 

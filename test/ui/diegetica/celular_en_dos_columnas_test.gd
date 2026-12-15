@@ -454,13 +454,31 @@ func test_la_opcion_y_las_respuestas_quedan_al_pie_de_la_columna_derecha() -> vo
 			assert_float(caja.position.x).is_greater_equal(_en_pantalla(_izquierda()).end.x)
 
 
-func test_la_foto_ocupa_la_columna_y_la_ampliada_la_pantalla() -> void:  # AC-INV-273
+func test_la_foto_ocupa_la_columna_sin_pasar_de_la_pantalla() -> void:  # AC-INV-273
+	for tamano: Vector2i in APAISADOS:
+		await _abrir(tamano)
+		var conversacion := _con_todo(_conversacion())
+		await _abrir_el_chat(conversacion)
+		var foto: TextureButton = _telefono().find_children("*", "TextureButton", true, false)[0]
+		var mensajes: Control = _pantalla.get("_mensajes")
+		assert_float(_en_pantalla(foto).size.x).is_greater_equal(
+			_en_pantalla(mensajes).size.x * 0.85
+		)
+		var pantalla := Rect2(Vector2.ZERO, Vector2(tamano))
+		var derecha: Control = _pantalla.get("_derecha")
+		(
+			assert_bool(pantalla.grow(0.5).encloses(_en_pantalla(derecha)))
+			. override_failure_message(
+				"la columna derecha mide %s en %s" % [_en_pantalla(derecha), tamano]
+			)
+			. is_true()
+		)
+
+
+func test_la_foto_ampliada_ocupa_la_pantalla() -> void:  # AC-INV-273
 	await _abrir(TELEFONO)
 	var conversacion := _con_todo(_conversacion())
 	await _abrir_el_chat(conversacion)
-	var foto: TextureButton = _telefono().find_children("*", "TextureButton", true, false)[0]
-	var mensajes: Control = _pantalla.get("_mensajes")
-	assert_float(_en_pantalla(foto).size.x).is_greater_equal(_en_pantalla(mensajes).size.x * 0.85)
 	var alta := Mensaje.new()
 	alta.foto = PlaceholderTexture2D.new()
 	(alta.foto as PlaceholderTexture2D).size = Vector2(736, 922)
