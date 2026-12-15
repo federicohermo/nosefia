@@ -1154,7 +1154,7 @@ retomar una partida en la jornada 6 DEBE mostrarlos una sola vez, sin leer (BR-I
 ### BR-INV-181 — Con el diseño táctil la reflexión de cierre entra entera
 
 MIENTRAS la pantalla usa el diseño táctil ([`player-actions`](../player-actions/player-actions.md),
-BR-PLY-099), el encabezado, el recuadro con su texto, la flecha, los
+BR-PLY-100), el encabezado, el recuadro con su texto, la flecha, los
 puntos y los botones de la reflexión de cierre DEBEN acomodarse en una columna dentro de la
 pantalla, sin solaparse, con los botones al pie. El texto de cada hipótesis y de cada reflexión
 DEBE entrar entero, y la letra NO DEBE depender de su largo. Como el recuadro tapa el celular,

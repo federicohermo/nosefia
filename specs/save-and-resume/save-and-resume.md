@@ -261,7 +261,7 @@ trabar el menú.
 ### BR-SAV-027 — El menú de inicio, la pausa y la carga se usan con el dedo en apaisado
 
 MIENTRAS la pantalla usa el diseño táctil ([`player-actions`](../player-actions/player-actions.md),
-BR-PLY-099), el menú de inicio, el menú de pausa y la pantalla de carga DEBEN cumplir sus medidas:
+BR-PLY-100), el menú de inicio, el menú de pausa y la pantalla de carga DEBEN cumplir sus medidas:
 cada botón mide al menos 44×44 puntos, cada texto al menos 16, la barra de carga se ve entera, y nada
 queda fuera del área segura. Lo que no entra en el alto DEBE desplazarse con el dedo, con los
 botones principales fijos. CUANDO el modo de entrada cambia con uno de ellos abierto, DEBE
