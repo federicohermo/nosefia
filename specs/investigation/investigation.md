@@ -998,7 +998,7 @@ sin mover lo que se ve ni cortar el arrastre.
 ### BR-INV-194 — Con el diseño táctil el celular es una app a pantalla completa
 
 MIENTRAS la pantalla usa el diseño táctil ([`player-actions`](../player-actions/player-actions.md),
-BR-PLY-099), el celular DEBE ocupar la pantalla entera, como una app del teléfono, sin funda. Su
+BR-PLY-100), el celular DEBE ocupar la pantalla entera, como una app del teléfono, sin funda. Su
 barra de estado DEBE ir en la franja de los botones táctiles de arriba, entre ellos y sin pisarlos.
 Nada más del celular DEBE entrar en esa franja. Al subir y al bajar DEBE entrar y salir por el
 borde inferior de la pantalla.
