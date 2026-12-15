@@ -255,12 +255,6 @@ mesh = SubResource("Caja")
 instance_count = 2
 buffer = PackedFloat32Array(0.012, 0, 0, -0.11, 0, 0.04, 0, 0.137, 0, 0, 0.003, 0.011, 0.012, 0, 0, 0.11, 0, 0.04, 0, 0.137, 0, 0, 0.003, 0.011)
 
-[sub_resource type="MultiMesh" id="LoteCinta"]
-transform_format = 1
-mesh = SubResource("Caja")
-instance_count = 3
-buffer = PackedFloat32Array(0.0886398, -0.0035053, 0, 3.403, 0.0079992, 0.0388422, 0, 1.43, 0, 0, 0.095, 6.255, 0.0889956, -0.00039, 0, 3.403, 0.00089, 0.0389981, 0, 1.457, 0, 0, 0.095, 6.255, 0.088782, 0.0027278, 0, 3.403, -0.0062249, 0.0389045, 0, 1.484, 0, 0, 0.095, 6.255)
-
 [sub_resource type="MultiMesh" id="LoteMuescas"]
 transform_format = 1
 mesh = SubResource("Caja")
@@ -647,12 +641,6 @@ cast_shadow = 0
 gi_mode = 2
 material_override = SubResource("CafeSeco")
 mesh = SubResource("Plano")
-
-[node name="Cinta" type="MultiMeshInstance3D" parent="."]
-cast_shadow = 0
-gi_mode = 2
-material_override = SubResource("Goma")
-multimesh = SubResource("LoteCinta")
 
 [node name="Muescas" type="MultiMeshInstance3D" parent="."]
 cast_shadow = 0
