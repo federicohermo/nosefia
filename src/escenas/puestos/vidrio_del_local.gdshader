@@ -39,11 +39,15 @@ void fragment() {
 	float vinilo = max(banda, linea) * lateral;
 	float agua = lluvia(vec2(mix(punto.x, punto.z, lateral), punto.y))
 		* intensidad_lluvia * max(lateral, step(1.65, punto.x));
-	ALBEDO = mix(tinte * 0.35, vec3(0.87, 0.70, 0.39), vinilo);
+	ALBEDO = mix(tinte * 0.35, vec3(0.05, 0.73, 0.76), vinilo);
 	ROUGHNESS = mix(0.13 + marcas * 0.27, 1.0, exterior);
 	SPECULAR = 0.85 * (1.0 - exterior);
 	vec3 seco = mix(vec3(0.08), vec3(0.24, 0.26, 0.23), exterior) * marcas;
 	EMISSION = tinte * 0.12 + seco + vec3(0.28, 0.36, 0.35) * agua;
 	float opacidad = 0.19 + marcas * mix(0.21, 0.32, exterior) + rasante * 0.46;
-	ALPHA = mix(opacidad + agua * 0.12, 0.84, vinilo);
+	// El vaho se junta en las esquinas frías del paño de las mesas.
+	float esquina = smoothstep(3.35, 5.9, -punto.z + huella * 0.58);
+	float vaho = lateral * esquina * (1.0 - smoothstep(1.1, 2.3, punto.y + marcas * 0.3));
+	ALBEDO += vec3(0.11, 0.15, 0.17) * vaho;
+	ALPHA = mix(opacidad + agua * 0.12 + vaho * 0.26, 0.84, vinilo);
 }

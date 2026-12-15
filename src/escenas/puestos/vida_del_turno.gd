@@ -10,6 +10,7 @@ const EXTREMO := 35.0
 
 var _tiempo := 0.0
 var _proximo_auto := 0.0
+var _inicio_de_contraluz := 0.0
 var _hay_luz := true
 var _estacion: ShaderMaterial
 var _pavimento: ShaderMaterial
@@ -17,6 +18,8 @@ var _estacionado: MeshInstance3D
 var _tubo: StandardMaterial3D
 var _energia: float
 
+@onready var _banquina: MeshInstance3D = $Playa/Banquina
+@onready var _contraluz := _banquina.material_override as ShaderMaterial
 @onready var _sedan: MeshInstance3D = $Playa/Sedan
 @onready var _carroceria := _sedan.get_active_material(0) as ShaderMaterial
 @onready var _cono: Node3D = $Playa/Cono
@@ -53,6 +56,14 @@ func preparar(exterior: Node3D, silla: MeshInstance3D) -> void:
 func abrir_jornada(jornada: int) -> void:
 	_tiempo = 0.0
 	_proximo_auto = 11.0 + jornada % 5 * 3.0
+	_inicio_de_contraluz = 32.0 + 7.0 * (jornada % 4)
+	_banquina.hide()
+	# Se reconstruyen las huellas aunque la partida empiece en una noche avanzada.
+	var transcurridas := jornada - ReglasDeLaPartida.PRIMERA_JORNADA
+	$Almanaque/Dia.text = str(17 + transcurridas)
+	$Remito/Numero.text = "Nº  %06d" % (3148 + transcurridas)
+	$OtraTaza.visible = transcurridas >= 2
+	$Filtracion.scale = Vector3.ONE * (0.76 + 0.09 * transcurridas)
 	_cono.position.x = 1.25 if jornada % 3 != 2 else 6.7
 	_estacionado.visible = jornada % 4 != 3
 	_pavimento.set_shader_parameter("hay_auto", _estacionado.visible)
@@ -112,6 +123,14 @@ func _process(delta: float) -> void:
 	VIDRIO.set_shader_parameter("intensidad_lluvia", 0.85 + viento)
 	_pavimento.set_shader_parameter("lluvia", 0.85 + viento)
 	_lluvia.volume_db = -19.0 + 10.0 * viento
+	# Una sola aparición por turno. La banquina tiene luz propia incluso durante el corte.
+	var desde := _tiempo - _inicio_de_contraluz
+	if desde >= 0.0 and desde < 8.0:
+		_banquina.show()
+		var luz := smoothstep(0.0, 1.3, desde) * (1.0 - smoothstep(5.8, 8.0, desde))
+		_contraluz.set_shader_parameter("luz", luz)
+	elif _banquina.visible:
+		_banquina.hide()
 	if _tiempo >= _proximo_auto:
 		_auto.play()
 		_proximo_auto += 74.0 + 16.0 * sin(_tiempo)

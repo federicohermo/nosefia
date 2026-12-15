@@ -145,6 +145,34 @@ shader = SubResource("HuellaDelAviso")
 [sub_resource type="QuadMesh" id="Plano"]
 size = Vector2(1, 1)
 
+[sub_resource type="Shader" id="Contraluz"]
+code = "shader_type spatial;
+render_mode unshaded, fog_disabled, depth_draw_never;
+
+uniform float luz = 0.0;
+
+void fragment() {
+	// Metros sobre la banquina. La luz detrás de la figura apenas recorta un hombro.
+	vec2 p = vec2(UV.x - 0.5, 1.0 - UV.y) * 3.2;
+	float borde = max(fwidth(p.x), 0.012);
+	float cabeza = length((p - vec2(-0.095, 1.61)) * vec2(1.15, 0.92)) - 0.128;
+	float eje = abs(p.x + 0.055 + 0.045 * (p.y - 1.1));
+	float abrigo = max(eje - 0.254 + 0.04 * p.y, max(0.61 - p.y, p.y - 1.51 + eje * 0.65));
+	float piernas = max(abs(eje - 0.118) - 0.079, p.y - 0.66);
+	float brazo = max(abs(p.x - 0.2 + 0.32 * (p.y - 1.23)) - 0.064, abs(p.y - 1.2) - 0.14);
+	float figura = min(min(cabeza, brazo), min(abrigo, piernas));
+	float sombra = 1.0 - smoothstep(-borde, borde, figura);
+	float radio = length(p - vec2(0.238, 1.34));
+	float bruma = pow(max(0.0, 1.0 - radio * 0.75), 3.0);
+	float foco = 1.0 - smoothstep(0.024, 0.046 + borde, radio);
+	ALBEDO = mix(vec3(0.92, 0.65, 0.35), vec3(0.012, 0.02, 0.029), sombra * (1.0 - foco));
+	ALPHA = luz * mix(bruma * 0.36 + foco * 0.62, 0.92, sombra) * smoothstep(0.0, 0.28, p.y);
+}"
+
+[sub_resource type="ShaderMaterial" id="LuzDeBanquina"]
+resource_local_to_scene = true
+shader = SubResource("Contraluz")
+
 [sub_resource type="Shader" id="MarcasDeTaza"]
 code = "shader_type spatial;
 
@@ -579,6 +607,16 @@ mesh = SubResource("Cilindro")
 
 [node name="Playa" type="Node3D" parent="."]
 
+[node name="Banquina" type="MeshInstance3D" parent="Playa"]
+visible = false
+position = Vector3(-20.6, 1.585, -10.3)
+rotation = Vector3(0, 1.15, 0)
+scale = Vector3(3.2, 3.2, 1)
+cast_shadow = 0
+gi_mode = 0
+material_override = SubResource("LuzDeBanquina")
+mesh = SubResource("Plano")
+
 [node name="Sedan" type="MeshInstance3D" parent="Playa"]
 visible = false
 position = Vector3(-14.8, 0.796, -23)
@@ -743,3 +781,13 @@ multimesh = SubResource("LoteSalidaRuta")
 cast_shadow = 0
 gi_mode = 0
 multimesh = SubResource("LoteFondoRuta")
+
+[node name="OtraTaza" type="MeshInstance3D" parent="."]
+visible = false
+position = Vector3(0.862, 1.152, 3.66)
+rotation = Vector3(-1.570796, -0.9, 0)
+scale = Vector3(0.098, 0.098, 1)
+cast_shadow = 0
+gi_mode = 2
+material_override = SubResource("CafeSeco")
+mesh = SubResource("Plano")
