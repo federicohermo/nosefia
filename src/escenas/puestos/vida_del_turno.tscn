@@ -237,6 +237,54 @@ shader = SubResource("Humedad")
 [sub_resource type="QuadMesh" id="Mancha"]
 size = Vector2(1.12, 0.71)
 
+[sub_resource type="MultiMesh" id="LoteTeclas"]
+transform_format = 1
+mesh = SubResource("Caja")
+instance_count = 15
+buffer = PackedFloat32Array(0.025, 0, 0, -0.045, 0, 0.01, 0, 0.026, 0, 0, 0.024, 0.075, 0.025, 0, 0, -0.015, 0, 0.01, 0, 0.026, 0, 0, 0.024, 0.075, 0.025, 0, 0, 0.015, 0, 0.01, 0, 0.026, 0, 0, 0.024, 0.075, 0.025, 0, 0, 0.045, 0, 0.01, 0, 0.026, 0, 0, 0.024, 0.075, 0.025, 0, 0, -0.045, 0, 0.01, 0, 0.026, 0, 0, 0.024, 0.043, 0.025, 0, 0, -0.015, 0, 0.01, 0, 0.026, 0, 0, 0.024, 0.043, 0.025, 0, 0, 0.015, 0, 0.01, 0, 0.026, 0, 0, 0.024, 0.043, 0.025, 0, 0, 0.045, 0, 0.01, 0, 0.026, 0, 0, 0.024, 0.043, 0.025, 0, 0, -0.045, 0, 0.01, 0, 0.026, 0, 0, 0.024, 0.011, 0.025, 0, 0, -0.015, 0, 0.01, 0, 0.026, 0, 0, 0.024, 0.011, 0.025, 0, 0, 0.015, 0, 0.01, 0, 0.026, 0, 0, 0.024, 0.011, 0.025, 0, 0, 0.045, 0, 0.01, 0, 0.026, 0, 0, 0.024, 0.011, 0.025, 0, 0, -0.045, 0, 0.01, 0, 0.026, 0, 0, 0.024, -0.021, 0.025, 0, 0, -0.015, 0, 0.01, 0, 0.026, 0, 0, 0.024, -0.021, 0.025, 0, 0, 0.015, 0, 0.01, 0, 0.026, 0, 0, 0.024, -0.021)
+
+[sub_resource type="MultiMesh" id="LoteRenglones"]
+transform_format = 1
+mesh = SubResource("Caja")
+instance_count = 5
+buffer = PackedFloat32Array(0.122, 0, 0, 0, 0, 0.002, 0, 0.033, 0, 0, 0.003, 0.002, 0.122, 0, 0, 0, 0, 0.002, 0, 0.009, 0, 0, 0.003, 0.002, 0.122, 0, 0, 0, 0, 0.002, 0, -0.015, 0, 0, 0.003, 0.002, 0.122, 0, 0, 0, 0, 0.002, 0, -0.039, 0, 0, 0.003, 0.002, 0.122, 0, 0, 0, 0, 0.002, 0, -0.063, 0, 0, 0.003, 0.002)
+
+[sub_resource type="MultiMesh" id="LoteGanchos"]
+transform_format = 1
+mesh = SubResource("Caja")
+instance_count = 2
+buffer = PackedFloat32Array(0.012, 0, 0, -0.11, 0, 0.04, 0, 0.137, 0, 0, 0.003, 0.011, 0.012, 0, 0, 0.11, 0, 0.04, 0, 0.137, 0, 0, 0.003, 0.011)
+
+[sub_resource type="MultiMesh" id="LoteCinta"]
+transform_format = 1
+mesh = SubResource("Caja")
+instance_count = 3
+buffer = PackedFloat32Array(0.0886398, -0.0035053, 0, 3.403, 0.0079992, 0.0388422, 0, 1.43, 0, 0, 0.095, 6.255, 0.0889956, -0.00039, 0, 3.403, 0.00089, 0.0389981, 0, 1.457, 0, 0, 0.095, 6.255, 0.088782, 0.0027278, 0, 3.403, -0.0062249, 0.0389045, 0, 1.484, 0, 0, 0.095, 6.255)
+
+[sub_resource type="MultiMesh" id="LoteMuescas"]
+transform_format = 1
+mesh = SubResource("Caja")
+instance_count = 4
+buffer = PackedFloat32Array(0.004, 0, 0, 1.674, 0, 0.004, 0, 1.054, 0, 0, 0.048, 3.23, 0.004, 0, 0, 1.674, 0, 0.0039551, -0.006127, 1.048, 0, 0.0005978, 0.0405396, 3.242, 0.004, 0, 0, 1.674, 0, 0.0038213, -0.0100477, 1.042, 0, 0.0011821, 0.0324814, 3.254, 0.004, 0, 0, 1.674, 0, 0.0036018, -0.0117441, 1.036, 0, 0.0017399, 0.0243121, 3.266)
+
+[sub_resource type="MultiMesh" id="LoteEntradaRuta"]
+transform_format = 1
+mesh = SubResource("Matorral")
+instance_count = 4
+buffer = PackedFloat32Array(2.15304, 0, 0.757843, -15.1, 0, 0.98, 0, 0.472, -2.50088, 0, 0.652438, -13.9, 2.11347, 0, 0.783327, -15.9, 0, 1.81, 0, 0.887, -2.66331, 0, 0.62161, -16.4, 2.76699, 0, 0.737931, -17.2, 0, 2.95, 0, 1.457, -3.02552, 0, 0.674876, -18.1, 1.16441, 0, 0.777072, -15.9, 0, 0.71, 0, 0.337, -1.43758, 0, 0.629412, -12.3)
+
+[sub_resource type="MultiMesh" id="LoteSalidaRuta"]
+transform_format = 1
+mesh = SubResource("Matorral")
+instance_count = 4
+buffer = PackedFloat32Array(-1.82307, 0, 0.668056, -15.3, 0, 1.64, 0, 0.802, -1.63674, 0, -0.744111, 17.95, -1.94734, 0, 0.778073, -14.7, 0, 2.64, 0, 1.302, -2.41203, 0, -0.628174, 18.8, -1.79947, 0, 0.515501, -13.8, 0, 1.72, 0, 0.842, -1.08255, 0, -0.856889, 17.7, -1.79947, 0, 0.515501, -17.4, 0, 0.86, 0, 0.412, -1.08255, 0, -0.856889, 19.4)
+
+[sub_resource type="MultiMesh" id="LoteFondoRuta"]
+transform_format = 1
+mesh = SubResource("Matorral")
+instance_count = 3
+buffer = PackedFloat32Array(-0.601582, 0, 0.980225, -21.2, 0, 1.35, 0, 0.657, -2.97988, 0, -0.197889, 8.7, -0.599603, 0, 0.980225, -21.8, 0, 1.68, 0, 0.822, -2.97008, 0, -0.197889, 9.9, 0.318317, 0, 0.997495, -20.6, 0, 1.24, 0, 0.602, -4.48873, 0, 0.0707372, -3.1)
+
 [node name="VidaDelTurno" type="Node3D"]
 script = ExtResource("vida")
 
@@ -332,21 +380,11 @@ shaded = true
 gi_mode = 2
 modulate = Color(0.17, 0.13, 0.08, 1)
 
-[node name="Gancho1" type="MeshInstance3D" parent="Almanaque"]
-position = Vector3(-0.11, 0.137, 0.011)
-scale = Vector3(0.012, 0.04, 0.003)
+[node name="Ganchos" type="MultiMeshInstance3D" parent="Almanaque"]
 cast_shadow = 0
 gi_mode = 2
 material_override = SubResource("Acero")
-mesh = SubResource("Caja")
-
-[node name="Gancho23" type="MeshInstance3D" parent="Almanaque"]
-position = Vector3(0.11, 0.137, 0.011)
-scale = Vector3(0.012, 0.04, 0.003)
-cast_shadow = 0
-gi_mode = 2
-material_override = SubResource("Acero")
-mesh = SubResource("Caja")
+multimesh = SubResource("LoteGanchos")
 
 [node name="Remito" type="Node3D" parent="."]
 position = Vector3(-2.357, 1.77, 5.437)
@@ -380,45 +418,11 @@ shaded = true
 gi_mode = 2
 modulate = Color(0.5, 0.1, 0.05, 1)
 
-[node name="Renglon0" type="MeshInstance3D" parent="Remito"]
-position = Vector3(0, 0.033, 0.002)
-scale = Vector3(0.122, 0.002, 0.003)
+[node name="Renglones" type="MultiMeshInstance3D" parent="Remito"]
 cast_shadow = 0
 gi_mode = 2
 material_override = SubResource("Ocre")
-mesh = SubResource("Caja")
-
-[node name="Renglon1" type="MeshInstance3D" parent="Remito"]
-position = Vector3(0, 0.009, 0.002)
-scale = Vector3(0.122, 0.002, 0.003)
-cast_shadow = 0
-gi_mode = 2
-material_override = SubResource("Ocre")
-mesh = SubResource("Caja")
-
-[node name="Renglon2" type="MeshInstance3D" parent="Remito"]
-position = Vector3(0, -0.015, 0.002)
-scale = Vector3(0.122, 0.002, 0.003)
-cast_shadow = 0
-gi_mode = 2
-material_override = SubResource("Ocre")
-mesh = SubResource("Caja")
-
-[node name="Renglon3" type="MeshInstance3D" parent="Remito"]
-position = Vector3(0, -0.039, 0.002)
-scale = Vector3(0.122, 0.002, 0.003)
-cast_shadow = 0
-gi_mode = 2
-material_override = SubResource("Ocre")
-mesh = SubResource("Caja")
-
-[node name="Renglon4" type="MeshInstance3D" parent="Remito"]
-position = Vector3(0, -0.063, 0.002)
-scale = Vector3(0.122, 0.002, 0.003)
-cast_shadow = 0
-gi_mode = 2
-material_override = SubResource("Ocre")
-mesh = SubResource("Caja")
+multimesh = SubResource("LoteRenglones")
 
 [node name="Sello" type="MeshInstance3D" parent="Remito"]
 position = Vector3(0.026, -0.098, 0.002)
@@ -464,125 +468,11 @@ gi_mode = 2
 material_override = SubResource("Yerba")
 mesh = SubResource("Caja")
 
-[node name="Tecla0" type="MeshInstance3D" parent="Calculadora"]
-position = Vector3(-0.045, 0.026, 0.075)
-scale = Vector3(0.025, 0.01, 0.024)
+[node name="Teclas" type="MultiMeshInstance3D" parent="Calculadora"]
 cast_shadow = 0
 gi_mode = 2
 material_override = SubResource("Tecla")
-mesh = SubResource("Caja")
-
-[node name="Tecla1" type="MeshInstance3D" parent="Calculadora"]
-position = Vector3(-0.015, 0.026, 0.075)
-scale = Vector3(0.025, 0.01, 0.024)
-cast_shadow = 0
-gi_mode = 2
-material_override = SubResource("Tecla")
-mesh = SubResource("Caja")
-
-[node name="Tecla2" type="MeshInstance3D" parent="Calculadora"]
-position = Vector3(0.015, 0.026, 0.075)
-scale = Vector3(0.025, 0.01, 0.024)
-cast_shadow = 0
-gi_mode = 2
-material_override = SubResource("Tecla")
-mesh = SubResource("Caja")
-
-[node name="Tecla3" type="MeshInstance3D" parent="Calculadora"]
-position = Vector3(0.045, 0.026, 0.075)
-scale = Vector3(0.025, 0.01, 0.024)
-cast_shadow = 0
-gi_mode = 2
-material_override = SubResource("Tecla")
-mesh = SubResource("Caja")
-
-[node name="Tecla4" type="MeshInstance3D" parent="Calculadora"]
-position = Vector3(-0.045, 0.026, 0.043)
-scale = Vector3(0.025, 0.01, 0.024)
-cast_shadow = 0
-gi_mode = 2
-material_override = SubResource("Tecla")
-mesh = SubResource("Caja")
-
-[node name="Tecla5" type="MeshInstance3D" parent="Calculadora"]
-position = Vector3(-0.015, 0.026, 0.043)
-scale = Vector3(0.025, 0.01, 0.024)
-cast_shadow = 0
-gi_mode = 2
-material_override = SubResource("Tecla")
-mesh = SubResource("Caja")
-
-[node name="Tecla6" type="MeshInstance3D" parent="Calculadora"]
-position = Vector3(0.015, 0.026, 0.043)
-scale = Vector3(0.025, 0.01, 0.024)
-cast_shadow = 0
-gi_mode = 2
-material_override = SubResource("Tecla")
-mesh = SubResource("Caja")
-
-[node name="Tecla7" type="MeshInstance3D" parent="Calculadora"]
-position = Vector3(0.045, 0.026, 0.043)
-scale = Vector3(0.025, 0.01, 0.024)
-cast_shadow = 0
-gi_mode = 2
-material_override = SubResource("Tecla")
-mesh = SubResource("Caja")
-
-[node name="Tecla8" type="MeshInstance3D" parent="Calculadora"]
-position = Vector3(-0.045, 0.026, 0.011)
-scale = Vector3(0.025, 0.01, 0.024)
-cast_shadow = 0
-gi_mode = 2
-material_override = SubResource("Tecla")
-mesh = SubResource("Caja")
-
-[node name="Tecla9" type="MeshInstance3D" parent="Calculadora"]
-position = Vector3(-0.015, 0.026, 0.011)
-scale = Vector3(0.025, 0.01, 0.024)
-cast_shadow = 0
-gi_mode = 2
-material_override = SubResource("Tecla")
-mesh = SubResource("Caja")
-
-[node name="Tecla10" type="MeshInstance3D" parent="Calculadora"]
-position = Vector3(0.015, 0.026, 0.011)
-scale = Vector3(0.025, 0.01, 0.024)
-cast_shadow = 0
-gi_mode = 2
-material_override = SubResource("Tecla")
-mesh = SubResource("Caja")
-
-[node name="Tecla11" type="MeshInstance3D" parent="Calculadora"]
-position = Vector3(0.045, 0.026, 0.011)
-scale = Vector3(0.025, 0.01, 0.024)
-cast_shadow = 0
-gi_mode = 2
-material_override = SubResource("Tecla")
-mesh = SubResource("Caja")
-
-[node name="Tecla12" type="MeshInstance3D" parent="Calculadora"]
-position = Vector3(-0.045, 0.026, -0.021)
-scale = Vector3(0.025, 0.01, 0.024)
-cast_shadow = 0
-gi_mode = 2
-material_override = SubResource("Tecla")
-mesh = SubResource("Caja")
-
-[node name="Tecla13" type="MeshInstance3D" parent="Calculadora"]
-position = Vector3(-0.015, 0.026, -0.021)
-scale = Vector3(0.025, 0.01, 0.024)
-cast_shadow = 0
-gi_mode = 2
-material_override = SubResource("Tecla")
-mesh = SubResource("Caja")
-
-[node name="Tecla14" type="MeshInstance3D" parent="Calculadora"]
-position = Vector3(0.015, 0.026, -0.021)
-scale = Vector3(0.025, 0.01, 0.024)
-cast_shadow = 0
-gi_mode = 2
-material_override = SubResource("Tecla")
-mesh = SubResource("Caja")
+multimesh = SubResource("LoteTeclas")
 
 [node name="Tecla15" type="MeshInstance3D" parent="Calculadora"]
 position = Vector3(0.045, 0.026, -0.021)
@@ -758,67 +648,17 @@ gi_mode = 2
 material_override = SubResource("CafeSeco")
 mesh = SubResource("Plano")
 
-[node name="Cinta0" type="MeshInstance3D" parent="."]
-position = Vector3(3.403, 1.43, 6.255)
-rotation = Vector3(0, 0, 0.09)
-scale = Vector3(0.089, 0.039, 0.095)
+[node name="Cinta" type="MultiMeshInstance3D" parent="."]
 cast_shadow = 0
 gi_mode = 2
 material_override = SubResource("Goma")
-mesh = SubResource("Caja")
+multimesh = SubResource("LoteCinta")
 
-[node name="Cinta1" type="MeshInstance3D" parent="."]
-position = Vector3(3.403, 1.457, 6.255)
-rotation = Vector3(0, 0, 0.01)
-scale = Vector3(0.089, 0.039, 0.095)
-cast_shadow = 0
-gi_mode = 2
-material_override = SubResource("Goma")
-mesh = SubResource("Caja")
-
-[node name="Cinta2" type="MeshInstance3D" parent="."]
-position = Vector3(3.403, 1.484, 6.255)
-rotation = Vector3(0, 0, -0.07)
-scale = Vector3(0.089, 0.039, 0.095)
-cast_shadow = 0
-gi_mode = 2
-material_override = SubResource("Goma")
-mesh = SubResource("Caja")
-
-[node name="Muesca0" type="MeshInstance3D" parent="."]
-position = Vector3(1.674, 1.054, 3.23)
-scale = Vector3(0.004, 0.004, 0.048)
+[node name="Muescas" type="MultiMeshInstance3D" parent="."]
 cast_shadow = 0
 gi_mode = 2
 material_override = SubResource("Ocre")
-mesh = SubResource("Caja")
-
-[node name="Muesca1" type="MeshInstance3D" parent="."]
-position = Vector3(1.674, 1.048, 3.242)
-rotation = Vector3(0.15, 0, 0)
-scale = Vector3(0.004, 0.004, 0.041)
-cast_shadow = 0
-gi_mode = 2
-material_override = SubResource("Ocre")
-mesh = SubResource("Caja")
-
-[node name="Muesca2" type="MeshInstance3D" parent="."]
-position = Vector3(1.674, 1.042, 3.254)
-rotation = Vector3(0.3, 0, 0)
-scale = Vector3(0.004, 0.004, 0.034)
-cast_shadow = 0
-gi_mode = 2
-material_override = SubResource("Ocre")
-mesh = SubResource("Caja")
-
-[node name="Muesca3" type="MeshInstance3D" parent="."]
-position = Vector3(1.674, 1.036, 3.266)
-rotation = Vector3(0.45, 0, 0)
-scale = Vector3(0.004, 0.004, 0.027)
-cast_shadow = 0
-gi_mode = 2
-material_override = SubResource("Ocre")
-mesh = SubResource("Caja")
+multimesh = SubResource("LoteMuescas")
 
 [node name="Mata0" type="MultiMeshInstance3D" parent="Playa"]
 position = Vector3(0, 0, 0)
@@ -901,90 +741,17 @@ gi_mode = 2
 material_override = SubResource("Acero")
 mesh = SubResource("Punta")
 
-[node name="Arbusto0" type="MeshInstance3D" parent="Playa"]
-position = Vector3(-15.1, 0.472, -13.9)
-rotation = Vector3(0, 0.86, 0)
-scale = Vector3(3.3, 0.98, 1)
+[node name="EntradaRuta" type="MultiMeshInstance3D" parent="Playa"]
 cast_shadow = 0
 gi_mode = 0
-mesh = SubResource("Matorral")
+multimesh = SubResource("LoteEntradaRuta")
 
-[node name="Arbusto1" type="MeshInstance3D" parent="Playa"]
-position = Vector3(-15.9, 0.887, -16.4)
-rotation = Vector3(0, 0.9, 0)
-scale = Vector3(3.4, 1.81, 1)
+[node name="SalidaRuta" type="MultiMeshInstance3D" parent="Playa"]
 cast_shadow = 0
 gi_mode = 0
-mesh = SubResource("Matorral")
+multimesh = SubResource("LoteSalidaRuta")
 
-[node name="Arbusto2" type="MeshInstance3D" parent="Playa"]
-position = Vector3(-17.2, 1.457, -18.1)
-rotation = Vector3(0, 0.83, 0)
-scale = Vector3(4.1, 2.95, 1)
+[node name="FondoRuta" type="MultiMeshInstance3D" parent="Playa"]
 cast_shadow = 0
 gi_mode = 0
-mesh = SubResource("Matorral")
-
-[node name="Arbusto3" type="MeshInstance3D" parent="Playa"]
-position = Vector3(-15.9, 0.337, -12.3)
-rotation = Vector3(0, 0.89, 0)
-scale = Vector3(1.85, 0.71, 1)
-cast_shadow = 0
-gi_mode = 0
-mesh = SubResource("Matorral")
-
-[node name="Arbusto4" type="MeshInstance3D" parent="Playa"]
-position = Vector3(-15.3, 0.802, 17.95)
-rotation = Vector3(0, 2.41, 0)
-scale = Vector3(2.45, 1.64, 1)
-cast_shadow = 0
-gi_mode = 0
-mesh = SubResource("Matorral")
-
-[node name="Arbusto5" type="MeshInstance3D" parent="Playa"]
-position = Vector3(-14.7, 1.302, 18.8)
-rotation = Vector3(0, 2.25, 0)
-scale = Vector3(3.1, 2.64, 1)
-cast_shadow = 0
-gi_mode = 0
-mesh = SubResource("Matorral")
-
-[node name="Arbusto6" type="MeshInstance3D" parent="Playa"]
-position = Vector3(-13.8, 0.842, 17.7)
-rotation = Vector3(0, 2.6, 0)
-scale = Vector3(2.1, 1.72, 1)
-cast_shadow = 0
-gi_mode = 0
-mesh = SubResource("Matorral")
-
-[node name="Arbusto7" type="MeshInstance3D" parent="Playa"]
-position = Vector3(-17.4, 0.412, 19.4)
-rotation = Vector3(0, 2.6, 0)
-scale = Vector3(2.1, 0.86, 1)
-cast_shadow = 0
-gi_mode = 0
-mesh = SubResource("Matorral")
-
-[node name="Arbusto8" type="MeshInstance3D" parent="Playa"]
-position = Vector3(-21.2, 0.657, 8.7)
-rotation = Vector3(0, 1.77, 0)
-scale = Vector3(3.04, 1.35, 1)
-cast_shadow = 0
-gi_mode = 0
-mesh = SubResource("Matorral")
-
-[node name="Arbusto9" type="MeshInstance3D" parent="Playa"]
-position = Vector3(-21.8, 0.822, 9.9)
-rotation = Vector3(0, 1.77, 0)
-scale = Vector3(3.03, 1.68, 1)
-cast_shadow = 0
-gi_mode = 0
-mesh = SubResource("Matorral")
-
-[node name="Arbusto10" type="MeshInstance3D" parent="Playa"]
-position = Vector3(-20.6, 0.602, -3.1)
-rotation = Vector3(0, 1.5, 0)
-scale = Vector3(4.5, 1.24, 1)
-cast_shadow = 0
-gi_mode = 0
-mesh = SubResource("Matorral")
+multimesh = SubResource("LoteFondoRuta")
