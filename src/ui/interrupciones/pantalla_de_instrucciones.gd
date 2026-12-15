@@ -586,15 +586,17 @@ func _disponer() -> void:
 			ARRIBA_DEL_RETRATO, franja / _marco.scale.y + LienzoDelTelefono.SEPARACION
 		)
 		var pie := _marco.size.y - LienzoDelTelefono.AIRE - ALTO_DEL_BOTON
-		var ancho := _marco.size.x - 2 * MARGEN
+		var carril := LienzoDelTelefono.carril_de_lectura(_marco.size.x, MARGEN)
+		var izquierda := carril.x
+		var ancho := carril.y
 		var busto := Vector2(_lugares_apaisados[_retrato].size.x, ALTO_DEL_BUSTO)
 		var abajo_del_busto := arriba + ALTO_DEL_BUSTO * ESCALA_DEL_RETRATO_EN_VERTICAL
-		var x_del_nombre := MARGEN + busto.x * ESCALA_DEL_RETRATO_EN_VERTICAL + 40.0
-		var ancho_del_nombre := _marco.size.x - MARGEN - x_del_nombre
+		var x_del_nombre := izquierda + busto.x * ESCALA_DEL_RETRATO_EN_VERTICAL + 40.0
+		var ancho_del_nombre := izquierda + ancho - x_del_nombre
 		var inicio := abajo_del_busto + 40.0
 		var oficina := _enrique.get_parent() as Control
 		lugares = {
-			_recuadro: Rect2(MARGEN, inicio, ancho, pie - inicio - 32),
+			_recuadro: Rect2(izquierda, inicio, ancho, pie - inicio - 32),
 			_pie: Rect2(x_del_nombre, arriba + 8, ancho_del_nombre, 80),
 			_contador: Rect2(x_del_nombre, arriba + 100, ancho_del_nombre, 64),
 			_progreso:
@@ -604,11 +606,11 @@ func _disponer() -> void:
 				ancho_del_nombre,
 				ALTO_DEL_PROGRESO
 			),
-			_botones: Rect2(MARGEN, pie, ancho, ALTO_DEL_BOTON),
+			_botones: Rect2(izquierda, pie, ancho, ALTO_DEL_BOTON),
 			_volver: Rect2(0, 0, ANCHO_DE_VOLVER, ALTO_DEL_BOTON),
 			_siguiente:
 			Rect2(ANCHO_DE_VOLVER + 24, 0, ancho - ANCHO_DE_VOLVER - 24, ALTO_DEL_BOTON),
-			_retrato: Rect2(Vector2(MARGEN, arriba), busto),
+			_retrato: Rect2(Vector2(izquierda, arriba), busto),
 			oficina: Rect2(_lugares_apaisados[oficina].position, busto - Vector2(4, 0)),
 		}
 	_pie.text = _nombre_del_jefe.text if _vertical else _nota_del_celular

@@ -837,7 +837,9 @@ lista se cierra o se oculta con un arrastre en curso, el arrastre DEBE terminar.
 
 MIENTRAS la pantalla usa el diseño táctil (BR-PLY-099), la computadora, el programa de tickets,
 las notas y la ventanilla —el panel de cobro y el diálogo— DEBEN usar un diseño propio sobre un
-lienzo de al menos 1080 de ancho que llene la pantalla. Nada de lo que se lee ni se toca DEBE quedar debajo de
+lienzo de al menos 1080 de ancho que llene la pantalla. En apaisado táctil, la ventanilla y el
+programa de tickets DEBEN repartir su contenido en columnas: el alto de un teléfono apaisado no
+alcanza para apilarlo. Nada de lo que se lee ni se toca DEBE quedar debajo de
 la franja de arriba de BR-PLY-082. Lo que no entra DEBE desplazarse con el dedo, y al soltarlo en
 movimiento DEBE seguir con la inercia del celular. Los botones principales DEBEN ir al pie, fijos mientras
 el contenido se desplaza. En apaisado sin modo táctil DEBEN verse como siempre. CUANDO la
@@ -858,7 +860,8 @@ que se lee al menos 16 puntos.
 MIENTRAS la pantalla usa el diseño táctil (BR-PLY-099), los menús y las lecturas —las
 instrucciones del jefe, el epílogo, la pantalla de final y las hipótesis— DEBEN dejar el aire del
 diseño táctil: un
-margen fijo, mayor que cero, respecto de los bordes del área segura. Un menú DEBE dejarlo arriba y
+margen fijo, mayor que cero, respecto de los bordes del área segura. En apaisado táctil una lectura
+DEBE ir centrada y no pasar de un ancho de lectura: más ancha, sus renglones no se siguen. Un menú DEBE dejarlo arriba y
 abajo. Una lectura DEBE dejarlo debajo de los botones del pie. El bloque de un menú DEBE ir junto
 —el título, el contenido y el botón del pie— y centrado en el alto cuando entra. SI no entra,
 ENTONCES DEBE ocupar el alto sin perder el aire. Mientras la cuenta pide el email o el código, su bloque DEBE
@@ -874,7 +877,9 @@ escritorio** en los demás casos. La pantalla cuadrada cuenta como apaisada. Nin
 decidir su diseño por su cuenta. El **diseño táctil** es el vertical o el apaisado táctil: los dos
 DEBEN usar el mismo diseño y la misma escala, que mide en puntos de la pantalla. Una pantalla más
 grande DEBE dar más lugar y no letras más grandes. El lado corto del lienzo DEBE medir al menos 360
-puntos: en una pantalla de lado corto menor, el lienzo DEBE achicarse entero.
+puntos, y se mide con el lado corto de la pantalla y no con el del área segura: lo que quitan la
+isla o el indicador de inicio NO DEBE achicar las letras. En una pantalla de lado corto menor, el
+lienzo DEBE achicarse entero.
 
 MIENTRAS la pantalla usa el diseño táctil, cada pantalla de esta lista DEBE cumplir las reglas de
 esta capacidad: el menú de inicio, la pausa, Configuraciones con todas sus pestañas, la pantalla
@@ -883,8 +888,9 @@ las hipótesis y la reflexión de cierre, el epílogo, la pantalla de final, la 
 el programa de tickets, las notas y la ventanilla. Cada botón, fila, pestaña, casilla y barra que se
 toca DEBE medir al menos 44×44 puntos, y cada texto que se lee al menos 16 puntos, a 390×844 en
 vertical y a 844×390 y 1180×820 en apaisado táctil. Nada de lo que se toca o se lee DEBE quedar
-fuera del área segura ni debajo de la franja de arriba de los controles táctiles (BR-PLY-082). Lo
-que no entra en el alto DEBE desplazarse con el dedo, con la inercia de BR-PLY-093, y los botones
+fuera del área segura. Las lecturas y los puestos tampoco DEBEN quedar debajo de la franja de
+arriba de los controles táctiles (BR-PLY-082): los menús se abren con el juego en pausa o antes de
+jugar, sin controles. Lo que no entra en el alto DEBE desplazarse con el dedo, con la inercia de BR-PLY-093, y los botones
 principales de cada pantalla DEBEN quedar fijos al pie mientras el contenido se desplaza.
 
 CUANDO el modo de entrada cambia, o la pantalla gira, con una pantalla abierta, el sistema DEBE
@@ -894,11 +900,6 @@ ticket y el texto del diálogo. SI el toque que activa el modo táctil cae sobre
 el botón DEBE apretarse como siempre, y la pantalla DEBE reacomodarse cuando se levanta el dedo.
 En apaisado de escritorio, cada pantalla DEBE verse como antes de este diseño, y en vertical nada
 cambia.
-
-La ventanilla, el programa de tickets y las notas DEBEN usar el diseño táctil en apaisado sólo
-CUANDO el lienzo tiene el alto que piden (el de la ventanilla, la más alta): en una pantalla de
-lado corto menor, como un teléfono de 844×390, DEBEN conservar el apaisado de escritorio con los
-controles táctiles de siempre (OQ-PLY-009).
 
 ## Criterios de aceptación
 
@@ -2287,8 +2288,9 @@ con modo táctil ENTONCES es el apaisado táctil, y sin modo táctil el apaisado
 una pantalla cuadrada con modo táctil ENTONCES es el apaisado táctil. DADO un ancho o un alto que
 no es positivo ENTONCES es el apaisado de escritorio. DADO 844×390 con modo táctil ENTONCES el
 lienzo mide 360 puntos de lado corto como mínimo y su escala es la de 390×844; DADO 1180×820 ENTONCES
-la escala es la misma y el lienzo tiene más lugar. DADO 667×375 ENTONCES rige la misma escala, y DADO
-640×320 ENTONCES el lienzo se achica entero.
+la escala es la misma y el lienzo tiene más lugar. DADO 667×375 y 640×360, también con el área segura
+de un teléfono con isla, ENTONCES rige la misma escala y la letra de lectura mide al menos 16 puntos,
+y DADO 640×320 ENTONCES el lienzo se achica entero.
 
 ### AC-PLY-301 — En apaisado táctil se acierta y se lee *(verifica BR-PLY-099)*
 
@@ -2320,9 +2322,8 @@ ENTONCES nada cambia.
 
 ### AC-PLY-305 — Los puestos en apaisado táctil *(verifica BR-PLY-094, BR-PLY-095)*
 
-DADO el modo táctil en 1180×820, y la computadora también en 844×390, CUANDO se abre la
-computadora, el programa de tickets, una nota con imagen o la ventanilla ENTONCES cada una usa el
-diseño de BR-PLY-094: todo lo
+DADO el modo táctil en 844×390 y en 1180×820 CUANDO se abre la computadora, el programa de
+tickets, una nota con imagen o la ventanilla ENTONCES cada una usa el diseño de BR-PLY-094: todo lo
 que se lee y se toca queda dentro de la pantalla y fuera de la franja de arriba, ningún botón,
 renglón ni fila mide menos de 44 puntos de lado ni ningún texto menos de 16, y la imagen de la nota
 entra entera. DADO las cantidades anotadas del registro, un producto en un renglón del ticket y un
@@ -2334,7 +2335,8 @@ siguen abiertos, con lo mismo cargado.
 DADO el modo táctil en 844×390 CUANDO se abre el menú de pausa, Configuraciones, las instrucciones
 del jefe, las hipótesis, el epílogo o la pantalla de final ENTONCES arriba y abajo del bloque queda
 al menos el aire del diseño táctil, adentro del área segura, y donde el bloque no entra ocupa el
-alto sin perder ese aire.
+alto sin perder ese aire. DADO las instrucciones del jefe, las hipótesis, el epílogo y la pantalla
+de final en 1180×820 ENTONCES lo que se lee queda centrado y no mide más de un ancho de lectura.
 
 ## No objetivos
 
@@ -2433,13 +2435,6 @@ alto sin perder ese aire.
   - Decide: el dueño del repo, jugando.
   - Bloquea: nada; mientras se decide, es mayor que uno y menor que el de correr sin peso
     (BR-PLY-061).
-
-- **OQ-PLY-009 — ¿Cómo entran la ventanilla, los tickets y las notas en un teléfono apaisado?**
-  - Por qué sigue abierta: el diseño táctil de esos tres puestos es una columna que pide más alto
-    del que tiene un teléfono de 844×390; el diseño de Figma no trae una composición apaisada.
-  - Decide: el dueño del repo con game design, sobre una composición apaisada de cada uno.
-  - Bloquea: que esos tres puestos usen el diseño táctil en 844×390. Mientras se decide, siguen
-    con el apaisado de escritorio y los controles táctiles de siempre.
 
 - **OQ-PLY-008 — ¿Cómo se deja el charco de agua con el dedo?**
   - Por qué sigue abierta: el charco (BR-CLN-024) sale del secundario sobre piso despejado, y la

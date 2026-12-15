@@ -276,7 +276,9 @@ func _ver_notas(abiertas: bool) -> void:
 
 
 func _disponer_la_lectura() -> void:
-	var ancho := _lienzo.size.x - 2 * MARGEN
+	var carril := LienzoDelTelefono.carril_de_lectura(_lienzo.size.x, MARGEN)
+	var izquierda := carril.x
+	var ancho := carril.y
 	var accion_y := _lienzo.size.y - LienzoDelTelefono.AIRE - 144.0
 	var navegacion_y := accion_y - 164.0
 	var fin := navegacion_y if _anterior.visible else accion_y
@@ -304,12 +306,12 @@ func _disponer_la_lectura() -> void:
 	# La lectura se apoya sobre los botones, como un diálogo: el aire queda arriba.
 	var alto := fin - INICIO_DE_LECTURA - 32.0
 	var a_la_vista := minf(alto, _hoja.size.y)
-	_ubicar(_ventana, Rect2(MARGEN, INICIO_DE_LECTURA + alto - a_la_vista, ancho, a_la_vista))
+	_ubicar(_ventana, Rect2(izquierda, INICIO_DE_LECTURA + alto - a_la_vista, ancho, a_la_vista))
 	var mitad := (ancho - 24.0) / 2
-	_ubicar(_anterior, Rect2(MARGEN, navegacion_y, mitad, 140))
-	_ubicar(_siguiente, Rect2(MARGEN + mitad + 24.0, navegacion_y, mitad, 140))
-	_ubicar(_notas, Rect2(MARGEN, accion_y, mitad, 144))
-	_ubicar(_accion, Rect2(MARGEN + mitad + 24, accion_y, mitad, 144))
+	_ubicar(_anterior, Rect2(izquierda, navegacion_y, mitad, 140))
+	_ubicar(_siguiente, Rect2(izquierda + mitad + 24.0, navegacion_y, mitad, 140))
+	_ubicar(_notas, Rect2(izquierda, accion_y, mitad, 144))
+	_ubicar(_accion, Rect2(izquierda + mitad + 24, accion_y, mitad, 144))
 	for boton: Button in [_accion, _anterior, _siguiente, _notas]:
 		boton.add_theme_font_size_override("font_size", 52)
 

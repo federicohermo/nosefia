@@ -124,6 +124,8 @@ func ajustar_a(disponible: Vector2) -> void:
 	_lectura.offset_top = 0.0 if vertical else -350.0
 	_lectura.offset_bottom = 380.0 if vertical else 410.0
 	var margen := MARGEN_DEL_TEXTO_VERTICAL if vertical else _margen_apaisado
+	if LienzoDelTelefono.es_apaisada_tactil(disponible):
+		margen = LienzoDelTelefono.carril_de_lectura(_marco.size.x, margen).x
 	_contenido.offset_left = margen
 	_contenido.offset_right = -margen
 	_texto.add_theme_font_size_override(

@@ -163,7 +163,19 @@ func test_en_tablet_apaisada_la_x_no_tapa_el_titulo_del_panel() -> void:  # AC-P
 	_dedo(0, _punto_de_la_mirada(), true)
 	_dedo(0, _punto_de_la_mirada(), false)
 	await _cuadros(4)
-	_afirmar_libre_de_la_x(titulo, _panel().get("_marco"))
+	var marco: Control = _panel().get("_marco")
+	_afirmar_libre_de_la_x(titulo, marco)
+	# La cabecera que enmarca el título lo acompaña: no pisa la X, lo encierra entero y lo deja a
+	# la distancia de siempre de su borde izquierdo.
+	var escala := marco.get_global_transform_with_canvas().get_scale().x
+	var letras := _letras(titulo)
+	assert_bool(cabecera.is_visible_in_tree()).is_true()
+	assert_bool(_rect(cabecera).intersects(_rect(_control(ControlesTactiles.SALIDA)))).is_false()
+	var hueco := letras[0].position.x - _rect(cabecera).position.x
+	assert_float(hueco).is_equal_approx(PanelDeLaVentanilla.RELLENO * escala, 3.0)
+	assert_float(letras[-1].end.x).is_less_equal(_rect(cabecera).end.x + 0.5)
+	var margen := LienzoDelTelefono.MARGEN * escala
+	assert_float(_rect(cabecera).end.x).is_equal_approx(_rect(marco).end.x - margen, 0.5)
 	_mover_el_mouse()
 	await _cuadros(4)
 	assert_that(_rect(cabecera)).is_equal(lugar)
@@ -187,7 +199,7 @@ func test_el_pedido_se_arrastra() -> void:  # AC-PLY-242
 
 
 func test_el_panel_entra_con_el_diseno_tactil() -> void:  # AC-PLY-243, AC-PLY-305
-	for tamano: Vector2i in [VERTICAL, ANGOSTO, ALTO, TABLET, TABLET_APAISADA]:
+	for tamano: Vector2i in [VERTICAL, ANGOSTO, ALTO, TABLET, APAISADO, TABLET_APAISADA]:
 		await _con_el_panel_de_cobro(tamano)
 		assert_bool((_panel().get("_marco") as Control).is_visible_in_tree()).is_true()
 		_afirmar_lienzo_del_telefono(_panel().get("_marco"))
@@ -209,7 +221,7 @@ func test_el_panel_entra_con_el_diseno_tactil() -> void:  # AC-PLY-243, AC-PLY-3
 		for control in a_la_vista:
 			_adentro(control)
 		_afirmar_libre_la_franja(a_la_vista, "ventanilla %s" % tamano)
-		if tamano == VERTICAL:
+		if tamano in [VERTICAL, APAISADO]:
 			_afirmar_legible(_panel().get("_marco"), "ventanilla")
 			_afirmar_tocables(_botones(_panel()), "ventanilla")
 		_almacen.free()
@@ -260,3 +272,16 @@ func test_el_dialogo_entra_en_vertical_y_rotar_no_lo_pierde() -> void:  # AC-PLY
 	await _cuadros(4)
 	assert_that(_rect(_burbuja())).is_equal(antes)
 	assert_str(_texto().text).is_equal(texto)
+
+
+func test_cambiar_el_modo_no_cierra_el_dialogo_ni_cambia_su_texto() -> void:  # AC-PLY-305
+	await _con_un_comprador_hablando()
+	var texto := _texto().text
+	var detector: DetectorDeModoDeEntrada = auto_free(DetectorDeModoDeEntrada.new())
+	add_child(detector)
+	for modo: M in [M.TECLADO_Y_MOUSE, M.TACTIL]:
+		detector.preferir(modo)
+		get_window().size_changed.emit()
+		await _cuadros(4)
+		assert_bool(_puesto().get("_abierta")).is_true()
+		assert_str(_texto().text).is_equal(texto)

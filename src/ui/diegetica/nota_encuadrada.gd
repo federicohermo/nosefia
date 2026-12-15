@@ -22,12 +22,15 @@ const ALTO_DE_LA_SALIDA := 60.0
 var _tachados: Array[ColorRect] = []
 var _filas_tachadas: Array[int] = []
 var _papel_apaisado := Vector2.ZERO
+var _letra_de_los_renglones := 0
+var _nota: NotaPegada
 
 
 func _ready() -> void:
 	_salida.text = LienzoDeManada.TEXTO_DE_SALIDA
 	RotuloDeSalida.poner_en(_salida)
 	_papel_apaisado = _papel.position
+	_letra_de_los_renglones = _renglones.get_theme_font_size("font_size")
 	get_viewport().size_changed.connect(_ajustar)
 	add_to_group(PilaDeNotificaciones.GRUPO_DE_ABAJO)
 	_ajustar()
@@ -35,6 +38,7 @@ func _ready() -> void:
 
 
 func mostrar(nota: NotaPegada, imagen: Texture2D) -> void:
+	_nota = nota
 	_titulo.text = nota.titulo()
 	_renglones.text = texto_de_renglones(nota)
 	_imagen.texture = imagen
@@ -96,17 +100,18 @@ func _pintar_tachados(nota: NotaPegada) -> void:
 
 func _ajustar() -> void:
 	var pantalla := get_viewport().get_visible_rect().size
-	var vertical := LienzoDelTelefono.ajustar(_marco, pantalla, true)
+	var vertical := LienzoDelTelefono.ajustar(_marco, pantalla)
 	var libre := LienzoDelTelefono.libre(_marco, pantalla)
 	LienzoDelTelefono.letra(_salida, LienzoDelTelefono.LETRA_DE_LECTURA, vertical)
 	LienzoDelTelefono.colocar(
 		_salida,
 		pantalla,
-		Rect2(libre.position.x, libre.end.y - ALTO_DE_LA_SALIDA, libre.size.x, ALTO_DE_LA_SALIDA),
-		true
+		Rect2(libre.position.x, libre.end.y - ALTO_DE_LA_SALIDA, libre.size.x, ALTO_DE_LA_SALIDA)
 	)
-	libre.size.y -= ALTO_DE_LA_SALIDA + LienzoDelTelefono.SEPARACION
-	LienzoDelTelefono.colocar(_imagen, pantalla, libre, true)
+	# En apaisado táctil la salida no se ve: su lugar es alto para la nota.
+	if not LienzoDelTelefono.es_apaisada_tactil(pantalla):
+		libre.size.y -= ALTO_DE_LA_SALIDA + LienzoDelTelefono.SEPARACION
+	LienzoDelTelefono.colocar(_imagen, pantalla, libre)
 	_papel.scale = Vector2.ONE
 	_papel.position = _papel_apaisado
 	if vertical:
@@ -114,6 +119,22 @@ func _ajustar() -> void:
 		var hoja := _papel.size * escala
 		_papel.scale = Vector2.ONE * escala
 		_papel.position = libre.position + (libre.size - hoja) / 2.0
+		_letra_de_la_hoja(escala)
+	else:
+		_renglones.add_theme_font_size_override("font_size", _letra_de_los_renglones)
+		_pintar_tachados_de_la_nota()
+
+
+## La hoja se achica para entrar en el alto: sus renglones crecen lo justo para seguir leyéndose.
+func _letra_de_la_hoja(escala: float) -> void:
+	var letra := maxi(_letra_de_los_renglones, ceili(LienzoDelTelefono.LETRA_DE_LECTURA / escala))
+	_renglones.add_theme_font_size_override("font_size", letra)
+	_pintar_tachados_de_la_nota()
+
+
+func _pintar_tachados_de_la_nota() -> void:
+	if _nota != null:
+		_pintar_tachados(_nota)
 
 
 static func texto_de_renglones(nota: NotaPegada) -> String:

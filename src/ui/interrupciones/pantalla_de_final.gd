@@ -105,13 +105,12 @@ func _ajustar_al_viewport() -> void:
 	contenido.anchor_bottom = 1.0 if vertical else 0.5
 	var medio := 496.0 if vertical else 520.0
 	if LienzoDelTelefono.es_apaisada_tactil(disponible):
-		medio = (
-			minf(_marco.size.x - 2.0 * LienzoDelTelefono.MARGEN, LienzoDelTelefono.ANCHO_DE_LECTURA)
-			/ 2.0
-		)
+		medio = LienzoDelTelefono.carril_de_lectura(_marco.size.x).y / 2.0
 	contenido.offset_left = -medio
 	contenido.offset_right = medio
-	contenido.offset_top = 412.0 if vertical else -272.0
+	contenido.offset_top = -272.0
+	if vertical:
+		contenido.offset_top = maxf(412.0, LienzoDelTelefono.libre(_marco, disponible).position.y)
 	contenido.offset_bottom = -LienzoDelTelefono.AIRE if vertical else 296.0
 	# En vertical el aire se reparte arriba y abajo del bloque: el título queda en el medio de lo
 	# que dejan libre la barra y los botones.
