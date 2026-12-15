@@ -429,6 +429,13 @@ func test_el_historial_muestra_tres_burbujas_con_la_cabecera_de_un_renglon() -> 
 		assert_float(_en_pantalla(titulo).get_center().y).is_equal_approx(
 			_en_pantalla(foto).get_center().y, 2.0
 		)
+	var cabecera: Control = _pantalla.get("_cabecera")
+	assert_float(cabecera.custom_minimum_size.y).is_equal(0.0)
+	var de_la_escena: Control = auto_free(ESCENA.instantiate()).get("_cabecera")
+	assert_float(de_la_escena.custom_minimum_size.y).is_greater(0.0)
+	await _girar(VERTICAL)
+	await _cuadros()
+	assert_float(cabecera.custom_minimum_size.y).is_equal(de_la_escena.custom_minimum_size.y)
 
 
 func test_entra_y_sale_por_el_borde_inferior() -> void:  # AC-INV-271
@@ -524,6 +531,7 @@ func test_las_opciones_y_las_respuestas_del_pie_van_en_un_renglon() -> void:  # 
 			_en_pantalla(botones[0]).end.x
 		)
 		_en_un_renglon("las respuestas", tamano)
+		await _arrastrar_las_respuestas_de_costado()
 		_pantalla.mostrar_chat(conversacion, conversacion.mensajes, false, 1)
 		_pantalla.mostrar_opcion("Seguir")
 		await _cuadros()
@@ -698,6 +706,21 @@ func test_arrastrar_la_lista_no_mueve_el_chat_ni_abre_otro() -> void:  # AC-INV-
 	_dedo(_deslizar(sobre_el_chat, Vector2(0, 100)), false)
 	assert_int(chat.scroll_vertical).is_not_equal(del_chat)
 	assert_int(lista.scroll_vertical).is_equal(antes)
+
+
+## Con un ancho que no entra, un arrastre sobre un botón desplaza el carril y el pie no crece.
+func _arrastrar_las_respuestas_de_costado() -> void:
+	var carril: ScrollContainer = _pantalla.get("_carril_de_respuestas")
+	var respuestas: Control = _pantalla.get("_respuestas")
+	respuestas.custom_minimum_size.x = carril.size.x * 2.0
+	await _cuadros()
+	var alto := _en_pantalla(_pantalla.get("_pie")).size.y
+	assert_int(carril.scroll_horizontal).is_equal(0)
+	var sobre_un_boton := _en_pantalla(respuestas.get_child(0) as Control).get_center()
+	_dedo(_deslizar(sobre_un_boton, Vector2(-100, 0)), false)
+	assert_int(carril.scroll_horizontal).is_greater(0)
+	assert_float(_en_pantalla(_pantalla.get("_pie")).size.y).is_equal(alto)
+	respuestas.custom_minimum_size.x = 0.0
 
 
 func _entregar(evento: InputEvent) -> void:

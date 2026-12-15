@@ -56,8 +56,6 @@ const SEPARACION_DE_LAS_COLUMNAS := 24.0
 ## Lo que una foto deja libre en el historial de la columna del chat: el aire de la burbuja y la
 ## barra de desplazamiento.
 const AIRE_DE_LA_FOTO_EN_COLUMNA := 48.0
-## El alto de la cabecera de un chat en vertical. En dos columnas la cabecera es un renglón.
-const ALTO_DE_LA_CABECERA := 94.0
 const MARGEN_DE_LA_CABECERA_EN_COLUMNAS := 8
 ## Lo que separa a la X de salida y al botón del celular de lo que tienen al lado, en unidades del
 ## diseño de los controles táctiles.
@@ -233,6 +231,8 @@ var _se_deslizo: bool = false
 var _con_velo: bool = true
 var _respuestas: BoxContainer = null
 var _carril_de_respuestas: ScrollContainer = null
+## El alto con el que la escena declara la cabecera, para devolvérselo al salir de dos columnas.
+var _alto_de_la_cabecera: float = 0.0
 var _capturas: Dictionary[String, Texture2D] = {}
 var _vista: Vista = Vista.NINGUNA
 ## Con la misma curva y duración que sube el celular. Su avance es cuánto del chat se ve:
@@ -267,6 +267,7 @@ var _scroll_arrastrado: ScrollContainer
 
 
 func _ready() -> void:
+	_alto_de_la_cabecera = _cabecera.custom_minimum_size.y
 	# El respaldo pertenece a este celular; el FontFile del tema compartido no se modifica.
 	_fuente_del_chat = FontVariation.new()
 	_fuente_del_chat.base_font = _adjunto.get_theme_font("normal_font")
@@ -1481,7 +1482,7 @@ func _margen_de_la_cabecera() -> int:
 
 ## En dos columnas la cabecera de un chat es un renglón: la foto y el nombre, sin el rol.
 func _poner_la_cabecera_en_un_renglon(dos: bool) -> void:
-	_cabecera.custom_minimum_size.y = 0.0 if dos else ALTO_DE_LA_CABECERA
+	_cabecera.custom_minimum_size.y = 0.0 if dos else _alto_de_la_cabecera
 	if _cabecera.has_theme_stylebox_override(&"panel"):
 		var estilo := _cabecera.get_theme_stylebox(&"panel") as StyleBoxFlat
 		estilo.set_content_margin_all(_margen_de_la_cabecera())
@@ -1812,6 +1813,7 @@ func _ofrecer_las_respuestas(se_ofrecen: bool) -> void:
 	if se_ofrecen:
 		_carril_de_respuestas = ScrollContainer.new()
 		_carril_de_respuestas.name = "CarrilDeRespuestas"
+		ArrastreDeLista.en(_carril_de_respuestas, true)
 		_respuestas = BoxContainer.new()
 		_respuestas.name = "Respuestas"
 		_respuestas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
