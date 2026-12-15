@@ -97,70 +97,70 @@ material = SubResource("Cafe")
 position = Vector3(0, 0, 0)
 
 [node name="Cielorraso" type="MeshInstance3D" parent="Mostrador"]
-position = Vector3(-0.27, 3.184, 4.39)
-scale = Vector3(4.42, 0.63, 3.78)
+position = Vector3(-0.505, 3.184, 4.67)
+scale = Vector3(3.95, 0.63, 3.22)
 gi_mode = 2
 mesh = SubResource("Caja")
 material_override = SubResource("Fondo")
 
 [node name="Frente" type="MeshInstance3D" parent="Mostrador"]
-position = Vector3(-0.25, 3.068, 2.48)
-scale = Vector3(4.46, 0.436, 0.07)
+position = Vector3(-0.485, 3.068, 3.04)
+scale = Vector3(3.99, 0.436, 0.07)
 gi_mode = 2
 mesh = SubResource("Caja")
 material_override = SubResource("Petroleo")
 
 [node name="Lateral" type="MeshInstance3D" parent="Mostrador"]
-position = Vector3(1.945, 3.068, 4.3975)
-scale = Vector3(0.07, 0.436, 3.765)
+position = Vector3(1.475, 3.068, 4.6775)
+scale = Vector3(0.07, 0.436, 3.205)
 gi_mode = 2
 mesh = SubResource("Caja")
 material_override = SubResource("Petroleo")
 
 [node name="PerfilFrente" type="MeshInstance3D" parent="Mostrador"]
-position = Vector3(-0.25, 3.314, 2.4375)
-scale = Vector3(4.5, 0.06, 0.025)
+position = Vector3(-0.485, 3.314, 2.9975)
+scale = Vector3(4.03, 0.06, 0.025)
 gi_mode = 2
 mesh = SubResource("Caja")
 material_override = SubResource("Hierro")
 
 [node name="PerfilLateral" type="MeshInstance3D" parent="Mostrador"]
-position = Vector3(1.99, 3.314, 4.365)
-scale = Vector3(0.02, 0.06, 3.83)
+position = Vector3(1.52, 3.314, 4.645)
+scale = Vector3(0.02, 0.06, 3.27)
 gi_mode = 2
 mesh = SubResource("Caja")
 material_override = SubResource("Hierro")
 
 [node name="FileteFrente" type="MeshInstance3D" parent="Mostrador"]
-position = Vector3(-0.25, 2.904, 2.4375)
-scale = Vector3(4.5, 0.023, 0.025)
+position = Vector3(-0.485, 2.904, 2.9975)
+scale = Vector3(4.03, 0.023, 0.025)
 gi_mode = 2
 mesh = SubResource("Caja")
 material_override = SubResource("Ocre")
 
 [node name="FileteLateral" type="MeshInstance3D" parent="Mostrador"]
-position = Vector3(1.99, 2.904, 4.365)
-scale = Vector3(0.02, 0.023, 3.83)
+position = Vector3(1.52, 2.904, 4.645)
+scale = Vector3(0.02, 0.023, 3.27)
 gi_mode = 2
 mesh = SubResource("Caja")
 material_override = SubResource("Ocre")
 
 [node name="TuboCaja" type="MeshInstance3D" parent="Mostrador"]
-position = Vector3(-0.53, 2.86, 3.39)
-scale = Vector3(2.68, 0.029, 0.086)
+position = Vector3(-0.82, 2.86, 3.56)
+scale = Vector3(2.38, 0.029, 0.086)
 gi_mode = 2
 mesh = SubResource("Caja")
 material_override = SubResource("Difusor")
 
 [node name="TuboCafe" type="MeshInstance3D" parent="Mostrador"]
-position = Vector3(1.32, 2.86, 4.69)
-scale = Vector3(0.086, 0.029, 2.49)
+position = Vector3(1.04, 2.86, 4.89)
+scale = Vector3(0.086, 0.029, 2.09)
 gi_mode = 2
 mesh = SubResource("Caja")
 material_override = SubResource("Difusor")
 
 [node name="Caja" type="Label3D" parent="Mostrador"]
-position = Vector3(-0.55, 3.095, 2.435)
+position = Vector3(-0.485, 3.095, 2.995)
 rotation = Vector3(0, 3.14159, 0)
 text = "C A J A"
 font_size = 96
@@ -171,7 +171,7 @@ shaded = true
 gi_mode = 2
 
 [node name="Cafe" type="Label3D" parent="Mostrador"]
-position = Vector3(1.988, 3.095, 4.39)
+position = Vector3(1.518, 3.095, 4.67)
 rotation = Vector3(0, 1.570796, 0)
 text = "C A F É   /   2 4  H"
 font_size = 96
@@ -323,7 +323,7 @@ mesh = SubResource("Plato")
 material_override = SubResource("Difusor")
 
 [node name="Gondolas" type="Node3D" parent="."]
-position = Vector3(0, 0, 0)
+position = Vector3(0, 0.14, 0)
 
 [node name="Cabecera" type="MeshInstance3D" parent="Gondolas"]
 position = Vector3(7.57, 2.322, -3.21)
@@ -515,6 +515,27 @@ scale = Vector3(0.08, 0.2, 7.67)
 gi_mode = 2
 mesh = SubResource("Caja")
 material_override = SubResource("Hierro")
+
+[node name="PerfilFrente" type="MeshInstance3D" parent="Encuentros"]
+position = Vector3(4.74, 3.294, 6.195)
+scale = Vector3(6.26, 0.4, 0.17)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Hierro")
+
+[node name="FranjaFrente" type="MeshInstance3D" parent="Encuentros"]
+position = Vector3(4.74, 3.271, 6.096)
+scale = Vector3(6.26, 0.28, 0.035)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Petroleo")
+
+[node name="FileteFrente" type="MeshInstance3D" parent="Encuentros"]
+position = Vector3(4.74, 3.178, 6.072)
+scale = Vector3(6.26, 0.033, 0.023)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("Ocre")
 
 [node name="Barra" type="Node3D" parent="."]
 position = Vector3(0, 0, 0)
