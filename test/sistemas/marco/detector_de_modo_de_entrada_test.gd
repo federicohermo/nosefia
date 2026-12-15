@@ -159,3 +159,51 @@ func test_sin_partida_de_prueba_la_url_no_cambia_nada() -> void:
 	detector.aplicar_la_prueba(null)
 	detector.aplicar_la_prueba(PartidaDePrueba.desde_busqueda("?joystick=1"))
 	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_false()
+
+
+func _dedo(apoyado: bool) -> InputEventScreenTouch:
+	var toque := _toque()
+	toque.pressed = apoyado
+	return toque
+
+
+func _cambios_de_diseno() -> Array[int]:
+	var cuenta: Array[int] = [0]
+	get_viewport().size_changed.connect(func() -> void: cuenta[0] += 1)
+	return cuenta
+
+
+func test_el_cambio_de_modo_reacomoda_las_pantallas_al_levantar_el_dedo() -> void:  # AC-PLY-303
+	var detector := _detector()
+	var cambios := _cambios_de_diseno()
+	detector.atender(_dedo(true))
+	await await_idle_frame()
+	assert_int(cambios[0]).is_equal(0)
+	detector.atender(_dedo(false))
+	await await_idle_frame()
+	assert_int(cambios[0]).is_equal(1)
+
+
+func test_el_cambio_de_modo_con_el_mouse_apoyado_espera_a_soltarlo() -> void:  # AC-PLY-303
+	var detector := _detector(M.TECLADO_Y_MOUSE)
+	var cambios := _cambios_de_diseno()
+	detector.atender(_clic())
+	detector.preferir(M.TACTIL)
+	await await_idle_frame()
+	assert_int(cambios[0]).is_equal(0)
+	var suelto := _clic()
+	suelto.pressed = false
+	detector.atender(suelto)
+	await await_idle_frame()
+	assert_int(cambios[0]).is_equal(1)
+
+
+func test_el_cambio_sin_dedos_apoyados_reacomoda_en_el_cuadro() -> void:  # AC-PLY-303
+	var detector := _detector()
+	var cambios := _cambios_de_diseno()
+	detector.preferir(M.TACTIL)
+	await await_idle_frame()
+	assert_int(cambios[0]).is_equal(1)
+	detector.preferir(M.TACTIL)
+	await await_idle_frame()
+	assert_int(cambios[0]).is_equal(1)

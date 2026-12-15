@@ -7,6 +7,10 @@ const ANGOSTO := Vector2i(360, 800)
 const ALTO := Vector2i(430, 932)
 const TABLET := Vector2i(820, 1180)
 const VERTICALES: Array[Vector2i] = [VERTICAL, ANGOSTO, ALTO, TABLET]
+## El diseño táctil también vale apaisado: el teléfono y la tablet de lado.
+const CON_EL_DISENO_TACTIL: Array[Vector2i] = [
+	VERTICAL, ANGOSTO, ALTO, TABLET, APAISADO, TABLET_APAISADA
+]
 const RESTAR := "Restar"
 const UNIDADES := "Unidades"
 const SUMAR := "Sumar"
@@ -145,7 +149,7 @@ func _afirmar_vertical(pantalla: Node, marco: Control, tocables: Array, donde: S
 	_afirmar_lienzo_del_telefono(marco)
 	_afirmar_adentro(pantalla, "%s %s" % [donde, tamano])
 	_afirmar_libre_la_franja(_a_la_vista(pantalla), "%s %s" % [donde, tamano])
-	if tamano == VERTICAL:
+	if tamano in [VERTICAL, APAISADO]:
 		if not _textos_visibles(pantalla).is_empty():
 			_afirmar_legible(pantalla, donde)
 		if not tocables.is_empty():
@@ -292,11 +296,11 @@ func test_el_selector_se_usa_a_toques() -> void:  # AC-PLY-242
 	assert_object(selector.elegido()).is_null()
 
 
-func test_la_computadora_entra_en_vertical() -> void:  # AC-PLY-243
+func test_la_computadora_entra_con_el_diseno_tactil() -> void:  # AC-PLY-243, AC-PLY-305
 	var jornada := ReglasDeLaPartida.PRIMERA_JORNADA
 	while not Apertura.pide(jornada, Tarea.Tipo.RESPONDER_QUEJAS):
 		jornada += 1
-	for tamano: Vector2i in VERTICALES:
+	for tamano: Vector2i in CON_EL_DISENO_TACTIL:
 		get_window().size = tamano
 		await _abrir(M.TACTIL, Partida.desde({"jornada": jornada}))
 		_computadora().call("abrir")
@@ -316,8 +320,8 @@ func test_la_computadora_entra_en_vertical() -> void:  # AC-PLY-243
 		_almacen.free()
 
 
-func test_el_programa_de_tickets_entra_en_vertical() -> void:  # AC-PLY-243
-	for tamano: Vector2i in VERTICALES:
+func test_el_programa_de_tickets_entra_con_el_diseno_tactil() -> void:  # AC-PLY-243, AC-PLY-305
+	for tamano: Vector2i in CON_EL_DISENO_TACTIL:
 		get_window().size = tamano
 		await _abrir(M.TACTIL, Partida.desde({"jornada": GeneradorDeTickets.JORNADA_SIN_LECTOR}))
 		_caja().call("abrir")
@@ -330,14 +334,14 @@ func test_el_programa_de_tickets_entra_en_vertical() -> void:  # AC-PLY-243
 		var lista: Control = selector.get_node("Lista")
 		var pantalla := Rect2(Vector2.ZERO, Vector2(tamano)).grow(0.5)
 		assert_bool(pantalla.encloses(_rect(lista))).is_true()
-		if tamano == VERTICAL:
+		if tamano in [VERTICAL, APAISADO]:
 			_afirmar_legible(lista, "lista de tickets")
 			_afirmar_tocables(_botones(lista), "lista de tickets")
 		_almacen.free()
 
 
-func test_las_notas_entran_en_vertical() -> void:  # AC-PLY-243
-	for tamano: Vector2i in VERTICALES:
+func test_las_notas_entran_con_el_diseno_tactil() -> void:  # AC-PLY-243, AC-PLY-305
+	for tamano: Vector2i in CON_EL_DISENO_TACTIL:
 		get_window().size = tamano
 		await _abrir()
 		for con_imagen: bool in [false, true]:

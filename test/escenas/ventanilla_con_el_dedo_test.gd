@@ -191,8 +191,8 @@ func test_el_pedido_se_arrastra() -> void:  # AC-PLY-242
 	assert_int(lista.scroll_vertical).is_greater(0)
 
 
-func test_el_panel_entra_en_vertical() -> void:  # AC-PLY-243
-	for tamano: Vector2i in [VERTICAL, ANGOSTO, ALTO, TABLET]:
+func test_el_panel_entra_con_el_diseno_tactil() -> void:  # AC-PLY-243, AC-PLY-305
+	for tamano: Vector2i in [VERTICAL, ANGOSTO, ALTO, TABLET, APAISADO, TABLET_APAISADA]:
 		await _con_el_panel_de_cobro(tamano)
 		assert_bool((_panel().get("_marco") as Control).is_visible_in_tree()).is_true()
 		_afirmar_lienzo_del_telefono(_panel().get("_marco"))
@@ -214,7 +214,7 @@ func test_el_panel_entra_en_vertical() -> void:  # AC-PLY-243
 		for control in a_la_vista:
 			_adentro(control)
 		_afirmar_libre_la_franja(a_la_vista, "ventanilla %s" % tamano)
-		if tamano == VERTICAL:
+		if tamano in [VERTICAL, APAISADO]:
 			_afirmar_legible(_panel().get("_marco"), "ventanilla")
 			_afirmar_tocables(_botones(_panel()), "ventanilla")
 		_almacen.free()
