@@ -2296,8 +2296,8 @@ y DADO 640×320 ENTONCES el lienzo se achica entero.
 
 DADO el modo táctil en 844×390 y en 1180×820 CUANDO se abre cada pantalla de la lista de BR-PLY-099
 ENTONCES cada botón, fila, pestaña, casilla y barra que se toca mide al menos 44×44 puntos, cada
-texto que se lee mide al menos 16 puntos, y nada queda fuera del área segura ni debajo de la franja
-de arriba de los controles táctiles. DADO la misma pantalla en 1180×820 ENTONCES las medidas son
+texto que se lee mide al menos 16 puntos, y nada queda fuera del área segura. DADO una lectura o
+un puesto ENTONCES tampoco queda debajo de la franja de arriba de los controles táctiles. DADO la misma pantalla en 1180×820 ENTONCES las medidas son
 las de 844×390.
 
 ### AC-PLY-302 — Lo que no entra se desplaza *(verifica BR-PLY-099, BR-PLY-093)*
