@@ -7,6 +7,7 @@ const MARQUESINA_SIN_LAMPARA := preload("res://assets/environments/canopy_withou
 const PROYECCION := preload("res://src/escenas/puestos/exterior_fotografico.gdshader")
 const PAVIMENTO := preload("res://src/escenas/puestos/pavimento_del_exterior.gdshader")
 const VEREDA := preload("res://src/escenas/puestos/vereda_del_exterior.gdshader")
+const ESCALA_AUTO := 1.32
 const ALTURA_DEL_UMBRAL := 0.10223747
 const ALTURA_DEL_SUELO := ALTURA_DEL_UMBRAL - 0.12
 const ORIGEN := Vector3(-1.4, 1.8, -1.3)
@@ -68,10 +69,9 @@ func _ready() -> void:
 	suelo.set_shader_parameter(
 		"surtidor_lejano", (_pie(Vector2(0.4045, 0.5697)) + _pie(Vector2(0.4741, 0.5699))) * 0.5
 	)
-	suelo.set_shader_parameter(
-		"auto_estacionado",
-		(_pie(Vector2(0.32489, 0.55911)) + _pie(Vector2(0.35292, 0.55826))) * 0.5
-	)
+	var apoyo_auto := (_pie(Vector2(0.32489, 0.55911)) + _pie(Vector2(0.35292, 0.55826))) * 0.5
+	suelo.set_shader_parameter("auto_estacionado", apoyo_auto)
+	suelo.set_shader_parameter("escala_auto", ESCALA_AUTO)
 	for limites: Rect2 in [
 		Rect2(-18, -24, 13.30, 39),
 		Rect2(-4.70, -8.25, 2.22, 23.25),
@@ -141,7 +141,7 @@ func _ready() -> void:
 			]
 		)
 	)
-	_tarjeta(
+	var auto := _tarjeta(
 		"Auto",
 		PackedVector2Array(
 			[
@@ -213,6 +213,9 @@ func _ready() -> void:
 			]
 		)
 	)
+	# Escalar desde las ruedas conserva el contacto con el asfalto.
+	auto.scale = Vector3.ONE * ESCALA_AUTO
+	auto.position = apoyo_auto * (1.0 - ESCALA_AUTO)
 	_tarjeta(
 		"Poste",
 		PackedVector2Array(
@@ -274,7 +277,7 @@ func _tarjeta(
 	material: ShaderMaterial,
 	apoyos: PackedVector2Array = PackedVector2Array(),
 	bordes_elevados: PackedVector2Array = PackedVector2Array()
-) -> void:
+) -> MeshInstance3D:
 	# Los pies definen el plano. Cambiar el jugador no cambia la cámara de la fotografía.
 	var a := _pie(pie_a)
 	var b := _pie(pie_b)
@@ -292,7 +295,7 @@ func _tarjeta(
 			# Desplazar sobre el rayo conserva la silueta; cambiar sólo Y aplastaba el recorte.
 			punto = ORIGEN + rayo * ((altura - ORIGEN.y) / rayo.y)
 		puntos.append(punto)
-	_malla(nombre, puntos, Geometry2D.triangulate_polygon(contorno), material)
+	return _malla(nombre, puntos, Geometry2D.triangulate_polygon(contorno), material)
 
 
 func _malla(

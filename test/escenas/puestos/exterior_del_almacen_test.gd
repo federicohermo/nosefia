@@ -13,7 +13,9 @@ func _almacen() -> Node3D:
 
 func _caras_del_pavimento(almacen: Node3D) -> PackedVector3Array:
 	var caras := PackedVector3Array()
-	for malla: MeshInstance3D in almacen.get_node("Exterior").get_children():
+	for malla: MeshInstance3D in almacen.get_node("Exterior").find_children(
+		"*", "MeshInstance3D", false, false
+	):
 		if malla.name.begins_with("Pavimento") or malla.name.begins_with("Vereda"):
 			caras.append_array(malla.global_transform * malla.mesh.get_faces())
 	assert_int(caras.size()).is_greater(0)

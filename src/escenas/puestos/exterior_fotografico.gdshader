@@ -26,7 +26,11 @@ vec2 proyectar_fondo(vec3 punto) {
 	return vec2(u, horizonte - focal.y * q.y / max(profundidad, 0.001));
 }
 
+// El recorte mantiene las coordenadas de la foto al escalar la malla.
+varying vec3 punto_de_la_foto;
+
 void vertex() {
+	punto_de_la_foto = VERTEX;
 	punto_mundial = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
@@ -45,7 +49,7 @@ vec3 senalizar_surtidor(vec3 foto, vec2 pixel) {
 }
 
 void fragment() {
-	vec2 uv = proyectar(punto_mundial);
+	vec2 uv = proyectar(punto_de_la_foto);
 	if (fondo_continuo) {
 		uv = proyectar_fondo(punto_mundial);
 	}

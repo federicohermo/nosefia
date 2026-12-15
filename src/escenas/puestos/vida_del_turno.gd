@@ -12,6 +12,7 @@ var _estacionado: MeshInstance3D
 var _tubo: StandardMaterial3D
 var _energia: float
 
+@onready var _sedan: MeshInstance3D = $Playa/Sedan
 @onready var _cono: Node3D = $Playa/Cono
 @onready var _persiana: Node3D = $"../Ventanal/Persiana4"
 @onready var _motor: AudioStreamPlayer3D = $Compresor
@@ -25,7 +26,7 @@ func _ready() -> void:
 
 func preparar(exterior: Node3D, silla: MeshInstance3D) -> void:
 	$Playa.reparent(exterior)
-	_auto.finished.connect(_apagar_faroles)
+	_auto.finished.connect(_terminar_paso)
 	_estacion = (
 		(exterior.get_node("Estacion") as MeshInstance3D).material_override as ShaderMaterial
 	)
@@ -50,7 +51,7 @@ func abrir_jornada(jornada: int) -> void:
 	_estacionado.visible = jornada % 4 != 3
 	_pavimento.set_shader_parameter("hay_auto", _estacionado.visible)
 	_pavimento.set_shader_parameter("posicion_cono", _cono.position)
-	_pavimento.set_shader_parameter("paso", 0.0)
+	_terminar_paso()
 	_encender_marquesina(0.0)
 	_auto.stop()
 	_lluvia.play()
@@ -63,8 +64,17 @@ func cambiar_luz(hay_luz: bool) -> void:
 		_motor.stop()
 
 
-func _apagar_faroles() -> void:
-	_pavimento.set_shader_parameter("paso", 0.0)
+func _terminar_paso() -> void:
+	_sedan.hide()
+	_pavimento.set_shader_parameter("auto_en_ruta", false)
+
+
+func _ubicar_auto(avance: float) -> void:
+	_sedan.position.z = lerpf(-23.0, 23.0, avance)
+	_auto.global_position = _sedan.global_position
+	_sedan.show()
+	_pavimento.set_shader_parameter("posicion_auto", _sedan.global_position)
+	_pavimento.set_shader_parameter("auto_en_ruta", true)
 
 
 func _encender_marquesina(intensidad: float) -> void:
@@ -87,8 +97,7 @@ func _process(delta: float) -> void:
 	if _auto.playing:
 		# La luz recorre la ruta al ritmo del audio, aun si se pausa la partida.
 		var avance := _auto.get_playback_position() / _auto.stream.get_length()
-		_auto.position.z = lerpf(-23.0, 23.0, avance)
-		_pavimento.set_shader_parameter("paso", avance)
+		_ubicar_auto(avance)
 	if _hay_luz:
 		_actualizar_electricidad(delta)
 

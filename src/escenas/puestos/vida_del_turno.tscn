@@ -8,6 +8,18 @@
 
 [ext_resource type="AudioStream" path="res://assets/audio/AMB_PROXIMIDAD_PasoRuta.ogg" id="PasoRuta"]
 
+[ext_resource type="Texture2D" path="res://assets/models/sedan_ruta.svg" id="sedan"]
+
+[sub_resource type="StandardMaterial3D" id="Carroceria"]
+shading_mode = 0
+transparency = 1
+albedo_texture = ExtResource("sedan")
+texture_filter = 3
+
+[sub_resource type="QuadMesh" id="Sedan"]
+material = SubResource("Carroceria")
+size = Vector2(4.96, 1.6275)
+
 [sub_resource type="StandardMaterial3D" id="Papel"]
 albedo_color = Color(0.882, 0.831, 0.671, 1)
 roughness = 0.85
@@ -217,11 +229,11 @@ max_distance = 13.0
 bus = &"Ambiente"
 
 [node name="PasoRuta" type="AudioStreamPlayer3D" parent="."]
-position = Vector3(-8, 1, -12)
+position = Vector3(-14.8, 1, -23)
 stream = ExtResource("PasoRuta")
 volume_db = -10.0
-unit_size = 7.0
-max_distance = 23.0
+unit_size = 12.0
+max_distance = 36.0
 bus = &"Ambiente"
 
 [node name="Almanaque" type="Node3D" parent="."]
@@ -654,6 +666,14 @@ material_override = SubResource("Acero")
 mesh = SubResource("Cilindro")
 
 [node name="Playa" type="Node3D" parent="."]
+
+[node name="Sedan" type="MeshInstance3D" parent="Playa"]
+visible = false
+position = Vector3(-14.8, 0.796, -23)
+rotation = Vector3(0, 1.570796, 0)
+cast_shadow = 0
+gi_mode = 0
+mesh = SubResource("Sedan")
 
 [node name="Cono" type="Node3D" parent="Playa"]
 position = Vector3(1.25, -0.0177, 9.35)

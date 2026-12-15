@@ -6,10 +6,12 @@ render_mode unshaded, cull_disabled;
 uniform vec3 surtidor_cercano;
 uniform vec3 surtidor_lejano;
 uniform vec3 auto_estacionado;
+uniform float escala_auto = 1.0;
 uniform bool hay_auto = true;
 uniform vec3 posicion_cono = vec3(1.25, 0.0, 9.35);
 uniform float encendido_lejano = 0.0;
-uniform float paso = 0.0;
+uniform bool auto_en_ruta = false;
+uniform vec3 posicion_auto;
 uniform float lluvia = 0.85;
 
 void vertex() {
@@ -26,7 +28,7 @@ void fragment() {
 	vec2 cerca = (punto_mundial.xz - surtidor_cercano.xz) / vec2(0.9, 1.75);
 	vec2 lejos_del_surtidor = (punto_mundial.xz - surtidor_lejano.xz) / vec2(0.85, 2.0);
 	float contacto_de_islas = max(exp(-dot(cerca, cerca)), exp(-dot(lejos_del_surtidor, lejos_del_surtidor)));
-	vec2 bajo_el_auto = (punto_mundial.xz - auto_estacionado.xz) / vec2(0.45, 1.5);
+	vec2 bajo_el_auto = (punto_mundial.xz - auto_estacionado.xz) / (vec2(0.45, 1.5) * escala_auto);
 	float contacto_del_auto = hay_auto ? exp(-dot(bajo_el_auto, bajo_el_auto)) : 0.0;
 	vec2 bajo_el_cono = (punto_mundial.xz - posicion_cono.xz) / vec2(0.31, 0.38);
 	float contacto = max(max(junto_al_lateral, junto_al_frente), max(contacto_de_islas, contacto_del_auto));
@@ -50,17 +52,19 @@ void fragment() {
 	float brillo = agua * (0.66 + 0.34 * lluvia);
 	color *= 1.0 - 0.15 * brillo;
 	color += vec3(0.047, 0.059, 0.061) * brillo * (0.4 + grano) * (0.2 + luz);
-	// El vehículo pasa detrás de los surtidores. Sólo llega el barrido de sus faros.
-	if (paso > 0.0 && paso < 1.0) {
-		float z = mix(-23.0, 23.0, paso);
-		vec2 distancia = terreno - vec2(-15.2, z);
-		float avance = distancia.y;
-		float ancho = 0.9 + max(avance, 0.0) * 0.26;
-		float eje_farol = (abs(distancia.x - avance * 0.3) - 0.68) / ancho;
-		float haz = exp(-eje_farol * eje_farol) * smoothstep(0.0, 2.2, avance)
-			* (1.0 - smoothstep(3.0, 13.0, avance));
-		float intensidad = smoothstep(0.08, 0.25, paso) * (1.0 - smoothstep(0.68, 0.9, paso));
-		color += vec3(0.26, 0.24, 0.17) * intensidad * haz * (0.42 + brillo * grano);
+	// El perfil del sedán mide 4,96 m con los halos. La trompa apunta hacia +Z.
+	if (auto_en_ruta) {
+		vec2 distancia = terreno - posicion_auto.xz;
+		vec2 bajo_el_sedan = distancia / vec2(0.94, 2.12);
+		contacto = max(contacto, exp(-dot(bajo_el_sedan, bajo_el_sedan)));
+		float avance = distancia.y - 2.13;
+		float ancho = 0.81 + max(avance, 0.0) * 0.24;
+		float eje_farol = (abs(distancia.x - avance * 0.22) - 0.68) / ancho;
+		float haz = exp(-eje_farol * eje_farol) * smoothstep(0.0, 1.2, avance)
+			* (1.0 - smoothstep(3.0, 12.0, avance));
+		color += vec3(0.29, 0.27, 0.19) * haz * (0.42 + brillo * grano);
+		vec2 cola = (distancia + vec2(-0.4, 2.28)) / vec2(1.15, 0.38);
+		color += vec3(0.19, 0.016, 0.006) * exp(-dot(cola, cola)) * (0.3 + brillo);
 	}
 	ALBEDO = color * (1.0 - 0.55 * contacto);
 	ROUGHNESS = 0.95;
