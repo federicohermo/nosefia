@@ -919,6 +919,7 @@ mesh = SubResource("Vinilo")
 [node name="MartilloDeEmergencia" parent="Emergencias" instance=ExtResource("martillo")]
 position = Vector3(7.868, 1.48, 5.82)
 rotation = Vector3(0, -1.570796, 0)
+scale = Vector3(1.38, 1.38, 1.38)
 
 [node name="AstillaPiso1" type="MeshInstance3D" parent="Emergencias"]
 position = Vector3(7.74, 0.105, 5.84)
@@ -948,4 +949,5 @@ mesh = SubResource("Astilla")
 material_override = SubResource("AstillaPiso")
 
 [node name="Matafuegos" parent="Emergencias" instance=ExtResource("matafuegos")]
-position = Vector3(9.55, 1.24, -0.31)
+position = Vector3(9.85, 1.32, -0.31)
+scale = Vector3(1.32, 1.32, 1.32)

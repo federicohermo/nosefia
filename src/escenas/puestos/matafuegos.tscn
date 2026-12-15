@@ -1,17 +1,20 @@
 [gd_scene format=3]
 
+[sub_resource type="FontVariation" id="FuenteNegrita"]
+variation_embolden = 0.65
+
 [sub_resource type="Shader" id="BalizaShader"]
 code = "shader_type spatial;
 
 void fragment() {
 	vec2 uv = UV;
-	float borde = step(uv.x, 0.025) + step(0.975, uv.x) + step(uv.y, 0.018) + step(0.982, uv.y);
-	float banda = step(0.5, fract((uv.x * 3.0 + uv.y * 4.5)));
+	float borde = step(uv.x, 0.022) + step(0.978, uv.x) + step(uv.y, 0.012) + step(0.988, uv.y);
+	float banda = step(0.5, fract((uv.x * 3.0 + uv.y * 7.2)));
 	vec3 rojo = vec3(0.72, 0.09, 0.07);
-	vec3 blanco = vec3(0.93, 0.95, 0.97);
+	vec3 blanco = vec3(0.94, 0.96, 0.97);
 	vec3 color = mix(blanco, rojo, banda);
-	bool cabecera = uv.x > 0.08 && uv.x < 0.92 && uv.y > 0.05 && uv.y < 0.20;
-	bool recuadro_abc = uv.x > 0.30 && uv.x < 0.70 && uv.y > 0.23 && uv.y < 0.32;
+	bool cabecera = uv.x > 0.05 && uv.x < 0.95 && uv.y > 0.03 && uv.y < 0.145;
+	bool recuadro_abc = uv.x > 0.24 && uv.x < 0.76 && uv.y > 0.16 && uv.y < 0.245;
 	if (cabecera) {
 		color = rojo;
 	} else if (recuadro_abc) {
@@ -28,7 +31,7 @@ void fragment() {
 shader = SubResource("BalizaShader")
 
 [sub_resource type="QuadMesh" id="PlacaBaliza"]
-size = Vector2(0.32, 0.48)
+size = Vector2(0.36, 0.92)
 material = SubResource("ChapaBaliza")
 
 [sub_resource type="StandardMaterial3D" id="Rojo"]
@@ -116,48 +119,49 @@ rings = 1
 [node name="Matafuegos" type="Node3D"]
 
 [node name="Baliza" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.14, 0.004)
-scale = Vector3(1, 1.28, 1)
+position = Vector3(0, 0.02, 0.004)
 cast_shadow = 0
 gi_mode = 2
 mesh = SubResource("PlacaBaliza")
 
 [node name="Rotulo" type="Label3D" parent="."]
-position = Vector3(0, 0.372, 0.007)
+position = Vector3(0, 0.402, 0.008)
+font = SubResource("FuenteNegrita")
 text = "MATAFUEGOS"
-font_size = 64
+font_size = 112
 outline_size = 0
-pixel_size = 0.00052
-modulate = Color(0.96, 0.98, 1, 1)
+pixel_size = 0.00038
+modulate = Color(0.98, 0.99, 1, 1)
 shaded = true
 gi_mode = 2
 
 [node name="Tipo" type="Label3D" parent="."]
-position = Vector3(0, 0.282, 0.007)
+position = Vector3(0, 0.295, 0.008)
+font = SubResource("FuenteNegrita")
 text = "A B C"
-font_size = 64
+font_size = 112
 outline_size = 0
-pixel_size = 0.00055
-modulate = Color(0.72, 0.11, 0.09, 1)
+pixel_size = 0.00044
+modulate = Color(0.72, 0.09, 0.07, 1)
 shaded = true
 gi_mode = 2
 
 [node name="Soporte" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.12, 0.032)
+position = Vector3(0, 0.09, 0.032)
 scale = Vector3(0.055, 0.075, 0.06)
 gi_mode = 2
 mesh = SubResource("Caja")
 material_override = SubResource("Negro")
 
 [node name="Abrazadera" type="MeshInstance3D" parent="."]
-position = Vector3(0, -0.02, 0.062)
+position = Vector3(0, -0.05, 0.062)
 scale = Vector3(0.168, 0.028, 0.12)
 gi_mode = 2
 mesh = SubResource("Caja")
 material_override = SubResource("Negro")
 
 [node name="Cuerpo" type="Node3D" parent="."]
-position = Vector3(0, -0.11, 0.105)
+position = Vector3(0, -0.14, 0.105)
 
 [node name="Cilindro" type="MeshInstance3D" parent="Cuerpo"]
 gi_mode = 2
@@ -186,10 +190,11 @@ material_override = SubResource("Etiqueta")
 
 [node name="EtiquetaTexto" type="Label3D" parent="Cuerpo"]
 position = Vector3(0, 0.045, 0.081)
+font = SubResource("FuenteNegrita")
 text = "POLVO ABC"
-font_size = 48
+font_size = 72
 outline_size = 0
-pixel_size = 0.00032
+pixel_size = 0.00024
 modulate = Color(0.12, 0.13, 0.15, 1)
 shaded = true
 gi_mode = 2
