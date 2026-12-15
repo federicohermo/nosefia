@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, depth_draw_never;
 
+uniform float intensidad_lluvia = 1.0;
 uniform sampler2D marcas_del_vidrio : filter_linear_mipmap, repeat_enable;
 uniform vec3 tinte : source_color = vec3(0.21, 0.32, 0.30);
 
@@ -37,7 +38,7 @@ void fragment() {
 	float linea = 1.0 - smoothstep(0.006, 0.006 + borde, abs(punto.y - 0.988));
 	float vinilo = max(banda, linea) * lateral;
 	float agua = lluvia(vec2(mix(punto.x, punto.z, lateral), punto.y))
-		* max(lateral, step(1.65, punto.x));
+		* intensidad_lluvia * max(lateral, step(1.65, punto.x));
 	ALBEDO = mix(tinte * 0.35, vec3(0.87, 0.70, 0.39), vinilo);
 	ROUGHNESS = mix(0.13 + marcas * 0.27, 1.0, exterior);
 	SPECULAR = 0.85 * (1.0 - exterior);

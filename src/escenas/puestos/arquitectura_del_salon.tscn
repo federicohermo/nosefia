@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://src/escenas/puestos/vida_del_turno.tscn" id="vida"]
+
 [ext_resource type="PackedScene" path="res://src/escenas/puestos/fluorescente.tscn" id="fluorescente"]
 [ext_resource type="Texture2D" path="res://assets/models/afiche_cafe.svg" id="afiche"]
 [ext_resource type="Texture2D" path="res://assets/models/SEPT_JUEGOS_PROTOTIPO_pared_del_salon_color.png" id="pintura"]
@@ -791,3 +793,5 @@ scale = Vector3(0.082, 0.235, 1.35)
 gi_mode = 2
 mesh = SubResource("Caja")
 material_override = SubResource("Hierro")
+
+[node name="VidaDelTurno" parent="." instance=ExtResource("vida")]

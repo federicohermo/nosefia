@@ -13,6 +13,7 @@ extends Node3D
 ## cáscara y no declaran `class_name`, así que sin esto el tipo estático del `@export` sería
 ## `Label3D` y llamarle `declarar_jornada()` no compilaría.
 const RelojDeMesaDelLocal := preload("res://src/escenas/puestos/reloj_de_mesa.gd")
+const VidaDelTurno := preload("res://src/escenas/puestos/vida_del_turno.gd")
 const CorteDeLuz := preload("res://src/escenas/puestos/corte_de_luz.gd")
 const EscritorioDelLocal := preload("res://src/escenas/puestos/escritorio.gd")
 const TableroElectrico := preload("res://src/escenas/puestos/tablero_electrico.gd")
@@ -268,7 +269,11 @@ func _ready() -> void:
 	_reloj.tiempo_consumido.connect(_pantalla_del_celular.barra_de_estado().mostrar_tiempo)
 	_reloj.tiempo_consumido.connect(avisos.actualizar_tiempo)
 	_ciclo.jornada_abierta.connect(_reloj_de_mesa.declarar_jornada)
+	var vida: VidaDelTurno = $ArquitecturaDelSalon/VidaDelTurno
+	vida.preparar($Exterior, $Estructura/salon_silla_3a)
 	_cablear_el_corte_de_luz()
+	_ciclo.jornada_abierta.connect(vida.abrir_jornada)
+	_corte.luz_cambiada.connect(vida.cambiar_luz)
 	_atenciones.compra_realizada.connect(_computadora.revisar_registro)
 	_atenciones.comprador_vencido.connect(_computadora.revisar_registro.unbind(1))
 	_atenciones.comprador_llegado.connect(_computadora.revisar_registro.unbind(1))

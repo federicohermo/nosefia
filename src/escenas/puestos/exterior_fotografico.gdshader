@@ -8,6 +8,7 @@ uniform bool fundir_cielo = false;
 uniform bool fundir_suelo = false;
 uniform bool fundir_apoyo = false;
 uniform float altura_del_suelo = -0.01776253;
+uniform float encendido_lejano = 0.0;
 uniform bool quitar_lampara = false;
 uniform sampler2D marquesina_sin_lampara : source_color, filter_linear_mipmap, repeat_disable;
 
@@ -29,6 +30,21 @@ void vertex() {
 	punto_mundial = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
+// La funda pertenece a la misma proyección que el surtidor del fondo.
+vec3 cubrir_surtidor(vec3 foto, vec2 pixel) {
+	vec2 p = (pixel - vec2(1279.0, 752.0)) / vec2(28.0, 58.0);
+	if (abs(p.x) > 1.15 || abs(p.y) > 1.06) {
+		return foto;
+	}
+	float pliegue = sin(15.0 * p.x + 1.8 * p.y) + 0.6 * sin(31.0 * p.x - p.y);
+	float borde = max(abs(p.x) + 0.025 * pliegue + 0.11 * smoothstep(0.6, 1.0, -p.y),
+		abs(p.y) + 0.026 * pliegue);
+	vec3 plastico = vec3(0.024, 0.048, 0.054) * (1.0 + 0.34 * pliegue - p.y * 0.22);
+	float cinta = abs(abs(p.y + 0.14) - abs(p.x * 0.49 + 0.045));
+	plastico = mix(plastico, vec3(0.43, 0.36, 0.17), 1.0 - smoothstep(0.035, 0.062, cinta));
+	return mix(foto, plastico, 1.0 - smoothstep(0.97, 1.01, borde));
+}
+
 void fragment() {
 	vec2 uv = proyectar(punto_mundial);
 	if (fondo_continuo) {
@@ -48,7 +64,8 @@ void fragment() {
 		vec2 parche = (pixel - vec2(1190.0, 550.0)) / vec2(200.0, 110.0);
 		float distancia = length((pixel - vec2(1293.0, 593.0)) / vec2(45.0, 30.0));
 		float peso = 1.0 - smoothstep(0.60, 1.0, distancia);
-		foto = mix(foto, texture(marquesina_sin_lampara, clamp(parche, vec2(0.0), vec2(1.0))).rgb, peso);
+		foto = mix(foto, texture(marquesina_sin_lampara, clamp(parche, vec2(0.0), vec2(1.0))).rgb, peso * (1.0 - encendido_lejano));
+		foto = cubrir_surtidor(foto, pixel);
 	}
 	if (fundir_suelo) {
 		foto = mix(foto, vegetacion_baja(punto_mundial.xz), smoothstep(0.525, 0.54, uv.y));
