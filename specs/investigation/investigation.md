@@ -2214,7 +2214,8 @@ historial se desplaza y la lista no.
 
 DADO un chat abierto en 844×390, en 915×340 y en 1180×820 con el modo táctil ENTONCES la cabecera
 es un renglón con la foto y el nombre, y el historial muestra al menos tres burbujas de un renglón
-sin desplazar. DADO una queja sin responder, una opción, «Hacer pedido» y «Enviar» ENTONCES cada
+sin desplazar. El texto de una burbuja no se recorta: uno corto va en un renglón y uno largo usa el ancho de la
+columna. DADO una queja sin responder, una opción, «Hacer pedido» y «Enviar» ENTONCES cada
 uno ocupa un renglón al pie de la columna derecha, y los dos botones de la queja van uno al lado
 del otro; si no entran, un arrastre del dedo sobre ellos los desplaza de costado y el pie no crece
 en alto. DADO el celular abierto ENTONCES no se dibujan el joystick ni los botones de la mano, la

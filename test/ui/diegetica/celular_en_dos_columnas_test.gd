@@ -410,6 +410,7 @@ func test_el_historial_muestra_tres_burbujas_con_la_cabecera_de_un_renglon() -> 
 		conversacion.mensajes.clear()
 		for indice in BURBUJAS_A_LA_VISTA * 2:
 			conversacion.mensajes.append(_mensaje("Hola %d" % indice))
+		conversacion.mensajes.append(_mensaje("palabra ".repeat(40)))
 		_pantalla.mostrar_menu(Bandeja.new([conversacion] as Array[Conversacion]))
 		await _abrir_el_chat(conversacion)
 		_scroll().scroll_vertical = 0
@@ -423,6 +424,7 @@ func test_el_historial_muestra_tres_burbujas_con_la_cabecera_de_un_renglon() -> 
 			. override_failure_message("el historial muestra %d burbujas en %s" % [enteras, tamano])
 			. is_greater_equal(BURBUJAS_A_LA_VISTA)
 		)
+		_el_texto_de_las_burbujas_se_ve_entero(tamano)
 		var titulo: Control = _pantalla.get("_titulo")
 		var foto: Control = _pantalla.get("_avatar_del_chat")
 		assert_bool((_pantalla.get("_subtitulo") as Control).visible).is_false()
@@ -706,6 +708,29 @@ func test_arrastrar_la_lista_no_mueve_el_chat_ni_abre_otro() -> void:  # AC-INV-
 	_dedo(_deslizar(sobre_el_chat, Vector2(0, 100)), false)
 	assert_int(chat.scroll_vertical).is_not_equal(del_chat)
 	assert_int(lista.scroll_vertical).is_equal(antes)
+
+
+## Ningún texto se recorta, uno corto va en un renglón y uno largo usa el ancho de la columna.
+func _el_texto_de_las_burbujas_se_ve_entero(tamano: Vector2i) -> void:
+	var ancho_de_la_columna: float = _pantalla.call("_ancho_de_la_foto")
+	var mas_ancho := 0.0
+	for burbuja: Control in _pantalla.get("_burbujas"):
+		for texto: RichTextLabel in burbuja.find_children("*", "RichTextLabel", true, false):
+			(
+				assert_int(texto.get_content_width())
+				. override_failure_message("«%s» se recorta en %s" % [texto.text.left(12), tamano])
+				. is_less_equal(ceili(texto.size.x) + 1)
+			)
+			if texto.get_parsed_text().length() < 20:
+				assert_int(texto.get_line_count()).is_equal(1)
+			mas_ancho = maxf(mas_ancho, texto.custom_minimum_size.x)
+	(
+		assert_float(mas_ancho)
+		. override_failure_message(
+			"el texto más largo ocupa %s de %s en %s" % [mas_ancho, ancho_de_la_columna, tamano]
+		)
+		. is_greater_equal(ancho_de_la_columna - 1.0)
+	)
 
 
 ## Con un ancho que no entra, un arrastre sobre un botón desplaza el carril y el pie no crece.

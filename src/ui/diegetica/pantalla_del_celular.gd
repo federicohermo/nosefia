@@ -100,6 +100,8 @@ const TAMANO_DEL_TEXTO := 28
 const TAMANO_DE_LA_HORA := 20
 const INTERLINEADO := 6
 const ANCHO_MAXIMO_DEL_TEXTO := 336.0
+## Guarda en el texto de una burbuja lo que dice, para medirlo otra vez cuando cambia la letra.
+const TEXTO_DE_LA_BURBUJA := &"texto_de_la_burbuja"
 const MASCARA_DEL_AVATAR := preload("res://assets/ui/manada/celular/avatar.tres")
 const AVATAR_ENRIQUE := preload("res://assets/ui/manada/celular/enrique.png")
 const AVATAR_ENRIQUE_MENU := preload("res://assets/ui/manada/celular/enrique_menu.png")
@@ -1129,6 +1131,10 @@ func _acomodar_a_la_orientacion(raiz: Node) -> void:
 			_letra_legible(control, [&"font_size"], tactil)
 		elif control is RichTextLabel:
 			_letra_legible(control, [&"normal_font_size", &"bold_font_size"], tactil)
+			if control.has_meta(TEXTO_DE_LA_BURBUJA):
+				var dicho: String = control.get_meta(TEXTO_DE_LA_BURBUJA)
+				var tamano := control.get_theme_font_size(&"normal_font_size")
+				control.custom_minimum_size.x = _ancho_del_texto(dicho, tamano)
 
 
 ## El ancho de una foto del chat con el diseño táctil. En vertical, el de un teléfono del ancho de
@@ -1718,7 +1724,7 @@ func _burbuja_de(mensaje: Mensaje, indice: int) -> PanelContainer:
 	if not mensaje.texto.is_empty():
 		var texto := _texto(mensaje.texto, TINTA, TAMANO_DEL_TEXTO)
 		texto.add_theme_constant_override("line_separation", INTERLINEADO)
-		texto.custom_minimum_size.x = _ancho_del_texto(mensaje.texto)
+		texto.set_meta(TEXTO_DE_LA_BURBUJA, mensaje.texto)
 		texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		if not mensaje.pista_del_tramo(mensaje.tramo_de_pista).is_empty():
 			texto.clear()
@@ -1871,15 +1877,15 @@ func _boton_de_respuesta(texto: String, da_la_razon: bool, fondo: Color, letra: 
 	return boton
 
 
-## El ancho que pide el texto en una línea, sin pasar del máximo: la burbuja se ajusta al texto.
-func _ancho_del_texto(texto: String) -> float:
+## El ancho que pide el texto en una línea con su letra, sin pasar del máximo: la burbuja se ajusta
+## al texto. En dos columnas el máximo es el ancho de las fotos, el de la columna del chat.
+func _ancho_del_texto(texto: String, tamano: int) -> float:
 	var ancho := 0.0
 	for linea: String in texto.replace("[b]", "").replace("[/b]", "").split("\n"):
-		var medida := _fuente_del_chat.get_string_size(
-			linea, HORIZONTAL_ALIGNMENT_LEFT, -1, TAMANO_DEL_TEXTO
-		)
+		var medida := _fuente_del_chat.get_string_size(linea, HORIZONTAL_ALIGNMENT_LEFT, -1, tamano)
 		ancho = maxf(ancho, medida.x)
-	return minf(ceilf(ancho) + 2.0, ANCHO_MAXIMO_DEL_TEXTO)
+	var maximo := _ancho_de_la_foto() if _en_dos_columnas() else ANCHO_MAXIMO_DEL_TEXTO
+	return minf(ceilf(ancho) + 2.0, maximo)
 
 
 func _agregar_la_flecha_del_campo() -> void:
