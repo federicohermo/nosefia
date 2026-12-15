@@ -247,6 +247,8 @@ func test_la_lista_y_la_columna_vacia_llenan_la_pantalla() -> void:  # AC-INV-27
 			. is_true()
 		)
 		assert_bool((_telefono().get_node("Funda") as Control).visible).is_false()
+		var marco := _telefono().get_theme_stylebox(&"panel") as StyleBoxFlat
+		assert_bool(marco.bg_color == PantallaDelCelular.FONDO_DE_LA_PANTALLA).is_true()
 		var lista := _en_pantalla(_izquierda())
 		var ancho := lista.size.x / pantalla.size.x
 		(
@@ -293,6 +295,24 @@ func test_tocar_una_fila_abre_el_chat_a_la_derecha_sin_deslizar_y_la_marca() -> 
 	_pantalla.mostrar_menu(bandeja)
 	for fila in _filas().get_children():
 		assert_bool(_marcada(fila)).is_false()
+
+
+func test_el_buscador_filtra_la_lista_y_al_cerrar_se_vacia_y_suelta_el_foco() -> void:  # AC-INV-251
+	await _abrir(TELEFONO)
+	var bandeja := _bandeja_con_todos()
+	_pantalla.mostrar_menu(bandeja)
+	await _cuadros()
+	var buscador: LineEdit = _pantalla.get("_busqueda")
+	var todas := _filas().get_child_count()
+	buscador.grab_focus()
+	var buscado := _conversacion(Conversacion.Interlocutor.JEFE).nombre
+	buscador.text = buscado
+	buscador.text_changed.emit(buscado)
+	await _cuadros()
+	assert_int(_filas().get_child_count()).is_between(1, todas - 1)
+	_pantalla.bajar()
+	assert_bool(buscador.has_focus()).is_false()
+	assert_str(buscador.text).is_empty()
 
 
 func test_un_mensaje_de_otro_contacto_actualiza_su_fila_y_no_cambia_el_chat() -> void:  # AC-INV-270
