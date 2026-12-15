@@ -34,9 +34,14 @@ emission_energy_multiplier = 0.75
 
 [sub_resource type="StandardMaterial3D" id="Fondo"]
 albedo_texture = ExtResource("madera")
-uv1_scale = Vector3(6, 6, 1)
-albedo_color = Color(0.83, 0.77, 0.69, 1)
+uv1_scale = Vector3(3.77, 0.56, 1)
+uv1_offset = Vector3(-0.0755, 0.093, 0)
+albedo_color = Color(0.56, 0.657, 0.688, 1)
 roughness = 0.65
+
+[sub_resource type="QuadMesh" id="Lambrin"]
+size = Vector2(3.33495, 4.11682)
+material = SubResource("Fondo")
 
 [sub_resource type="BoxMesh" id="Caja"]
 size = Vector3(1, 1, 1)
@@ -123,11 +128,17 @@ roughness = 0.86
 position = Vector3(0, 0, 0)
 
 [node name="Cielorraso" type="MeshInstance3D" parent="Mostrador"]
-position = Vector3(-0.42159, 3.184, 4.612525)
-scale = Vector3(4.11682, 0.63, 3.33495)
+position = Vector3(-0.42159, 3.185, 4.612525)
+scale = Vector3(4.11682, 0.628, 3.33495)
 gi_mode = 2
 mesh = SubResource("Caja")
-material_override = SubResource("Fondo")
+material_override = SubResource("Hierro")
+
+[node name="Revestimiento" type="MeshInstance3D" parent="Mostrador"]
+transform = Transform3D(0, 1, 0, 0, 0, -1, -1, 0, 0, -0.42159, 2.869, 4.612525)
+editor_description = "Tablas de 11 cm en continuidad con el frente del café. La UV recorta la zona sin travesaños del lambrín."
+gi_mode = 2
+mesh = SubResource("Lambrin")
 
 [node name="Frente" type="MeshInstance3D" parent="Mostrador"]
 position = Vector3(-0.40159, 3.068, 2.92505)

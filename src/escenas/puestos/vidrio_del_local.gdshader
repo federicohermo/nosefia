@@ -24,7 +24,9 @@ float lluvia(vec2 metros) {
 
 void fragment() {
 	float marcas = smoothstep(0.19, 0.37, texture(marcas_del_vidrio, UV).r);
-	float rasante = pow(1.0 - abs(dot(normalize(NORMAL), normalize(VIEW))), 4.0);
+	// El material también viste las heladeras. Sólo el cerramiento exterior pierde el reflejo.
+	float exterior = max(step(punto.x, -2.48), step(6.2, punto.z));
+	float rasante = (1.0 - exterior) * pow(1.0 - abs(dot(normalize(NORMAL), normalize(VIEW))), 4.0);
 	// En el paño de las mesas, dos filetes de vinilo dejan libre la vista a la playa.
 	float borde = max(fwidth(punto.y), 0.001);
 	float banda = 1.0 - smoothstep(0.022, 0.022 + borde, abs(punto.y - 1.04));
@@ -34,8 +36,8 @@ void fragment() {
 	float agua = lluvia(vec2(mix(punto.x, punto.z, lateral), punto.y))
 		* max(lateral, step(1.65, punto.x));
 	ALBEDO = mix(tinte * 0.35, vec3(0.87, 0.70, 0.39), vinilo);
-	ROUGHNESS = mix(0.13 + marcas * 0.27, 0.65, vinilo);
-	SPECULAR = 0.85;
+	ROUGHNESS = mix(0.13 + marcas * 0.27, 1.0, exterior);
+	SPECULAR = 0.85 * (1.0 - exterior);
 	EMISSION = tinte * 0.12 + vec3(marcas * 0.08) + vec3(0.28, 0.36, 0.35) * agua;
 	ALPHA = mix(0.19 + marcas * 0.21 + rasante * 0.46 + agua * 0.12, 0.84, vinilo);
 }
