@@ -193,7 +193,8 @@ func test_arrastrar_desde_un_mensaje_una_foto_o_la_opcion_no_los_aprieta() -> vo
 		if texto.get_parsed_text().begins_with(TRAMO):
 			tramo = texto
 	for control: Control in [_burbuja_de_texto(), _foto(), _pantalla.opcion(), tramo]:
-		_scroll().ensure_control_visible(control)
+		if _scroll().is_ancestor_of(control):
+			_scroll().ensure_control_visible(control)
 		await _cuadros()
 		var antes := _scroll().scroll_vertical
 		var desde := _punto(control)
