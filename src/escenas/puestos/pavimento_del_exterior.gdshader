@@ -12,6 +12,10 @@ uniform vec3 posicion_cono = vec3(1.25, 0.0, 9.35);
 uniform float encendido_lejano = 0.0;
 uniform bool auto_en_ruta = false;
 uniform vec3 posicion_auto;
+uniform vec2 curvas;
+uniform float centro_ruta;
+uniform vec2 rumbo = vec2(0.0, 1.0);
+uniform float faroles = 0.0;
 uniform float lluvia = 0.85;
 
 void vertex() {
@@ -52,19 +56,32 @@ void fragment() {
 	float brillo = agua * (0.66 + 0.34 * lluvia);
 	color *= 1.0 - 0.15 * brillo;
 	color += vec3(0.047, 0.059, 0.061) * brillo * (0.4 + grano) * (0.2 + luz);
-	// El perfil del sedán mide 4,96 m con los halos. La trompa apunta hacia +Z.
+	// Banquinas de la ruta detrás de la estación. Las marcas se pierden con la distancia.
+	float curva = terreno.y < 0.0 ? curvas.x : curvas.y;
+	float desvio = terreno.x - centro_ruta + curva * terreno.y * terreno.y;
+	float pendiente = 2.0 * curva * terreno.y;
+	float lateral = desvio * inversesqrt(1.0 + pendiente * pendiente);
+	float ruta = smoothstep(11.8, 14.2, -terreno.x);
+	float banquina = smoothstep(2.7, 3.3, abs(lateral - 0.5) + 0.14 * grano);
+	float raya = 1.0 - smoothstep(0.035, 0.05 + fwidth(lateral), abs(lateral + 1.9));
+	float desgaste = smoothstep(0.45, 0.60, ruido(terreno * 4.0));
+	color += vec3(0.13, 0.125, 0.08) * ruta * raya * desgaste * (1.0 - smoothstep(0.1, 0.8, fwidth(lateral)));
+	color = mix(color, vegetacion_baja(terreno), banquina * ruta);
+	color *= 1.0 - 0.46 * smoothstep(15.0, 38.0, -terreno.x);
+	// Luces y sombra giran en el mismo sistema de coordenadas que el auto.
 	if (auto_en_ruta) {
-		vec2 distancia = terreno - posicion_auto.xz;
+		vec2 relativo = terreno - posicion_auto.xz;
+		vec2 distancia = vec2(dot(relativo, vec2(rumbo.y, -rumbo.x)), dot(relativo, rumbo));
 		vec2 bajo_el_sedan = distancia / vec2(0.94, 2.12);
-		contacto = max(contacto, exp(-dot(bajo_el_sedan, bajo_el_sedan)));
+		contacto = max(contacto, faroles * exp(-dot(bajo_el_sedan, bajo_el_sedan)));
 		float avance = distancia.y - 2.13;
 		float ancho = 0.81 + max(avance, 0.0) * 0.24;
-		float eje_farol = (abs(distancia.x - avance * 0.22) - 0.68) / ancho;
+		float eje_farol = (abs(distancia.x) - 0.68) / ancho;
 		float haz = exp(-eje_farol * eje_farol) * smoothstep(0.0, 1.2, avance)
 			* (1.0 - smoothstep(3.0, 12.0, avance));
-		color += vec3(0.29, 0.27, 0.19) * haz * (0.42 + brillo * grano);
-		vec2 cola = (distancia + vec2(-0.4, 2.28)) / vec2(1.15, 0.38);
-		color += vec3(0.19, 0.016, 0.006) * exp(-dot(cola, cola)) * (0.3 + brillo);
+		color += vec3(0.29, 0.27, 0.19) * faroles * haz * (0.42 + brillo * grano);
+		vec2 cola = vec2(abs(distancia.x) - 0.65, distancia.y + 2.35) / vec2(0.44, 0.68);
+		color += vec3(0.19, 0.016, 0.006) * faroles * exp(-dot(cola, cola)) * (0.3 + brillo);
 	}
 	ALBEDO = color * (1.0 - 0.55 * contacto);
 	ROUGHNESS = 0.95;

@@ -3,6 +3,11 @@ extends Node3D
 ## Detalles ambientales sin efecto sobre el reloj ni el azar de la partida.
 const VIDRIO := preload("res://src/escenas/puestos/vidrio_del_local.tres")
 
+# La distancia a la playa crece hacia ambos extremos de la ruta.
+const CURVAS := Vector2(0.024, 0.012)
+const CENTRO_RUTA := -14.8
+const EXTREMO := 35.0
+
 var _tiempo := 0.0
 var _proximo_auto := 0.0
 var _hay_luz := true
@@ -13,6 +18,7 @@ var _tubo: StandardMaterial3D
 var _energia: float
 
 @onready var _sedan: MeshInstance3D = $Playa/Sedan
+@onready var _carroceria := _sedan.get_active_material(0) as ShaderMaterial
 @onready var _cono: Node3D = $Playa/Cono
 @onready var _persiana: Node3D = $"../Ventanal/Persiana4"
 @onready var _motor: AudioStreamPlayer3D = $Compresor
@@ -51,6 +57,8 @@ func abrir_jornada(jornada: int) -> void:
 	_estacionado.visible = jornada % 4 != 3
 	_pavimento.set_shader_parameter("hay_auto", _estacionado.visible)
 	_pavimento.set_shader_parameter("posicion_cono", _cono.position)
+	_pavimento.set_shader_parameter("curvas", CURVAS)
+	_pavimento.set_shader_parameter("centro_ruta", CENTRO_RUTA)
 	_terminar_paso()
 	_encender_marquesina(0.0)
 	_auto.stop()
@@ -70,7 +78,20 @@ func _terminar_paso() -> void:
 
 
 func _ubicar_auto(avance: float) -> void:
-	_sedan.position.z = lerpf(-23.0, 23.0, avance)
+	# Reducir la velocidad en Z al doblar compensa el recorrido sobre X.
+	var tramo := clampf(avance * 2.0 - 1.0, -1.0, 1.0)
+	var z := EXTREMO * asinh(1.8 * tramo) / asinh(1.8)
+	# La salida más abierta deja ver las luces traseras más allá del auto estacionado.
+	z += 6.0 * pow(maxf(tramo, 0.0), 2.0)
+	var curva := CURVAS.x if z < 0.0 else CURVAS.y
+	var rumbo := Vector2(-2.0 * curva * z, 1.0).normalized()
+	_sedan.position = Vector3(CENTRO_RUTA - curva * z * z, 0.796, z)
+	var faroles := 1.0 - smoothstep(0.79, 1.0, absf(tramo))
+	_carroceria.set_shader_parameter("rumbo", rumbo)
+	_carroceria.set_shader_parameter("carroceria", 1.0 - smoothstep(0.49, 0.88, absf(tramo)))
+	_carroceria.set_shader_parameter("faroles", faroles)
+	_pavimento.set_shader_parameter("rumbo", rumbo)
+	_pavimento.set_shader_parameter("faroles", faroles)
 	_auto.global_position = _sedan.global_position
 	_sedan.show()
 	_pavimento.set_shader_parameter("posicion_auto", _sedan.global_position)
@@ -96,7 +117,8 @@ func _process(delta: float) -> void:
 		_proximo_auto += 74.0 + 16.0 * sin(_tiempo)
 	if _auto.playing:
 		# La luz recorre la ruta al ritmo del audio, aun si se pausa la partida.
-		var avance := _auto.get_playback_position() / _auto.stream.get_length()
+		var segundos := _auto.get_playback_position() + AudioServer.get_time_since_last_mix()
+		var avance := segundos / _auto.stream.get_length()
 		_ubicar_auto(avance)
 	if _hay_luz:
 		_actualizar_electricidad(delta)

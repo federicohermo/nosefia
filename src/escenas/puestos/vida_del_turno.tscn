@@ -10,15 +10,43 @@
 
 [ext_resource type="Texture2D" path="res://assets/models/sedan_ruta.svg" id="sedan"]
 
-[sub_resource type="StandardMaterial3D" id="Carroceria"]
-shading_mode = 0
-transparency = 1
-albedo_texture = ExtResource("sedan")
-texture_filter = 3
+[ext_resource type="Texture2D" path="res://assets/models/sedan_extremos.svg" id="extremos"]
+[ext_resource type="Shader" path="res://src/escenas/puestos/sedan_en_ruta.gdshader" id="ruta"]
+
+[sub_resource type="ShaderMaterial" id="Carroceria"]
+resource_local_to_scene = true
+shader = ExtResource("ruta")
+shader_parameter/perfil = ExtResource("sedan")
+shader_parameter/extremos = ExtResource("extremos")
 
 [sub_resource type="QuadMesh" id="Sedan"]
 material = SubResource("Carroceria")
-size = Vector2(4.96, 1.6275)
+size = Vector2(5.8, 1.6275)
+
+[sub_resource type="Shader" id="Follaje"]
+code = "shader_type spatial;
+render_mode unshaded, cull_disabled;
+#include \"res://src/escenas/puestos/exterior_proyeccion.gdshaderinc\"
+
+void fragment() {
+	vec2 p = (UV - vec2(0.5, 1.0)) * vec2(1.85, 1.0);
+	vec2 semilla = NODE_POSITION_WORLD.xz;
+	float ramas = ruido(p * 5.0 + semilla);
+	float hojas = ruido(p * 32.0 + semilla);
+	float borde = length(p) - ramas * 0.29 - hojas * 0.19;
+	if (borde > 0.57) {
+		discard;
+	}
+	ALBEDO = mix(vec3(0.012, 0.025, 0.024), vec3(0.061, 0.11, 0.087),
+		ramas * hojas * (1.0 - UV.y));
+}"
+
+[sub_resource type="ShaderMaterial" id="Arbusto"]
+shader = SubResource("Follaje")
+
+[sub_resource type="QuadMesh" id="Matorral"]
+size = Vector2(1, 1)
+material = SubResource("Arbusto")
 
 [sub_resource type="StandardMaterial3D" id="Papel"]
 albedo_color = Color(0.882, 0.831, 0.671, 1)
@@ -233,7 +261,7 @@ position = Vector3(-14.8, 1, -23)
 stream = ExtResource("PasoRuta")
 volume_db = -10.0
 unit_size = 12.0
-max_distance = 36.0
+max_distance = 68.0
 bus = &"Ambiente"
 
 [node name="Almanaque" type="Node3D" parent="."]
@@ -673,6 +701,7 @@ position = Vector3(-14.8, 0.796, -23)
 rotation = Vector3(0, 1.570796, 0)
 cast_shadow = 0
 gi_mode = 0
+extra_cull_margin = 3.0
 mesh = SubResource("Sedan")
 
 [node name="Cono" type="Node3D" parent="Playa"]
@@ -871,3 +900,91 @@ cast_shadow = 0
 gi_mode = 2
 material_override = SubResource("Acero")
 mesh = SubResource("Punta")
+
+[node name="Arbusto0" type="MeshInstance3D" parent="Playa"]
+position = Vector3(-15.1, 0.472, -13.9)
+rotation = Vector3(0, 0.86, 0)
+scale = Vector3(3.3, 0.98, 1)
+cast_shadow = 0
+gi_mode = 0
+mesh = SubResource("Matorral")
+
+[node name="Arbusto1" type="MeshInstance3D" parent="Playa"]
+position = Vector3(-15.9, 0.887, -16.4)
+rotation = Vector3(0, 0.9, 0)
+scale = Vector3(3.4, 1.81, 1)
+cast_shadow = 0
+gi_mode = 0
+mesh = SubResource("Matorral")
+
+[node name="Arbusto2" type="MeshInstance3D" parent="Playa"]
+position = Vector3(-17.2, 1.457, -18.1)
+rotation = Vector3(0, 0.83, 0)
+scale = Vector3(4.1, 2.95, 1)
+cast_shadow = 0
+gi_mode = 0
+mesh = SubResource("Matorral")
+
+[node name="Arbusto3" type="MeshInstance3D" parent="Playa"]
+position = Vector3(-15.9, 0.337, -12.3)
+rotation = Vector3(0, 0.89, 0)
+scale = Vector3(1.85, 0.71, 1)
+cast_shadow = 0
+gi_mode = 0
+mesh = SubResource("Matorral")
+
+[node name="Arbusto4" type="MeshInstance3D" parent="Playa"]
+position = Vector3(-15.3, 0.802, 17.95)
+rotation = Vector3(0, 2.41, 0)
+scale = Vector3(2.45, 1.64, 1)
+cast_shadow = 0
+gi_mode = 0
+mesh = SubResource("Matorral")
+
+[node name="Arbusto5" type="MeshInstance3D" parent="Playa"]
+position = Vector3(-14.7, 1.302, 18.8)
+rotation = Vector3(0, 2.25, 0)
+scale = Vector3(3.1, 2.64, 1)
+cast_shadow = 0
+gi_mode = 0
+mesh = SubResource("Matorral")
+
+[node name="Arbusto6" type="MeshInstance3D" parent="Playa"]
+position = Vector3(-13.8, 0.842, 17.7)
+rotation = Vector3(0, 2.6, 0)
+scale = Vector3(2.1, 1.72, 1)
+cast_shadow = 0
+gi_mode = 0
+mesh = SubResource("Matorral")
+
+[node name="Arbusto7" type="MeshInstance3D" parent="Playa"]
+position = Vector3(-17.4, 0.412, 19.4)
+rotation = Vector3(0, 2.6, 0)
+scale = Vector3(2.1, 0.86, 1)
+cast_shadow = 0
+gi_mode = 0
+mesh = SubResource("Matorral")
+
+[node name="Arbusto8" type="MeshInstance3D" parent="Playa"]
+position = Vector3(-21.2, 0.657, 8.7)
+rotation = Vector3(0, 1.77, 0)
+scale = Vector3(3.04, 1.35, 1)
+cast_shadow = 0
+gi_mode = 0
+mesh = SubResource("Matorral")
+
+[node name="Arbusto9" type="MeshInstance3D" parent="Playa"]
+position = Vector3(-21.8, 0.822, 9.9)
+rotation = Vector3(0, 1.77, 0)
+scale = Vector3(3.03, 1.68, 1)
+cast_shadow = 0
+gi_mode = 0
+mesh = SubResource("Matorral")
+
+[node name="Arbusto10" type="MeshInstance3D" parent="Playa"]
+position = Vector3(-20.6, 0.602, -3.1)
+rotation = Vector3(0, 1.5, 0)
+scale = Vector3(4.5, 1.24, 1)
+cast_shadow = 0
+gi_mode = 0
+mesh = SubResource("Matorral")

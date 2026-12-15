@@ -7,6 +7,10 @@ const MARQUESINA_SIN_LAMPARA := preload("res://assets/environments/canopy_withou
 const PROYECCION := preload("res://src/escenas/puestos/exterior_fotografico.gdshader")
 const PAVIMENTO := preload("res://src/escenas/puestos/pavimento_del_exterior.gdshader")
 const VEREDA := preload("res://src/escenas/puestos/vereda_del_exterior.gdshader")
+const FONDO_RUTA := -56.0
+const FIN_PLAYA := -10.5
+const BORDE_SUR := 78.0
+const BORDE_NORTE := -66.0
 const ESCALA_AUTO := 1.32
 const ALTURA_DEL_UMBRAL := 0.10223747
 const ALTURA_DEL_SUELO := ALTURA_DEL_UMBRAL - 0.12
@@ -100,20 +104,21 @@ func _ready() -> void:
 		# El dibujo usa ambas caras: el soporte conserva sus triángulos y recibe desde arriba.
 		(forma.shape as ConcavePolygonShape3D).backface_collision = true
 	var fondo := _material(PROYECCION, FONDO)
-	_tarjeta(
-		"Fondo",
-		PackedVector2Array(
-			[
-				Vector2(0, BORDE_SUPERIOR_DEL_CIELO),
-				Vector2(1, BORDE_SUPERIOR_DEL_CIELO),
-				Vector2(1, 0.54),
-				Vector2(0, 0.54),
-			]
-		),
-		Vector2(0.3, 0.54),
-		Vector2(0.7, 0.54),
-		fondo
-	)
+	# Prolongación visual tras la playa, fuera del espacio transitable.
+	for limites: Rect2 in [
+		Rect2(FONDO_RUTA, BORDE_NORTE, -18.0 - FONDO_RUTA, BORDE_SUR - BORDE_NORTE),
+		Rect2(-18, 15, 18 + FIN_PLAYA, BORDE_SUR - 15),
+		Rect2(-18, BORDE_NORTE, 18 + FIN_PLAYA, -24 - BORDE_NORTE),
+	]:
+		var inicio := Vector3(limites.position.x, ALTURA_DEL_SUELO, limites.position.y)
+		var ancho := Vector3.RIGHT * limites.size.x
+		var largo := Vector3.BACK * limites.size.y
+		_malla(
+			"Ruta",
+			PackedVector3Array([inicio, inicio + ancho, inicio + ancho + largo, inicio + largo]),
+			PackedInt32Array([0, 2, 1, 0, 3, 2]),
+			suelo
+		)
 	var foto := _material(PROYECCION)
 	_tarjeta(
 		"Estacion",
@@ -295,7 +300,29 @@ func _tarjeta(
 			# Desplazar sobre el rayo conserva la silueta; cambiar sólo Y aplastaba el recorte.
 			punto = ORIGEN + rayo * ((altura - ORIGEN.y) / rayo.y)
 		puntos.append(punto)
-	return _malla(nombre, puntos, Geometry2D.triangulate_polygon(contorno), material)
+	var indices := Geometry2D.triangulate_polygon(contorno)
+	if not apoyos.is_empty():
+		_levantar_frentes(puntos, indices)
+	return _malla(nombre, puntos, indices, material)
+
+
+## Una esquina con tres apoyos consecutivos puede quedar triangulada sobre el asfalto.
+## Cambiar la diagonal hacia el vértice superior conserva la silueta y los tres apoyos.
+func _levantar_frentes(puntos: PackedVector3Array, indices: PackedInt32Array) -> void:
+	for i: int in range(0, indices.size(), 3):
+		var a := indices[i]
+		var b := indices[i + 1]
+		var c := indices[i + 2]
+		if maxf(puntos[a].y, maxf(puntos[b].y, puntos[c].y)) > ALTURA_DEL_SUELO + 0.0001:
+			continue
+		for j: int in range(0, indices.size(), 3):
+			var vecino := indices.slice(j, j + 3)
+			if i == j or a not in vecino or c not in vecino:
+				continue
+			var alto := vecino[(vecino.find(a) + 2) % 3]
+			indices[i + 2] = alto
+			indices[j + vecino.find(a)] = b
+			break
 
 
 func _malla(
@@ -319,16 +346,27 @@ func _malla(
 
 func _periferia(material: ShaderMaterial) -> void:
 	# Todas las paredes comparten la proyección mundial; sus encuentros no cortan el fondo.
-	var izquierda := _pie(Vector2(0, 0.54))
-	var derecha := _pie(Vector2(1, 0.54))
-	izquierda.z = 14.0
-	derecha.z = -24.0
+	var izquierda := Vector3(FIN_PLAYA, ALTURA_DEL_SUELO, 14.0)
+	var derecha := Vector3(FIN_PLAYA, ALTURA_DEL_SUELO, -24.0)
 	# Los encuentros superiores quedan por encima de las nubes, en el cielo ya uniforme.
 	var altura := (
 		ALTURA_DEL_SUELO
 		+ (ORIGEN.y - ALTURA_DEL_SUELO) * (0.54 - BORDE_SUPERIOR_DEL_CIELO) / (0.54 - HORIZONTE)
 	)
+	var fondo_izq := Vector3(FONDO_RUTA, ALTURA_DEL_SUELO, BORDE_SUR)
+	var fondo_der := Vector3(FONDO_RUTA, ALTURA_DEL_SUELO, BORDE_NORTE)
+	var alto := Vector3.UP * (altura - ALTURA_DEL_SUELO)
+	var caras := PackedInt32Array([0, 1, 2, 0, 2, 3])
+	_malla(
+		"Fondo",
+		PackedVector3Array([fondo_izq, fondo_der, fondo_der + alto, fondo_izq + alto]),
+		caras,
+		material
+	)
 	var planos: Array[PackedVector3Array] = [
+		PackedVector3Array([izquierda, fondo_izq, fondo_izq + alto, izquierda + alto]),
+		PackedVector3Array([derecha, fondo_der, fondo_der + alto, derecha + alto]),
+		PackedVector3Array([izquierda + alto, derecha + alto, fondo_der + alto, fondo_izq + alto]),
 		PackedVector3Array(
 			[
 				izquierda,
@@ -386,8 +424,8 @@ func _borde_verde() -> void:
 	material.set_shader_parameter("es_vegetacion", true)
 	material.set_shader_parameter("altura_superior", ALTURA_DEL_SUELO + 0.06)
 	for limites: Rect2 in [
-		Rect2(-17, 13, 39, 1),
-		Rect2(-17, -24, 39, 1),
+		Rect2(FIN_PLAYA, 13, 22 - FIN_PLAYA, 1),
+		Rect2(FIN_PLAYA, -24, 22 - FIN_PLAYA, 1),
 		Rect2(21, -23, 1, 36),
 	]:
 		_bloque("BordeVerde", limites, ALTURA_DEL_SUELO + 0.06, material)
