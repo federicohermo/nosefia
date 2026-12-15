@@ -58,7 +58,14 @@ func _abrir() -> void:
 		func(_identidad: String, tramo: String) -> void: _tramos.append(tramo)
 	)
 	_pantalla.subir()
-	AvanceDeDevolucion.animar_celular(_pantalla, _ahora, 250000)
+	_terminar_de_deslizar()
+
+
+## El celular entra y el chat se desliza: los toques esperan a que lleguen.
+func _terminar_de_deslizar() -> void:
+	AvanceDeDevolucion.animar_celular(
+		_pantalla, _ahora, int(PantallaDelCelular.RECORRIDO_COMPLETO * 1000000.0) + 25000
+	)
 
 
 func _mensaje(texto: String) -> Mensaje:
@@ -96,6 +103,7 @@ func _abrir_un_chat(con_tramo: bool = false) -> void:
 	conversacion.mensajes.append(foto)
 	_pantalla.mostrar_chat(conversacion, conversacion.mensajes, false, 1)
 	_pantalla.mostrar_opcion("Seguir")
+	_terminar_de_deslizar()
 	await _cuadros()
 
 

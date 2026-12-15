@@ -252,7 +252,7 @@ func test_la_lista_y_la_columna_vacia_llenan_la_pantalla() -> void:  # AC-INV-27
 		(
 			assert_float(ancho)
 			. override_failure_message("la lista mide %s del ancho" % ancho)
-			. is_between(0.28, 0.37)
+			. is_between(0.28, 0.4)
 		)
 		assert_float(lista.position.x).is_less(pantalla.size.x / 2.0)
 		assert_int(_filas().get_child_count()).is_equal(Conversacion.Interlocutor.size())

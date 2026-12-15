@@ -87,22 +87,20 @@ func test_cambiar_el_modo_en_la_devolucion_no_reinicia_la_cuenta() -> void:  # A
 
 
 func test_tocar_otra_fila_pasa_de_un_chat_al_otro_con_la_lista_a_la_vista() -> void:  # AC-INV-270
-	await _abrir()
-	var nota := Mensaje.new()
-	nota.texto = "Una nota de prueba."
-	_sistema().recibir_nota(nota)
+	await _abrir(
+		M.TACTIL, Partida.desde({"jornada": ReglasDeLaPartida.PRIMERA_JORNADA_COMPLETA + 3})
+	)
+	var visibles := _sistema().bandeja().conversaciones()
+	assert_int(visibles.size()).is_greater(1)
 	await _tocar(ControlesTactiles.CELULAR)
 	var celular: PantallaDelCelular = _almacen.get_node("Interfaz/PantallaDelCelular")
 	var filas: VBoxContainer = celular.get("_filas")
-	assert_int(filas.get_child_count()).is_greater(1)
-	(filas.get_child(0) as Button).pressed.emit()
-	await _cuadros()
-	assert_int(_sistema().celular().chat()).is_equal(Conversacion.Interlocutor.JEFE)
-	assert_int(celular.get("_abierto")).is_equal(Conversacion.Interlocutor.JEFE)
-	assert_bool((celular.get("_izquierda") as Control).is_visible_in_tree()).is_true()
-	assert_bool((celular.get("_scroll") as Control).is_visible_in_tree()).is_true()
-	(filas.get_child(filas.get_child_count() - 1) as Button).pressed.emit()
-	await _cuadros()
-	assert_int(_sistema().celular().chat()).is_equal(Conversacion.Interlocutor.NOTAS)
-	assert_int(celular.get("_abierto")).is_equal(Conversacion.Interlocutor.NOTAS)
-	assert_bool((celular.get("_izquierda") as Control).is_visible_in_tree()).is_true()
+	assert_int(filas.get_child_count()).is_equal(visibles.size())
+	for indice: int in [0, visibles.size() - 1]:
+		var quien := visibles[indice].interlocutor
+		(filas.get_child(indice) as Button).pressed.emit()
+		await _cuadros()
+		assert_int(_sistema().celular().chat()).is_equal(quien)
+		assert_int(celular.get("_abierto")).is_equal(quien)
+		assert_bool((celular.get("_izquierda") as Control).is_visible_in_tree()).is_true()
+		assert_bool((celular.get("_scroll") as Control).is_visible_in_tree()).is_true()
