@@ -111,53 +111,39 @@ mesh = SubResource("Caja")
 material_override = SubResource("Petroleo")
 
 [node name="Lateral" type="MeshInstance3D" parent="Mostrador"]
-position = Vector3(1.945, 3.068, 4.4)
-scale = Vector3(0.07, 0.436, 3.77)
+position = Vector3(1.945, 3.068, 4.3975)
+scale = Vector3(0.07, 0.436, 3.765)
 gi_mode = 2
 mesh = SubResource("Caja")
 material_override = SubResource("Petroleo")
 
 [node name="PerfilFrente" type="MeshInstance3D" parent="Mostrador"]
-position = Vector3(-0.25, 3.314, 2.438)
-scale = Vector3(4.48, 0.06, 0.025)
+position = Vector3(-0.25, 3.314, 2.4375)
+scale = Vector3(4.5, 0.06, 0.025)
 gi_mode = 2
 mesh = SubResource("Caja")
 material_override = SubResource("Hierro")
 
 [node name="PerfilLateral" type="MeshInstance3D" parent="Mostrador"]
-position = Vector3(1.987, 3.314, 4.36)
-scale = Vector3(0.025, 0.06, 3.85)
+position = Vector3(1.99, 3.314, 4.365)
+scale = Vector3(0.02, 0.06, 3.83)
 gi_mode = 2
 mesh = SubResource("Caja")
 material_override = SubResource("Hierro")
 
 [node name="FileteFrente" type="MeshInstance3D" parent="Mostrador"]
-position = Vector3(-0.25, 2.911, 2.438)
-scale = Vector3(4.48, 0.035, 0.025)
+position = Vector3(-0.25, 2.904, 2.4375)
+scale = Vector3(4.5, 0.023, 0.025)
 gi_mode = 2
 mesh = SubResource("Caja")
 material_override = SubResource("Ocre")
 
 [node name="FileteLateral" type="MeshInstance3D" parent="Mostrador"]
-position = Vector3(1.987, 2.911, 4.36)
-scale = Vector3(0.025, 0.035, 3.85)
+position = Vector3(1.99, 2.904, 4.365)
+scale = Vector3(0.02, 0.023, 3.83)
 gi_mode = 2
 mesh = SubResource("Caja")
 material_override = SubResource("Ocre")
-
-[node name="BordeFrente" type="MeshInstance3D" parent="Mostrador"]
-position = Vector3(-0.25, 2.854, 2.438)
-scale = Vector3(4.48, 0.022, 0.025)
-gi_mode = 2
-mesh = SubResource("Caja")
-material_override = SubResource("Marfil")
-
-[node name="BordeLateral" type="MeshInstance3D" parent="Mostrador"]
-position = Vector3(1.987, 2.854, 4.36)
-scale = Vector3(0.025, 0.022, 3.85)
-gi_mode = 2
-mesh = SubResource("Caja")
-material_override = SubResource("Marfil")
 
 [node name="TuboCaja" type="MeshInstance3D" parent="Mostrador"]
 position = Vector3(-0.53, 2.86, 3.39)
@@ -529,27 +515,6 @@ scale = Vector3(0.08, 0.2, 7.67)
 gi_mode = 2
 mesh = SubResource("Caja")
 material_override = SubResource("Hierro")
-
-[node name="PerfilFrente" type="MeshInstance3D" parent="Encuentros"]
-position = Vector3(4.74, 3.294, 6.195)
-scale = Vector3(6.26, 0.4, 0.17)
-gi_mode = 2
-mesh = SubResource("Caja")
-material_override = SubResource("Hierro")
-
-[node name="FranjaFrente" type="MeshInstance3D" parent="Encuentros"]
-position = Vector3(4.74, 3.271, 6.096)
-scale = Vector3(6.26, 0.28, 0.035)
-gi_mode = 2
-mesh = SubResource("Caja")
-material_override = SubResource("Petroleo")
-
-[node name="FileteFrente" type="MeshInstance3D" parent="Encuentros"]
-position = Vector3(4.74, 3.178, 6.072)
-scale = Vector3(6.26, 0.033, 0.023)
-gi_mode = 2
-mesh = SubResource("Caja")
-material_override = SubResource("Ocre")
 
 [node name="Barra" type="Node3D" parent="."]
 position = Vector3(0, 0, 0)
