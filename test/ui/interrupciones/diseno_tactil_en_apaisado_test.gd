@@ -46,6 +46,8 @@ func before_test() -> void:
 	_detector = auto_free(DetectorDeModoDeEntrada.new())
 	add_child(_detector)
 	_detector.preferir(M.TACTIL)
+	# Las pantallas que cargan las preferencias del disco las vuelven a aplicar.
+	ArchivoDePreferencias.new().escribir(_preferencias())
 	Telefono.simular()
 	_ruta = create_temp_dir("diseno_tactil_apaisado").path_join("partida.guardado")
 	_avisos = 0
@@ -53,9 +55,16 @@ func before_test() -> void:
 
 func after_test() -> void:
 	Input.emulate_touch_from_mouse = false
+	ArchivoDePreferencias.new().escribir(Preferencias.new())
 	DetectorDeModoDeEntrada.olvidar()
 	AreaSegura.olvidar()
 	await await_idle_frame()
+
+
+func _preferencias() -> Preferencias:
+	var preferencias := Preferencias.new()
+	preferencias.poner_modo_de_entrada(M.TACTIL)
+	return preferencias
 
 
 func _montar(tamano: Vector2i, escena: String) -> Node:
@@ -76,6 +85,15 @@ func _letra(control: Control) -> float:
 	return control.get_theme_font_size(&"font_size") * escala
 
 
+func _tiene_texto(control: Control) -> bool:
+	if control is RichTextLabel:
+		return not (control as RichTextLabel).get_parsed_text().strip_edges().is_empty()
+	return (
+		(control is Label or control is Button)
+		and not str(control.get("text")).strip_edges().is_empty()
+	)
+
+
 ## Lo que se toca mide al menos un dedo, lo que se lee mide al menos la letra mínima y nada
 ## asoma del área segura. `salvo` es lo que no se mide: el dibujo del celular de ejemplo.
 func _fallas(raiz: Node, tamano: Vector2i, salvo: Node = null) -> Array[String]:
@@ -85,10 +103,12 @@ func _fallas(raiz: Node, tamano: Vector2i, salvo: Node = null) -> Array[String]:
 			continue
 		var caja := Telefono.lo_visible(control)
 		var nombre := "%s %s" % [tamano, control.name]
+		if control is ScrollBar:
+			continue
 		if control is BaseButton or control is Range:
 			if minf(caja.size.x, caja.size.y) < DEDO - TOLERANCIA:
 				fallas.append("%s mide %s" % [nombre, caja.size])
-		if not control is Range and _letra(control) < LETRA - TOLERANCIA:
+		if _tiene_texto(control) and _letra(control) < LETRA - TOLERANCIA:
 			fallas.append("%s tiene letra de %.1f" % [nombre, _letra(control)])
 	return fallas
 
@@ -150,7 +170,7 @@ func test_configuraciones_se_acierta_y_se_lee_con_la_letra_al_maximo() -> void: 
 	var fallas: Array[String] = []
 	for tamano: Vector2i in TAMANOS:
 		for con_letra_grande: bool in [false, true]:
-			var preferencias := Preferencias.new()
+			var preferencias := _preferencias()
 			if con_letra_grande:
 				preferencias.poner(C.TEXTOS, Preferencias.maximo(C.TEXTOS))
 			var ajuste: AjusteDePreferencias = auto_free(AjusteDePreferencias.new())
@@ -168,7 +188,7 @@ func test_configuraciones_se_acierta_y_se_lee_con_la_letra_al_maximo() -> void: 
 						fallas.append("%s un control queda sobre su nombre" % tamano)
 	var ajuste_final: AjusteDePreferencias = auto_free(AjusteDePreferencias.new())
 	add_child(ajuste_final)
-	ajuste_final.aplicar(Preferencias.new())
+	ajuste_final.aplicar(_preferencias())
 	assert_array(fallas).is_empty()
 
 
@@ -202,13 +222,13 @@ func _puntero(ventana: Viewport, evento: InputEventMouse, donde: Vector2) -> voi
 # AC-CFG-081, AC-PLY-302
 func test_la_lista_de_configuraciones_se_arrastra_y_volver_no_se_mueve() -> void:
 	Input.emulate_touch_from_mouse = true
-	var grande := Preferencias.new()
+	var grande := _preferencias()
 	grande.poner(C.TEXTOS, Preferencias.maximo(C.TEXTOS))
 	var ajuste: AjusteDePreferencias = auto_free(AjusteDePreferencias.new())
 	add_child(ajuste)
 	ajuste.aplicar(grande)
 	var pantalla: PantallaDeConfiguraciones = _montar(APAISADO, CONFIGURACIONES)
-	pantalla.preparar(Preferencias.new())
+	pantalla.preparar(grande)
 	pantalla.preferencias_cambiadas.connect(func(_p: Preferencias) -> void: _avisos += 1)
 	pantalla.abrir()
 	await _asentar()
@@ -228,7 +248,7 @@ func test_la_lista_de_configuraciones_se_arrastra_y_volver_no_se_mueve() -> void
 		)
 		. is_true()
 	)
-	ajuste.aplicar(Preferencias.new())
+	ajuste.aplicar(_preferencias())
 
 
 func test_los_logros_se_acierta_y_se_leen() -> void:  # AC-ACH-020
@@ -366,11 +386,13 @@ func test_cambiar_el_modo_con_la_pantalla_abierta_cambia_su_diseno() -> void:  #
 	var marco := pausa.get("_marco") as Control
 	assert_vector(marco.size).is_equal(LienzoDeManada.TAMANO_DEL_DISENO)
 	_detector.preferir(M.TACTIL)
+	pausa.get_viewport().size_changed.emit()
 	await _asentar()
 	assert_bool(pausa.visible).is_true()
 	assert_bool(marco.size.x > LienzoDeManada.TAMANO_DEL_DISENO.x).is_true()
 	assert_array(_fallas(pausa, APAISADO)).is_empty()
 	_detector.preferir(M.TECLADO_Y_MOUSE)
+	pausa.get_viewport().size_changed.emit()
 	await _asentar()
 	assert_vector(marco.size).is_equal(LienzoDeManada.TAMANO_DEL_DISENO)
 

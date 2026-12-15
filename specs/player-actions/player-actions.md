@@ -895,6 +895,11 @@ el botón DEBE apretarse como siempre, y la pantalla DEBE reacomodarse cuando se
 En apaisado de escritorio, cada pantalla DEBE verse como antes de este diseño, y en vertical nada
 cambia.
 
+La ventanilla, el programa de tickets y las notas DEBEN usar el diseño táctil en apaisado sólo
+CUANDO el lienzo tiene el alto que piden (el de la ventanilla, la más alta): en una pantalla de
+lado corto menor, como un teléfono de 844×390, DEBEN conservar el apaisado de escritorio con los
+controles táctiles de siempre (OQ-PLY-009).
+
 ## Criterios de aceptación
 
 ### AC-PLY-001 — La diagonal no corre *(verifica BR-PLY-001)*
@@ -2315,8 +2320,9 @@ ENTONCES nada cambia.
 
 ### AC-PLY-305 — Los puestos en apaisado táctil *(verifica BR-PLY-094, BR-PLY-095)*
 
-DADO el modo táctil en 844×390 y en 1180×820 CUANDO se abre la computadora, el programa de
-tickets, una nota con imagen o la ventanilla ENTONCES cada una usa el diseño de BR-PLY-094: todo lo
+DADO el modo táctil en 1180×820, y la computadora también en 844×390, CUANDO se abre la
+computadora, el programa de tickets, una nota con imagen o la ventanilla ENTONCES cada una usa el
+diseño de BR-PLY-094: todo lo
 que se lee y se toca queda dentro de la pantalla y fuera de la franja de arriba, ningún botón,
 renglón ni fila mide menos de 44 puntos de lado ni ningún texto menos de 16, y la imagen de la nota
 entra entera. DADO las cantidades anotadas del registro, un producto en un renglón del ticket y un
@@ -2427,6 +2433,13 @@ alto sin perder ese aire.
   - Decide: el dueño del repo, jugando.
   - Bloquea: nada; mientras se decide, es mayor que uno y menor que el de correr sin peso
     (BR-PLY-061).
+
+- **OQ-PLY-009 — ¿Cómo entran la ventanilla, los tickets y las notas en un teléfono apaisado?**
+  - Por qué sigue abierta: el diseño táctil de esos tres puestos es una columna que pide más alto
+    del que tiene un teléfono de 844×390; el diseño de Figma no trae una composición apaisada.
+  - Decide: el dueño del repo con game design, sobre una composición apaisada de cada uno.
+  - Bloquea: que esos tres puestos usen el diseño táctil en 844×390. Mientras se decide, siguen
+    con el apaisado de escritorio y los controles táctiles de siempre.
 
 - **OQ-PLY-008 — ¿Cómo se deja el charco de agua con el dedo?**
   - Por qué sigue abierta: el charco (BR-CLN-024) sale del secundario sobre piso despejado, y la

@@ -101,13 +101,14 @@ func _al_cambiar_los_avisos() -> void:
 
 func _ajustar() -> void:
 	var pantalla := get_viewport().get_visible_rect().size
-	var vertical := LienzoDelTelefono.ajustar(marco, pantalla)
+	var vertical := LienzoDelTelefono.ajustar(marco, pantalla, true)
 	var libre := LienzoDelTelefono.libre(marco, pantalla)
 	LienzoDelTelefono.letra(salida, LienzoDelTelefono.LETRA_DE_LECTURA, vertical)
 	LienzoDelTelefono.colocar(
 		salida,
 		pantalla,
-		Rect2(libre.position.x, libre.end.y - ALTO_DE_LA_SALIDA, libre.size.x, ALTO_DE_LA_SALIDA)
+		Rect2(libre.position.x, libre.end.y - ALTO_DE_LA_SALIDA, libre.size.x, ALTO_DE_LA_SALIDA),
+		true
 	)
 	libre.size.y -= ALTO_DE_LA_SALIDA + LienzoDelTelefono.SEPARACION
 	_ubicar_el_panel(libre if vertical else Rect2())

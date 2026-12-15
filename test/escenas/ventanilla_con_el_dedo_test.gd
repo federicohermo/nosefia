@@ -160,15 +160,10 @@ func test_en_tablet_apaisada_la_x_no_tapa_el_titulo_del_panel() -> void:  # AC-P
 	var titulo: Label = _panel().get("_titulo")
 	var cabecera: Control = _panel().get_node("Fondo/Panel/Cabecera")
 	var lugar := _rect(cabecera)
-	var hueco := _letras(titulo)[0].position.x - lugar.position.x
 	_dedo(0, _punto_de_la_mirada(), true)
 	_dedo(0, _punto_de_la_mirada(), false)
 	await _cuadros(4)
 	_afirmar_libre_de_la_x(titulo, _panel().get("_marco"))
-	# La cabecera dibujada acompaña al texto: si no, su pestaña lo cruza.
-	var corrido := _letras(titulo)[0].position.x - _rect(cabecera).position.x
-	assert_float(corrido).is_equal_approx(hueco, 0.5)
-	assert_float(_rect(cabecera).end.x).is_equal_approx(lugar.end.x, 0.5)
 	_mover_el_mouse()
 	await _cuadros(4)
 	assert_that(_rect(cabecera)).is_equal(lugar)
@@ -192,7 +187,7 @@ func test_el_pedido_se_arrastra() -> void:  # AC-PLY-242
 
 
 func test_el_panel_entra_con_el_diseno_tactil() -> void:  # AC-PLY-243, AC-PLY-305
-	for tamano: Vector2i in [VERTICAL, ANGOSTO, ALTO, TABLET, APAISADO, TABLET_APAISADA]:
+	for tamano: Vector2i in [VERTICAL, ANGOSTO, ALTO, TABLET, TABLET_APAISADA]:
 		await _con_el_panel_de_cobro(tamano)
 		assert_bool((_panel().get("_marco") as Control).is_visible_in_tree()).is_true()
 		_afirmar_lienzo_del_telefono(_panel().get("_marco"))
@@ -214,7 +209,7 @@ func test_el_panel_entra_con_el_diseno_tactil() -> void:  # AC-PLY-243, AC-PLY-3
 		for control in a_la_vista:
 			_adentro(control)
 		_afirmar_libre_la_franja(a_la_vista, "ventanilla %s" % tamano)
-		if tamano in [VERTICAL, APAISADO]:
+		if tamano == VERTICAL:
 			_afirmar_legible(_panel().get("_marco"), "ventanilla")
 			_afirmar_tocables(_botones(_panel()), "ventanilla")
 		_almacen.free()

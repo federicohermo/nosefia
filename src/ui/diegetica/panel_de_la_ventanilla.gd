@@ -159,7 +159,7 @@ func _mostrar_comprador(atencion: Atencion) -> void:
 ## la pantalla: en un teléfono la del lienzo apaisado no se lee.
 func _acomodar_dialogo() -> void:
 	var pantalla := get_viewport().get_visible_rect().size
-	var vertical := LienzoDelTelefono.con_diseno_tactil(pantalla)
+	var vertical := LienzoDelTelefono.con_diseno_de_puesto(pantalla)
 	var letra := _letra_del_dialogo
 	if DetectorDeModoDeEntrada.tactil_activo() or vertical:
 		var en_pantalla := Hud.LETRA_TACTIL_DEL_COMPRADOR * ControlesTactiles.unidad_de(pantalla)
@@ -204,11 +204,13 @@ func _botones(hay_alguien: bool) -> void:
 
 func _ajustar_al_viewport() -> void:
 	var pantalla := get_viewport().get_visible_rect().size
-	_vertical = LienzoDelTelefono.ajustar(_marco, pantalla)
-	LienzoDelTelefono.ajustar(_fisico, pantalla)
+	_vertical = LienzoDelTelefono.ajustar(_marco, pantalla, true)
+	LienzoDelTelefono.ajustar(_fisico, pantalla, true)
 	var lugares := _en_vertical(LienzoDelTelefono.libre(_marco, pantalla))
 	for nombre: NodePath in lugares:
-		LienzoDelTelefono.colocar(_marco.get_node(nombre) as Control, pantalla, lugares[nombre])
+		LienzoDelTelefono.colocar(
+			_marco.get_node(nombre) as Control, pantalla, lugares[nombre], true
+		)
 	for nombre in DECORACION_APAISADA:
 		(_marco.get_node(nombre) as Control).visible = not _vertical
 	for texto: Control in [
@@ -218,7 +220,7 @@ func _ajustar_al_viewport() -> void:
 	for renglon: Control in _renglones.get_children():
 		LienzoDelTelefono.letra(renglon, LienzoDelTelefono.LETRA_DE_LECTURA, _vertical)
 	# En apaisado el diálogo recupera su lugar; en vertical lo ubica `_acomodar_dialogo`.
-	LienzoDelTelefono.colocar(_burbuja, pantalla, Rect2(_burbuja.position, _burbuja.size))
+	LienzoDelTelefono.colocar(_burbuja, pantalla, Rect2(_burbuja.position, _burbuja.size), true)
 	_acomodar_dialogo.call_deferred()
 
 

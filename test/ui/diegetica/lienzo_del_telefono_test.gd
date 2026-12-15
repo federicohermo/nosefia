@@ -68,3 +68,12 @@ func test_el_apaisado_de_escritorio_no_cambia() -> void:  # AC-PLY-304
 	_detector.preferir(M.TECLADO_Y_MOUSE)
 	assert_bool(LienzoDelTelefono.con_diseno_tactil(APAISADOS[0])).is_false()
 	assert_vector(_marco(APAISADOS[0]).size).is_equal(LienzoDeManada.TAMANO_DEL_DISENO)
+
+
+func test_un_puesto_alto_no_usa_el_diseno_tactil_en_un_telefono_apaisado() -> void:  # AC-PLY-305
+	_detector.preferir(M.TACTIL)
+	assert_bool(LienzoDelTelefono.con_diseno_de_puesto(VERTICAL)).is_true()
+	assert_bool(LienzoDelTelefono.con_diseno_de_puesto(APAISADOS[1])).is_true()
+	assert_bool(LienzoDelTelefono.con_diseno_de_puesto(APAISADOS[0])).is_false()
+	_detector.preferir(M.TECLADO_Y_MOUSE)
+	assert_bool(LienzoDelTelefono.con_diseno_de_puesto(APAISADOS[1])).is_false()

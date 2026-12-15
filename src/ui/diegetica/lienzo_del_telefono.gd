@@ -26,6 +26,10 @@ const SEPARACION := 24.0
 const AIRE := 72.0
 ## Lo más ancho que va una lectura en apaisado táctil: más ancha, sus renglones no se siguen.
 const ANCHO_DE_LECTURA := 1800.0
+## El alto del lienzo que pide el puesto más alto, la ventanilla, para dejar un dedo en cada
+## renglón. Un teléfono apaisado no lo tiene: ahí los puestos altos siguen con el apaisado de
+## escritorio.
+const ALTO_PARA_UN_PUESTO := 1800.0
 
 const _LETRA_APAISADA := &"letra_apaisada"
 const _LUGAR_APAISADO := &"lugar_apaisado_del_telefono"
@@ -45,14 +49,24 @@ static func es_apaisada_tactil(pantalla: Vector2) -> bool:
 	return diseno_de(pantalla) == DisenoDeLaPantalla.Diseno.APAISADO_TACTIL
 
 
+## Si el puesto que se abre en `pantalla` usa el diseño táctil. Un puesto alto, como la ventanilla,
+## no entra en el alto de un teléfono apaisado.
+static func con_diseno_de_puesto(pantalla: Vector2) -> bool:
+	if not con_diseno_tactil(pantalla):
+		return false
+	var segura := LienzoDeManada.area_segura(pantalla)
+	return es_vertical(pantalla) or segura.size.y / escala_en(pantalla) >= ALTO_PARA_UN_PUESTO
+
+
 ## Si `pantalla` usa el diseño táctil: el vertical, o el apaisado con el modo táctil.
 static func con_diseno_tactil(pantalla: Vector2) -> bool:
 	return DisenoDeLaPantalla.es_tactil(diseno_de(pantalla))
 
 
 ## Ajusta `marco` al área segura de `pantalla` y dice si quedó con el diseño táctil.
-static func ajustar(marco: Control, pantalla: Vector2) -> bool:
-	if not con_diseno_tactil(pantalla):
+static func ajustar(marco: Control, pantalla: Vector2, de_puesto: bool = false) -> bool:
+	var tactil := con_diseno_de_puesto(pantalla) if de_puesto else con_diseno_tactil(pantalla)
+	if not tactil:
 		marco.size = LienzoDeManada.TAMANO_DEL_DISENO
 		LienzoDeManada.ajustar(marco, pantalla)
 		return false
@@ -100,14 +114,17 @@ static func letra(
 ## Mientras `pantalla` use el diseño táctil, `control` ocupa `lugar`; si no, vuelve a donde estaba.
 ## `control` va anclado arriba a la izquierda. Se ubica por sus márgenes y no por su tamaño: un
 ## tamaño se recorta con el mínimo que el control tenía en el cuadro anterior y queda recortado.
-static func colocar(control: Control, pantalla: Vector2, lugar: Rect2) -> void:
+static func colocar(
+	control: Control, pantalla: Vector2, lugar: Rect2, de_puesto: bool = false
+) -> void:
 	if not control.has_meta(_LUGAR_APAISADO):
 		# De los offsets de la escena y no del tamaño: un texto con autoajuste lo estira antes de
 		# que el contenedor mida.
 		var desde := Vector2(control.offset_left, control.offset_top)
 		var hasta := Vector2(control.offset_right, control.offset_bottom)
 		control.set_meta(_LUGAR_APAISADO, Rect2(desde, hasta - desde))
-	var destino: Rect2 = lugar if con_diseno_tactil(pantalla) else control.get_meta(_LUGAR_APAISADO)
+	var tactil := con_diseno_de_puesto(pantalla) if de_puesto else con_diseno_tactil(pantalla)
+	var destino: Rect2 = lugar if tactil else control.get_meta(_LUGAR_APAISADO)
 	control.offset_left = destino.position.x
 	control.offset_top = destino.position.y
 	control.offset_right = destino.end.x

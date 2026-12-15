@@ -96,16 +96,17 @@ func _pintar_tachados(nota: NotaPegada) -> void:
 
 func _ajustar() -> void:
 	var pantalla := get_viewport().get_visible_rect().size
-	var vertical := LienzoDelTelefono.ajustar(_marco, pantalla)
+	var vertical := LienzoDelTelefono.ajustar(_marco, pantalla, true)
 	var libre := LienzoDelTelefono.libre(_marco, pantalla)
 	LienzoDelTelefono.letra(_salida, LienzoDelTelefono.LETRA_DE_LECTURA, vertical)
 	LienzoDelTelefono.colocar(
 		_salida,
 		pantalla,
-		Rect2(libre.position.x, libre.end.y - ALTO_DE_LA_SALIDA, libre.size.x, ALTO_DE_LA_SALIDA)
+		Rect2(libre.position.x, libre.end.y - ALTO_DE_LA_SALIDA, libre.size.x, ALTO_DE_LA_SALIDA),
+		true
 	)
 	libre.size.y -= ALTO_DE_LA_SALIDA + LienzoDelTelefono.SEPARACION
-	LienzoDelTelefono.colocar(_imagen, pantalla, libre)
+	LienzoDelTelefono.colocar(_imagen, pantalla, libre, true)
 	_papel.scale = Vector2.ONE
 	_papel.position = _papel_apaisado
 	if vertical:

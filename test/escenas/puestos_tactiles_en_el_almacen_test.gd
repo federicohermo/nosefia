@@ -8,6 +8,11 @@ const ALTO := Vector2i(430, 932)
 const TABLET := Vector2i(820, 1180)
 const VERTICALES: Array[Vector2i] = [VERTICAL, ANGOSTO, ALTO, TABLET]
 ## El diseño táctil también vale apaisado: el teléfono y la tablet de lado.
+## Los puestos altos no entran en el alto de un teléfono apaisado: siguen con el apaisado de
+## escritorio.
+const CON_LA_ALTURA_DE_UN_PUESTO: Array[Vector2i] = [
+	VERTICAL, ANGOSTO, ALTO, TABLET, TABLET_APAISADA
+]
 const CON_EL_DISENO_TACTIL: Array[Vector2i] = [
 	VERTICAL, ANGOSTO, ALTO, TABLET, APAISADO, TABLET_APAISADA
 ]
@@ -321,7 +326,7 @@ func test_la_computadora_entra_con_el_diseno_tactil() -> void:  # AC-PLY-243, AC
 
 
 func test_el_programa_de_tickets_entra_con_el_diseno_tactil() -> void:  # AC-PLY-243, AC-PLY-305
-	for tamano: Vector2i in CON_EL_DISENO_TACTIL:
+	for tamano: Vector2i in CON_LA_ALTURA_DE_UN_PUESTO:
 		get_window().size = tamano
 		await _abrir(M.TACTIL, Partida.desde({"jornada": GeneradorDeTickets.JORNADA_SIN_LECTOR}))
 		_caja().call("abrir")
@@ -341,7 +346,7 @@ func test_el_programa_de_tickets_entra_con_el_diseno_tactil() -> void:  # AC-PLY
 
 
 func test_las_notas_entran_con_el_diseno_tactil() -> void:  # AC-PLY-243, AC-PLY-305
-	for tamano: Vector2i in CON_EL_DISENO_TACTIL:
+	for tamano: Vector2i in CON_LA_ALTURA_DE_UN_PUESTO:
 		get_window().size = tamano
 		await _abrir()
 		for con_imagen: bool in [false, true]:
