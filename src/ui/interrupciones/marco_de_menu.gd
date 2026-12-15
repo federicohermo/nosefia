@@ -65,8 +65,8 @@ static func dar_aire(marco: Control, disponible: Vector2) -> void:
 
 ## Con el contenido ya medido y después de `ajustar`: con el diseño táctil, `marco` mide lo que
 ## piden sus bloques y queda centrado, así que el título, el contenido y el pie van juntos. Lo que
-## no entra deja el marco como estaba. `arriba`, en unidades del marco, es lo que tiene que quedar en la
-## mitad de arriba de la pantalla.
+## no entra deja el marco como estaba. `arriba`, en unidades del marco, es lo que tiene que quedar
+## en la mitad de arriba de la pantalla.
 static func compactar(marco: Control, disponible: Vector2, arriba: float = 0.0) -> void:
 	if not LienzoDelTelefono.con_diseno_tactil(disponible):
 		return
