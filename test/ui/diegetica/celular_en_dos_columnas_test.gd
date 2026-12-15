@@ -8,9 +8,13 @@ const AvanceDeDevolucion := preload("res://test/avance_de_devolucion.gd")
 const FOTO := preload("res://assets/ui/manada/celular/enrique.png")
 const M := ModoDeEntrada.Modo
 const TELEFONO := Vector2i(844, 390)
+## Un teléfono apaisado con la barra del navegador: el alto que queda es el más bajo que se juega.
+const BAJO := Vector2i(915, 340)
 const TABLET := Vector2i(1180, 820)
 const VERTICAL := Vector2i(390, 844)
-const APAISADOS: Array[Vector2i] = [TELEFONO, TABLET]
+const APAISADOS: Array[Vector2i] = [BAJO, TELEFONO, TABLET]
+## Las burbujas de un renglón que el historial muestra sin desplazar.
+const BURBUJAS_A_LA_VISTA := 3
 ## La letra más chica que se lee sin zoom, en puntos.
 const LETRA_LEGIBLE := 16.0
 ## Lo que un dedo acierta, en puntos.
@@ -232,6 +236,16 @@ func _leer_sin_zoom(tamano: Vector2i) -> int:
 	return leidos
 
 
+## El pie de la columna derecha mide un renglón de dedo: no hay dos botones uno sobre otro.
+func _en_un_renglon(que: String, tamano: Vector2i) -> void:
+	var alto := _en_pantalla(_pantalla.get("_pie")).size.y
+	(
+		assert_float(alto)
+		. override_failure_message("%s ocupan %s de alto en %s" % [que, alto, tamano])
+		. is_less(2.0 * LADO_PARA_UN_DEDO)
+	)
+
+
 func test_la_lista_y_la_columna_vacia_llenan_la_pantalla() -> void:  # AC-INV-270
 	for tamano: Vector2i in APAISADOS:
 		await _abrir(tamano)
@@ -349,15 +363,14 @@ func test_el_chat_fijo_ocupa_la_pantalla_sin_la_lista_y_sin_cerrarse() -> void: 
 		assert_float(ancho).is_greater(tamano.x * 0.8)
 
 
-func test_la_barra_va_entre_los_botones_y_nada_mas_entra_en_la_franja() -> void:  # AC-INV-271
+func test_la_hora_no_pisa_los_botones_y_el_celular_no_reserva_la_franja() -> void:  # AC-INV-271
 	for tamano: Vector2i in APAISADOS:
 		await _abrir(tamano)
-		var zona := _zona_del_boton(tamano)
 		var conversacion := _con_todo(_conversacion())
-		var bandeja := Bandeja.new([conversacion] as Array[Conversacion])
-		_pantalla.mostrar_menu(bandeja)
+		_pantalla.mostrar_menu(Bandeja.new([conversacion] as Array[Conversacion]))
 		await _abrir_el_chat(conversacion)
 		var pantalla := Rect2(Vector2.ZERO, Vector2(tamano))
+		var botones: Array[Rect2] = [_zona_del_boton(tamano), _zona_de_la_salida(tamano)]
 		var barra := _pantalla.barra_de_estado()
 		var iconos := barra.find_children("*Wifi", "TextureRect", false, false)
 		iconos.append(barra.get_node("Hora"))
@@ -366,18 +379,56 @@ func test_la_barra_va_entre_los_botones_y_nada_mas_entra_en_la_franja() -> void:
 				continue
 			var dibujo := _en_pantalla(icono)
 			assert_bool(pantalla.encloses(dibujo)).is_true()
-			for boton: Rect2 in [zona, _zona_de_la_salida(tamano)]:
+			for boton in botones:
 				assert_bool(boton.intersects(dibujo)).is_false()
 		_scroll().scroll_vertical = 0
 		await _cuadros()
 		var vistos := _contenido_a_la_vista()
 		assert_int(vistos.size()).is_greater(5)
+		var franja := ControlesTactiles.franja_de_arriba(Vector2(tamano))
+		var arriba := INF
 		for control: Control in vistos:
-			(
-				assert_float(_en_pantalla(control).position.y)
-				. override_failure_message("%s entra en la franja de los botones" % control.name)
-				. is_greater_equal(zona.end.y - 0.5)
-			)
+			var lugar := _en_pantalla(control)
+			arriba = minf(arriba, lugar.position.y)
+			for boton in botones:
+				(
+					assert_bool(boton.intersects(lugar))
+					. override_failure_message("%s pisa un botón táctil" % control.name)
+					. is_false()
+				)
+		(
+			assert_float(arriba)
+			. override_failure_message("el celular deja libre la franja de %s" % franja)
+			. is_less(franja.end.y)
+		)
+
+
+func test_el_historial_muestra_tres_burbujas_con_la_cabecera_de_un_renglon() -> void:  # AC-INV-277
+	for tamano: Vector2i in APAISADOS:
+		await _abrir(tamano)
+		var conversacion := _conversacion()
+		conversacion.mensajes.clear()
+		for indice in BURBUJAS_A_LA_VISTA * 2:
+			conversacion.mensajes.append(_mensaje("Hola %d" % indice))
+		_pantalla.mostrar_menu(Bandeja.new([conversacion] as Array[Conversacion]))
+		await _abrir_el_chat(conversacion)
+		_scroll().scroll_vertical = 0
+		await _cuadros()
+		var historial := _en_pantalla(_scroll())
+		var enteras := 0
+		for burbuja: Control in _pantalla.get("_burbujas"):
+			enteras += int(historial.grow(0.5).encloses(_en_pantalla(burbuja)))
+		(
+			assert_int(enteras)
+			. override_failure_message("el historial muestra %d burbujas en %s" % [enteras, tamano])
+			. is_greater_equal(BURBUJAS_A_LA_VISTA)
+		)
+		var titulo: Control = _pantalla.get("_titulo")
+		var foto: Control = _pantalla.get("_avatar_del_chat")
+		assert_bool((_pantalla.get("_subtitulo") as Control).visible).is_false()
+		assert_float(_en_pantalla(titulo).get_center().y).is_equal_approx(
+			_en_pantalla(foto).get_center().y, 2.0
+		)
 
 
 func test_entra_y_sale_por_el_borde_inferior() -> void:  # AC-INV-271
@@ -452,6 +503,41 @@ func test_la_opcion_y_las_respuestas_quedan_al_pie_de_la_columna_derecha() -> vo
 			assert_bool(pantalla.encloses(caja)).is_true()
 			assert_float(caja.position.y).is_greater_equal(_en_pantalla(scroll).end.y - 0.5)
 			assert_float(caja.position.x).is_greater_equal(_en_pantalla(_izquierda()).end.x)
+
+
+func test_las_opciones_y_las_respuestas_del_pie_van_en_un_renglon() -> void:  # AC-INV-277
+	for tamano: Vector2i in APAISADOS:
+		await _abrir(tamano)
+		var conversacion := _conversacion()
+		_pantalla.mostrar_menu(Bandeja.new([conversacion] as Array[Conversacion]))
+		_pantalla.mostrar_chat(
+			conversacion, conversacion.mensajes, false, 1, Celular.AL_FINAL, true
+		)
+		await _cuadros()
+		var respuestas: BoxContainer = _pantalla.get("_respuestas")
+		var botones := respuestas.get_children()
+		assert_int(botones.size()).is_equal(2)
+		assert_bool(respuestas.vertical).is_false()
+		var carril: ScrollContainer = _pantalla.get("_carril_de_respuestas")
+		assert_int(carril.horizontal_scroll_mode).is_not_equal(ScrollContainer.SCROLL_MODE_DISABLED)
+		assert_float(_en_pantalla(botones[1]).position.x).is_greater_equal(
+			_en_pantalla(botones[0]).end.x
+		)
+		_en_un_renglon("las respuestas", tamano)
+		_pantalla.mostrar_chat(conversacion, conversacion.mensajes, false, 1)
+		_pantalla.mostrar_opcion("Seguir")
+		await _cuadros()
+		assert_bool((_pantalla.get("_entrada") as Control).visible).is_false()
+		_en_un_renglon("la opción", tamano)
+		_pantalla.quitar_opcion()
+		_pantalla.pedido = PedidoAlProveedor.new(ReglasDeLaPartida.PRIMERA_JORNADA_COMPLETA + 3)
+		conversacion.ofrece_pedido = true
+		_pantalla.mostrar_chat(conversacion, conversacion.mensajes, false, 1)
+		await _cuadros()
+		_en_un_renglon("«Hacer pedido»", tamano)
+		(_pantalla.get("_hacer_pedido") as Button).pressed.emit()
+		await _cuadros()
+		_en_un_renglon("«Enviar»", tamano)
 
 
 func test_la_foto_ocupa_la_columna_sin_pasar_de_la_pantalla() -> void:  # AC-INV-273

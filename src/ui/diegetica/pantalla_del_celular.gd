@@ -56,6 +56,12 @@ const SEPARACION_DE_LAS_COLUMNAS := 24.0
 ## Lo que una foto deja libre en el historial de la columna del chat: el aire de la burbuja y la
 ## barra de desplazamiento.
 const AIRE_DE_LA_FOTO_EN_COLUMNA := 48.0
+## El alto de la cabecera de un chat en vertical. En dos columnas la cabecera es un renglón.
+const ALTO_DE_LA_CABECERA := 94.0
+const MARGEN_DE_LA_CABECERA_EN_COLUMNAS := 8
+## Lo que separa a la X de salida y al botón del celular de lo que tienen al lado, en unidades del
+## diseño de los controles táctiles.
+const AIRE_DE_LOS_BOTONES := 8.0
 ## En vertical una unidad del teléfono son dos del lienzo vertical: su letra y su lado tocable salen
 ## de los de `LienzoDelTelefono`.
 const LIENZO_POR_UNIDAD := 2.0
@@ -225,7 +231,8 @@ var _inercia := InerciaDelArrastre.new()
 ## El último toque fue un arrastre: no vale como pulsación de un tramo de pista.
 var _se_deslizo: bool = false
 var _con_velo: bool = true
-var _respuestas: VBoxContainer = null
+var _respuestas: BoxContainer = null
+var _carril_de_respuestas: ScrollContainer = null
 var _capturas: Dictionary[String, Texture2D] = {}
 var _vista: Vista = Vista.NINGUNA
 ## Con la misma curva y duración que sube el celular. Su avance es cuánto del chat se ve:
@@ -240,6 +247,12 @@ var _izquierda: PanelContainer
 var _cuerpo_izquierdo: VBoxContainer
 var _derecha: VBoxContainer
 var _titulo_de_la_lista: Label
+## La fila de arriba de la lista: el lugar de la X de salida, el título y la hora. Con el chat fijo
+## no hay lista y el lugar de la X y la hora pasan a la cabecera. Al final de la cabecera queda el
+## lugar del botón del celular.
+var _fila_de_la_lista: HBoxContainer
+var _hueco_de_la_salida: Control
+var _hueco_del_celular: Control
 var _scroll_de_la_lista: ScrollContainer
 var _filas: VBoxContainer
 var _flecha: Line2D
@@ -543,6 +556,7 @@ func quitar_opcion() -> void:
 	if is_instance_valid(_opcion):
 		_opcion.queue_free()
 	_opcion = null
+	_pintar_la_entrada()
 	_actualizar_desplazamiento.call_deferred()
 
 
@@ -562,6 +576,7 @@ func _agregar_la_opcion() -> void:
 	_opcion.pressed.connect(func() -> void: opcion_elegida.emit())
 	_escuchar_el_dedo(_opcion)
 	_ubicar_la_opcion()
+	_pintar_la_entrada()
 	_actualizar_desplazamiento.call_deferred()
 	if not _foto_ampliada.visible:
 		_opcion.grab_focus(true)
@@ -1102,7 +1117,7 @@ func _acomodar_a_la_orientacion(raiz: Node) -> void:
 			if not control.has_meta(MINIMO_DE_DISENO):
 				control.set_meta(MINIMO_DE_DISENO, control.custom_minimum_size)
 			var minimo: Vector2 = control.get_meta(MINIMO_DE_DISENO)
-			var al_tacto := minimo.max(Vector2.ONE * LADO_PARA_UN_DEDO)
+			var al_tacto := minimo.max(Vector2.ONE * LADO_PARA_UN_DEDO * _reduccion_del_lienzo())
 			if control.has_meta(PROPORCION_DE_LA_FOTO):
 				var proporcion: float = control.get_meta(PROPORCION_DE_LA_FOTO)
 				var ancho := _ancho_de_la_foto()
@@ -1128,12 +1143,22 @@ func _letra_legible(control: Control, letras: Array[StringName], vertical: bool)
 	if not control.has_meta(LETRA_DE_DISENO):
 		control.set_meta(LETRA_DE_DISENO, control.get_theme_font_size(letras[0]))
 	var de_diseno: int = control.get_meta(LETRA_DE_DISENO)
-	if de_diseno >= LETRA_MINIMA_EN_VERTICAL:
+	var minima := ceili(LETRA_MINIMA_EN_VERTICAL * _reduccion_del_lienzo())
+	if de_diseno >= minima:
+		for letra: StringName in letras:
+			control.add_theme_font_size_override(letra, de_diseno)
 		return
 	for letra: StringName in letras:
-		control.add_theme_font_size_override(
-			letra, LETRA_MINIMA_EN_VERTICAL if vertical else de_diseno
-		)
+		control.add_theme_font_size_override(letra, minima if vertical else de_diseno)
+
+
+## Cuánto se achica el lienzo táctil en una pantalla de lado corto menor a `LienzoDelTelefono.ANCHO`
+## unidades: una pantalla apaisada de 340 puntos de alto lo achica un 6 %. Lo que se aprieta y se
+## lee crece en la misma proporción y mide lo de siempre en puntos.
+func _reduccion_del_lienzo() -> float:
+	var encuadre := get_viewport().get_visible_rect().size
+	var por_punto := AreaSegura.pixeles_por_punto(encuadre) / LienzoDelTelefono.UNIDADES_POR_PUNTO
+	return maxf(1.0, por_punto / LienzoDelTelefono.escala_en(encuadre))
 
 
 ## La app ocupa la pantalla entera y entra y sale por abajo, a la escala del lienzo táctil: su
@@ -1162,13 +1187,20 @@ func _posar_con_diseno_tactil() -> void:
 	if zona_del_boton.has_area():
 		botones = ControlesTactiles.franja_de_arriba(encuadre).end.y / escala
 		franja = ControlesTactiles.franja_con_los_avisos(encuadre).end.y / escala
+	var dos := _en_dos_columnas()
+	if dos:
+		# En dos columnas no hay franja: la X y el botón del celular tienen su lugar en el
+		# renglón de arriba, y la foto ampliada los deja libres.
+		botones = 0.0
+		franja = _fondo_de_los_botones(encuadre) / escala
+		_medir_los_huecos_de_los_botones(encuadre, escala)
 	var arriba := marco.content_margin_top
 	_barra_de_estado.custom_minimum_size.y = maxf(
 		BarraDeEstadoDelCelular.TAMANO_DEL_ICONO.y, botones - arriba
 	)
 	var hueco := franja - arriba - _barra_de_estado.custom_minimum_size.y
 	_hueco_de_los_avisos.custom_minimum_size.y = maxf(0.0, hueco)
-	_hueco_de_los_avisos.visible = hueco > 0.0
+	_hueco_de_los_avisos.visible = hueco > 0.0 and not dos
 	var foto := _foto_ampliada.get_theme_stylebox(&"panel") as StyleBoxFlat
 	foto.content_margin_top = foto.content_margin_bottom + franja
 	foto.expand_margin_left = marco.content_margin_left
@@ -1177,6 +1209,53 @@ func _posar_con_diseno_tactil() -> void:
 	_columnas.add_theme_constant_override(
 		&"separation", roundi(SEPARACION_DE_LAS_COLUMNAS) if _izquierda.visible else 0
 	)
+
+
+## Hasta dónde llega, desde arriba de la pantalla, el más bajo de los botones táctiles que quedan
+## con el celular abierto: la X de salida y el botón del celular.
+func _fondo_de_los_botones(encuadre: Vector2) -> float:
+	if not zona_del_boton.has_area():
+		return 0.0
+	var salida := ControlesTactiles.zona_de_la_salida(encuadre)
+	return maxf(salida.end.y, zona_del_boton.end.y) + _aire_de_los_botones(encuadre)
+
+
+func _aire_de_los_botones(encuadre: Vector2) -> float:
+	return AIRE_DE_LOS_BOTONES * ControlesTactiles.unidad_de(encuadre)
+
+
+## Cada hueco ocupa, en el renglón de arriba, lo que su botón ocupa en la pantalla: así ni el
+## título ni el nombre ni la hora quedan debajo de un botón, ni el historial debajo del botón del
+## celular.
+func _medir_los_huecos_de_los_botones(encuadre: Vector2, escala: float) -> void:
+	var aire := _aire_de_los_botones(encuadre)
+	var salida := ControlesTactiles.zona_de_la_salida(encuadre)
+	var izquierdo := Vector2(salida.end.x + aire, salida.end.y + aire)
+	var derecho := Vector2(zona_del_boton.position.x - aire, zona_del_boton.end.y + aire)
+	_hueco_de_la_salida.custom_minimum_size = _lo_que_falta_hasta(
+		_hueco_de_la_salida, izquierdo, escala, true
+	)
+	_hueco_del_celular.custom_minimum_size = _lo_que_falta_hasta(
+		_hueco_del_celular, derecho, escala, false
+	)
+
+
+## Lo que mide `hueco` para llegar a `punto`, en las unidades del teléfono: desde el borde izquierdo
+## de su fila, o hasta el derecho. Sin botones, nada.
+func _lo_que_falta_hasta(
+	hueco: Control, punto: Vector2, escala: float, desde_la_izquierda: bool
+) -> Vector2:
+	var fila := hueco.get_parent() as Control
+	if fila == null or not zona_del_boton.has_area():
+		return Vector2.ZERO
+	var origen := (
+		fila.get_global_transform_with_canvas().origin
+		- _telefono.get_global_transform_with_canvas().origin
+	)
+	var ancho := punto.x - origen.x
+	if not desde_la_izquierda:
+		ancho = origen.x + fila.size.x * escala - punto.x
+	return Vector2(maxf(ancho, 0.0), maxf(punto.y - origen.y, 0.0)) / escala
 
 
 func _pintar_posicion() -> void:
@@ -1272,7 +1351,7 @@ func _componer(menu: bool, notas: bool = false) -> void:
 	_telefono.add_theme_stylebox_override("panel", marco)
 	_pintar_posicion()
 	_cabecera.add_theme_stylebox_override(
-		"panel", _estilo(FONDO_DE_NOTAS if notas else PAPEL, 16, 16)
+		"panel", _estilo(FONDO_DE_NOTAS if notas else PAPEL, 16, _margen_de_la_cabecera())
 	)
 	var historial := _estilo(FONDO_DE_NOTAS if notas else PAPEL, 12, _lateral_del_historial())
 	if menu and not _en_dos_columnas():
@@ -1316,9 +1395,21 @@ func _armar_las_columnas() -> void:
 	_cuerpo_izquierdo.name = "Cuerpo"
 	_cuerpo_izquierdo.add_theme_constant_override(&"separation", 10)
 	_izquierda.add_child(_cuerpo_izquierdo)
+	_fila_de_la_lista = HBoxContainer.new()
+	_fila_de_la_lista.name = "FilaDelTitulo"
+	_cuerpo_izquierdo.add_child(_fila_de_la_lista)
+	_hueco_de_la_salida = Control.new()
+	_hueco_de_la_salida.name = "HuecoDeLaSalida"
+	_hueco_de_la_salida.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fila_de_la_lista.add_child(_hueco_de_la_salida)
+	_hueco_del_celular = Control.new()
+	_hueco_del_celular.name = "HuecoDelCelular"
+	_hueco_del_celular.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_titulo_de_la_lista = _etiqueta(TEXTO_DEL_MENU, TINTA, 38)
 	_titulo_de_la_lista.name = "Titulo"
-	_cuerpo_izquierdo.add_child(_titulo_de_la_lista)
+	_titulo_de_la_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_titulo_de_la_lista.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_fila_de_la_lista.add_child(_titulo_de_la_lista)
 	_scroll_de_la_lista = ScrollContainer.new()
 	_scroll_de_la_lista.name = "ScrollDeLaLista"
 	_scroll_de_la_lista.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -1341,6 +1432,7 @@ func _armar_las_columnas() -> void:
 	_columnas.add_child(_derecha)
 	for nodo: Control in [_cabecera, _busqueda, _scroll, _pie]:
 		nodo.reparent(_derecha, false)
+	_cabecera.get_node("Fila").add_child(_hueco_del_celular)
 
 
 ## Pone cada cosa en su columna según el diseño. Al cambiar de diseño, la lista pasa de un historial
@@ -1364,6 +1456,13 @@ func _acomodar_las_columnas() -> void:
 		_busqueda.visible = not _hay_chat()
 		_cabecera.show()
 		_scroll.show()
+	_poner_la_cabecera_en_un_renglon(dos)
+	_ubicar_la_hora_y_los_huecos_de_los_botones(dos)
+	# Los huecos se miden sobre el ancho de su fila, que recién queda al armarse el cuadro.
+	_pintar_posicion.call_deferred()
+	_ayuda.visible = not dos
+	_pintar_la_entrada()
+	_pintar_las_respuestas()
 	if not cambio or _bandeja == null:
 		return
 	if dos:
@@ -1374,6 +1473,43 @@ func _acomodar_las_columnas() -> void:
 		_vaciar(_filas)
 		if _vista == Vista.MENU:
 			_filtrar(_busqueda.text)
+
+
+func _margen_de_la_cabecera() -> int:
+	return MARGEN_DE_LA_CABECERA_EN_COLUMNAS if _en_dos_columnas() else 16
+
+
+## En dos columnas la cabecera de un chat es un renglón: la foto y el nombre, sin el rol.
+func _poner_la_cabecera_en_un_renglon(dos: bool) -> void:
+	_cabecera.custom_minimum_size.y = 0.0 if dos else ALTO_DE_LA_CABECERA
+	if _cabecera.has_theme_stylebox_override(&"panel"):
+		var estilo := _cabecera.get_theme_stylebox(&"panel") as StyleBoxFlat
+		estilo.set_content_margin_all(_margen_de_la_cabecera())
+	var con_rol := not _subtitulo.text.is_empty() and _vista != Vista.MENU
+	_subtitulo.visible = con_rol and not dos
+
+
+## En dos columnas el celular no reserva una franja arriba para los botones táctiles: la X de salida
+## queda sobre la esquina de arriba de la lista y el botón del celular, sobre la de la cabecera. Sus
+## lugares y la hora van en el renglón de arriba de cada columna: la hora, en el de la lista o, con
+## el chat fijo, en el de la cabecera. Con otro diseño todo vuelve a la barra de estado de arriba.
+func _ubicar_la_hora_y_los_huecos_de_los_botones(dos: bool) -> void:
+	_hueco_de_la_salida.visible = dos
+	_hueco_del_celular.visible = dos
+	if not dos:
+		if _barra_de_estado.get_parent() != _contenido:
+			_barra_de_estado.reparent(_contenido, false)
+			_contenido.move_child(_barra_de_estado, 0)
+		return
+	var cabecera: Control = _cabecera.get_node("Fila")
+	var fila: Control = _fila_de_la_lista if _izquierda.visible else cabecera
+	if _hueco_de_la_salida.get_parent() != fila:
+		_hueco_de_la_salida.reparent(fila, false)
+		fila.move_child(_hueco_de_la_salida, 0)
+	if _barra_de_estado.get_parent() != fila:
+		_barra_de_estado.reparent(fila, false)
+	_hueco_del_celular.get_parent().move_child(_hueco_del_celular, -1)
+	_barra_de_estado.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 
 func _filtrar(busqueda: String) -> void:
@@ -1668,20 +1804,49 @@ func _texto_de_la_captura(texto: String, zona: Rect2, tamano: int) -> Label:
 
 ## Los dos botones de una queja sin responder toman el lugar del campo del mensaje.
 func _ofrecer_las_respuestas(se_ofrecen: bool) -> void:
-	if is_instance_valid(_respuestas):
-		_pie.remove_child(_respuestas)
-		_respuestas.queue_free()
+	if is_instance_valid(_carril_de_respuestas):
+		_pie.remove_child(_carril_de_respuestas)
+		_carril_de_respuestas.queue_free()
 	_respuestas = null
-	_entrada.visible = not se_ofrecen
-	if not se_ofrecen:
+	_carril_de_respuestas = null
+	if se_ofrecen:
+		_carril_de_respuestas = ScrollContainer.new()
+		_carril_de_respuestas.name = "CarrilDeRespuestas"
+		_respuestas = BoxContainer.new()
+		_respuestas.name = "Respuestas"
+		_respuestas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_respuestas.add_theme_constant_override("separation", 10)
+		_respuestas.add_child(_boton_de_respuesta(TEXTO_DE_DAR_LA_RAZON, true, BURBUJA, PAPEL))
+		_respuestas.add_child(_boton_de_respuesta(TEXTO_DE_RECHAZAR, false, PAPEL, BURBUJA))
+		_carril_de_respuestas.add_child(_respuestas)
+		_pie.add_child(_carril_de_respuestas)
+		_pie.move_child(_carril_de_respuestas, 0)
+	_pintar_las_respuestas()
+	_pintar_la_entrada()
+
+
+## En dos columnas las respuestas van en un renglón, una al lado de la otra; si no entran, el
+## renglón se desplaza en horizontal y no crece en alto. Con otro diseño van una sobre otra.
+func _pintar_las_respuestas() -> void:
+	if not is_instance_valid(_respuestas):
 		return
-	_respuestas = VBoxContainer.new()
-	_respuestas.name = "Respuestas"
-	_respuestas.add_theme_constant_override("separation", 10)
-	_respuestas.add_child(_boton_de_respuesta(TEXTO_DE_DAR_LA_RAZON, true, BURBUJA, PAPEL))
-	_respuestas.add_child(_boton_de_respuesta(TEXTO_DE_RECHAZAR, false, PAPEL, BURBUJA))
-	_pie.add_child(_respuestas)
-	_pie.move_child(_respuestas, 0)
+	var en_fila := _en_dos_columnas()
+	_respuestas.vertical = not en_fila
+	_carril_de_respuestas.horizontal_scroll_mode = (
+		ScrollContainer.SCROLL_MODE_SHOW_NEVER if en_fila else ScrollContainer.SCROLL_MODE_DISABLED
+	)
+	_carril_de_respuestas.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	for boton: Node in _respuestas.get_children():
+		(boton as Button).size_flags_horizontal = (
+			Control.SIZE_EXPAND_FILL if en_fila else Control.SIZE_FILL
+		)
+
+
+## El campo del mensaje se ve cuando el pie no ofrece otra cosa. En dos columnas, donde el alto es
+## poco, una opción también lo reemplaza: el pie es un renglón.
+func _pintar_la_entrada() -> void:
+	var ocupado := is_instance_valid(_respuestas) or _chat_del_pedido
+	_entrada.visible = not ocupado and not (_en_dos_columnas() and opcion() != null)
 
 
 func _boton_de_respuesta(texto: String, da_la_razon: bool, fondo: Color, letra: Color) -> Button:
@@ -1942,7 +2107,7 @@ func _pintar_el_pedido() -> void:
 	if _hacer_pedido == null:
 		return
 	var abierta := _chat_del_pedido and pedido != null and pedido.lista_abierta()
-	_entrada.visible = not _chat_del_pedido
+	_pintar_la_entrada()
 	_hacer_pedido.visible = _chat_del_pedido and not abierta
 	_enviar_pedido.visible = abierta
 	if abierta:

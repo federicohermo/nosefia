@@ -60,7 +60,7 @@ func _rectangulo_del_texto(boton: Button) -> Rect2:
 
 func test_el_texto_de_cada_opcion_queda_dentro_de_su_boton_y_del_telefono() -> void:
 	var pantalla := await _pantalla_con_una_queja()
-	var respuestas: VBoxContainer = pantalla.get("_respuestas")
+	var respuestas: BoxContainer = pantalla.get("_respuestas")
 	var visible := _interior_del_telefono(pantalla)
 	assert_int(respuestas.get_child_count()).is_equal(2)
 	for hijo: Node in respuestas.get_children():

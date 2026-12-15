@@ -998,10 +998,10 @@ sin mover lo que se ve ni cortar el arrastre.
 ### BR-INV-194 — Con el diseño táctil el celular es una app a pantalla completa
 
 MIENTRAS la pantalla usa el diseño táctil ([`player-actions`](../player-actions/player-actions.md),
-BR-PLY-100), el celular DEBE ocupar la pantalla entera, como una app del teléfono, sin funda. Su
-barra de estado DEBE ir en la franja de los botones táctiles de arriba, entre ellos y sin pisarlos.
-Nada más del celular DEBE entrar en esa franja. Al subir y al bajar DEBE entrar y salir por el
-borde inferior de la pantalla.
+BR-PLY-100), el celular DEBE ocupar la pantalla entera, como una app del teléfono, sin funda. En
+vertical su barra de estado DEBE ir en la franja de los botones táctiles de arriba, entre ellos y
+sin pisarlos, y nada más del celular DEBE entrar en esa franja. Al subir y al bajar DEBE entrar y
+salir por el borde inferior de la pantalla.
 
 En vertical el celular DEBE mostrar una vista a la vez. En apaisado táctil, también en una tablet,
 DEBE mostrar dos columnas: la lista de conversaciones, con el buscador, a la izquierda, en un
@@ -1011,12 +1011,20 @@ chat DEBE abrirse en la columna derecha, y la fila DEBE quedar marcada mientras 
 abierto. El chat fijo (BR-INV-026) DEBE ocupar la pantalla entera, sin la lista, y su X NO DEBE
 cerrarlo. En apaisado de escritorio el celular DEBE verse como fija BR-INV-027.
 
+En dos columnas el alto es poco, y lo que manda es el historial. El celular NO DEBE reservar la
+franja de los botones táctiles: la X de salida y el botón del celular DEBEN quedar cada uno sobre
+el renglón de arriba de su columna, sin tapar texto ni botones, y la hora y el wifi DEBEN ir en el
+renglón de arriba de la lista o, con el chat fijo, en el de la cabecera. Con el celular abierto NO
+DEBEN dibujarse los controles táctiles que no sirven. La cabecera del chat DEBE ser un renglón, con
+la foto y el nombre. En una pantalla apaisada de 915×340 el historial DEBE mostrar al menos tres
+burbujas de un renglón sin desplazar.
+
 ### BR-INV-195 — Con el diseño táctil los botones del celular se aciertan con el dedo
 
 MIENTRAS la pantalla usa el diseño táctil, las filas de conversaciones, el buscador, la opción de
 un chat, los botones de respuesta, los del pedido, las casillas de su lista y el de volver, o la X
 en dos columnas, DEBEN medir al menos **44×44** en una pantalla de 390×844 y en una apaisada de
-844×390 y de 1180×820.
+844×390, de 915×340 y de 1180×820.
 
 ### BR-INV-196 — Girar la pantalla no cambia lo que se está mirando
 
@@ -1042,14 +1050,16 @@ teclado.
 ### BR-INV-199 — Con el diseño táctil el celular se lee sin zoom
 
 MIENTRAS la pantalla usa el diseño táctil, todo texto del celular DEBE medir al menos **16
-puntos** en un teléfono de 360 de ancho o más, y en una apaisada de 844×390 y de 1180×820. En
+puntos** en un teléfono de 360 de ancho o más, y en una apaisada de 844×390, de 915×340 y de
+1180×820. En
 apaisado de escritorio cada texto DEBE volver a su tamaño.
 
 ### BR-INV-200 — Con el diseño táctil la opción va abajo y las fotos al ancho
 
 MIENTRAS la pantalla usa el diseño táctil, la opción de un chat y los botones de respuesta DEBEN
 quedar fijos abajo, sobre el campo del mensaje, a la vista mientras el historial se desplaza; en
-dos columnas, al pie de la columna derecha. Las fotos del chat DEBEN ocupar casi todo el ancho del
+dos columnas, al pie de la columna derecha y en un renglón: si no entran, el renglón se desplaza en
+horizontal y no crece en alto. Las fotos del chat DEBEN ocupar casi todo el ancho del
 historial, y una foto ampliada DEBE ocupar la pantalla entera. En apaisado de escritorio la opción
 DEBE volver al final del historial y las fotos a su tamaño.
 
@@ -2151,18 +2161,19 @@ chat se ve en la columna derecha sin deslizarse, la lista sigue a la vista y la 
 marcada; CUANDO se toca otra ENTONCES la marca pasa a esa. CUANDO llega un mensaje de otro contacto
 con un chat abierto ENTONCES la fila de ese contacto se actualiza y el chat abierto no cambia.
 
-### AC-INV-271 — El chat fijo a pantalla entera y la barra en la franja *(verifica BR-INV-194)*
+### AC-INV-271 — El chat fijo a pantalla entera y la hora sin franja *(verifica BR-INV-194)*
 
-DADO el modo táctil en 844×390 y en 1180×820 CUANDO el celular se fija en un chat ENTONCES el chat
-ocupa la pantalla entera, sin la lista, y la X no lo cierra. DADO la lista con un chat abierto
-ENTONCES la hora y el wifi quedan entre los botones táctiles de arriba, sin pisarlos, y nada más
-del celular entra en esa franja. CUANDO el celular sube o baja ENTONCES entra y sale por el borde
-inferior de la pantalla. DADO 844×390 sin el modo táctil ENTONCES el celular se ve como fija
+DADO el modo táctil en 844×390, en 915×340 y en 1180×820 CUANDO el celular se fija en un chat
+ENTONCES el chat ocupa la pantalla entera, sin la lista, y la X no lo cierra. DADO la lista con un
+chat abierto ENTONCES la hora y el wifi quedan en el renglón de arriba de la lista, sin pisar la X
+ni el botón del celular, y el celular no reserva la franja de los botones: su primer renglón
+empieza arriba de donde termina esa franja. CUANDO el celular sube o baja ENTONCES entra y sale por
+el borde inferior de la pantalla. DADO 844×390 sin el modo táctil ENTONCES el celular se ve como fija
 BR-INV-027.
 
 ### AC-INV-272 — Dedo y letra en dos columnas *(verifica BR-INV-195, BR-INV-199)*
 
-DADO el modo táctil en 844×390 y en 1180×820 CUANDO se ven la lista con el buscador, un chat con una
+DADO el modo táctil en 844×390, en 915×340 y en 1180×820 CUANDO se ven la lista con el buscador, un chat con una
 opción, una queja sin responder, el pedido con su lista abierta y la foto de una transferencia
 ENTONCES cada fila, el buscador, la opción, los dos botones de respuesta, «Hacer pedido», «Enviar»,
 cada casilla y la X miden al menos 44×44 puntos, y cada texto a la vista mide al menos 16 puntos.
@@ -2198,6 +2209,15 @@ DADO la lista de la última jornada en 844×390 con el modo táctil, con más fi
 un chat abierto CUANDO se arrastra sobre una fila ENTONCES la lista se desplaza con inercia, el
 historial del chat no se mueve y no se abre otro chat. CUANDO se arrastra sobre el chat ENTONCES el
 historial se desplaza y la lista no.
+
+### AC-INV-277 — En un alto bajo el historial manda *(verifica BR-INV-194, BR-INV-200)*
+
+DADO un chat abierto en 844×390, en 915×340 y en 1180×820 con el modo táctil ENTONCES la cabecera
+es un renglón con la foto y el nombre, y el historial muestra al menos tres burbujas de un renglón
+sin desplazar. DADO una queja sin responder, una opción, «Hacer pedido» y «Enviar» ENTONCES cada
+uno ocupa un renglón al pie de la columna derecha, y los dos botones de la queja van uno al lado
+del otro. DADO el celular abierto ENTONCES no se dibujan el joystick ni los botones de la mano, la
+caja, el ojo y agacharse, y quedan la X y el botón del celular.
 
 ### AC-INV-120 — La nota está sólo si 6C está activa *(verifica BR-INV-071, BR-INV-050)*
 
