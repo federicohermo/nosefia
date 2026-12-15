@@ -7,6 +7,8 @@ var _tiempo := 0.0
 var _proximo_auto := 0.0
 var _hay_luz := true
 var _estacion: ShaderMaterial
+var _pavimento: ShaderMaterial
+var _estacionado: MeshInstance3D
 var _tubo: StandardMaterial3D
 var _energia: float
 
@@ -23,9 +25,14 @@ func _ready() -> void:
 
 func preparar(exterior: Node3D, silla: MeshInstance3D) -> void:
 	$Playa.reparent(exterior)
+	_auto.finished.connect(_apagar_faroles)
 	_estacion = (
 		(exterior.get_node("Estacion") as MeshInstance3D).material_override as ShaderMaterial
 	)
+	_pavimento = (
+		(exterior.get_node("Pavimento") as MeshInstance3D).material_override as ShaderMaterial
+	)
+	_estacionado = exterior.get_node("Auto") as MeshInstance3D
 	var tapizado := silla.get_active_material(0).duplicate() as StandardMaterial3D
 	tapizado.albedo_color = Color("985342")
 	silla.set_surface_override_material(0, tapizado)
@@ -40,7 +47,11 @@ func abrir_jornada(jornada: int) -> void:
 	_tiempo = 0.0
 	_proximo_auto = 11.0 + jornada % 5 * 3.0
 	_cono.position.x = 1.25 if jornada % 3 != 2 else 6.7
-	_estacion.set_shader_parameter("encendido_lejano", 0.0)
+	_estacionado.visible = jornada % 4 != 3
+	_pavimento.set_shader_parameter("hay_auto", _estacionado.visible)
+	_pavimento.set_shader_parameter("posicion_cono", _cono.position)
+	_pavimento.set_shader_parameter("paso", 0.0)
+	_encender_marquesina(0.0)
 	_auto.stop()
 	_lluvia.play()
 	set_process(true)
@@ -52,19 +63,32 @@ func cambiar_luz(hay_luz: bool) -> void:
 		_motor.stop()
 
 
+func _apagar_faroles() -> void:
+	_pavimento.set_shader_parameter("paso", 0.0)
+
+
+func _encender_marquesina(intensidad: float) -> void:
+	_estacion.set_shader_parameter("encendido_lejano", intensidad)
+	_pavimento.set_shader_parameter("encendido_lejano", intensidad)
+
+
 func _process(delta: float) -> void:
 	_tiempo += delta
 	if _tiempo - delta < 6.0:
-		_estacion.set_shader_parameter("encendido_lejano", smoothstep(4.8, 6.0, _tiempo))
+		_encender_marquesina(smoothstep(4.8, 6.0, _tiempo))
 	var viento := sin(_tiempo * 0.23) * 0.32 + sin(_tiempo * 0.075) * 0.18
 	_persiana.rotation.x = 0.019 + maxf(viento, 0.0) * 0.012 * sin(_tiempo * 2.8)
 	VIDRIO.set_shader_parameter("intensidad_lluvia", 0.85 + viento)
+	_pavimento.set_shader_parameter("lluvia", 0.85 + viento)
 	_lluvia.volume_db = -19.0 + 10.0 * viento
 	if _tiempo >= _proximo_auto:
 		_auto.play()
 		_proximo_auto += 74.0 + 16.0 * sin(_tiempo)
 	if _auto.playing:
-		_auto.position.z = -12.0 + 2.8 * _auto.get_playback_position()
+		# La luz recorre la ruta al ritmo del audio, aun si se pausa la partida.
+		var avance := _auto.get_playback_position() / _auto.stream.get_length()
+		_auto.position.z = lerpf(-23.0, 23.0, avance)
+		_pavimento.set_shader_parameter("paso", avance)
 	if _hay_luz:
 		_actualizar_electricidad(delta)
 
