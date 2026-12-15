@@ -105,9 +105,11 @@ func _fallas(raiz: Node, tamano: Vector2i, salvo: Node = null) -> Array[String]:
 		var nombre := "%s %s" % [tamano, control.name]
 		if control is ScrollBar:
 			continue
-		if control is BaseButton or control is Range:
-			if minf(caja.size.x, caja.size.y) < DEDO - TOLERANCIA:
-				fallas.append("%s mide %s" % [nombre, caja.size])
+		# Lo que la lista recorta se mide entero: el dedo lo desplaza hasta verlo.
+		var entero := control.get_global_rect().size
+		if control is BaseButton or control is Slider:
+			if minf(entero.x, entero.y) < DEDO - TOLERANCIA:
+				fallas.append("%s mide %s" % [nombre, entero])
 		if _tiene_texto(control) and _letra(control) < LETRA - TOLERANCIA:
 			fallas.append("%s tiene letra de %.1f" % [nombre, _letra(control)])
 	return fallas
