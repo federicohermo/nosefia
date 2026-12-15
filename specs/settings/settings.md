@@ -463,7 +463,7 @@ preferencias y asignaciones. Volver al menú y empezar un nuevo juego NO DEBEN t
 MIENTRAS la pantalla usa el diseño táctil ([`player-actions`](../player-actions/player-actions.md),
 BR-PLY-100), Configuraciones DEBE usar un diseño en columna: el nombre de cada fila arriba de sus
 controles, y los controles a lo ancho de la pantalla. En apaisado táctil los controles miden a lo
-sumo un ancho de lectura y la lista queda a la derecha de una columna fija con «Volver»
+sumo un ancho de lectura y la lista queda a la izquierda, con el alto de la pantalla, y «Volver» abajo a la derecha
 (BR-PLY-101 de [`player-actions`](../player-actions/player-actions.md)). En un teléfono de 390×844 puntos, y en
 apaisado táctil de 844×390 y de 1180×820, cada barra y cada botón DEBE medir al menos 44×44
 puntos, y el texto al menos 16 puntos. Con la letra de siempre, en 390×844 la lista DEBE entrar entera, sin desplazarse. El lugar
@@ -1054,7 +1054,7 @@ botón de esa acción y lo dice, y el botón que llega después se le asigna.
 DADO Configuraciones con el modo táctil en 844×390 y en 1180×820 ENTONCES el nombre de cada fila
 queda arriba de sus controles, cada barra y cada botón miden al menos 44×44 puntos y ninguno se
 sale a lo ancho, también con la letra al máximo. El texto mide al menos 16 puntos, nada queda
-fuera del área segura, y «Volver» queda al pie sin moverse cuando la lista llega al final. CUANDO
+fuera del área segura, y «Volver» queda abajo a la derecha sin moverse cuando la lista llega al final. CUANDO
 la pantalla pasa de 844×390 a 1920×1080 sin modo táctil ENTONCES cada nombre queda a la izquierda
 de sus controles, y al volver al modo táctil la lista sigue en el mismo lugar y con el mismo valor.
 

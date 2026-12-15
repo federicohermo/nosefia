@@ -877,7 +877,7 @@ escritorio** en los demás casos. La pantalla cuadrada cuenta como apaisada. Nin
 decidir su diseño por su cuenta. El **diseño táctil** es el vertical o el apaisado táctil: los dos
 DEBEN usar la misma escala, que mide en puntos de la pantalla (BR-PLY-101 dice cómo se reparte el
 apaisado). Una pantalla más
-grande DEBE dar más lugar y no letras más grandes. El lado corto del lienzo DEBE medir al menos 360
+grande DEBE dar más lugar y no letras más grandes. El lado corto del lienzo DEBE medir al menos 320
 puntos, y se mide con el lado corto de la pantalla y no con el del área segura: lo que quitan la
 isla o el indicador de inicio NO DEBE achicar las letras. En una pantalla de lado corto menor, el
 lienzo DEBE achicarse entero.
@@ -905,10 +905,12 @@ cambia.
 ### BR-PLY-101 — En apaisado táctil las listas se reparten en dos zonas
 
 MIENTRAS la pantalla usa el apaisado táctil, Logros, Configuraciones y la pantalla de controles DEBEN
-repartirse en una columna fija a la izquierda y un contenido a la derecha. La columna lleva, de
-arriba hacia abajo, las secciones o pestañas de la pantalla como una lista vertical y, al pie,
-«Volver». El contenido ocupa el resto, se desplaza con el dedo y no pasa de lo que cabe a la derecha
-de la columna. Los logros DEBEN mostrarse en una grilla de dos o tres columnas según el ancho, y las
+repartirse en una columna fija a la izquierda y un contenido a la derecha, salvo Configuraciones, que
+no lleva columna. La columna lleva, de arriba hacia abajo, las secciones o pestañas de la pantalla
+como una lista vertical y, en la pantalla de controles, al pie, «Volver». En Logros y en
+Configuraciones «Volver» queda abajo a la derecha, y el contenido termina encima de él. El
+contenido ocupa el resto, se desplaza con el dedo y no pasa de lo que cabe a la derecha de la
+columna; el de Configuraciones empieza en el margen de la izquierda. Los logros DEBEN mostrarse en una grilla de dos o tres columnas según el ancho, y las
 filas de Configuraciones y los botones del menú de pausa y de la cuenta NO DEBEN medir más que un
 ancho de lectura. Nada DEBE tocar el borde del marco: la columna, el contenido y su barra de
 desplazamiento DEBEN quedar adentro de un margen propio del marco y del área segura. El borde de
@@ -2301,10 +2303,10 @@ DADO 390×844, con modo táctil y sin él, ENTONCES el diseño es el vertical. D
 con modo táctil ENTONCES es el apaisado táctil, y sin modo táctil el apaisado de escritorio. DADO
 una pantalla cuadrada con modo táctil ENTONCES es el apaisado táctil. DADO un ancho o un alto que
 no es positivo ENTONCES es el apaisado de escritorio. DADO 844×390 con modo táctil ENTONCES el
-lienzo mide 360 puntos de lado corto como mínimo y su escala es la de 390×844; DADO 1180×820 ENTONCES
-la escala es la misma y el lienzo tiene más lugar. DADO 667×375 y 640×360, también con el área segura
-de un teléfono con isla, ENTONCES rige la misma escala y la letra de lectura mide al menos 16 puntos,
-y DADO 640×320 ENTONCES el lienzo se achica entero.
+lienzo mide 320 puntos de lado corto como mínimo y su escala es la de 390×844; DADO 1180×820 ENTONCES
+la escala es la misma y el lienzo tiene más lugar. DADO 667×375, 640×360, 915×340 y 640×320, también
+con el área segura de un teléfono con isla, ENTONCES rige la misma escala y la letra de lectura mide
+al menos 16 puntos, y DADO un lado corto menor que 320 puntos ENTONCES el lienzo se achica entero.
 
 ### AC-PLY-301 — En apaisado táctil se acierta y se lee *(verifica BR-PLY-100)*
 
@@ -2355,10 +2357,11 @@ de final en 1180×820 ENTONCES lo que se lee queda centrado y no mide más de un
 ### AC-PLY-307 — Las listas en apaisado táctil se reparten en dos zonas *(verifica BR-PLY-101)*
 
 DADO el modo táctil en 915×340, 915×412, 844×390 y 1180×820 CUANDO se abre Logros ENTONCES las tres
-secciones quedan como una lista vertical a la izquierda con «Volver» debajo, no hay flechas ni
-puntos, las pistas y los logros se ven en dos o tres columnas según el ancho, nada toca los bordes
-del área segura y tocar una sección la muestra. CUANDO se abre Configuraciones ENTONCES «Volver»
-queda a la izquierda y ninguna fila mide más que un ancho de lectura. CUANDO se abre la pantalla de
+secciones quedan como una lista vertical a la izquierda y «Volver» abajo a la derecha, no hay
+flechas ni puntos, las pistas y los logros se ven en dos o tres columnas según el ancho, nada toca los bordes
+del área segura y tocar una sección la muestra. CUANDO se abre Configuraciones ENTONCES las
+filas empiezan en el margen de la izquierda, «Volver» queda abajo a la derecha y ninguna fila mide
+más que un ancho de lectura. CUANDO se abre la pantalla de
 controles ENTONCES sus tres pestañas forman una lista a la izquierda, «Volver» queda debajo de ellas
 y la lista de controles queda a la derecha, dentro de los márgenes.
 

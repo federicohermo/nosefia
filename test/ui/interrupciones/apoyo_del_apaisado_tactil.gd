@@ -22,7 +22,9 @@ const HIPOTESIS := "res://src/ui/interrupciones/pantalla_de_hipotesis.tscn"
 const GUION := preload("res://src/dominio/investigacion/conversacion_con_el_jefe.tres")
 const APAISADO := Vector2i(844, 390)
 const TABLET := Vector2i(1180, 820)
-const TAMANOS: Array[Vector2i] = [APAISADO, TABLET]
+## Un teléfono apaisado con la barra del navegador: su lado corto mide 340 puntos.
+const CON_BARRA := Vector2i(915, 340)
+const TAMANOS: Array[Vector2i] = [APAISADO, TABLET, CON_BARRA]
 const ESCRITORIO := Vector2i(1920, 1080)
 ## El lado mínimo de lo que se toca y la letra mínima de lo que se lee, en puntos.
 const DEDO := 44.0
@@ -54,6 +56,7 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	LienzoDelTelefono.restaurar_el_borde()
 	Input.emulate_touch_from_mouse = false
 	ArchivoDePreferencias.new().escribir(Preferencias.new())
 	DetectorDeModoDeEntrada.olvidar()

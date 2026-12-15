@@ -407,7 +407,11 @@ de los botones táctiles. Ninguna DEBE exigir teclado ni clic derecho para avanz
 instrucciones DEBEN pasarse deslizando con el dedo también en apaisado táctil: hacia la izquierda
 avanza y hacia la derecha vuelve, con el mismo umbral que en vertical; desde la última pantalla no
 avanza y desde la primera no vuelve; un deslizamiento vertical desplaza el texto, si no entra, y no
-cambia de pantalla. En apaisado de escritorio el diseño DEBE ser el de siempre.
+cambia de pantalla. En apaisado táctil las instrucciones DEBEN repartirse en dos zonas: a la
+izquierda, en una columna angosta, el retrato del jefe, su nombre, el contador y la barra de
+avance; a la derecha, con todo el alto de la pantalla, el texto con letra de lectura y la foto si
+la hay, que se desplaza con el dedo, y «Volver» y «Siguiente» fijos al pie de esa zona. En apaisado
+de escritorio el diseño DEBE ser el de siempre.
 
 ### BR-SHF-077 — Girar la pantalla no reinicia estas pantallas
 
@@ -1034,9 +1038,11 @@ mismo avance y en la misma placa, y ninguna pide de nuevo su salida ni su entrad
 
 ### AC-SHF-160 — Las instrucciones se pasan deslizando en apaisado táctil *(verifica BR-SHF-076)*
 
-DADO las instrucciones con el modo táctil en 844×390 y en 1180×820 CUANDO se recorre cada paso de
-las jornadas 1, 2 y 3 ENTONCES retrato, contador, botones y la ventana de lectura quedan dentro de
-la pantalla, sin solaparse y fuera de la franja superior; la letra de lectura mide al menos 16
+DADO las instrucciones con el modo táctil en 844×390, en 915×340 y en 1180×820 CUANDO se recorre
+cada paso de las jornadas 1, 2 y 3 ENTONCES retrato, contador, botones y la ventana de lectura
+quedan dentro de la pantalla, sin solaparse y fuera de la franja superior; el retrato, el contador
+y la barra de avance quedan en una columna a la izquierda del texto, y el texto arranca a la altura
+del retrato, con los botones debajo; la letra de lectura mide al menos 16
 puntos; y «Volver» y «Siguiente» miden al menos 44×44 y quedan al pie. CUANDO se desliza el dedo
 hacia la izquierda, con un recorrido que llega al lado mínimo de lo que se toca, ENTONCES avanza un
 paso, y hacia la derecha vuelve uno. Desde el último paso, deslizar a la izquierda no avanza, y

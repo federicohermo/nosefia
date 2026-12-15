@@ -4,8 +4,9 @@
 ##
 ## En vertical se ve una sola columna por vez, y se pasa a la vecina deslizando el dedo hacia un
 ## costado o tocando las flechas de arriba. El orden es circular. En apaisado táctil también se ve
-## una por vez, pero las secciones van en una columna fija a la izquierda, con «Volver» al pie, y la
-## sección se reparte en una grilla de 2 o 3 columnas que se desplaza con el dedo.
+## una por vez, pero las secciones van en una columna fija a la izquierda, «Volver» abajo a la
+## derecha, y la sección se reparte en una grilla de 2 o 3 columnas que se desplaza con el dedo.
+## Cada pista de la grilla es una tarjeta del mismo tamaño, esté o no desbloqueada.
 ##
 ## Corre también con el árbol en pausa: se abre desde el menú de pausa. Esc la cierra; en la pausa
 ## lo atiende primero el control de la pausa, que la cierra sin reanudar.
@@ -62,6 +63,8 @@ const SEPARACION_DE_LAS_ENTRADAS_VERTICAL := 56
 ## Dónde queda, en el lienzo vertical, la fila con las flechas: abajo del título de la pantalla.
 const ARRIBA_DE_LA_FILA_VERTICAL := 140.0
 const LADO_DE_LA_FLECHA := Vector2(36, 63)
+## Ancho sobre alto del lugar de la imagen de cada pista en la grilla de apaisado táctil.
+const PROPORCION_DE_LA_TARJETA := 1.5
 const RADIO_DE_LOS_PUNTOS := 12.0
 const SEPARACION_DE_LOS_PUNTOS := 48.0
 ## La opacidad del punto de una sección que no se ve.
@@ -220,6 +223,21 @@ func _cambiar_de_seccion(sentido: int) -> void:
 		if sentido > 0
 		else RuedaDeSecciones.anterior(_seccion, cantidad)
 	)
+	_entrar_a_la_seccion(sentido)
+
+
+## Tocar una sección de la columna de la izquierda la hace entrar deslizándose, desde el lado en
+## que está en la lista.
+func _ir_a_la_seccion(indice: int) -> void:
+	if indice == _seccion:
+		return
+	var sentido := signi(indice - _seccion)
+	_seccion = indice
+	_entrar_a_la_seccion(sentido)
+
+
+## Muestra la sección actual y la desliza desde el costado `sentido`.
+func _entrar_a_la_seccion(sentido: int) -> void:
 	_terminar_la_entrada()
 	_desplazador.scroll_vertical = 0
 	_mostrar_la_seccion(true)
@@ -227,16 +245,6 @@ func _cambiar_de_seccion(sentido: int) -> void:
 	_transcurrido = 0.0
 	set_process(true)
 	_correr_la_entrada()
-
-
-## Tocar una sección de la columna de la izquierda la muestra, sin deslizarla.
-func _ir_a_la_seccion(indice: int) -> void:
-	if indice == _seccion:
-		return
-	_seccion = indice
-	_terminar_la_entrada()
-	_desplazador.scroll_vertical = 0
-	_mostrar_la_seccion(true)
 
 
 ## La sección que llega se desliza desde su costado con la curva de las instrucciones del jefe.
@@ -453,10 +461,10 @@ func _ajustar_al_viewport() -> void:
 	_en_vertical = vertical
 
 
-## En apaisado táctil las secciones y «Volver» van en una columna a la izquierda, y el contenido
-## ocupa el resto, dentro de los márgenes del marco.
+## En apaisado táctil las secciones van en una columna a la izquierda, y el contenido ocupa el
+## resto, dentro de los márgenes del marco, encima de «Volver», que queda abajo a la derecha.
 func _repartir_en_la_barra_lateral() -> void:
-	MarcoDeMenu.repartir_con_barra_lateral(_marco, _desplazador, _volver)
+	MarcoDeMenu.repartir_con_barra_lateral(_marco, _desplazador, _volver, INF, true)
 	var izquierda := LienzoDelTelefono.MARGEN_DEL_CONTENIDO
 	var alto := _SECCIONES.size() * LienzoDelTelefono.LADO_TOCABLE
 	alto += (_SECCIONES.size() - 1) * LienzoDelTelefono.SEPARACION
@@ -546,18 +554,25 @@ func _acomodar_las_entradas(disponible: Vector2) -> void:
 			lista.remove_theme_constant_override(&"h_separation")
 		for entrada: BoxContainer in lista.get_children():
 			var imagen := entrada.get_child(0) as TextureRect
+			var de_pistas := lista == _listas[TEXTO_DE_LAS_PISTAS]
+			var tarjeta := _en_apaisado and de_pistas
 			var foto := (
-				vertical
-				and lista == _listas[TEXTO_DE_LAS_PISTAS]
-				and imagen.texture != IMAGEN_BLOQUEADA
-				and imagen.texture != null
+				tarjeta
+				or (
+					vertical
+					and de_pistas
+					and imagen.texture != IMAGEN_BLOQUEADA
+					and imagen.texture != null
+				)
 			)
 			entrada.vertical = foto
 			# En una tablet la foto queda al medio de una columna ancha: su leyenda la sigue.
 			(entrada.get_child(1) as Label).horizontal_alignment = (
 				HORIZONTAL_ALIGNMENT_CENTER if foto else HORIZONTAL_ALIGNMENT_LEFT
 			)
-			if foto:
+			if tarjeta:
+				imagen.custom_minimum_size = Vector2(0, ancho / PROPORCION_DE_LA_TARJETA)
+			elif foto:
 				var proporcion := imagen.texture.get_size().aspect()
 				imagen.custom_minimum_size = Vector2(0, ancho / proporcion)
 			else:

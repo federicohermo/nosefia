@@ -228,6 +228,31 @@ func test_las_instrucciones_se_pasan_deslizando_y_entran_en_cada_paso() -> void:
 	assert_array(fallas).is_empty()
 
 
+func test_las_instrucciones_van_en_dos_zonas_la_cabecera_y_el_texto() -> void:  # AC-SHF-160
+	var fallas: Array[String] = []
+	for tamano: Vector2i in TAMANOS:
+		var ahora: Array[int] = [0]
+		var pantalla := _instrucciones(tamano, ahora)
+		var jornada := ReglasDeLaPartida.PRIMERA_JORNADA
+		pantalla.mostrar(InstruccionesDelJefe.de_la_jornada(GUION.mensajes, jornada))
+		_avanzar_el_reloj(pantalla, ahora, 1000000)
+		await await_idle_frame()
+		var texto := (pantalla.get("_recuadro") as Control).get_global_rect()
+		var botones := (pantalla.get("_botones") as Control).get_global_rect()
+		var retrato := (pantalla.get("_retrato") as Control).get_global_rect()
+		for nombre: String in ["_retrato", "_contador", "_pie", "_progreso"]:
+			var caja := (pantalla.get(nombre) as Control).get_global_rect()
+			if caja.end.x > texto.position.x + TOLERANCIA:
+				fallas.append("%s %s invade la zona del texto" % [tamano, nombre])
+		if absf(texto.position.y - retrato.position.y) > TOLERANCIA:
+			fallas.append("%s el texto no arranca a la altura del retrato" % tamano)
+		if botones.position.x < texto.position.x - TOLERANCIA or botones.position.y < texto.end.y:
+			fallas.append("%s los botones no quedan al pie del texto" % tamano)
+		if texto.size.y < botones.size.y:
+			fallas.append("%s al texto le queda %.1f de alto" % [tamano, texto.size.y])
+	assert_array(fallas).is_empty()
+
+
 func test_la_persiana_el_epilogo_y_el_final_se_leen_enteros() -> void:  # AC-SHF-161
 	var fallas: Array[String] = []
 	for tamano: Vector2i in TAMANOS:

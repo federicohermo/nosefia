@@ -60,25 +60,38 @@ static func ajustar(marco: Control, disponible: Vector2, centrar: bool = true) -
 		centrar_la_columna(marco)
 
 
-## En apaisado táctil, «Volver» queda al pie de una columna fija a la izquierda, y `lista` ocupa el
-## resto, dentro de los márgenes del marco y sin pasar de `ancho_maximo`: si sobra lugar, queda
-## centrada en él. Va después de `ajustar`.
+## En apaisado táctil, `lista` ocupa el alto del marco, dentro de sus márgenes y sin pasar de
+## `ancho_maximo`. Con `con_barra`, deja a la izquierda una columna fija y la lista queda centrada
+## en el resto; sin ella, la lista empieza en el margen. «Volver» queda al pie de la columna o,
+## con `volver_a_la_derecha`, abajo a la derecha, y la lista termina encima de él. Va después de
+## `ajustar`.
 static func repartir_con_barra_lateral(
-	marco: Control, lista: Control, volver: Control, ancho_maximo: float = INF
+	marco: Control,
+	lista: Control,
+	volver: Control,
+	ancho_maximo: float = INF,
+	volver_a_la_derecha: bool = false,
+	con_barra: bool = true
 ) -> void:
 	var izquierda := LienzoDelTelefono.MARGEN_DEL_CONTENIDO
 	var derecha := izquierda + LienzoDelTelefono.ANCHO_DE_LA_BARRA_LATERAL
 	var abajo := LienzoDelTelefono.ABAJO_DEL_CONTENIDO
-	var libre := marco.size.x - derecha - LienzoDelTelefono.MARGEN - izquierda
-	var corrido := (libre - minf(libre, ancho_maximo)) / 2.0
-	lista.offset_left = derecha + LienzoDelTelefono.MARGEN + corrido
+	var desde := derecha + LienzoDelTelefono.MARGEN if con_barra else izquierda
+	var libre := marco.size.x - desde - izquierda
+	var corrido := (libre - minf(libre, ancho_maximo)) / 2.0 if con_barra else 0.0
+	var hasta := izquierda + corrido
+	if not con_barra:
+		hasta = marco.size.x - desde - minf(libre, ancho_maximo)
+	lista.offset_left = desde + corrido
 	lista.offset_top = LienzoDelTelefono.ARRIBA_DEL_CONTENIDO
-	lista.offset_right = -(izquierda + corrido)
+	lista.offset_right = -hasta
 	lista.offset_bottom = -abajo
-	volver.anchor_left = 0.0
-	volver.anchor_right = 0.0
-	volver.offset_left = izquierda
-	volver.offset_right = derecha
+	if volver_a_la_derecha:
+		lista.offset_bottom -= LienzoDelTelefono.LADO_TOCABLE + LienzoDelTelefono.SEPARACION
+	volver.anchor_left = 1.0 if volver_a_la_derecha else 0.0
+	volver.anchor_right = volver.anchor_left
+	volver.offset_left = -derecha if volver_a_la_derecha else izquierda
+	volver.offset_right = -izquierda if volver_a_la_derecha else derecha
 	volver.offset_top = -(abajo + LienzoDelTelefono.LADO_TOCABLE)
 	volver.offset_bottom = -abajo
 

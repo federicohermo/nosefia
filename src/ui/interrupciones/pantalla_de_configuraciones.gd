@@ -3,8 +3,8 @@
 ## Dibuja lo que contesta `Preferencias` y avisa cada gesto que cambió un valor. No escribe ni
 ## aplica nada: eso lo cablea quien la abre.
 ##
-## En apaisado táctil «Volver» queda al pie de una columna a la izquierda, y las filas van a la
-## derecha, con un ancho de lectura, y se desplazan con el dedo.
+## En apaisado táctil las filas van a la izquierda, con un ancho de lectura, y se desplazan con el
+## dedo. «Volver» queda abajo a la derecha.
 ##
 ## Corre también con el árbol en pausa: se abre desde el menú de pausa. Esc la cierra; en la
 ## pausa lo atiende primero el control de la pausa, que la cierra sin reanudar. Con la pantalla de
@@ -328,7 +328,7 @@ func _ajustar_al_viewport() -> void:
 	_en_apaisado = LienzoDelTelefono.es_apaisada_tactil(disponible)
 	if _en_apaisado:
 		MarcoDeMenu.repartir_con_barra_lateral(
-			_marco, _desplazador, _volver, LienzoDelTelefono.ANCHO_DE_LECTURA
+			_marco, _desplazador, _volver, LienzoDelTelefono.ANCHO_DE_LECTURA, true, false
 		)
 	_acomodar(disponible, vertical)
 	_centrar_el_bloque()
