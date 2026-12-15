@@ -875,7 +875,8 @@ orientación de la pantalla y si el juego está en modo táctil
 ancha, **apaisado táctil** CUANDO no lo es y el juego está en modo táctil, y **apaisado de
 escritorio** en los demás casos. La pantalla cuadrada cuenta como apaisada. Ninguna pantalla DEBE
 decidir su diseño por su cuenta. El **diseño táctil** es el vertical o el apaisado táctil: los dos
-DEBEN usar el mismo diseño y la misma escala, que mide en puntos de la pantalla. Una pantalla más
+DEBEN usar la misma escala, que mide en puntos de la pantalla (BR-PLY-101 dice cómo se reparte el
+apaisado). Una pantalla más
 grande DEBE dar más lugar y no letras más grandes. El lado corto del lienzo DEBE medir al menos 360
 puntos, y se mide con el lado corto de la pantalla y no con el del área segura: lo que quitan la
 isla o el indicador de inicio NO DEBE achicar las letras. En una pantalla de lado corto menor, el
@@ -900,6 +901,19 @@ ticket y el texto del diálogo. SI el toque que activa el modo táctil cae sobre
 el botón DEBE apretarse como siempre, y la pantalla DEBE reacomodarse cuando se levanta el dedo.
 En apaisado de escritorio, cada pantalla DEBE verse como antes de este diseño, y en vertical nada
 cambia.
+
+### BR-PLY-101 — En apaisado táctil las listas se reparten en dos zonas
+
+MIENTRAS la pantalla usa el apaisado táctil, Logros, Configuraciones y la pantalla de controles DEBEN
+repartirse en una columna fija a la izquierda y un contenido a la derecha. La columna lleva, de
+arriba hacia abajo, las secciones o pestañas de la pantalla como una lista vertical y, al pie,
+«Volver». El contenido ocupa el resto, se desplaza con el dedo y no pasa de lo que cabe a la derecha
+de la columna. Los logros DEBEN mostrarse en una grilla de dos o tres columnas según el ancho, y las
+filas de Configuraciones y los botones del menú de pausa y de la cuenta NO DEBEN medir más que un
+ancho de lectura. Nada DEBE tocar el borde del marco: la columna, el contenido y su barra de
+desplazamiento DEBEN quedar adentro de un margen propio del marco y del área segura. El borde de
+cada botón, campo y panel DEBE llegar a un píxel de la pantalla, para que no se vea cortado. En
+vertical y en escritorio nada cambia.
 
 ## Criterios de aceptación
 
@@ -2337,6 +2351,23 @@ del jefe, las hipótesis, el epílogo o la pantalla de final ENTONCES arriba y a
 al menos el aire del diseño táctil, adentro del área segura, y donde el bloque no entra ocupa el
 alto sin perder ese aire. DADO las instrucciones del jefe, las hipótesis, el epílogo y la pantalla
 de final en 1180×820 ENTONCES lo que se lee queda centrado y no mide más de un ancho de lectura.
+
+### AC-PLY-307 — Las listas en apaisado táctil se reparten en dos zonas *(verifica BR-PLY-101)*
+
+DADO el modo táctil en 915×340, 915×412, 844×390 y 1180×820 CUANDO se abre Logros ENTONCES las tres
+secciones quedan como una lista vertical a la izquierda con «Volver» debajo, no hay flechas ni
+puntos, las pistas y los logros se ven en dos o tres columnas según el ancho, nada toca los bordes
+del área segura y tocar una sección la muestra. CUANDO se abre Configuraciones ENTONCES «Volver»
+queda a la izquierda y ninguna fila mide más que un ancho de lectura. CUANDO se abre la pantalla de
+controles ENTONCES sus tres pestañas forman una lista a la izquierda, «Volver» queda debajo de ellas
+y la lista de controles queda a la derecha, dentro de los márgenes.
+
+### AC-PLY-308 — Los bordes llegan a un píxel y los botones no se estiran *(verifica BR-PLY-101)*
+
+DADO el modo táctil en 915×340, 915×412, 844×390 y 1180×820 CUANDO se abre el menú de inicio, la
+pausa, la cuenta, Logros o Configuraciones ENTONCES el borde de cada botón y de cada campo mide al
+menos un píxel de la pantalla, y cada botón de la pausa y de la cuenta no mide más que un ancho de
+lectura. DADO 1920×1080 sin modo táctil ENTONCES el borde es el del tema de siempre.
 
 ## No objetivos
 

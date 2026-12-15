@@ -26,9 +26,29 @@ const SEPARACION := 24.0
 const AIRE := 72.0
 ## Lo más ancho que va una lectura en apaisado táctil: más ancha, sus renglones no se siguen.
 const ANCHO_DE_LECTURA := 1800.0
+## Dónde empieza el contenido de un marco en apaisado táctil: el marco dibuja sus líneas a 40
+## unidades del borde, y el contenido deja el margen adentro de ellas. Arriba, debajo de la
+## cabecera, y abajo, encima del pie.
+const MARGEN_DEL_CONTENIDO := 88.0
+const ARRIBA_DEL_CONTENIDO := 150.0
+const ABAJO_DEL_CONTENIDO := 84.0
+## Lo que mide la columna fija de las pantallas con lista en apaisado táctil: sus secciones o
+## «Volver», a la izquierda, mientras el contenido se desplaza a la derecha.
+const ANCHO_DE_LA_BARRA_LATERAL := 600.0
+## Lo que mide por lo menos cada celda de una grilla en apaisado táctil. Una grilla lleva 2 o 3.
+const ANCHO_MINIMO_DE_LA_CELDA := 640.0
+const COLUMNAS_MINIMAS := 2
+const COLUMNAS_MAXIMAS := 3
+## El borde de un botón, un campo o un panel mide al menos un píxel de la pantalla: con menos, el
+## motor lo pinta a tramos y el botón parece abierto.
+const PIXELES_DEL_BORDE := 1.0
+const TEMA := preload("res://assets/ui/manada/tema.tres")
 
 const _LETRA_APAISADA := &"letra_apaisada"
 const _LUGAR_APAISADO := &"lugar_apaisado_del_telefono"
+const _TEMA_DE_ESCRITORIO := &"tema_de_escritorio"
+
+static var _temas_con_borde: Dictionary[int, Theme] = {}
 
 
 static func es_vertical(pantalla: Vector2) -> bool:
@@ -58,18 +78,68 @@ static func con_diseno_tactil(pantalla: Vector2) -> bool:
 	return DisenoDeLaPantalla.es_tactil(diseno_de(pantalla))
 
 
+## Cuántas columnas lleva una grilla de `ancho` unidades en apaisado táctil: las que entran con la
+## celda mínima, entre `COLUMNAS_MINIMAS` y `COLUMNAS_MAXIMAS`.
+static func columnas_de_la_grilla(ancho: float, separacion: float = SEPARACION) -> int:
+	var entran := floori((ancho + separacion) / (ANCHO_MINIMO_DE_LA_CELDA + separacion))
+	return clampi(entran, COLUMNAS_MINIMAS, COLUMNAS_MAXIMAS)
+
+
+## Un estilo con el borde como único margen cambiaría el tamaño mínimo de lo que lo lleva, y ese
+## tamaño no se recalcula al volver al tema de escritorio.
+static func _tiene_todos_los_margenes(estilo: StyleBox) -> bool:
+	for lado: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		if estilo.get_content_margin(lado) < 0.0:
+			return false
+	return true
+
+
+## Cuánto mide el borde de un botón en unidades del lienzo, para que llegue a un píxel.
+static func borde_en(escala: float) -> int:
+	return ceili(PIXELES_DEL_BORDE / escala - 0.001)
+
+
 ## Ajusta `marco` al área segura de `pantalla` y dice si quedó con el diseño táctil.
 static func ajustar(marco: Control, pantalla: Vector2) -> bool:
-	if not con_diseno_tactil(pantalla):
+	var tactil := con_diseno_tactil(pantalla)
+	var escala := escala_en(pantalla)
+	_poner_el_borde(marco, tactil, escala)
+	if not tactil:
 		marco.size = LienzoDeManada.TAMANO_DEL_DISENO
 		LienzoDeManada.ajustar(marco, pantalla)
 		return false
 	var segura := LienzoDeManada.area_segura(pantalla)
-	var escala := escala_en(pantalla)
 	marco.size = segura.size / escala
 	marco.scale = Vector2.ONE * escala
 	marco.position = segura.position
 	return true
+
+
+## Con el diseño táctil, los bordes de `marco` llevan al menos un píxel; después vuelven a los del
+## tema.
+static func _poner_el_borde(marco: Control, tactil: bool, escala: float) -> void:
+	if not marco.has_meta(_TEMA_DE_ESCRITORIO):
+		if not tactil:
+			return
+		marco.set_meta(_TEMA_DE_ESCRITORIO, marco.theme)
+	var de_escritorio: Theme = marco.get_meta(_TEMA_DE_ESCRITORIO)
+	marco.theme = _tema_con_borde(borde_en(escala)) if tactil else de_escritorio
+
+
+static func _tema_con_borde(ancho: int) -> Theme:
+	if not _temas_con_borde.has(ancho):
+		var tema: Theme = TEMA.duplicate()
+		for tipo: StringName in tema.get_stylebox_type_list():
+			for nombre: StringName in tema.get_stylebox_list(tipo):
+				var estilo := tema.get_stylebox(nombre, tipo).duplicate() as StyleBoxFlat
+				if estilo == null or not _tiene_todos_los_margenes(estilo):
+					continue
+				for lado: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+					if estilo.get_border_width(lado) > 0:
+						estilo.set_border_width(lado, maxi(estilo.get_border_width(lado), ancho))
+				tema.set_stylebox(nombre, tipo, estilo)
+		_temas_con_borde[ancho] = tema
+	return _temas_con_borde[ancho]
 
 
 ## Los píxeles de `pantalla` que ocupa una unidad del lienzo táctil. `ANCHO` es el lado corto de la
