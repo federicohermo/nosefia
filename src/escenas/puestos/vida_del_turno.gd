@@ -33,7 +33,7 @@ func _ready() -> void:
 	set_process(false)
 
 
-func preparar(exterior: Node3D, silla: MeshInstance3D) -> void:
+func preparar(exterior: Node3D) -> void:
 	$Playa.reparent(exterior)
 	_auto.finished.connect(_terminar_paso)
 	_estacion = (
@@ -43,9 +43,6 @@ func preparar(exterior: Node3D, silla: MeshInstance3D) -> void:
 		(exterior.get_node("Pavimento") as MeshInstance3D).material_override as ShaderMaterial
 	)
 	_estacionado = exterior.get_node("Auto") as MeshInstance3D
-	var tapizado := silla.get_active_material(0).duplicate() as StandardMaterial3D
-	tapizado.albedo_color = Color("985342")
-	silla.set_surface_override_material(0, tapizado)
 	# Aislar el tubo antes de que el corte guarde las energías de cada material.
 	var malla: MeshInstance3D = $"../Mostrador/TuboCafe2/Tubo2"
 	_tubo = malla.get_active_material(0).duplicate() as StandardMaterial3D

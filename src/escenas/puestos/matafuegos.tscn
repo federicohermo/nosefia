@@ -1,244 +1,420 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://assets/models/chapa_matafuegos.svg" id="baliza"]
-
-[sub_resource type="FontVariation" id="FuenteNegrita"]
-variation_embolden = 0.65
+[ext_resource type="Texture2D" path="res://assets/models/chapa_matafuegos.png" id="baliza"]
+[ext_resource type="Texture2D" path="res://assets/models/etiqueta_matafuegos.png" id="etiqueta"]
+[ext_resource type="Texture2D" path="res://assets/models/manometro_matafuegos.png" id="manometro"]
 
 [sub_resource type="StandardMaterial3D" id="ChapaBaliza"]
 albedo_texture = ExtResource("baliza")
-roughness = 0.56
+roughness = 0.52
 
-[sub_resource type="QuadMesh" id="PlacaBaliza"]
-size = Vector2(0.36, 0.92)
-material = SubResource("ChapaBaliza")
+[sub_resource type="StandardMaterial3D" id="ChapaMetal"]
+albedo_color = Color(0.55, 0.57, 0.6, 1)
+metallic = 0.45
+roughness = 0.45
 
-[sub_resource type="StandardMaterial3D" id="Rojo"]
-albedo_color = Color(0.68, 0.085, 0.065, 1)
-metallic = 0.24
-roughness = 0.34
+[sub_resource type="StandardMaterial3D" id="RojoLaca"]
+albedo_color = Color(0.56, 0.062, 0.048, 1)
+metallic = 0.28
+roughness = 0.26
 
-[sub_resource type="StandardMaterial3D" id="Negro"]
-albedo_color = Color(0.11, 0.12, 0.13, 1)
-roughness = 0.62
+[sub_resource type="StandardMaterial3D" id="EtiquetaCilindro"]
+albedo_texture = ExtResource("etiqueta")
+roughness = 0.42
+metallic = 0.08
 
-[sub_resource type="StandardMaterial3D" id="Metal"]
-albedo_color = Color(0.62, 0.64, 0.67, 1)
-metallic = 0.68
-roughness = 0.36
-
-[sub_resource type="StandardMaterial3D" id="Bronce"]
-albedo_color = Color(0.66, 0.54, 0.24, 1)
-metallic = 0.64
-roughness = 0.38
-
-[sub_resource type="StandardMaterial3D" id="Etiqueta"]
-albedo_color = Color(0.92, 0.94, 0.95, 1)
+[sub_resource type="StandardMaterial3D" id="GomaNegra"]
+albedo_color = Color(0.085, 0.09, 0.098, 1)
 roughness = 0.72
 
-[sub_resource type="StandardMaterial3D" id="Precinto"]
-albedo_color = Color(0.9, 0.76, 0.14, 1)
-roughness = 0.5
+[sub_resource type="StandardMaterial3D" id="AceroOscuro"]
+albedo_color = Color(0.14, 0.15, 0.17, 1)
+metallic = 0.58
+roughness = 0.44
 
-[sub_resource type="StandardMaterial3D" id="Manometro"]
-albedo_color = Color(0.24, 0.72, 0.36, 1)
-roughness = 0.4
+[sub_resource type="StandardMaterial3D" id="Cromo"]
+albedo_color = Color(0.76, 0.79, 0.82, 1)
+metallic = 0.84
+roughness = 0.22
+
+[sub_resource type="StandardMaterial3D" id="Bronce"]
+albedo_color = Color(0.68, 0.55, 0.24, 1)
+metallic = 0.76
+roughness = 0.3
+
+[sub_resource type="StandardMaterial3D" id="AroControl"]
+albedo_color = Color(0.86, 0.72, 0.14, 1)
+roughness = 0.48
+
+[sub_resource type="StandardMaterial3D" id="Marbete"]
+albedo_color = Color(0.88, 0.84, 0.66, 1)
+roughness = 0.86
+
+[sub_resource type="StandardMaterial3D" id="DialManometro"]
+transparency = 2
+alpha_scissor_threshold = 0.45
+albedo_texture = ExtResource("manometro")
+roughness = 0.18
+
+[sub_resource type="QuadMesh" id="PlacaBaliza"]
+size = Vector2(0.38, 0.94)
+material = SubResource("ChapaBaliza")
 
 [sub_resource type="BoxMesh" id="Caja"]
 size = Vector3(1, 1, 1)
 
-[sub_resource type="CylinderMesh" id="Cilindro"]
-top_radius = 0.078
-bottom_radius = 0.078
-height = 0.39
-radial_segments = 24
+[sub_resource type="CylinderMesh" id="Tornillo"]
+top_radius = 0.0055
+bottom_radius = 0.0055
+height = 0.005
+radial_segments = 10
 rings = 1
+
+[sub_resource type="CylinderMesh" id="Cilindro"]
+top_radius = 0.082
+bottom_radius = 0.082
+height = 0.37
+radial_segments = 28
+rings = 1
+
+[sub_resource type="CylinderMesh" id="FajaEtiqueta"]
+top_radius = 0.0828
+bottom_radius = 0.0828
+height = 0.22
+radial_segments = 28
+rings = 1
+cap_top = false
+cap_bottom = false
 
 [sub_resource type="SphereMesh" id="Casquete"]
-radius = 0.078
-height = 0.125
-radial_segments = 24
-rings = 12
+radius = 0.082
+height = 0.12
+radial_segments = 28
+rings = 14
+
+[sub_resource type="TorusMesh" id="Soldadura"]
+inner_radius = 0.079
+outer_radius = 0.084
+rings = 24
+ring_segments = 10
 
 [sub_resource type="CylinderMesh" id="Base"]
-top_radius = 0.081
-bottom_radius = 0.081
-height = 0.042
-radial_segments = 24
+top_radius = 0.085
+bottom_radius = 0.086
+height = 0.046
+radial_segments = 28
 rings = 1
 
-[sub_resource type="CylinderMesh" id="Cuello"]
-top_radius = 0.022
-bottom_radius = 0.026
-height = 0.045
+[sub_resource type="TorusMesh" id="AroCuello"]
+inner_radius = 0.025
+outer_radius = 0.032
+rings = 20
+ring_segments = 10
+
+[sub_resource type="CylinderMesh" id="TuercaCuello"]
+top_radius = 0.025
+bottom_radius = 0.025
+height = 0.024
+radial_segments = 6
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CuelloBronce"]
+top_radius = 0.019
+bottom_radius = 0.022
+height = 0.034
+radial_segments = 18
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CuerpoValvula"]
+top_radius = 0.02
+bottom_radius = 0.02
+height = 0.044
 radial_segments = 16
 rings = 1
 
-[sub_resource type="CylinderMesh" id="TuboManguera"]
-top_radius = 0.011
-bottom_radius = 0.011
-height = 0.33
+[sub_resource type="CylinderMesh" id="ConectorManguera"]
+top_radius = 0.012
+bottom_radius = 0.014
+height = 0.036
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="TramoCorto"]
+top_radius = 0.0095
+bottom_radius = 0.0095
+height = 0.055
+radial_segments = 12
+rings = 1
+
+[sub_resource type="SphereMesh" id="CodoManguera"]
+radius = 0.0098
+height = 0.0196
+radial_segments = 12
+rings = 8
+
+[sub_resource type="CylinderMesh" id="MangueraRecta"]
+top_radius = 0.0095
+bottom_radius = 0.0095
+height = 0.305
 radial_segments = 12
 rings = 1
 
 [sub_resource type="CylinderMesh" id="Boquilla"]
-top_radius = 0.013
+top_radius = 0.011
 bottom_radius = 0.022
-height = 0.075
-radial_segments = 14
-rings = 1
-
-[sub_resource type="CylinderMesh" id="Reloj"]
-top_radius = 0.014
-bottom_radius = 0.014
-height = 0.012
+height = 0.088
 radial_segments = 16
 rings = 1
 
+[sub_resource type="CylinderMesh" id="CarcasaReloj"]
+top_radius = 0.017
+bottom_radius = 0.017
+height = 0.014
+radial_segments = 18
+rings = 1
+
+[sub_resource type="QuadMesh" id="CaraReloj"]
+size = Vector2(0.029, 0.029)
+
+[sub_resource type="TorusMesh" id="AnillaSeguro"]
+inner_radius = 0.009
+outer_radius = 0.0125
+rings = 16
+ring_segments = 8
+
+[sub_resource type="TorusMesh" id="AbrazaderaCurva"]
+inner_radius = 0.082
+outer_radius = 0.088
+rings = 24
+ring_segments = 8
+
 [node name="Matafuegos" type="Node3D"]
 
+[node name="BaseChapa" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.02, 0.0025)
+scale = Vector3(0.382, 0.942, 0.005)
+gi_mode = 2
+mesh = SubResource("Caja")
+material_override = SubResource("ChapaMetal")
+
 [node name="Baliza" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.02, 0.004)
+position = Vector3(0, 0.02, 0.0056)
 cast_shadow = 0
 gi_mode = 2
 mesh = SubResource("PlacaBaliza")
 
-[node name="Rotulo" type="Label3D" parent="."]
-position = Vector3(0, 0.402, 0.008)
-font = SubResource("FuenteNegrita")
-text = "MATAFUEGOS"
-font_size = 112
-outline_size = 0
-pixel_size = 0.00038
-modulate = Color(0.98, 0.99, 1, 1)
-shaded = true
+[node name="TornilloSupIzq" type="MeshInstance3D" parent="."]
+position = Vector3(-0.172, 0.472, 0.0065)
+rotation = Vector3(1.570796, 0, 0)
+cast_shadow = 0
 gi_mode = 2
+mesh = SubResource("Tornillo")
+material_override = SubResource("Cromo")
 
-[node name="Tipo" type="Label3D" parent="."]
-position = Vector3(0, 0.295, 0.008)
-font = SubResource("FuenteNegrita")
-text = "A B C"
-font_size = 112
-outline_size = 0
-pixel_size = 0.00044
-modulate = Color(0.72, 0.09, 0.07, 1)
-shaded = true
+[node name="TornilloSupDer" type="MeshInstance3D" parent="."]
+position = Vector3(0.172, 0.472, 0.0065)
+rotation = Vector3(1.570796, 0, 0)
+cast_shadow = 0
 gi_mode = 2
+mesh = SubResource("Tornillo")
+material_override = SubResource("Cromo")
 
-[node name="Soporte" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.09, 0.032)
-scale = Vector3(0.055, 0.075, 0.06)
+[node name="TornilloInfIzq" type="MeshInstance3D" parent="."]
+position = Vector3(-0.172, -0.432, 0.0065)
+rotation = Vector3(1.570796, 0, 0)
+cast_shadow = 0
+gi_mode = 2
+mesh = SubResource("Tornillo")
+material_override = SubResource("Cromo")
+
+[node name="TornilloInfDer" type="MeshInstance3D" parent="."]
+position = Vector3(0.172, -0.432, 0.0065)
+rotation = Vector3(1.570796, 0, 0)
+cast_shadow = 0
+gi_mode = 2
+mesh = SubResource("Tornillo")
+material_override = SubResource("Cromo")
+
+[node name="SoportePared" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.05, 0.026)
+scale = Vector3(0.044, 0.14, 0.042)
 gi_mode = 2
 mesh = SubResource("Caja")
-material_override = SubResource("Negro")
+material_override = SubResource("AceroOscuro")
 
-[node name="Abrazadera" type="MeshInstance3D" parent="."]
-position = Vector3(0, -0.05, 0.062)
-scale = Vector3(0.168, 0.028, 0.12)
+[node name="Gancho" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.095, 0.068)
+scale = Vector3(0.036, 0.016, 0.065)
 gi_mode = 2
 mesh = SubResource("Caja")
-material_override = SubResource("Negro")
+material_override = SubResource("AceroOscuro")
 
 [node name="Cuerpo" type="Node3D" parent="."]
-position = Vector3(0, -0.14, 0.105)
+position = Vector3(0, -0.155, 0.106)
 
 [node name="Cilindro" type="MeshInstance3D" parent="Cuerpo"]
 gi_mode = 2
 mesh = SubResource("Cilindro")
-material_override = SubResource("Rojo")
+material_override = SubResource("RojoLaca")
+
+[node name="FajaEtiqueta" type="MeshInstance3D" parent="Cuerpo"]
+position = Vector3(0, 0.01, 0)
+rotation = Vector3(0, 3.141593, 0)
+cast_shadow = 0
+gi_mode = 2
+mesh = SubResource("FajaEtiqueta")
+material_override = SubResource("EtiquetaCilindro")
 
 [node name="Casquete" type="MeshInstance3D" parent="Cuerpo"]
-position = Vector3(0, 0.195, 0)
+position = Vector3(0, 0.185, 0)
 gi_mode = 2
 mesh = SubResource("Casquete")
-material_override = SubResource("Rojo")
+material_override = SubResource("RojoLaca")
+
+[node name="SoldaduraSuperior" type="MeshInstance3D" parent="Cuerpo"]
+position = Vector3(0, 0.182, 0)
+gi_mode = 2
+mesh = SubResource("Soldadura")
+material_override = SubResource("RojoLaca")
 
 [node name="Base" type="MeshInstance3D" parent="Cuerpo"]
-position = Vector3(0, -0.196, 0)
+position = Vector3(0, -0.188, 0)
 gi_mode = 2
 mesh = SubResource("Base")
-material_override = SubResource("Negro")
+material_override = SubResource("GomaNegra")
 
-[node name="Etiqueta" type="MeshInstance3D" parent="Cuerpo"]
-position = Vector3(0, 0.015, 0.077)
-scale = Vector3(0.095, 0.145, 0.004)
+[node name="Abrazadera" type="MeshInstance3D" parent="Cuerpo"]
+position = Vector3(0, -0.135, 0)
+gi_mode = 2
+mesh = SubResource("AbrazaderaCurva")
+material_override = SubResource("AceroOscuro")
+
+[node name="AroControl" type="MeshInstance3D" parent="Cuerpo"]
+position = Vector3(0, 0.244, 0)
+gi_mode = 2
+mesh = SubResource("AroCuello")
+material_override = SubResource("AroControl")
+
+[node name="Marbete" type="MeshInstance3D" parent="Cuerpo"]
+position = Vector3(-0.044, 0.214, 0.036)
+rotation = Vector3(0.24, -0.5, 0.18)
+scale = Vector3(0.032, 0.056, 0.002)
 cast_shadow = 0
 gi_mode = 2
 mesh = SubResource("Caja")
-material_override = SubResource("Etiqueta")
+material_override = SubResource("Marbete")
 
-[node name="EtiquetaTexto" type="Label3D" parent="Cuerpo"]
-position = Vector3(0, 0.045, 0.081)
-font = SubResource("FuenteNegrita")
-text = "POLVO ABC"
-font_size = 72
-outline_size = 0
-pixel_size = 0.00024
-modulate = Color(0.12, 0.13, 0.15, 1)
-shaded = true
+[node name="TuercaCuello" type="MeshInstance3D" parent="Cuerpo"]
+position = Vector3(0, 0.256, 0)
 gi_mode = 2
-
-[node name="Cuello" type="MeshInstance3D" parent="Cuerpo"]
-position = Vector3(0, 0.275, 0)
-gi_mode = 2
-mesh = SubResource("Cuello")
+mesh = SubResource("TuercaCuello")
 material_override = SubResource("Bronce")
 
-[node name="Valvula" type="MeshInstance3D" parent="Cuerpo"]
-position = Vector3(0, 0.308, 0.004)
-scale = Vector3(0.044, 0.036, 0.056)
+[node name="CuelloBronce" type="MeshInstance3D" parent="Cuerpo"]
+position = Vector3(0, 0.278, 0)
 gi_mode = 2
-mesh = SubResource("Caja")
-material_override = SubResource("Metal")
+mesh = SubResource("CuelloBronce")
+material_override = SubResource("Bronce")
+
+[node name="CuerpoValvula" type="MeshInstance3D" parent="Cuerpo"]
+position = Vector3(0, 0.304, 0)
+gi_mode = 2
+mesh = SubResource("CuerpoValvula")
+material_override = SubResource("Cromo")
 
 [node name="ManijaInferior" type="MeshInstance3D" parent="Cuerpo"]
-position = Vector3(-0.056, 0.304, 0)
-rotation = Vector3(0, 0, -0.08)
-scale = Vector3(0.105, 0.013, 0.022)
+position = Vector3(-0.058, 0.296, 0)
+rotation = Vector3(0, 0, -0.06)
+scale = Vector3(0.105, 0.012, 0.018)
 gi_mode = 2
 mesh = SubResource("Caja")
-material_override = SubResource("Negro")
+material_override = SubResource("AceroOscuro")
 
-[node name="Gatillo" type="MeshInstance3D" parent="Cuerpo"]
-position = Vector3(-0.052, 0.334, 0)
-rotation = Vector3(0, 0, -0.26)
-scale = Vector3(0.102, 0.011, 0.018)
+[node name="GatilloSuperior" type="MeshInstance3D" parent="Cuerpo"]
+position = Vector3(-0.055, 0.326, 0)
+rotation = Vector3(0, 0, -0.24)
+scale = Vector3(0.108, 0.01, 0.016)
 gi_mode = 2
 mesh = SubResource("Caja")
-material_override = SubResource("Negro")
+material_override = SubResource("AceroOscuro")
+
+[node name="AnillaSeguro" type="MeshInstance3D" parent="Cuerpo"]
+position = Vector3(-0.025, 0.312, 0.018)
+rotation = Vector3(1.570796, 0, 0.2)
+gi_mode = 2
+mesh = SubResource("AnillaSeguro")
+material_override = SubResource("Cromo")
 
 [node name="Precinto" type="MeshInstance3D" parent="Cuerpo"]
-position = Vector3(-0.028, 0.316, 0.015)
-scale = Vector3(0.018, 0.018, 0.008)
+position = Vector3(-0.032, 0.311, 0.011)
+scale = Vector3(0.008, 0.016, 0.006)
 gi_mode = 2
 mesh = SubResource("Caja")
-material_override = SubResource("Precinto")
+material_override = SubResource("AroControl")
 
-[node name="Manometro" type="MeshInstance3D" parent="Cuerpo"]
-position = Vector3(0, 0.308, 0.036)
+[node name="CarcasaReloj" type="MeshInstance3D" parent="Cuerpo"]
+position = Vector3(0, 0.304, 0.022)
 rotation = Vector3(1.570796, 0, 0)
 gi_mode = 2
-mesh = SubResource("Reloj")
-material_override = SubResource("Manometro")
+mesh = SubResource("CarcasaReloj")
+material_override = SubResource("Cromo")
 
-[node name="SalidaManguera" type="MeshInstance3D" parent="Cuerpo"]
-position = Vector3(0.048, 0.302, 0)
-rotation = Vector3(0, 0, -0.45)
-scale = Vector3(0.06, 0.02, 0.02)
+[node name="CaraReloj" type="MeshInstance3D" parent="Cuerpo"]
+position = Vector3(0, 0.304, 0.0295)
+cast_shadow = 0
+gi_mode = 2
+mesh = SubResource("CaraReloj")
+material_override = SubResource("DialManometro")
+
+[node name="ConectorManguera" type="MeshInstance3D" parent="Cuerpo"]
+position = Vector3(0.032, 0.302, 0)
+rotation = Vector3(0, 0, 1.570796)
+gi_mode = 2
+mesh = SubResource("ConectorManguera")
+material_override = SubResource("Bronce")
+
+[node name="MangueraSalida" type="MeshInstance3D" parent="Cuerpo"]
+position = Vector3(0.064, 0.294, 0)
+rotation = Vector3(0, 0, 1.24)
+gi_mode = 2
+mesh = SubResource("TramoCorto")
+material_override = SubResource("GomaNegra")
+
+[node name="Codo1" type="MeshInstance3D" parent="Cuerpo"]
+position = Vector3(0.088, 0.283, 0)
+gi_mode = 2
+mesh = SubResource("CodoManguera")
+material_override = SubResource("GomaNegra")
+
+[node name="MangueraCurva" type="MeshInstance3D" parent="Cuerpo"]
+position = Vector3(0.097, 0.258, 0.004)
+rotation = Vector3(0.08, 0, 0.36)
+gi_mode = 2
+mesh = SubResource("TramoCorto")
+material_override = SubResource("GomaNegra")
+
+[node name="Codo2" type="MeshInstance3D" parent="Cuerpo"]
+position = Vector3(0.104, 0.233, 0.007)
+gi_mode = 2
+mesh = SubResource("CodoManguera")
+material_override = SubResource("GomaNegra")
+
+[node name="MangueraTramo" type="MeshInstance3D" parent="Cuerpo"]
+position = Vector3(0.099, 0.082, 0.011)
+rotation = Vector3(0.02, 0, -0.035)
+gi_mode = 2
+mesh = SubResource("MangueraRecta")
+material_override = SubResource("GomaNegra")
+
+[node name="ClipManguera" type="MeshInstance3D" parent="Cuerpo"]
+position = Vector3(0.088, -0.04, 0.012)
+scale = Vector3(0.032, 0.022, 0.028)
 gi_mode = 2
 mesh = SubResource("Caja")
-material_override = SubResource("Negro")
-
-[node name="Manguera" type="MeshInstance3D" parent="Cuerpo"]
-position = Vector3(0.086, 0.126, 0.014)
-rotation = Vector3(0.05, 0, -0.06)
-gi_mode = 2
-mesh = SubResource("TuboManguera")
-material_override = SubResource("Negro")
+material_override = SubResource("AceroOscuro")
 
 [node name="Boquilla" type="MeshInstance3D" parent="Cuerpo"]
-position = Vector3(0.094, -0.064, 0.024)
-rotation = Vector3(0.12, 0, 0)
+position = Vector3(0.094, -0.105, 0.014)
 gi_mode = 2
 mesh = SubResource("Boquilla")
-material_override = SubResource("Negro")
+material_override = SubResource("GomaNegra")

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cm1hxempancuh"
-path="res://.godot/imported/chapa_matafuegos.svg-b8f67cc65ea9e2017c674745e5341097.ctex"
+uid="uid://bmujoyjc0gobw"
+path="res://.godot/imported/respaldo_gondola.png-5084cfa83c6f9a0af884d83460397939.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/models/chapa_matafuegos.svg"
-dest_files=["res://.godot/imported/chapa_matafuegos.svg-b8f67cc65ea9e2017c674745e5341097.ctex"]
+source_file="res://assets/models/respaldo_gondola.png"
+dest_files=["res://.godot/imported/respaldo_gondola.png-5084cfa83c6f9a0af884d83460397939.ctex"]
 
 [params]
 
@@ -38,6 +38,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false
