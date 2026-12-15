@@ -132,8 +132,10 @@ func _al_final() -> int:
 	return int(barra.max_value - barra.page)
 
 
-## El centro de la parte visible del control.
+## El centro de la parte visible del control. La opción fija vive fuera del historial.
 func _punto(control: Control) -> Vector2:
+	if not _scroll().is_ancestor_of(control):
+		return control.get_global_rect().get_center()
 	return control.get_global_rect().intersection(_scroll().get_global_rect()).get_center()
 
 
