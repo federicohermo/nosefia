@@ -107,6 +107,28 @@ func test_escribir_en_un_campo_de_texto_no_apaga() -> void:  # AC-CFG-049
 		assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_true()
 
 
+## En un teléfono sin mouse, el navegador entrega el dedo que se arrastra también como
+## `pointermove`, y el motor lo convierte en un movimiento de mouse que no es una copia.
+func test_sin_puntero_fino_un_movimiento_o_un_clic_de_mouse_no_apagan() -> void:  # AC-CFG-049
+	var detector := _detector()
+	detector.hay_puntero_fino = func() -> bool: return false
+	detector.atender(_toque())
+	for entrada: InputEvent in [_movimiento(), _clic()]:
+		detector.atender(entrada)
+		assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_true()
+	detector.atender(_tecla())
+	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_false()
+	assert_array(_avisos).is_equal([true, false])
+
+
+func test_con_puntero_fino_el_mouse_apaga_como_siempre() -> void:  # AC-CFG-049
+	var detector := _detector()
+	detector.hay_puntero_fino = func() -> bool: return true
+	detector.atender(_toque())
+	detector.atender(_movimiento())
+	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_false()
+
+
 func test_en_los_modos_fijos_no_cambia_nada() -> void:  # AC-CFG-048
 	var detector := _detector(M.TACTIL)
 	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_true()
