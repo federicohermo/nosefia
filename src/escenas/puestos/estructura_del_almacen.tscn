@@ -33,6 +33,16 @@
 [ext_resource type="Script" path="res://src/escenas/puestos/oclusion_de_exhibido.gd" id="oclusion_exhibido"]
 [ext_resource type="Script" path="res://src/escenas/puestos/oclusion_de_apoyo_fijo.gd" id="oclusion_apoyo_fijo"]
 
+[sub_resource type="StandardMaterial3D" id="freezer_esmalte_via"]
+albedo_color = Color(0.86, 0.92, 0.96, 1)
+metallic = 0.12
+roughness = 0.42
+
+[sub_resource type="StandardMaterial3D" id="freezer_borde_via"]
+albedo_color = Color(0.085, 0.2, 0.39, 1)
+metallic = 0.12
+roughness = 0.42
+
 [sub_resource type="BoxShape3D" id="losa_del_techo_continuo"]
 size = Vector3(10.35, 0.03, 14.15)
 
@@ -4971,6 +4981,9 @@ esquinas = 0.25
 altura_de_apoyo = 0.1032
 
 [node name="freezer_helados" parent="."]
+surface_material_override/1 = SubResource("freezer_esmalte_via")
+surface_material_override/3 = SubResource("freezer_borde_via")
+surface_material_override/5 = SubResource("freezer_esmalte_via")
 script = ExtResource("oclusion_apoyo_fijo")
 radio = 0.024
 intensidad = 0.42

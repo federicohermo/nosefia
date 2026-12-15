@@ -12,7 +12,7 @@ material = SubResource("Esmalte")
 size = Vector2(0.365, 0.08)
 
 [sub_resource type="StandardMaterial3D" id="Sombra"]
-albedo_color = Color(0.16, 0.21, 0.2, 1)
+albedo_color = Color(0.11, 0.15, 0.2, 1)
 roughness = 0.68
 
 [sub_resource type="BoxMesh" id="Ranura"]
