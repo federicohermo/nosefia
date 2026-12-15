@@ -459,7 +459,7 @@ preferencias y asignaciones. Volver al menú y empezar un nuevo juego NO DEBEN t
 ### BR-CFG-047 — Con el diseño táctil, Configuraciones se usa con el dedo
 
 MIENTRAS la pantalla usa el diseño táctil ([`player-actions`](../player-actions/player-actions.md),
-BR-PLY-099), Configuraciones DEBE usar un diseño en columna: el nombre de cada fila arriba de sus
+BR-PLY-100), Configuraciones DEBE usar un diseño en columna: el nombre de cada fila arriba de sus
 controles, y los controles a lo ancho de la pantalla. En un teléfono de 390×844 puntos, y en
 apaisado táctil de 844×390 y de 1180×820, cada barra y cada botón DEBE medir al menos 44×44
 puntos, y el texto al menos 16 puntos. Con la letra de siempre, en 390×844 la lista DEBE entrar entera, sin desplazarse. El lugar
@@ -500,7 +500,7 @@ JOYSTICK.
 ### BR-CFG-058 — La pantalla de controles tiene diseño táctil
 
 CUANDO la pantalla usa el diseño táctil ([`player-actions`](../player-actions/player-actions.md),
-BR-PLY-099), la pantalla de controles DEBE usar su diseño en columna, que ocupa la pantalla entera: el título arriba, la lista o el celular de ejemplo en el medio y, al
+BR-PLY-100), la pantalla de controles DEBE usar su diseño en columna, que ocupa la pantalla entera: el título arriba, la lista o el celular de ejemplo en el medio y, al
 pie, las pestañas en una fila y VOLVER, quietos mientras la lista se desplaza. En TÁCTIL las
 leyendas van debajo del celular en una sola columna, y el celular de ejemplo conserva la orientación de la
 pantalla. Lo que no entra en el alto DEBE alcanzarse

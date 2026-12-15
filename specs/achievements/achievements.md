@@ -132,7 +132,7 @@ nada de la partida. El cierre y el regreso a cada menú los fija BR-SAV-016.
 ### BR-ACH-016 — Con el diseño táctil se ve una sección por vez
 
 MIENTRAS la pantalla usa el diseño táctil ([`player-actions`](../player-actions/player-actions.md),
-BR-PLY-099), el sistema DEBE mostrar una sola de las tres secciones, a lo ancho, y abrir en pistas. SI la sección no entra, ENTONCES arrastrar el dedo hacia arriba o hacia
+BR-PLY-100), el sistema DEBE mostrar una sola de las tres secciones, a lo ancho, y abrir en pistas. SI la sección no entra, ENTONCES arrastrar el dedo hacia arriba o hacia
 abajo DEBE desplazarla, y al soltar DEBE seguir con el envión del dedo. CUANDO el dedo se desliza
 hacia la izquierda sobre la sección, el sistema DEBE pasar a la siguiente, y hacia la derecha, a la
 anterior. Sólo cuenta un gesto más horizontal que vertical que llega al lado mínimo de lo que se

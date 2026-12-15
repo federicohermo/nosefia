@@ -835,7 +835,7 @@ lista se cierra o se oculta con un arrastre en curso, el arrastre DEBE terminar.
 
 ### BR-PLY-094 — Los puestos tienen diseño táctil
 
-MIENTRAS la pantalla usa el diseño táctil (BR-PLY-099), la computadora, el programa de tickets,
+MIENTRAS la pantalla usa el diseño táctil (BR-PLY-100), la computadora, el programa de tickets,
 las notas y la ventanilla —el panel de cobro y el diálogo— DEBEN usar un diseño propio sobre un
 lienzo de al menos 1080 de ancho que llene la pantalla. En apaisado táctil, la ventanilla y el
 programa de tickets DEBEN repartir su contenido en columnas: el alto de un teléfono apaisado no
@@ -857,7 +857,7 @@ que se lee al menos 16 puntos.
 
 ### BR-PLY-098 — Con el diseño táctil, los menús y las lecturas no tocan los bordes
 
-MIENTRAS la pantalla usa el diseño táctil (BR-PLY-099), los menús y las lecturas —las
+MIENTRAS la pantalla usa el diseño táctil (BR-PLY-100), los menús y las lecturas —las
 instrucciones del jefe, el epílogo, la pantalla de final y las hipótesis— DEBEN dejar el aire del
 diseño táctil: un
 margen fijo, mayor que cero, respecto de los bordes del área segura. En apaisado táctil una lectura
@@ -867,7 +867,7 @@ abajo. Una lectura DEBE dejarlo debajo de los botones del pie. El bloque de un m
 ENTONCES DEBE ocupar el alto sin perder el aire. Mientras la cuenta pide el email o el código, su bloque DEBE
 subir lo que pide BR-CLD-020 de [`cloud-save`](../cloud-save/cloud-save.md).
 
-### BR-PLY-099 — Cada pantalla tiene tres diseños, y se elige en un solo lugar
+### BR-PLY-100 — Cada pantalla tiene tres diseños, y se elige en un solo lugar
 
 El sistema DEBE elegir el diseño de cada pantalla con una sola decisión, que sólo lee la
 orientación de la pantalla y si el juego está en modo táctil
@@ -2281,7 +2281,7 @@ DADO 390×844 CUANDO se abre las instrucciones del jefe, las hipótesis, el epí
 final ENTONCES debajo de los botones del pie queda al menos el aire de la vista en vertical,
 adentro del área segura.
 
-### AC-PLY-300 — La decisión tiene tres casos *(verifica BR-PLY-099)*
+### AC-PLY-300 — La decisión tiene tres casos *(verifica BR-PLY-100)*
 
 DADO 390×844, con modo táctil y sin él, ENTONCES el diseño es el vertical. DADO 844×390 y 1180×820
 con modo táctil ENTONCES es el apaisado táctil, y sin modo táctil el apaisado de escritorio. DADO
@@ -2292,21 +2292,21 @@ la escala es la misma y el lienzo tiene más lugar. DADO 667×375 y 640×360, ta
 de un teléfono con isla, ENTONCES rige la misma escala y la letra de lectura mide al menos 16 puntos,
 y DADO 640×320 ENTONCES el lienzo se achica entero.
 
-### AC-PLY-301 — En apaisado táctil se acierta y se lee *(verifica BR-PLY-099)*
+### AC-PLY-301 — En apaisado táctil se acierta y se lee *(verifica BR-PLY-100)*
 
-DADO el modo táctil en 844×390 y en 1180×820 CUANDO se abre cada pantalla de la lista de BR-PLY-099
+DADO el modo táctil en 844×390 y en 1180×820 CUANDO se abre cada pantalla de la lista de BR-PLY-100
 ENTONCES cada botón, fila, pestaña, casilla y barra que se toca mide al menos 44×44 puntos, cada
 texto que se lee mide al menos 16 puntos, y nada queda fuera del área segura. DADO una lectura o
 un puesto ENTONCES tampoco queda debajo de la franja de arriba de los controles táctiles. DADO la misma pantalla en 1180×820 ENTONCES las medidas son
 las de 844×390.
 
-### AC-PLY-302 — Lo que no entra se desplaza *(verifica BR-PLY-099, BR-PLY-093)*
+### AC-PLY-302 — Lo que no entra se desplaza *(verifica BR-PLY-100, BR-PLY-093)*
 
 DADO el modo táctil en 844×390 y una pantalla cuyo contenido no entra en el alto CUANDO se arrastra
 el dedo hacia arriba ENTONCES el contenido se desplaza y sigue un rato al soltarlo, y los botones
 principales de la pantalla no se mueven del pie.
 
-### AC-PLY-303 — Cambiar de modo reacomoda en el momento *(verifica BR-PLY-099)*
+### AC-PLY-303 — Cambiar de modo reacomoda en el momento *(verifica BR-PLY-100)*
 
 DADO una pantalla abierta en 844×390 en modo Automático y sin toques ENTONCES se ve con el diseño
 de escritorio. CUANDO llega el primer toque, y cae sobre un botón, ENTONCES el botón se aprieta y,
@@ -2314,9 +2314,9 @@ al levantar el dedo, la pantalla pasa al diseño táctil sin cerrarse. CUANDO ll
 ENTONCES vuelve al diseño de escritorio. CUANDO se elige Táctil en Configuraciones ENTONCES las
 pantallas abiertas cambian de diseño en el mismo cuadro y conservan lo cargado.
 
-### AC-PLY-304 — En apaisado de escritorio todo queda como estaba *(verifica BR-PLY-099)*
+### AC-PLY-304 — En apaisado de escritorio todo queda como estaba *(verifica BR-PLY-100)*
 
-DADO 1920×1080, y 844×390 sin modo táctil, ENTONCES cada pantalla de la lista de BR-PLY-099 ocupa
+DADO 1920×1080, y 844×390 sin modo táctil, ENTONCES cada pantalla de la lista de BR-PLY-100 ocupa
 el lienzo de Manada de 1920×1080 con la posición, el tamaño y la letra de siempre. DADO 390×844
 ENTONCES nada cambia.
 

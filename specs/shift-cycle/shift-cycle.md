@@ -395,7 +395,7 @@ Dónde queda cada una, su diagonal y que la tapa se vea apoyada son territorio d
 ### BR-SHF-076 — Con el diseño táctil, las pantallas entre noches y del final entran enteras
 
 MIENTRAS la pantalla usa el diseño táctil ([`player-actions`](../player-actions/player-actions.md),
-BR-PLY-099), las instrucciones del jefe, la persiana de la noche, el
+BR-PLY-100), las instrucciones del jefe, la persiana de la noche, el
 epílogo y la pantalla de final DEBEN disponer su contenido en vertical: cada texto, foto y botón
 DEBE quedar entero dentro de la pantalla, sin solaparse con otro. SI el contenido de un paso de
 las instrucciones no entra, ENTONCES DEBE desplazarse con el dedo hasta verse entero, y los
