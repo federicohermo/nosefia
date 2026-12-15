@@ -23,21 +23,26 @@ float lluvia(vec2 metros) {
 }
 
 void fragment() {
-	float marcas = smoothstep(0.19, 0.37, texture(marcas_del_vidrio, UV).r);
 	// El material también viste las heladeras. Sólo el cerramiento exterior pierde el reflejo.
-	float exterior = max(step(punto.x, -2.48), step(6.2, punto.z));
+	float lateral = step(punto.x, -2.48);
+	float exterior = max(lateral, step(6.2, punto.z));
+	// La pasada de trapo continúa entre paños. Las puertas conservan sus propias UV al abrir.
+	vec2 uv_marcas = mix(UV, vec2(-punto.z, -punto.y) / 2.45, lateral);
+	float huella = texture(marcas_del_vidrio, uv_marcas).r;
+	float marcas = mix(smoothstep(0.19, 0.37, huella), smoothstep(0.20, 0.294, huella), exterior);
 	float rasante = (1.0 - exterior) * pow(1.0 - abs(dot(normalize(NORMAL), normalize(VIEW))), 4.0);
 	// En el paño de las mesas, dos filetes de vinilo dejan libre la vista a la playa.
 	float borde = max(fwidth(punto.y), 0.001);
 	float banda = 1.0 - smoothstep(0.022, 0.022 + borde, abs(punto.y - 1.04));
 	float linea = 1.0 - smoothstep(0.006, 0.006 + borde, abs(punto.y - 0.988));
-	float lateral = step(punto.x, -2.48);
 	float vinilo = max(banda, linea) * lateral;
 	float agua = lluvia(vec2(mix(punto.x, punto.z, lateral), punto.y))
 		* max(lateral, step(1.65, punto.x));
 	ALBEDO = mix(tinte * 0.35, vec3(0.87, 0.70, 0.39), vinilo);
 	ROUGHNESS = mix(0.13 + marcas * 0.27, 1.0, exterior);
 	SPECULAR = 0.85 * (1.0 - exterior);
-	EMISSION = tinte * 0.12 + vec3(marcas * 0.08) + vec3(0.28, 0.36, 0.35) * agua;
-	ALPHA = mix(0.19 + marcas * 0.21 + rasante * 0.46 + agua * 0.12, 0.84, vinilo);
+	vec3 seco = mix(vec3(0.08), vec3(0.24, 0.26, 0.23), exterior) * marcas;
+	EMISSION = tinte * 0.12 + seco + vec3(0.28, 0.36, 0.35) * agua;
+	float opacidad = 0.19 + marcas * mix(0.21, 0.32, exterior) + rasante * 0.46;
+	ALPHA = mix(opacidad + agua * 0.12, 0.84, vinilo);
 }
