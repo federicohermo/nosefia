@@ -84,7 +84,7 @@ func _process(delta: float) -> void:
 
 ## Corre la lista sin pasarse de sus bordes, y dice si pudo correrla.
 func _correr(recorrido: float) -> bool:
-	var barra := _lista.get_h_scroll_bar() if _horizontal else _lista.get_v_scroll_bar()
+	var barra: ScrollBar = _lista.get_h_scroll_bar() if _horizontal else _lista.get_v_scroll_bar()
 	var antes := _posicion
 	_posicion = clampf(_posicion + recorrido, 0.0, maxf(0.0, barra.max_value - barra.page))
 	if _horizontal:
