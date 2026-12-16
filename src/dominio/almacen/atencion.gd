@@ -115,12 +115,20 @@ func interactuar(objeto: ObjetoDelAlmacen) -> RecepcionDeCompra.Resultado:
 			true
 		)
 	elif resultado == RecepcionDeCompra.Resultado.ACEPTADA:
-		_decir(
-			DialogosDeCompradores.agradecimiento(
-				_comprador.pedido(), _recepcion, _comprador.personaje
-			),
-			true
-		)
+		var queja_temp: String = ""
+		if objeto is UnidadDeProducto and _comprador.memoria != null:
+			queja_temp = _comprador.memoria.reaccion_por_temperatura(
+				_comprador.personaje, (objeto as UnidadDeProducto).producto
+			)
+		if queja_temp != "":
+			_decir(DialogosDeCompradores.una(queja_temp), true)
+		else:
+			_decir(
+				DialogosDeCompradores.agradecimiento(
+					_comprador.pedido(), _recepcion, _comprador.personaje
+				),
+				true
+			)
 	elif resultado == RecepcionDeCompra.Resultado.COMPLETA:
 		_vendida = _inventario.vender_unidades(_recepcion.unidades())
 		_decir(_despedida(), false)

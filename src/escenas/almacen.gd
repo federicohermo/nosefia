@@ -1637,9 +1637,15 @@ func _cablear_memoria_del_local() -> void:
 	_atenciones.conversacion_iniciada.connect(_al_hablar_comprador_memoria.unbind(1))
 	if _limpiador != null:
 		_limpiador.balde_tenido_con.connect(_al_tenir_balde_memoria)
+	if _reloj != null:
+		_reloj.tiempo_consumido.connect(_al_avanzar_temperatura_memoria)
 	var ventanilla: PuestoDeVentanilla = $Estructura/Ventanilla
 	if ventanilla != null:
 		ventanilla.pista_pedida.connect(_al_rescatar_pista_memoria)
+
+
+func _al_avanzar_temperatura_memoria(segundos: float) -> void:
+	_partida.memoria.avanzar_temperatura(segundos)
 
 
 func _al_cambiar_heladera_3d() -> void:

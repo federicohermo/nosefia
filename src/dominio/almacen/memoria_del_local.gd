@@ -16,13 +16,29 @@ const DESCRIPCIONES_PISTAS: Dictionary = {
 	"MEM_TIA":
 	"Tía conoce a los empleados anteriores y no se inmuta ante lo que pasa en el depósito.",
 	"MEM_TICKET": "Tin avisó que Enrique Peldaño controla hasta el último ticket de la caja.",
+	"MEM_HELADERA":
+	"Cami se quejó de las bebidas calientes y comentó que Peldaño nunca arregla las heladeras.",
 }
+const PRODUCTOS_FRIOS: Array[Producto.Id] = [
+	Producto.Id.PURA_COLA,
+	Producto.Id.FERNET_GOD,
+	Producto.Id.TERMINATOR,
+	Producto.Id.CINDOLOR,
+	Producto.Id.OAAAA,
+	Producto.Id.MAYONCHIS,
+]
+const TEMPERATURA_FRIA: float = 4.0
+const TEMPERATURA_AMBIENTE: float = 24.0
+const UMBRAL_TIBIO: float = 13.0
 
 var heladera_abierta: bool = false
+var temperatura_heladera: float = TEMPERATURA_FRIA
 var luz_cortada: bool = false
 var poetico_usado: bool = false
 var ultimo_vencido: String = ""
 var ultimo_atendido: String = ""
+var quejas_temperatura: int = 0
+var ultima_queja_temperatura: String = ""
 var regalos_dados: Dictionary = {}
 var fiados_por_personaje: Dictionary = {}
 var total_fiado: int = 0
@@ -34,6 +50,71 @@ var indicios_pendientes: Array[String] = []
 
 func registrar_heladera(abierta: bool) -> void:
 	heladera_abierta = abierta
+	if abierta and temperatura_heladera < UMBRAL_TIBIO:
+		# Si el jugador abre la heladera, sube rápido hacia tibio para que se note en el turno.
+		temperatura_heladera = minf(TEMPERATURA_AMBIENTE, temperatura_heladera + 5.0)
+
+
+func avanzar_temperatura(segundos: float) -> void:
+	if segundos <= 0.0:
+		return
+	var pierde_frio: bool = heladera_abierta or luz_cortada
+	var objetivo: float = TEMPERATURA_AMBIENTE if pierde_frio else TEMPERATURA_FRIA
+	var ritmo: float = 0.08 if pierde_frio else 0.05
+	temperatura_heladera = move_toward(temperatura_heladera, objetivo, ritmo * segundos)
+
+
+func esta_tibio(producto_id: Producto.Id) -> bool:
+	return PRODUCTOS_FRIOS.has(producto_id) and temperatura_heladera >= UMBRAL_TIBIO
+
+
+## Reacción del cliente al recibir un producto pedido que debería estar frío pero llegó caliente.
+func reaccion_por_temperatura(personaje: int, producto: Producto) -> String:
+	if not esta_tibio(producto.id):
+		return ""
+	quejas_temperatura += 1
+	confianza[personaje] = maxf(0.0, float(confianza.get(personaje, 0.35)) - 0.15)
+	var nombre_p: String = producto.nombre
+	var temp_ent: int = int(roundf(temperatura_heladera))
+	match personaje:
+		DialogosDeCompradores.Personaje.TIN:
+			ultima_queja_temperatura = "Tin se quejó de que %s estaba caliente." % nombre_p
+			return (
+				(
+					"Che, este %s está re caliente (%d°C)… ¿dejaste la heladera abierta? "
+					+ "Igual me lo llevo porque sino mi vieja me mata."
+				)
+				% [nombre_p, temp_ent]
+			)
+		DialogosDeCompradores.Personaje.FEDE:
+			ultima_queja_temperatura = "Fede se quejó de que %s estaba tibio." % nombre_p
+			return (
+				(
+					"Compañero, este %s está tibio… así no hay tranquilidad ni placer. "
+					+ "Cuidá el frío de las heladeras."
+				)
+				% nombre_p
+			)
+		DialogosDeCompradores.Personaje.CAMI:
+			ultima_queja_temperatura = "Cami se quejó de que %s estaba caliente." % nombre_p
+			_anotar_indicio(
+				"cami_heladera",
+				(
+					"Cami se quejó de que %s estaba caliente y dijo que Peldaño nunca arregla las heladeras."
+					% nombre_p
+				)
+			)
+			return (
+				"¡Ay no, amor! Este %s está re caliente… seguro %s."
+				% [nombre_p, _enlace_pista("MEM_HELADERA", "Peldaño ni arregla las heladeras")]
+			)
+		DialogosDeCompradores.Personaje.MIA:
+			ultima_queja_temperatura = "Mía notó %s tibio pero no le importó." % nombre_p
+			return "Mmm… %s está tibio… igual para mezclar me sirve… zzzz…" % nombre_p
+		DialogosDeCompradores.Personaje.TIA:
+			ultima_queja_temperatura = "Tía notó %s caliente." % nombre_p
+			return "…… Está caliente."
+	return "Che, este %s está caliente." % nombre_p
 
 
 func registrar_luz(hay_luz: bool) -> void:
@@ -280,6 +361,8 @@ func a_diccionario() -> Dictionary:
 		"regalos_dados": regalos_dados.duplicate(true),
 		"fiados_por_personaje": fiados_por_personaje.duplicate(true),
 		"total_fiado": total_fiado,
+		"quejas_temperatura": quejas_temperatura,
+		"temperatura_heladera": temperatura_heladera,
 		"confianza": confianza.duplicate(true),
 		"indicios_descubiertos": indicios_descubiertos.duplicate(true),
 		"pistas_rescatadas": pistas_rescatadas.duplicate(true),
@@ -297,6 +380,8 @@ func cargar_diccionario(datos: Dictionary) -> void:
 	if datos.get("fiados_por_personaje") is Dictionary:
 		fiados_por_personaje = (datos["fiados_por_personaje"] as Dictionary).duplicate(true)
 	total_fiado = int(datos.get("total_fiado", 0))
+	quejas_temperatura = int(datos.get("quejas_temperatura", 0))
+	temperatura_heladera = float(datos.get("temperatura_heladera", TEMPERATURA_FRIA))
 	if datos.get("confianza") is Dictionary:
 		confianza = (datos["confianza"] as Dictionary).duplicate(true)
 	if datos.get("indicios_descubiertos") is Dictionary:
@@ -356,6 +441,16 @@ func _linea_por_historia_y_pistas(personaje: int) -> String:
 		return "Veo que ya te enteraste cómo es Peldaño… por eso yo nunca pregunto de más."
 	if pistas_rescatadas.has("MEM_BREBAJE") and personaje == DialogosDeCompradores.Personaje.TIA:
 		return "…… Mía sigue buscando con qué dormir. No le des cualquier cosa."
+	if ultima_queja_temperatura != "":
+		var queja: String = ultima_queja_temperatura
+		ultima_queja_temperatura = ""
+		if personaje == DialogosDeCompradores.Personaje.CAMI:
+			return (
+				"¡Me enteré que recién entregaste algo caliente! (%s) ¡Cerrá esa heladera, amor!"
+				% queja
+			)
+		if personaje == DialogosDeCompradores.Personaje.FEDE:
+			return "Ojalá hoy anden bien las heladeras, compañero… me dijeron que recién salió algo tibio."
 	if ultimo_vencido != "":
 		var nombre_v: String = ultimo_vencido
 		ultimo_vencido = ""
