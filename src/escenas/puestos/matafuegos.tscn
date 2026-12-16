@@ -5,49 +5,59 @@
 [ext_resource type="Texture2D" path="res://assets/models/manometro_matafuegos.png" id="manometro"]
 
 [sub_resource type="StandardMaterial3D" id="ChapaBaliza"]
+cull_mode = 2
 albedo_texture = ExtResource("baliza")
 roughness = 0.52
 
 [sub_resource type="StandardMaterial3D" id="ChapaMetal"]
+cull_mode = 2
 albedo_color = Color(0.55, 0.57, 0.6, 1)
 metallic = 0.45
 roughness = 0.45
 
 [sub_resource type="StandardMaterial3D" id="RojoLaca"]
+cull_mode = 2
 albedo_color = Color(0.56, 0.062, 0.048, 1)
 metallic = 0.28
 roughness = 0.26
 
 [sub_resource type="StandardMaterial3D" id="EtiquetaCilindro"]
+cull_mode = 2
 albedo_texture = ExtResource("etiqueta")
 uv1_scale = Vector3(1, 2, 1)
 roughness = 0.42
 metallic = 0.08
 
 [sub_resource type="StandardMaterial3D" id="GomaNegra"]
+cull_mode = 2
 albedo_color = Color(0.085, 0.09, 0.098, 1)
 roughness = 0.72
 
 [sub_resource type="StandardMaterial3D" id="AceroOscuro"]
+cull_mode = 2
 albedo_color = Color(0.14, 0.15, 0.17, 1)
 metallic = 0.58
 roughness = 0.44
 
 [sub_resource type="StandardMaterial3D" id="Cromo"]
+cull_mode = 2
 albedo_color = Color(0.76, 0.79, 0.82, 1)
 metallic = 0.84
 roughness = 0.22
 
 [sub_resource type="StandardMaterial3D" id="Bronce"]
+cull_mode = 2
 albedo_color = Color(0.68, 0.55, 0.24, 1)
 metallic = 0.76
 roughness = 0.3
 
 [sub_resource type="StandardMaterial3D" id="AroControl"]
+cull_mode = 2
 albedo_color = Color(0.86, 0.72, 0.14, 1)
 roughness = 0.48
 
 [sub_resource type="StandardMaterial3D" id="Marbete"]
+cull_mode = 2
 albedo_color = Color(0.88, 0.84, 0.66, 1)
 roughness = 0.86
 

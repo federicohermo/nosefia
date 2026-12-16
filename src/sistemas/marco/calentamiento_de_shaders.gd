@@ -129,9 +129,10 @@ func _calentar_la_pasada(escena: Node3D) -> void:
 	_inicio = ahora.call()
 	_dibujar_materiales_2d(escena)
 	_tomar_luces_y_sondas(escena)
-	if not _reflejos.is_empty():
+	if not _reflejos.is_empty() and not _unificadas:
 		# La sonda debe tener una captura válida para que el renderer active su variante.
 		# Capturar una por cuadro antes de ocultar geometría evita el pico de 30 caras juntas.
+		# Con variantes unificadas las sondas no cambian el programa: alcanza la captura final.
 		await _capturar_reflejos()
 		if not is_inside_tree():
 			return
@@ -151,7 +152,10 @@ func _calentar_la_pasada(escena: Node3D) -> void:
 		objeto.visible = false
 		_pendientes.append(objeto)
 		_objetos.append(objeto)
-	for reflejo: ReflectionProbe in _reflejos:
+	var sondas_para_vistas: Array = _reflejos.keys()
+	if _unificadas and sondas_para_vistas.size() > 1:
+		sondas_para_vistas = [sondas_para_vistas[0]]
+	for reflejo: ReflectionProbe in sondas_para_vistas:
 		for giro: float in [0.0, PI / 2.0, PI, -PI / 2.0]:
 			_vistas.append(
 				Transform3D(Basis.from_euler(Vector3(0, giro, 0)), reflejo.global_position)

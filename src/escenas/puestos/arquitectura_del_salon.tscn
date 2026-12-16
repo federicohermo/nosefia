@@ -27,6 +27,7 @@ size = Vector2(0.735, 0.216)
 material = SubResource("Calco")
 
 [sub_resource type="StandardMaterial3D" id="Turismo"]
+cull_mode = 2
 albedo_texture = ExtResource("sierras")
 roughness = 0.62
 
@@ -35,37 +36,37 @@ size = Vector2(0.92, 0.498)
 material = SubResource("Turismo")
 
 [sub_resource type="StandardMaterial3D" id="Azul"]
+cull_mode = 2
 albedo_color = Color(0.12, 0.255, 0.465, 1)
 albedo_texture = ExtResource("pintura")
-uv1_triplanar = true
-uv1_world_triplanar = true
-uv1_scale = Vector3(0.72, 0.72, 0.72)
+uv1_scale = Vector3(2, 2, 1)
 roughness = 0.65
 
 [sub_resource type="StandardMaterial3D" id="Hierro"]
+cull_mode = 2
 albedo_color = Color(0.16, 0.18, 0.18, 1)
 metallic = 0.32
 roughness = 0.51
 
 [sub_resource type="StandardMaterial3D" id="Turquesa"]
+cull_mode = 2
 albedo_color = Color(0.015, 0.79, 0.785, 1)
 roughness = 0.65
 
 [sub_resource type="StandardMaterial3D" id="Blanco"]
+cull_mode = 2
 albedo_color = Color(0.91, 0.965, 1, 1)
 roughness = 0.65
 
 [sub_resource type="StandardMaterial3D" id="ChapaGondola"]
+cull_mode = 2
 albedo_texture = ExtResource("respaldo_gondola")
-uv1_triplanar = true
-uv1_world_triplanar = true
-uv1_scale = Vector3(10, 10, 10)
+uv1_scale = Vector3(36, 4, 1)
 metallic = 0.22
 roughness = 0.56
 
 [sub_resource type="StandardMaterial3D" id="AstillaPiso"]
 transparency = 1
-cull_mode = 2
 albedo_color = Color(0.84, 0.94, 0.98, 0.52)
 roughness = 0.12
 
@@ -74,6 +75,7 @@ left_to_right = 0.25
 size = Vector3(1, 1, 1)
 
 [sub_resource type="StandardMaterial3D" id="Difusor"]
+cull_mode = 2
 albedo_color = Color(1, 0.91, 0.67, 1)
 roughness = 0.65
 emission_enabled = true
@@ -81,6 +83,7 @@ emission = Color(1, 0.91, 0.67, 1)
 emission_energy_multiplier = 0.75
 
 [sub_resource type="StandardMaterial3D" id="Fondo"]
+cull_mode = 2
 albedo_texture = ExtResource("madera")
 uv1_scale = Vector3(3.77, 0.56, 1)
 uv1_offset = Vector3(-0.0755, 0.093, 0)
@@ -137,6 +140,7 @@ radial_segments = 24
 rings = 1
 
 [sub_resource type="StandardMaterial3D" id="Cafe"]
+cull_mode = 2
 albedo_texture = ExtResource("afiche")
 roughness = 0.72
 
@@ -145,8 +149,8 @@ size = Vector2(0.883, 1.25)
 material = SubResource("Cafe")
 
 [sub_resource type="StandardMaterial3D" id="Aluminio"]
+cull_mode = 2
 albedo_color = Color(0.46, 0.515, 0.56, 1)
-vertex_color_use_as_albedo = true
 roughness = 0.57
 metallic = 0.17
 
@@ -162,11 +166,13 @@ instance_count = 10
 buffer = PackedFloat32Array(0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.026, 0, 0, 1, 0, 1, 1, 1, 1, 0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.078, 0, 0, 1, 0, 1, 1, 1, 1, 0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.13, 0, 0, 1, 0, 1, 1, 1, 1, 0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.182, 0, 0, 1, 0, 1, 1, 1, 1, 0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.234, 0, 0, 1, 0, 1, 1, 1, 1, 0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.286, 0, 0, 1, 0, 1, 1, 1, 1, 0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.338, 0, 0, 1, 0, 1, 1, 1, 1, 0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.39, 0, 0, 1, 0, 1, 1, 1, 1, 0.06, 0, 0, 0.026, 0, 104, 0, -0.208, 0, 0, 0.0106, -0.65, 0.08, 0.09, 0.1, 1, 0.06, 0, 0, 0.026, 0, 104, 0, -0.208, 0, 0, 0.0106, 0.65, 0.08, 0.09, 0.1, 1)
 
 [sub_resource type="StandardMaterial3D" id="Hoja"]
+cull_mode = 2
 albedo_texture = ExtResource("pintura")
 albedo_color = Color(0.94, 0.88, 0.715, 1)
 roughness = 0.95
 
 [sub_resource type="StandardMaterial3D" id="Cinta"]
+cull_mode = 2
 albedo_color = Color(0.66, 0.57, 0.397, 1)
 roughness = 0.86
 

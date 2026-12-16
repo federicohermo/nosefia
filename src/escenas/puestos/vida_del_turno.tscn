@@ -12,6 +12,12 @@
 
 [ext_resource type="Texture2D" path="res://assets/models/sedan_extremos.svg" id="extremos"]
 [ext_resource type="Shader" path="res://src/escenas/puestos/sedan_en_ruta.gdshader" id="ruta"]
+[ext_resource type="Texture2D" path="res://assets/models/vida_arbusto.png" id="tex_arbusto"]
+[ext_resource type="Texture2D" path="res://assets/models/vida_cono.png" id="tex_cono"]
+[ext_resource type="Texture2D" path="res://assets/models/vida_huella_aviso.png" id="tex_huella"]
+[ext_resource type="Texture2D" path="res://assets/models/vida_marcas_taza.png" id="tex_taza"]
+[ext_resource type="Texture2D" path="res://assets/models/vida_humedad.png" id="tex_humedad"]
+[ext_resource type="Texture2D" path="res://assets/models/vida_contraluz.png" id="tex_contraluz"]
 
 [sub_resource type="ShaderMaterial" id="Carroceria"]
 resource_local_to_scene = true
@@ -23,174 +29,98 @@ shader_parameter/extremos = ExtResource("extremos")
 material = SubResource("Carroceria")
 size = Vector2(5.8, 1.6275)
 
-[sub_resource type="Shader" id="Follaje"]
-code = "shader_type spatial;
-render_mode unshaded, cull_disabled;
-#include \"res://src/escenas/puestos/exterior_proyeccion.gdshaderinc\"
-
-void fragment() {
-	vec2 p = (UV - vec2(0.5, 1.0)) * vec2(1.85, 1.0);
-	vec2 semilla = NODE_POSITION_WORLD.xz;
-	float ramas = ruido(p * 5.0 + semilla);
-	float hojas = ruido(p * 32.0 + semilla);
-	float borde = length(p) - ramas * 0.29 - hojas * 0.19;
-	if (borde > 0.57) {
-		discard;
-	}
-	ALBEDO = mix(vec3(0.012, 0.025, 0.024), vec3(0.061, 0.11, 0.087),
-		ramas * hojas * (1.0 - UV.y));
-}"
-
-[sub_resource type="ShaderMaterial" id="Arbusto"]
-shader = SubResource("Follaje")
+[sub_resource type="StandardMaterial3D" id="Arbusto"]
+transparency = 2
+cull_mode = 2
+albedo_texture = ExtResource("tex_arbusto")
+roughness = 0.95
 
 [sub_resource type="QuadMesh" id="Matorral"]
 size = Vector2(1, 1)
 material = SubResource("Arbusto")
 
 [sub_resource type="StandardMaterial3D" id="Papel"]
+cull_mode = 2
 albedo_color = Color(0.882, 0.831, 0.671, 1)
 roughness = 0.85
 
 [sub_resource type="StandardMaterial3D" id="Tinta"]
+cull_mode = 2
 albedo_color = Color(0.188, 0.18, 0.153, 1)
 roughness = 0.85
 
 [sub_resource type="StandardMaterial3D" id="Rojo"]
+cull_mode = 2
 albedo_color = Color(0.58, 0.184, 0.133, 1)
 roughness = 0.85
 
 [sub_resource type="StandardMaterial3D" id="Goma"]
+cull_mode = 2
 albedo_color = Color(0.098, 0.102, 0.09, 1)
 roughness = 0.85
 
 [sub_resource type="StandardMaterial3D" id="Acero"]
+cull_mode = 2
 albedo_color = Color(0.725, 0.714, 0.631, 1)
 roughness = 0.85
 
 [sub_resource type="StandardMaterial3D" id="Mate"]
+cull_mode = 2
 albedo_color = Color(0.412, 0.216, 0.129, 1)
 roughness = 0.85
 
 [sub_resource type="StandardMaterial3D" id="Yerba"]
+cull_mode = 2
 albedo_color = Color(0.298, 0.282, 0.153, 1)
 roughness = 0.85
 
 [sub_resource type="StandardMaterial3D" id="Marfil"]
+cull_mode = 2
 albedo_color = Color(0.776, 0.725, 0.502, 1)
 roughness = 0.85
 
 [sub_resource type="StandardMaterial3D" id="Ocre"]
+cull_mode = 2
 albedo_color = Color(0.616, 0.439, 0.251, 1)
 roughness = 0.85
 
 [sub_resource type="StandardMaterial3D" id="Tecla"]
+cull_mode = 2
 albedo_color = Color(0.271, 0.251, 0.216, 1)
 roughness = 0.85
 
-[sub_resource type="Shader" id="BandasDelCono"]
-code = "shader_type spatial;
-render_mode unshaded;
-
-varying float altura;
-varying float luz;
-
-void vertex() {
-	altura = VERTEX.y + 0.5;
-	luz = 0.77 + 0.23 * dot(NORMAL, normalize(vec3(-0.8, 0.4, -0.6)));
-}
-
-void fragment() {
-	float distancia = min(abs(altura - 0.37), abs(altura - 0.68));
-	float borde = max(0.001, fwidth(altura) * 0.5);
-	float banda = 1.0 - smoothstep(0.079 - borde, 0.079 + borde, distancia);
-	ALBEDO = mix(vec3(0.46, 0.177, 0.075), vec3(0.86, 0.87, 0.81), banda) * luz;
-}"
-
-[sub_resource type="ShaderMaterial" id="Cono"]
-shader = SubResource("BandasDelCono")
+[sub_resource type="StandardMaterial3D" id="Cono"]
+cull_mode = 2
+albedo_texture = ExtResource("tex_cono")
+roughness = 0.65
 
 [sub_resource type="StandardMaterial3D" id="Placa"]
 albedo_color = Color(0.878, 0.878, 0.796, 0.26)
 roughness = 0.85
 transparency = 1
 
-[sub_resource type="Shader" id="HuellaDelAviso"]
-code = "shader_type spatial;
-
-float rectangulo(vec2 p, vec2 tam) {
-	vec2 d = abs(p) - tam;
-	return 1.0 - smoothstep(-0.003, 0.003, max(d.x, d.y));
-}
-
-void fragment() {
-	vec2 p = UV - 0.5;
-	float grano = fract(sin(dot(floor(UV * 144.0), vec2(12.7, 37.1))) * 195.8);
-	float papel = rectangulo(p, vec2(0.41, 0.43));
-	vec2 q = abs(p) - vec2(0.36, 0.42);
-	q.y += (p.x > 0.0 ? 0.23 : 0.57) * q.x;
-	q.y += p.y < 0.0 && p.x < 0.0 ? 0.019 : 0.0;
-	float cinta = rectangulo(q, vec2(0.08, 0.024));
-	float desgaste = p.y > 0.0 ? (p.x > 0.0 ? 0.08 : 0.47) : (p.x > 0.0 ? 0.94 : 0.61);
-	float resto = cinta * desgaste * smoothstep(0.22, 0.58, grano + 0.3 * sin(p.x * 90.0));
-	float orificio = 1.0 - smoothstep(0.004, 0.009, length(q * vec2(0.8, 1.0)));
-	ALBEDO = mix(vec3(0.61, 0.6, 0.43), vec3(0.24, 0.18, 0.098), resto);
-	ALBEDO *= 1.0 - orificio;
-	ALPHA = max(max(papel * (0.23 + 0.07 * grano), resto * 0.4), orificio * 0.45);
-}"
-
-[sub_resource type="ShaderMaterial" id="Pintura"]
-shader = SubResource("HuellaDelAviso")
+[sub_resource type="StandardMaterial3D" id="Pintura"]
+transparency = 1
+albedo_texture = ExtResource("tex_huella")
+roughness = 0.85
 
 [sub_resource type="QuadMesh" id="Plano"]
 size = Vector2(1, 1)
 
-[sub_resource type="Shader" id="Contraluz"]
-code = "shader_type spatial;
-render_mode unshaded, fog_disabled, depth_draw_never;
-
-uniform float luz = 0.0;
-
-void fragment() {
-	// Metros sobre la banquina. La luz detrás de la figura apenas recorta un hombro.
-	vec2 p = vec2(UV.x - 0.5, 1.0 - UV.y) * 3.2;
-	float borde = max(fwidth(p.x), 0.012);
-	float cabeza = length((p - vec2(-0.095, 1.61)) * vec2(1.15, 0.92)) - 0.128;
-	float eje = abs(p.x + 0.055 + 0.045 * (p.y - 1.1));
-	float abrigo = max(eje - 0.254 + 0.04 * p.y, max(0.61 - p.y, p.y - 1.51 + eje * 0.65));
-	float piernas = max(abs(eje - 0.118) - 0.079, p.y - 0.66);
-	float brazo = max(abs(p.x - 0.2 + 0.32 * (p.y - 1.23)) - 0.064, abs(p.y - 1.2) - 0.14);
-	float figura = min(min(cabeza, brazo), min(abrigo, piernas));
-	float sombra = 1.0 - smoothstep(-borde, borde, figura);
-	float radio = length(p - vec2(0.238, 1.34));
-	float bruma = pow(max(0.0, 1.0 - radio * 0.75), 3.0);
-	float foco = 1.0 - smoothstep(0.024, 0.046 + borde, radio);
-	ALBEDO = mix(vec3(0.92, 0.65, 0.35), vec3(0.012, 0.02, 0.029), sombra * (1.0 - foco));
-	ALPHA = luz * mix(bruma * 0.36 + foco * 0.62, 0.92, sombra) * smoothstep(0.0, 0.28, p.y);
-}"
-
-[sub_resource type="ShaderMaterial" id="LuzDeBanquina"]
+[sub_resource type="StandardMaterial3D" id="LuzDeBanquina"]
 resource_local_to_scene = true
-shader = SubResource("Contraluz")
+transparency = 1
+albedo_color = Color(1, 1, 1, 0)
+albedo_texture = ExtResource("tex_contraluz")
+roughness = 0.9
 
-[sub_resource type="Shader" id="MarcasDeTaza"]
-code = "shader_type spatial;
-
-void fragment() {
-	vec2 p = UV - 0.5;
-	float d = length(p);
-	float borde = max(fwidth(d), 0.005);
-	float mancha = 1.0 - smoothstep(0.008, 0.022 + borde, abs(d - 0.38));
-	float resto = 1.0 - smoothstep(0.001, 0.015 + borde, abs(length(p + vec2(0.05, 0.07)) - 0.373));
-	float irregular = 0.56 + 0.32 * sin(15.0 * p.x + 9.0 * p.y) + 0.12 * sin(48.0 * p.y);
-	ALBEDO = vec3(0.21, 0.088, 0.026);
-	ALPHA = (mancha * 0.42 + resto * 0.23) * irregular * (1.0 - smoothstep(0.04, 0.16, borde));
-}"
-
-[sub_resource type="ShaderMaterial" id="CafeSeco"]
-shader = SubResource("MarcasDeTaza")
+[sub_resource type="StandardMaterial3D" id="CafeSeco"]
+transparency = 1
+albedo_texture = ExtResource("tex_taza")
+roughness = 0.85
 
 [sub_resource type="StandardMaterial3D" id="Birome"]
+cull_mode = 2
 albedo_color = Color(0.08, 0.13, 0.28, 1)
 roughness = 0.39
 
@@ -225,9 +155,9 @@ radial_segments = 12
 rings = 1
 
 [sub_resource type="StandardMaterial3D" id="Pasto"]
-shading_mode = 0
+cull_mode = 2
 albedo_color = Color(0.041, 0.078, 0.066, 1)
-roughness = 0.85
+roughness = 0.95
 
 [sub_resource type="PrismMesh" id="Hoja"]
 material = SubResource("Pasto")
@@ -250,17 +180,10 @@ instance_count = 32
 mesh = SubResource("Hoja")
 buffer = PackedFloat32Array(0.0627, -0.0554, 0, 8.5826, 0, 0.4417, 0, 0.2208, 0, -0.0921, 0.03, 13.6655, 0.0483, -0.1482, 0, 8.528, 0, 0.457, 0, 0.2285, 0, 0.063, 0.03, 13.2065, 0.0446, 0.0868, 0, 8.0186, 0, 0.378, 0, 0.189, 0, -0.0379, 0.03, 13.5836, 0.0463, 0.1427, 0, 8.524, 0, 0.4798, 0, 0.2399, 0, -0.1294, 0.03, 13.3336, 0.0335, 0.0354, 0, 7.9984, 0, 0.518, 0, 0.259, 0, -0.1264, 0.03, 13.5944, 0.057, -0.1849, 0, 8.0697, 0, 0.3836, 0, 0.1918, 0, -0.0609, 0.03, 13.3306, 0.0626, 0.0462, 0, 8.1581, 0, 0.3522, 0, 0.1761, 0, 0.0843, 0.03, 13.2073, 0.0487, -0.053, 0, 7.884, 0, 0.2725, 0, 0.1363, 0, 0.0066, 0.03, 13.1841, 0.0438, 0.3135, 0, 8.8528, 0, 0.6395, 0, 0.3197, 0, 0.08, 0.03, 13.6539, 0.045, -0.0632, 0, 7.8599, 0, 0.3142, 0, 0.1571, 0, -0.139, 0.03, 13.2831, 0.0464, 0.021, 0, 8.231, 0, 0.31, 0, 0.155, 0, -0.1022, 0.03, 13.6031, 0.0377, 0.0126, 0, 8.3925, 0, 0.5963, 0, 0.2982, 0, -0.027, 0.03, 13.1872, 0.0429, -0.1183, 0, 8.0559, 0, 0.3313, 0, 0.1656, 0, -0.097, 0.03, 13.4107, 0.037, -0.0939, 0, 8.7335, 0, 0.3448, 0, 0.1724, 0, -0.0298, 0.03, 13.3805, 0.0339, 0.2147, 0, 8.3197, 0, 0.3471, 0, 0.1735, 0, -0.0467, 0.03, 13.3663, 0.0618, -0.2398, 0, 8.1435, 0, 0.399, 0, 0.1995, 0, 0.1267, 0.03, 13.4456, 0.0597, -0.1618, 0, 8.0456, 0, 0.3995, 0, 0.1998, 0, 0.0614, 0.03, 13.3577, 0.0595, -0.378, 0, 7.9713, 0, 0.551, 0, 0.2755, 0, -0.1206, 0.03, 13.5948, 0.051, -0.1263, 0, 8.6979, 0, 0.5419, 0, 0.2709, 0, 0.049, 0.03, 13.3747, 0.0272, 0.0951, 0, 8.7877, 0, 0.3991, 0, 0.1996, 0, 0.0334, 0.03, 13.5207, 0.0339, -0.1007, 0, 8.5725, 0, 0.1628, 0, 0.0814, 0, 0.1171, 0.03, 13.6684, 0.0347, 0.1178, 0, 8.6936, 0, 0.2249, 0, 0.1125, 0, 0.0937, 0.03, 13.4054, 0.0487, -0.0829, 0, 8.1586, 0, 0.369, 0, 0.1845, 0, -0.0147, 0.03, 13.6881, 0.063, 0.1495, 0, 8.547, 0, 0.5504, 0, 0.2752, 0, 0.1126, 0.03, 13.2362, 0.0584, 0.1492, 0, 8.8324, 0, 0.6156, 0, 0.3078, 0, -0.0837, 0.03, 13.3935, 0.0604, -0.2954, 0, 8.8366, 0, 0.5622, 0, 0.2811, 0, -0.0209, 0.03, 13.4592, 0.0573, 0.3399, 0, 8.0301, 0, 0.5739, 0, 0.287, 0, 0.0323, 0.03, 13.6394, 0.0543, -0.143, 0, 8.884, 0, 0.3807, 0, 0.1904, 0, 0.095, 0.03, 13.6021, 0.0375, 0.0418, 0, 8.388, 0, 0.3313, 0, 0.1656, 0, 0.0715, 0.03, 13.2106, 0.0251, 0.0875, 0, 8.9457, 0, 0.3983, 0, 0.1992, 0, -0.0272, 0.03, 13.5356, 0.0462, -0.1466, 0, 7.8521, 0, 0.4133, 0, 0.2066, 0, -0.0316, 0.03, 13.2327, 0.0272, -0.1605, 0, 7.8808, 0, 0.2991, 0, 0.1495, 0, 0.0843, 0.03, 13.4997)
 
-[sub_resource type="Shader" id="Humedad"]
-code = "shader_type spatial;
-void fragment() {
-	vec2 p = UV - 0.5;
-	float d = length(p) + 0.04*sin(p.x*18.0) + 0.025*cos(p.y*28.0) + 0.01*sin(p.x*79.0+p.y*60.0);
-	ALBEDO = vec3(0.14, 0.075, 0.025);
-	ALPHA = 0.15*(1.0-smoothstep(0.31,0.35,d))+0.24*(1.0-smoothstep(0.002,0.017,abs(d-0.33)));
-}"
-
-[sub_resource type="ShaderMaterial" id="Cerco"]
-shader = SubResource("Humedad")
+[sub_resource type="StandardMaterial3D" id="Cerco"]
+transparency = 1
+albedo_texture = ExtResource("tex_humedad")
+roughness = 0.85
 
 [sub_resource type="QuadMesh" id="Mancha"]
 size = Vector2(1.12, 0.71)
@@ -617,7 +540,7 @@ position = Vector3(-20.6, 1.585, -10.3)
 rotation = Vector3(0, 1.15, 0)
 scale = Vector3(3.2, 3.2, 1)
 cast_shadow = 0
-gi_mode = 0
+gi_mode = 2
 material_override = SubResource("LuzDeBanquina")
 mesh = SubResource("Plano")
 
