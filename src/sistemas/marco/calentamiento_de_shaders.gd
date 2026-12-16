@@ -419,6 +419,8 @@ func _agregar_muestras() -> void:
 	var puntos := _puntos_a_recorrer(
 		fuentes.values(), Vector2(suelo, techo), volumen if con_volumen else AABB()
 	)
+	var luces_relevantes: Array[Light3D] = _luces_de_firma()
+	var max_firmas := _maximo_de_firmas(luces_relevantes, con_volumen)
 	var por_radio: Dictionary[Vector3, Array] = {}
 	var conocidas: Dictionary[Vector2, Dictionary] = {}
 	var emitidas: Dictionary = {}
@@ -441,7 +443,9 @@ func _agregar_muestras() -> void:
 				alturas[objeto],
 				volumen,
 				con_volumen,
-				conocidas[mismas]
+				conocidas[mismas],
+				luces_relevantes,
+				max_firmas
 			)
 		for lugar: Vector4 in por_radio[clave]:
 			# Una copia por programa y combinación de luces alcanza, sea de la fuente que sea.
@@ -620,7 +624,9 @@ func _lugares_distintos(
 	altura: Vector2,
 	volumen: AABB,
 	con_volumen: bool,
-	conocidas: Dictionary
+	conocidas: Dictionary,
+	luces_relevantes: Array[Light3D],
+	max_firmas: int
 ) -> Array[Vector4]:
 	var candidatos: Array[Vector3] = puntos.duplicate()
 	if not _unificadas:
@@ -631,12 +637,48 @@ func _lugares_distintos(
 		var punto := Vector3(candidato.x, clampf(candidato.y, altura.x, altura.y), candidato.z)
 		if not conocidas.has(punto):
 			var cubo := AABB(punto - Vector3.ONE * radio, Vector3.ONE * radio * 2.0)
-			conocidas[punto] = _firma(cubo, capas, volumen, con_volumen)
+			conocidas[punto] = _firma(cubo, capas, volumen, con_volumen, luces_relevantes)
 		var firma: int = conocidas[punto]
 		if not vistas.has(firma):
 			vistas[firma] = true
 			lugares.append(Vector4(punto.x, punto.y, punto.z, firma))
+			if vistas.size() >= max_firmas:
+				break
 	return lugares
+
+
+func _luces_de_firma() -> Array[Light3D]:
+	var relevantes: Array[Light3D] = []
+	for luz: Light3D in _luces:
+		if not is_instance_valid(luz):
+			continue
+		if not (luz is OmniLight3D or luz is SpotLight3D or luz is AreaLight3D):
+			continue
+		if _unificadas and not luz.shadow_enabled and not luz is AreaLight3D:
+			continue
+		relevantes.append(luz)
+	return relevantes
+
+
+func _maximo_de_firmas(luces_relevantes: Array[Light3D], con_volumen: bool) -> int:
+	var topes: Array[int] = [0, 0, 0, 0, 0, 0]
+	for luz: Light3D in luces_relevantes:
+		var tipo := 0
+		if luz is SpotLight3D:
+			tipo = 2
+		elif luz is AreaLight3D:
+			tipo = 4
+		if luz.shadow_enabled:
+			tipo += 1
+		topes[tipo] = mini(topes[tipo] + 1, 2 if luz.shadow_enabled else 1)
+	var total := 1
+	for tope: int in topes:
+		total *= tope + 1
+	if not _unificadas and not _reflejos.is_empty():
+		total *= mini(_reflejos.size(), 2) + 1
+	if con_volumen:
+		total *= 2
+	return total
 
 
 func _cascaron(radio: float) -> Array[Vector3]:
@@ -664,22 +706,20 @@ func _cascaron(radio: float) -> Array[Vector3]:
 ## Qué cambia la variante: si alcanza alguna luz de cada tipo sin sombra, cuántas con sombra,
 ## cuántas sondas, y si queda adentro del volumen de la GI. Las luces con sombra van en pasadas
 ## propias, y las que siguen a la primera usan otra variante: por eso cuentan hasta dos.
-func _firma(cubo: AABB, capas: int, volumen: AABB, con_volumen: bool) -> int:
+func _firma(
+	cubo: AABB, capas: int, volumen: AABB, con_volumen: bool, luces_relevantes: Array[Light3D]
+) -> int:
 	var cuentas: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0]
-	for luz: Light3D in _luces:
-		if not is_instance_valid(luz) or not luz.light_cull_mask & capas:
+	for luz: Light3D in luces_relevantes:
+		if not luz.light_cull_mask & capas:
 			continue
 		var tipo := 0
 		if luz is SpotLight3D:
 			tipo = 2
 		elif luz is AreaLight3D:
 			tipo = 4
-		elif not luz is OmniLight3D:
-			continue
 		if luz.shadow_enabled:
 			tipo += 1
-		elif _unificadas and tipo < 4:
-			continue
 		if not _alcanza(luz, cubo):
 			continue
 		cuentas[tipo] = mini(cuentas[tipo] + 1, 2 if luz.shadow_enabled else 1)
