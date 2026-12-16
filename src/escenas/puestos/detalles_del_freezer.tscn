@@ -12,6 +12,7 @@ material = SubResource("Esmalte")
 size = Vector2(0.365, 0.08)
 
 [sub_resource type="StandardMaterial3D" id="Sombra"]
+cull_mode = 2
 albedo_color = Color(0.11, 0.15, 0.2, 1)
 roughness = 0.68
 
@@ -24,6 +25,7 @@ size = Vector3(0.004, 0.009, 0.285)
 [node name="Placa" type="MeshInstance3D" parent="."]
 position = Vector3(0.47, 0.056, -0.3705)
 rotation = Vector3(0, 3.141593, 0)
+cast_shadow = 0
 gi_mode = 2
 mesh = SubResource("Placa")
 

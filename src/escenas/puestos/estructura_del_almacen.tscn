@@ -34,11 +34,13 @@
 [ext_resource type="Script" path="res://src/escenas/puestos/oclusion_de_apoyo_fijo.gd" id="oclusion_apoyo_fijo"]
 
 [sub_resource type="StandardMaterial3D" id="freezer_esmalte_via"]
+cull_mode = 2
 albedo_color = Color(0.86, 0.92, 0.96, 1)
 metallic = 0.12
 roughness = 0.42
 
 [sub_resource type="StandardMaterial3D" id="freezer_borde_via"]
+cull_mode = 2
 albedo_color = Color(0.085, 0.2, 0.39, 1)
 metallic = 0.12
 roughness = 0.42

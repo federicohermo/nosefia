@@ -19,7 +19,7 @@ var _tubo: StandardMaterial3D
 var _energia: float
 
 @onready var _banquina: MeshInstance3D = $Playa/Banquina
-@onready var _contraluz := _banquina.material_override as ShaderMaterial
+@onready var _contraluz := _banquina.material_override as StandardMaterial3D
 @onready var _sedan: MeshInstance3D = $Playa/Sedan
 @onready var _carroceria := _sedan.get_active_material(0) as ShaderMaterial
 @onready var _cono: Node3D = $Playa/Cono
@@ -125,7 +125,7 @@ func _process(delta: float) -> void:
 	if desde >= 0.0 and desde < 8.0:
 		_banquina.show()
 		var luz := smoothstep(0.0, 1.3, desde) * (1.0 - smoothstep(5.8, 8.0, desde))
-		_contraluz.set_shader_parameter("luz", luz)
+		_contraluz.albedo_color.a = luz
 	elif _banquina.visible:
 		_banquina.hide()
 	if _tiempo >= _proximo_auto:
