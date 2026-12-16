@@ -58,35 +58,46 @@ func test_cada_imagen_de_logros_entra_entera_en_el_area_visible() -> void:  # AC
 
 func test_las_filas_de_configuraciones_entran_sin_desplazar_y_se_aciertan() -> void:  # AC-CFG-083
 	var fallas: Array[String] = []
-	for tamano: Vector2i in CON_Y_SIN_BARRA:
-		var pantalla: PantallaDeConfiguraciones = _montar(tamano, CONFIGURACIONES)
-		pantalla.preparar(_preferencias())
-		pantalla.abrir()
-		await _asentar()
-		var lista: ScrollContainer = pantalla.get_node("Fondo/Panel/Desplazador")
-		var volver := (pantalla.get_node("Fondo/Panel/Volver") as Control).get_global_rect()
-		var visible := lista.get_global_rect()
-		var segura := Telefono.area(tamano)
-		for fila: Container in pantalla.filas():
-			var tocados := fila.find_children("*", "BaseButton", true, false)
-			tocados.append_array(fila.find_children("*", "Range", true, false))
-			for nodo: Node in tocados:
-				var control := nodo as Control
-				var caja := control.get_global_rect()
-				if not visible.grow(TOLERANCIA).encloses(caja):
-					fallas.append(
-						"%s un control queda fuera de la lista: %s en %s" % [tamano, caja, visible]
-					)
-				if minf(caja.size.x, caja.size.y) < DEDO - TOLERANCIA:
-					fallas.append("%s un control mide %s" % [tamano, caja.size])
-				if not segura.grow(TOLERANCIA).encloses(caja):
-					fallas.append("%s un control sale del área segura" % tamano)
-				if caja.intersects(volver):
-					fallas.append("%s un control pisa Volver" % tamano)
-		var barra := lista.get_v_scroll_bar()
-		if barra.max_value - barra.page > TOLERANCIA:
-			fallas.append("%s la lista todavía se desplaza" % tamano)
+	# Con el área segura de un iPhone y sin ella, como en un teléfono sin isla ni muesca.
+	for con_area_segura: bool in [true, false]:
+		if not con_area_segura:
+			AreaSegura.olvidar()
+		for tamano: Vector2i in CON_Y_SIN_BARRA:
+			var pantalla: PantallaDeConfiguraciones = _montar(tamano, CONFIGURACIONES)
+			pantalla.preparar(_preferencias())
+			pantalla.abrir()
+			await _asentar()
+			fallas.append_array(_filas_sin_entrar(pantalla, tamano))
 	assert_array(fallas).is_empty()
+
+
+## Lo que de las filas queda fuera de la lista, bajo el dedo, fuera del área segura o sobre Volver.
+func _filas_sin_entrar(pantalla: PantallaDeConfiguraciones, tamano: Vector2i) -> Array[String]:
+	var fallas: Array[String] = []
+	var lista: ScrollContainer = pantalla.get_node("Fondo/Panel/Desplazador")
+	var volver := (pantalla.get_node("Fondo/Panel/Volver") as Control).get_global_rect()
+	var visible := lista.get_global_rect()
+	var segura := Telefono.area(tamano)
+	for fila: Container in pantalla.filas():
+		var tocados := fila.find_children("*", "BaseButton", true, false)
+		tocados.append_array(fila.find_children("*", "Range", true, false))
+		for nodo: Node in tocados:
+			var caja := (nodo as Control).get_global_rect()
+			if not visible.grow(TOLERANCIA).encloses(caja):
+				fallas.append("%s un control queda fuera de la lista: %s" % [tamano, caja])
+			# La lista recorta en píxeles enteros: el borde de un píxel de la derecha se perdería.
+			if caja.end.x > floorf(visible.end.x) + 0.01:
+				fallas.append("%s un control pierde su borde derecho: %s" % [tamano, caja])
+			if minf(caja.size.x, caja.size.y) < DEDO - TOLERANCIA:
+				fallas.append("%s un control mide %s" % [tamano, caja.size])
+			if not segura.grow(TOLERANCIA).encloses(caja):
+				fallas.append("%s un control sale del área segura" % tamano)
+			if caja.intersects(volver):
+				fallas.append("%s un control pisa Volver" % tamano)
+	var barra := lista.get_v_scroll_bar()
+	if barra.max_value - barra.page > TOLERANCIA:
+		fallas.append("%s la lista todavía se desplaza" % tamano)
+	return fallas
 
 
 func test_las_instrucciones_usan_todo_el_alto_y_el_retrato_llena_su_columna() -> void:  # AC-SHF-162

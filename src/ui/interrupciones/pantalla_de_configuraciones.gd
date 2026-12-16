@@ -359,6 +359,10 @@ func _ajustar_al_viewport() -> void:
 
 func _acomodar(disponible: Vector2, vertical: bool) -> void:
 	_grilla.columns = _columnas
+	# En columnas la grilla mide lo que suman sus celdas, y deja libre el borde de la derecha.
+	_grilla.size_flags_horizontal = (
+		Control.SIZE_SHRINK_BEGIN if _columnas > 1 else Control.SIZE_EXPAND_FILL
+	)
 	_grilla.add_theme_constant_override(
 		&"v_separation", int(LienzoDelTelefono.SEPARACION) if vertical else _separacion_de_las_filas
 	)
@@ -375,7 +379,10 @@ func _acomodar(disponible: Vector2, vertical: bool) -> void:
 		tamano_del_nombre.x = _desplazador.offset_right - _desplazador.offset_left
 		tamano_del_nombre.x += _marco.size.x - barra
 		var separaciones := (_columnas - 1) * LienzoDelTelefono.SEPARACION
-		ancho_de_la_celda = (tamano_del_nombre.x - separaciones) / _columnas
+		# La lista recorta en píxeles enteros: sin un borde libre a la derecha, el último botón
+		# pierde el suyo.
+		var borde := float(LienzoDelTelefono.borde_en(_marco.scale.x))
+		ancho_de_la_celda = (tamano_del_nombre.x - borde - separaciones) / _columnas
 	if _columnas > 1:
 		tamano_del_nombre.x = 0.0
 	for valor: Label in _valores:
