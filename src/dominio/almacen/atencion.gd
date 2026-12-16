@@ -96,11 +96,11 @@ func interactuar(objeto: ObjetoDelAlmacen) -> RecepcionDeCompra.Resultado:
 	if (
 		objeto is UnidadDeProducto
 		and _comprador.memoria != null
-		and _comprador.memoria.esta_tibio((objeto as UnidadDeProducto).producto.id)
+		and _comprador.memoria.esta_caliente(objeto as UnidadDeProducto)
 		and _recepcion.pendientes((objeto as UnidadDeProducto).producto) > 0
 	):
 		var rechazo_temp: String = _comprador.memoria.reaccion_por_temperatura(
-			_comprador.personaje, (objeto as UnidadDeProducto).producto
+			_comprador.personaje, objeto as UnidadDeProducto
 		)
 		_decir(DialogosDeCompradores.una(rechazo_temp), true)
 		return RecepcionDeCompra.Resultado.RECHAZADA

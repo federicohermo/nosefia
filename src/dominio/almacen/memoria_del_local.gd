@@ -156,17 +156,35 @@ func ajuste_de_paciencia(personaje: int) -> float:
 	return 0.0
 
 
+## Un producto frío llega caliente si salió directo de una caja del depósito o si la heladera perdió frío.
+func esta_caliente(unidad: UnidadDeProducto) -> bool:
+	if unidad == null or unidad.producto == null:
+		return false
+	if not PRODUCTOS_FRIOS.has(unidad.producto.id):
+		return false
+	return unidad.del_deposito or temperatura_heladera >= UMBRAL_TIBIO
+
+
 ## Reacción cuando un cliente recibe un producto frío que está caliente: lo rechaza en su voz.
-func reaccion_por_temperatura(personaje: int, producto: Producto) -> String:
-	if not esta_tibio(producto.id):
+func reaccion_por_temperatura(personaje: int, unidad: UnidadDeProducto) -> String:
+	if not esta_caliente(unidad):
 		return ""
 	quejas_temperatura += 1
 	confianza[personaje] = maxf(0.0, float(confianza.get(personaje, 0.35)) - 0.15)
-	var nombre_p: String = producto.nombre
-	var temp_ent: int = int(roundf(temperatura_heladera))
+	var nombre_p: String = unidad.producto.nombre
+	var del_dep: bool = unidad.del_deposito
+	var temp_ent: int = int(roundf(TEMPERATURA_AMBIENTE if del_dep else temperatura_heladera))
 	match personaje:
 		DialogosDeCompradores.Personaje.TIN:
 			ultima_queja_temperatura = "Tin rechazó %s porque estaba caliente." % nombre_p
+			if del_dep:
+				return (
+					(
+						"Eee pará, wacho… este %s está caliente, ¿lo sacaste recién del depósito? "
+						+ "Traeme uno de la heladera, de onda."
+					)
+					% nombre_p
+				)
 			return (
 				(
 					"Eee pará, wacho… este %s está re caliente (%d°C), una cagada loco. "
@@ -176,6 +194,14 @@ func reaccion_por_temperatura(personaje: int, producto: Producto) -> String:
 			)
 		DialogosDeCompradores.Personaje.FEDE:
 			ultima_queja_temperatura = "Fede rechazó %s porque estaba tibio." % nombre_p
+			if del_dep:
+				return (
+					(
+						"No, compañero… este %s está a temperatura ambiente, ¿salió del depósito? "
+						+ "Sacame uno frío de la heladera, por favor."
+					)
+					% nombre_p
+				)
 			return (
 				(
 					"No, compañero… así tibio no me lo llevo. Busco tranquilidad y placer, "
@@ -185,6 +211,14 @@ func reaccion_por_temperatura(personaje: int, producto: Producto) -> String:
 			)
 		DialogosDeCompradores.Personaje.CAMI:
 			ultima_queja_temperatura = "Cami rechazó %s porque estaba caliente." % nombre_p
+			if del_dep:
+				return (
+					(
+						"¡Ay no, bebé! Este %s está re caliente, ¿me lo trajiste directo del depósito?! "
+						+ "Dame uno frío de la heladera, porfa jajajaj."
+					)
+					% nombre_p
+				)
 			_anotar_indicio(
 				"cami_heladera",
 				(
@@ -193,15 +227,12 @@ func reaccion_por_temperatura(personaje: int, producto: Producto) -> String:
 				)
 			)
 			return (
-				"¡Ay no, bebé! Caliente no me llevo este %s ni loca jajajaj… "
-				+ (
-					"seguro %s."
-					% [nombre_p, _enlace_pista("MEM_HELADERA", "Peldaño ni arregla las heladeras")]
-				)
+				("¡Ay no, bebé! Caliente no me llevo este %s ni loca jajajaj… seguro %s.")
+				% [nombre_p, _enlace_pista("MEM_HELADERA", "Peldaño ni arregla las heladeras")]
 			)
 		DialogosDeCompradores.Personaje.MIA:
 			ultima_queja_temperatura = "Mía rechazó %s tibio." % nombre_p
-			return "no… %s tibio no pega igual… traémelo frío porfa… zzzzz…" % nombre_p
+			return "no… %s tibio no pega igual… traémelo frío de la heladera… zzzzz…" % nombre_p
 		DialogosDeCompradores.Personaje.TIA:
 			ultima_queja_temperatura = "Tía rechazó %s caliente." % nombre_p
 			return "…… Está caliente. No."

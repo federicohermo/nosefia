@@ -216,7 +216,7 @@ func disponibles_para_retirar(producto: Producto) -> int:
 func retirar(producto: Producto) -> UnidadDeProducto:
 	if disponibles_para_retirar(producto) <= 0:
 		return null
-	var unidad := UnidadDeProducto.new(producto)
+	var unidad := UnidadDeProducto.new(producto, false, true)
 	_inventario.anotar_afuera(unidad)
 	return unidad
 
