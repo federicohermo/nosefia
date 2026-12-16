@@ -6,10 +6,9 @@ const VERTICAL := Vector2i(390, 844)
 const ANGOSTO := Vector2i(360, 800)
 const ALTO := Vector2i(430, 932)
 const TABLET := Vector2i(820, 1180)
-const VERTICALES: Array[Vector2i] = [VERTICAL, ANGOSTO, ALTO, TABLET]
 ## El diseño táctil también vale apaisado: el teléfono y la tablet de lado.
 const CON_EL_DISENO_TACTIL: Array[Vector2i] = [
-	VERTICAL, ANGOSTO, ALTO, TABLET, APAISADO, TABLET_APAISADA
+	MINIMO, VERTICAL, ANGOSTO, ALTO, TABLET, APAISADO, TABLET_APAISADA
 ]
 const RESTAR := "Restar"
 const UNIDADES := "Unidades"
