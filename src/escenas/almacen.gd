@@ -180,7 +180,10 @@ var _hojas_de_entrada: Array[PuertaDelLocal] = []
 
 
 func _compradores_de_la_partida(jornada: int) -> Array[Comprador]:
-	return Compradores.de_la_jornada(jornada, _partida.semilla)
+	var lista: Array[Comprador] = Compradores.dinamico_de_la_jornada(jornada, _partida.semilla)
+	for c: Comprador in lista:
+		c.memoria = _partida.memoria
+	return lista
 
 
 func _ready() -> void:
@@ -198,6 +201,7 @@ func _ready() -> void:
 	_instrucciones.comenzar_pedido.connect(_al_comenzar_las_instrucciones)
 	_cablear_el_celular()
 	_cablear_la_investigacion()
+	_cablear_memoria_del_local()
 	var avisos: PilaDeNotificaciones = get_node("Interfaz/PilaDeNotificaciones")
 	var entrada: PuertaDelLocal = $Estructura/puertaentrada/CuerpoDeLaHoja
 	_hojas_de_entrada = [entrada, $Estructura/puertaentrada_derecha/CuerpoDeLaHoja]
@@ -1621,3 +1625,75 @@ static func mostrar_las_bandejas(estructura: Node, de_prueba: bool) -> void:
 		prueba.visible = de_prueba
 		var nombre := String(prueba.name).trim_suffix(SUFIJO_DE_PRUEBA)
 		(prueba.get_parent().get_node(nombre) as Node3D).visible = not de_prueba
+
+
+func _cablear_memoria_del_local() -> void:
+	for nodo: Node3D in _puertas:
+		if nodo is PuertaDelLocal and String(nodo.get_parent().name).begins_with("puerta_heladera"):
+			(nodo as PuertaDelLocal).hoja_quieta.connect(_al_cambiar_heladera_3d.unbind(1))
+	_atenciones.comprador_vencido.connect(_al_vencer_comprador_memoria)
+	_atenciones.compra_realizada.connect(_al_completar_compra_memoria)
+	_atenciones.entrega_dicha.connect(_al_hablar_comprador_memoria.unbind(1))
+	_atenciones.conversacion_iniciada.connect(_al_hablar_comprador_memoria.unbind(1))
+	if _limpiador != null:
+		_limpiador.balde_tenido_con.connect(_al_tenir_balde_memoria)
+	var ventanilla: PuestoDeVentanilla = $Estructura/Ventanilla
+	if ventanilla != null:
+		ventanilla.pista_pedida.connect(_al_rescatar_pista_memoria)
+
+
+func _al_cambiar_heladera_3d() -> void:
+	var alguna_abierta: bool = false
+	for nodo: Node3D in _puertas:
+		if nodo is PuertaDelLocal and String(nodo.get_parent().name).begins_with("puerta_heladera"):
+			var p: Puerta = (nodo as PuertaDelLocal).puerta()
+			if p != null and p.abierta():
+				alguna_abierta = true
+				break
+	_partida.memoria.registrar_heladera(alguna_abierta)
+
+
+func _al_tenir_balde_memoria(identidad: StringName, _agua: ReglasDeLaLimpieza.Agua) -> void:
+	if String(identidad).to_lower().find("poetico") != -1:
+		_partida.memoria.registrar_poetico_usado()
+		_volcar_indicios_al_celular()
+
+
+func _al_rescatar_pista_memoria(identidad: String) -> void:
+	if not identidad.begins_with("MEM_"):
+		return
+	var texto: String = _partida.memoria.registrar_pista_rescatada(identidad)
+	if texto != "":
+		_volcar_indicios_al_celular()
+		_hud.pensar("Anotado en el celular: " + texto)
+
+
+func _al_vencer_comprador_memoria(comprador: Comprador) -> void:
+	_partida.memoria.registrar_vencido(comprador.nombre())
+	_volcar_indicios_al_celular()
+
+
+func _al_completar_compra_memoria() -> void:
+	if _atenciones.atencion() != null:
+		_partida.memoria.registrar_compra(_atenciones.atencion().comprador().nombre())
+	_volcar_indicios_al_celular()
+
+
+func _al_hablar_comprador_memoria() -> void:
+	if _corte != null:
+		_partida.memoria.registrar_luz(_corte.hay_luz())
+	_volcar_indicios_al_celular()
+
+
+func _volcar_indicios_al_celular() -> void:
+	if _celular == null:
+		return
+	for linea: String in _partida.memoria.tomar_indicios_pendientes():
+		var msg := Mensaje.new()
+		msg.identidad = "memoria_%d" % Time.get_ticks_msec()
+		msg.jornada = _partida.jornada()
+		msg.de_quien = "Notas"
+		msg.texto = linea
+		msg.de_la_noche = true
+		msg.hora = _reloj.hora()
+		_celular.recibir_nota(msg)

@@ -331,6 +331,40 @@ static func segunda_jornada_definida() -> Array[Comprador]:
 	return [fede, mia]
 
 
+## Genera la agenda de compradores de la jornada con pedidos sorteados del catálogo vigente.
+static func dinamico_de_la_jornada(jornada: int, semilla: int) -> Array[Comprador]:
+	var azar := RandomNumberGenerator.new()
+	azar.seed = hash([semilla, jornada, Time.get_ticks_msec()])
+	var vendibles: Array[Producto.Id] = []
+	for producto: Producto in Catalogo.de_la_jornada(jornada):
+		vendibles.append(producto.id)
+	var base: Array[Comprador] = de_la_jornada(jornada, semilla)
+	var resultado: Array[Comprador] = []
+	for orig: Comprador in base:
+		var p: int = orig.personaje
+		if not GRUPOS.has(p):
+			resultado.append(orig)
+			continue
+		var fila_falsa: Array = [orig.nombre(), p, Vector2i.ZERO, Vector2i.ZERO]
+		var lineas: Array = _sortear(fila_falsa, {}, vendibles, azar)
+		if lineas.is_empty():
+			resultado.append(orig)
+			continue
+		var nuevo: Comprador = _comprador_de([orig.nombre(), lineas, 0])
+		nuevo.personaje = p
+		nuevo.horario = orig.horario
+		nuevo.llega_tras = orig.llega_tras
+		nuevo.demora_de_llegada = orig.demora_de_llegada
+		nuevo.permanencia = orig.permanencia
+		nuevo.dialogos = orig.dialogos
+		nuevo.pistas_activas = orig.pistas_activas
+		resultado.append(nuevo)
+	for i: int in range(resultado.size()):
+		if resultado[i].llega_tras != null and i > 0:
+			resultado[i].llega_tras = resultado[i - 1]
+	return resultado
+
+
 static func _desde_apertura(hora: Vector2i) -> float:
 	return float(
 		(

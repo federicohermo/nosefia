@@ -54,6 +54,8 @@ static func datos(partida: Partida) -> Dictionary:
 				_poses_de(partida),
 				PartidaSerializada.clave(PartidaSerializada.Campo.SORTEOS):
 				partida.expediente.sorteos(),
+				PartidaSerializada.clave(PartidaSerializada.Campo.MEMORIA_VIVA):
+				partida.memoria.a_diccionario(),
 			}
 		)
 	)

@@ -28,6 +28,8 @@ var personaje: int = DialogosDeCompradores.Personaje.NINGUNO
 var dialogos: DialogosDeCompradores = null
 ## Las pistas que la noche deja anotar. Decide qué entradas condicionadas de su guion dice.
 var pistas_activas: PackedStringArray = PackedStringArray()
+## Memoria compartida del turno para diálogos y reacciones dinámicas en la ventanilla.
+var memoria: MemoriaDelLocal = null
 
 var _nombre: String
 var _pedido: Venta

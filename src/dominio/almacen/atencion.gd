@@ -42,6 +42,8 @@ var _inicial_terminada: bool = false
 var _de_entrega: bool = false
 ## El texto de entrega que todavía no se mostró.
 var _aviso: String = ""
+## Segundo clic con manos vacías cuando sólo falta el ticket: fía sin ticket.
+var _aviso_fiado_dado: bool = false
 
 
 func conversacion_iniciada() -> bool:
@@ -71,12 +73,39 @@ func interactuar(objeto: ObjetoDelAlmacen) -> RecepcionDeCompra.Resultado:
 		_inicial_terminada = _dialogo.terminado()
 		return RecepcionDeCompra.Resultado.DIALOGO
 	if objeto == null:
+		if _comprador.memoria != null and _solo_falta_ticket():
+			if not _aviso_fiado_dado:
+				_aviso_fiado_dado = true
+				_decir(
+					(
+						DialogosDeCompradores
+						. una(
+							"¿Me das el ticket? … O volvé a tocarme sin nada si me lo dejás fiado por hoy."
+						)
+					),
+					true
+				)
+				return RecepcionDeCompra.Resultado.DIALOGO
+			_vendida = _inventario.vender_unidades(_recepcion.unidades())
+			_comprador.memoria.registrar_fiado(_comprador)
+			_decir(_comprador.memoria.dialogo_fiado(_comprador), false)
+			_despachada = _vendida and _dialogo.terminado()
+			return RecepcionDeCompra.Resultado.COMPLETA
 		_decir(_recordatorio(), true)
 		return RecepcionDeCompra.Resultado.DIALOGO
 	var resultado := RecepcionDeCompra.Resultado.RECHAZADA
 	if not objeto is UnidadDeProducto or _inventario.esta_afuera(objeto as UnidadDeProducto):
 		resultado = _recepcion.recibir(objeto, _inicial_terminada)
 	if resultado == RecepcionDeCompra.Resultado.RECHAZADA:
+		var reaccion_extra: String = ""
+		if objeto is UnidadDeProducto and not _ya_entregado(objeto) and _comprador.memoria != null:
+			reaccion_extra = _comprador.memoria.reaccion_a_producto_extra(
+				_comprador.personaje, (objeto as UnidadDeProducto).producto.id
+			)
+		if reaccion_extra != "":
+			_inventario.vender_unidades([objeto as UnidadDeProducto])
+			_decir(DialogosDeCompradores.una(reaccion_extra), true)
+			return RecepcionDeCompra.Resultado.ACEPTADA
 		_decir(
 			(
 				DialogosDeCompradores.una(DialogosDeCompradores.YA_ENTREGADO)
@@ -105,7 +134,18 @@ func _decir(dialogo: Dialogo, de_entrega: bool) -> void:
 	_aviso = dialogo.entrada_actual() if de_entrega else ""
 
 
+func _solo_falta_ticket() -> bool:
+	if _recepcion == null:
+		return false
+	for prod: Producto in _comprador.pedido().productos():
+		if _recepcion.pendientes(prod) > 0:
+			return false
+	return true
+
+
 func _inicial() -> Dialogo:
+	if _comprador.memoria != null:
+		return _comprador.memoria.dialogo_inicial(_comprador)
 	if _comprador.dialogos == null:
 		return DialogosDeCompradores.apertura_predeterminada(_comprador.pedido())
 	return _comprador.dialogos.inicial(
@@ -114,6 +154,8 @@ func _inicial() -> Dialogo:
 
 
 func _despedida() -> Dialogo:
+	if _comprador.memoria != null:
+		return _comprador.memoria.dialogo_despedida(_comprador)
 	if _comprador.dialogos == null:
 		return DialogosDeCompradores.despedida_predeterminada()
 	return _comprador.dialogos.despedida(_comprador.personaje, _comprador.pedido())

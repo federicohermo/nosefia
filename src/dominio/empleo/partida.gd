@@ -56,6 +56,9 @@ var expediente: Expediente:
 	set(_nuevo):
 		push_error("El expediente pertenece a la partida y no se sustituye")
 
+## Memoria viva de interacciones, fiados, regalos e indicios que cruza entre noches.
+var memoria: MemoriaDelLocal = MemoriaDelLocal.new()
+
 ## La reflexión de la última noche cerrada, o `null` si esa noche no tiene o la partida terminó.
 var reflexion: ReflexionDeCierre:
 	get:
@@ -222,6 +225,9 @@ static func desde(datos: Dictionary) -> Partida:
 		saneado[PartidaSerializada.clave(PartidaSerializada.Campo.POSES_DE_LAS_CAJAS)]
 	)
 	partida._restaurar_la_investigacion(saneado)
+	partida.memoria.cargar_diccionario(
+		saneado[PartidaSerializada.clave(PartidaSerializada.Campo.MEMORIA_VIVA)]
+	)
 	return partida
 
 
