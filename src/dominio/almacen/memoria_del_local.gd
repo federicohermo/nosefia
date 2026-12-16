@@ -78,43 +78,37 @@ func reaccion_por_temperatura(personaje: int, producto: Producto) -> String:
 	var temp_ent: int = int(roundf(temperatura_heladera))
 	match personaje:
 		DialogosDeCompradores.Personaje.TIN:
-			ultima_queja_temperatura = "Tin se quejó de que %s estaba caliente." % nombre_p
+			ultima_queja_temperatura = "Tin rechazó %s porque estaba caliente." % nombre_p
 			return (
-				(
-					"Che, este %s está re caliente (%d°C)… ¿dejaste la heladera abierta? "
-					+ "Igual me lo llevo porque sino mi vieja me mata."
-				)
+				"No, hermano, este %s está re caliente (%d°C)… cerrá la heladera y traémelo frío."
 				% [nombre_p, temp_ent]
 			)
 		DialogosDeCompradores.Personaje.FEDE:
-			ultima_queja_temperatura = "Fede se quejó de que %s estaba tibio." % nombre_p
+			ultima_queja_temperatura = "Fede rechazó %s porque estaba tibio." % nombre_p
 			return (
-				(
-					"Compañero, este %s está tibio… así no hay tranquilidad ni placer. "
-					+ "Cuidá el frío de las heladeras."
-				)
+				"Así tibio no me lo llevo, compañero… enfriame ese %s porque así no hay placer."
 				% nombre_p
 			)
 		DialogosDeCompradores.Personaje.CAMI:
-			ultima_queja_temperatura = "Cami se quejó de que %s estaba caliente." % nombre_p
+			ultima_queja_temperatura = "Cami rechazó %s porque estaba caliente." % nombre_p
 			_anotar_indicio(
 				"cami_heladera",
 				(
-					"Cami se quejó de que %s estaba caliente y dijo que Peldaño nunca arregla las heladeras."
+					"Cami rechazó %s caliente y dijo que Peldaño nunca arregla las heladeras."
 					% nombre_p
 				)
 			)
 			return (
-				"¡Ay no, amor! Este %s está re caliente… seguro %s."
+				"¡Ay no, amor! Caliente no me llevo este %s… seguro %s."
 				% [nombre_p, _enlace_pista("MEM_HELADERA", "Peldaño ni arregla las heladeras")]
 			)
 		DialogosDeCompradores.Personaje.MIA:
-			ultima_queja_temperatura = "Mía notó %s tibio pero no le importó." % nombre_p
-			return "Mmm… %s está tibio… igual para mezclar me sirve… zzzz…" % nombre_p
+			ultima_queja_temperatura = "Mía rechazó %s tibio." % nombre_p
+			return "No… %s tibio no me sirve… traémelo frío… zzzz…" % nombre_p
 		DialogosDeCompradores.Personaje.TIA:
-			ultima_queja_temperatura = "Tía notó %s caliente." % nombre_p
-			return "…… Está caliente."
-	return "Che, este %s está caliente." % nombre_p
+			ultima_queja_temperatura = "Tía rechazó %s caliente." % nombre_p
+			return "…… Está caliente. No lo quiero."
+	return "No lo quiero así de caliente, traeme %s frío." % nombre_p
 
 
 func registrar_luz(hay_luz: bool) -> void:
