@@ -199,7 +199,7 @@ func test_el_pedido_se_arrastra() -> void:  # AC-PLY-242
 
 
 func test_el_panel_entra_con_el_diseno_tactil() -> void:  # AC-PLY-243, AC-PLY-305
-	for tamano: Vector2i in [VERTICAL, ANGOSTO, ALTO, TABLET, APAISADO, TABLET_APAISADA]:
+	for tamano: Vector2i in [MINIMO, VERTICAL, ANGOSTO, ALTO, TABLET, APAISADO, TABLET_APAISADA]:
 		await _con_el_panel_de_cobro(tamano)
 		assert_bool((_panel().get("_marco") as Control).is_visible_in_tree()).is_true()
 		_afirmar_lienzo_del_telefono(_panel().get("_marco"))

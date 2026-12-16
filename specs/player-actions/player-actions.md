@@ -836,8 +836,8 @@ lista se cierra o se oculta con un arrastre en curso, el arrastre DEBE terminar.
 ### BR-PLY-094 — Los puestos tienen diseño táctil
 
 MIENTRAS la pantalla usa el diseño táctil (BR-PLY-100), la computadora, el programa de tickets,
-las notas y la ventanilla —el panel de cobro y el diálogo— DEBEN usar un diseño propio sobre un
-lienzo de al menos 1080 de ancho que llene la pantalla. En apaisado táctil, la ventanilla y el
+las notas y la ventanilla —el panel de cobro y el diálogo— DEBEN usar un diseño propio sobre el
+lienzo táctil, de al menos 960 de ancho, que llene la pantalla. En apaisado táctil, la ventanilla y el
 programa de tickets DEBEN repartir su contenido en columnas: el alto de un teléfono apaisado no
 alcanza para apilarlo. Nada de lo que se lee ni se toca DEBE quedar debajo de
 la franja de arriba de BR-PLY-082. Lo que no entra DEBE desplazarse con el dedo, y al soltarlo en
@@ -860,8 +860,11 @@ que se lee al menos 16 puntos.
 MIENTRAS la pantalla usa el diseño táctil (BR-PLY-100), los menús y las lecturas —las
 instrucciones del jefe, el epílogo, la pantalla de final y las hipótesis— DEBEN dejar el aire del
 diseño táctil: un
-margen fijo, mayor que cero, respecto de los bordes del área segura. En apaisado táctil una lectura
-DEBE ir centrada y no pasar de un ancho de lectura: más ancha, sus renglones no se siguen. Un menú DEBE dejarlo arriba y
+margen fijo, mayor que cero, respecto de los bordes del área segura. En apaisado táctil las
+hipótesis, el epílogo y la pantalla de final DEBEN ir centrados en la pantalla. Las instrucciones
+del jefe van en dos zonas (BR-SHF-076 de [`shift-cycle`](../shift-cycle/shift-cycle.md)), y su
+texto DEBE ir centrado en su zona. Ninguna lectura DEBE pasar de un ancho de lectura: más ancha,
+sus renglones no se siguen. Un menú DEBE dejar el aire arriba y
 abajo. Una lectura DEBE dejarlo debajo de los botones del pie. El bloque de un menú DEBE ir junto
 —el título, el contenido y el botón del pie— y centrado en el alto cuando entra. SI no entra,
 ENTONCES DEBE ocupar el alto sin perder el aire. Mientras la cuenta pide el email o el código, su bloque DEBE
@@ -2261,9 +2264,9 @@ espacio en el panel de la ventanilla CUANDO se arrastra ENTONCES se desplaza.
 
 ### AC-PLY-243 — Cada puesto en vertical *(verifica BR-PLY-094, BR-PLY-095)*
 
-DADO 390×844, 360×800, 430×932 y 820×1180 CUANDO se abre la computadora, el programa de tickets,
+DADO 320×568, 390×844, 360×800, 430×932 y 820×1180 CUANDO se abre la computadora, el programa de tickets,
 una nota de texto, una nota con imagen o la ventanilla ENTONCES cada una usa un lienzo de al menos
-1080 de ancho que llena la pantalla, y todo lo que se lee y se toca queda dentro de la pantalla y
+960 de ancho que llena la pantalla, y todo lo que se lee y se toca queda dentro de la pantalla y
 fuera de la franja de arriba. DADO 390×844 ENTONCES ningún botón, renglón ni fila mide menos de 44 puntos
 de lado y ningún texto menos de 16. DADO 390×844, 360×800 o 844×390, con el comprador hablando,
 ENTONCES su diálogo, aun el más largo, entra entre la franja de arriba y Agarrar/Soltar sin

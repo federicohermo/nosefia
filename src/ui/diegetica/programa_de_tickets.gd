@@ -184,7 +184,11 @@ func _alto_de_los_renglones() -> float:
 ## renglón, su flecha y su selector, uno debajo del otro desde el tope del panel. Lo demás no se
 ## corre.
 func _corrimiento_del_renglon(hijo: Control, desde: Vector2) -> Vector2:
-	var indice := maxi(maxi(filas.find(hijo), flechas.find(hijo)), selectores.find(hijo))
+	var indice := -1
+	# `find` sobre un arreglo tipado, con un nodo de otra clase, escribe un error del motor.
+	for posicion in selectores.size():
+		if [filas[posicion], flechas[posicion], selectores[posicion]].has(hijo):
+			indice = posicion
 	if indice < 0:
 		return Vector2.ZERO
 	var alto_de_uno := selectores[0].size.y

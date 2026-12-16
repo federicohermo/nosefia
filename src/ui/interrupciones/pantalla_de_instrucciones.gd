@@ -27,7 +27,7 @@ const FOTO_DEL_LECTOR := "J1_Foto04"
 const ALTO_DEL_BLOQUE_EN_PAR := 233.0
 const ANCHO_DE_LA_LEYENDA := 350.0
 const Lectura := preload("res://src/ui/interrupciones/lectura_con_arrastre.gd")
-## El diseño vertical, sobre el lienzo de 1080 de ancho. Arriba queda libre la franja de los
+## El diseño vertical, sobre el lienzo táctil. Arriba queda libre la franja de los
 ## botones táctiles.
 const MARGEN := 44.0
 const ALTO_DEL_BOTON := 144.0

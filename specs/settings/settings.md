@@ -468,7 +468,7 @@ sumo un ancho de lectura y la lista queda a la izquierda, con el alto de la pant
 apaisado táctil de 844×390 y de 1180×820, cada barra y cada botón DEBE medir al menos 44×44
 puntos, y el texto al menos 16 puntos. Con la letra de siempre, en 390×844 la lista DEBE entrar entera, sin desplazarse. El lugar
 del bloque y su aire son los de BR-PLY-098 de
-[`player-actions`](../player-actions/player-actions.md). «Volver» DEBE quedar al pie del bloque, o al pie de la columna de la izquierda en apaisado táctil,
+[`player-actions`](../player-actions/player-actions.md). «Volver» DEBE quedar al pie del bloque, o abajo a la derecha en apaisado táctil,
 quieto mientras la lista se desplaza. Nada DEBE salirse a lo ancho, tampoco con la letra al máximo
 (`BR-CFG-008`). Nada DEBE quedar fuera del área segura del teléfono. En apaisado de
 escritorio la pantalla DEBE verse como antes de este diseño. CUANDO la pantalla gira, o el modo de

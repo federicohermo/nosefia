@@ -5,6 +5,8 @@ extends GdUnitTestSuite
 
 const ALMACEN := preload("res://src/escenas/almacen.tscn")
 const M := ModoDeEntrada.Modo
+## El teléfono más angosto que no achica el lienzo.
+const MINIMO := Vector2i(320, 568)
 const APAISADO := Vector2i(844, 390)
 const TABLET_APAISADA := Vector2i(1180, 820)
 const LADO_MINIMO := 44.0
