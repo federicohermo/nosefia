@@ -1120,7 +1120,7 @@ func _acomodar_a_la_orientacion(raiz: Node) -> void:
 			if not control.has_meta(MINIMO_DE_DISENO):
 				control.set_meta(MINIMO_DE_DISENO, control.custom_minimum_size)
 			var minimo: Vector2 = control.get_meta(MINIMO_DE_DISENO)
-			var al_tacto := minimo.max(Vector2.ONE * LADO_PARA_UN_DEDO * _reduccion_del_lienzo())
+			var al_tacto := minimo.max(Vector2.ONE * LADO_PARA_UN_DEDO)
 			if control.has_meta(PROPORCION_DE_LA_FOTO):
 				var proporcion: float = control.get_meta(PROPORCION_DE_LA_FOTO)
 				var ancho := _ancho_de_la_foto()
@@ -1150,22 +1150,14 @@ func _letra_legible(control: Control, letras: Array[StringName], vertical: bool)
 	if not control.has_meta(LETRA_DE_DISENO):
 		control.set_meta(LETRA_DE_DISENO, control.get_theme_font_size(letras[0]))
 	var de_diseno: int = control.get_meta(LETRA_DE_DISENO)
-	var minima := ceili(LETRA_MINIMA_EN_VERTICAL * _reduccion_del_lienzo())
-	if de_diseno >= minima:
+	if de_diseno >= LETRA_MINIMA_EN_VERTICAL:
 		for letra: StringName in letras:
 			control.add_theme_font_size_override(letra, de_diseno)
 		return
 	for letra: StringName in letras:
-		control.add_theme_font_size_override(letra, minima if vertical else de_diseno)
-
-
-## Cuánto se achica el lienzo táctil en una pantalla de lado corto menor a `LienzoDelTelefono.ANCHO`
-## unidades: una pantalla apaisada de 340 puntos de alto lo achica un 6 %. Lo que se aprieta y se
-## lee crece en la misma proporción y mide lo de siempre en puntos.
-func _reduccion_del_lienzo() -> float:
-	var encuadre := get_viewport().get_visible_rect().size
-	var por_punto := AreaSegura.pixeles_por_punto(encuadre) / LienzoDelTelefono.UNIDADES_POR_PUNTO
-	return maxf(1.0, por_punto / LienzoDelTelefono.escala_en(encuadre))
+		control.add_theme_font_size_override(
+			letra, LETRA_MINIMA_EN_VERTICAL if vertical else de_diseno
+		)
 
 
 ## La app ocupa la pantalla entera y entra y sale por abajo, a la escala del lienzo táctil: su
