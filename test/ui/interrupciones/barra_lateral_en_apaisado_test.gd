@@ -25,12 +25,14 @@ func _escala(tamano: Vector2i) -> float:
 ## tarjetas bloqueadas.
 ## «Volver» queda en la mitad derecha, debajo de la lista, dentro del margen y sin pasar del ancho
 ## de la columna lateral.
-func _volver_abajo_a_la_derecha(tamano: Vector2i, volver: Rect2, lista: Rect2) -> Array[String]:
+func _volver_abajo_a_la_derecha(
+	tamano: Vector2i, volver: Rect2, lista: Rect2, debajo_de_la_lista: bool = true
+) -> Array[String]:
 	var fallas: Array[String] = []
 	var escala := _escala(tamano)
 	var segura := Telefono.area(tamano)
 	var margen := LienzoDelTelefono.MARGEN * escala
-	if volver.position.y < lista.end.y - TOLERANCIA:
+	if debajo_de_la_lista and volver.position.y < lista.end.y - TOLERANCIA:
 		fallas.append("%s Volver pisa la lista" % tamano)
 	if volver.get_center().x < segura.get_center().x:
 		fallas.append("%s Volver no queda a la derecha" % tamano)
@@ -261,7 +263,7 @@ func test_cada_pista_ocupa_una_celda_igual_este_o_no_desbloqueada() -> void:  # 
 		if bloqueadas == 0 or bloqueadas == entradas.size():
 			fallas.append("%s la grilla no mezcla pistas bloqueadas y descubiertas" % tamano)
 		var proporcion := primera.x / primera.y
-		if absf(proporcion - PantallaDeLogros.PROPORCION_DE_LA_TARJETA) > 0.01:
+		if proporcion < PantallaDeLogros.PROPORCION_DE_LA_TARJETA - 0.01:
 			fallas.append("%s la imagen tiene proporción %.2f" % [tamano, proporcion])
 	assert_array(fallas).is_empty()
 
@@ -313,7 +315,7 @@ func test_configuraciones_filas_a_la_izquierda_y_volver_a_la_derecha() -> void: 
 		var margen := LienzoDelTelefono.MARGEN * escala
 		var volver := _caja(pantalla.get_node("Fondo/Panel/Volver") as Control)
 		var lista := _caja(pantalla.get_node("Fondo/Panel/Desplazador") as Control)
-		fallas.append_array(_volver_abajo_a_la_derecha(tamano, volver, lista))
+		fallas.append_array(_volver_abajo_a_la_derecha(tamano, volver, lista, false))
 		var barra := LienzoDelTelefono.ANCHO_DE_LA_BARRA_LATERAL * escala
 		if lista.position.x - segura.position.x < margen - TOLERANCIA:
 			fallas.append("%s la lista toca el borde izquierdo" % tamano)

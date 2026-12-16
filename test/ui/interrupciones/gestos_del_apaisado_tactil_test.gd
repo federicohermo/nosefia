@@ -3,9 +3,12 @@
 ## modo. Las pantallas y los gestos vienen de `apoyo_del_apaisado_tactil.gd`.
 extends "res://test/ui/interrupciones/apoyo_del_apaisado_tactil.gd"
 
+const CHICO := Vector2i(568, 320)
 
+
+## En un teléfono chico las filas no entran enteras y la lista se desplaza.
 func _configuraciones() -> PantallaDeConfiguraciones:
-	var pantalla: PantallaDeConfiguraciones = _montar(APAISADO, CONFIGURACIONES)
+	var pantalla: PantallaDeConfiguraciones = _montar(CHICO, CONFIGURACIONES)
 	pantalla.preparar(_preferencias())
 	pantalla.preferencias_cambiadas.connect(func(_p: Preferencias) -> void: _avisos += 1)
 	pantalla.abrir()

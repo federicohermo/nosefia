@@ -1,0 +1,131 @@
+## Lo que se ve entero, sin desplazar, en un teléfono apaisado con la barra del navegador (915×340)
+## y sin ella (915×412): las imágenes de Logros, las filas de Configuraciones y el retrato de las
+## instrucciones. Se mide contra el área visible de cada pantalla, que es lo que ve el jugador.
+extends "res://test/ui/interrupciones/apoyo_del_apaisado_tactil.gd"
+
+const SIN_BARRA := Vector2i(915, 412)
+const CON_Y_SIN_BARRA: Array[Vector2i] = [CON_BARRA, SIN_BARRA]
+const SECCIONES: Array[StringName] = [&"PISTAS", &"FINALES", &"LOGROS"]
+
+
+func _logros_descubiertos(tamano: Vector2i) -> PantallaDeLogros:
+	var logros := Logros.new()
+	var caso := CasoDeInvestigacion.de_la_partida()
+	for pista: Pista in caso.pistas:
+		if pista.deja_nota():
+			logros.descubrir_pista(pista.identidad)
+	for logro: Logros.Logro in Logros.Logro.values():
+		logros.desbloquear(logro)
+	for final: Partida.Final in Logros.finales():
+		logros.alcanzar_final(final)
+	var pantalla: PantallaDeLogros = _montar(tamano, LOGROS)
+	pantalla.preparar(logros, caso)
+	pantalla.abrir()
+	return pantalla
+
+
+func test_cada_imagen_de_logros_entra_entera_en_el_area_visible() -> void:  # AC-ACH-021
+	var fallas: Array[String] = []
+	for tamano: Vector2i in CON_Y_SIN_BARRA:
+		var pantalla := _logros_descubiertos(tamano)
+		await _asentar()
+		var lista: ScrollContainer = pantalla.get_node("Fondo/Panel/Desplazador")
+		var visible := lista.get_global_rect()
+		for seccion: StringName in SECCIONES:
+			pantalla.call("_ir_a_la_seccion", SECCIONES.find(seccion))
+			pantalla.call("_terminar_la_entrada")
+			await _asentar()
+			for entrada: BoxContainer in pantalla.entradas(seccion):
+				var imagen := entrada.get_child(0) as TextureRect
+				var caja := imagen.get_global_rect()
+				if (
+					caja.size.y > visible.size.y + TOLERANCIA
+					or caja.size.x > visible.size.x + TOLERANCIA
+				):
+					fallas.append(
+						(
+							"%s %s: una imagen mide %s y se ve %s"
+							% [tamano, seccion, caja.size, visible.size]
+						)
+					)
+				if imagen.stretch_mode == TextureRect.STRETCH_SCALE:
+					fallas.append("%s %s: una imagen se deforma" % [tamano, seccion])
+			var primera := pantalla.entradas(seccion)[0]
+			if not visible.grow(TOLERANCIA).encloses(primera.get_global_rect()):
+				fallas.append("%s %s: la primera entrada no se ve entera" % [tamano, seccion])
+	assert_array(fallas).is_empty()
+
+
+func test_las_filas_de_configuraciones_entran_sin_desplazar_y_se_aciertan() -> void:  # AC-CFG-083
+	var fallas: Array[String] = []
+	for tamano: Vector2i in CON_Y_SIN_BARRA:
+		var pantalla: PantallaDeConfiguraciones = _montar(tamano, CONFIGURACIONES)
+		pantalla.preparar(_preferencias())
+		pantalla.abrir()
+		await _asentar()
+		var lista: ScrollContainer = pantalla.get_node("Fondo/Panel/Desplazador")
+		var volver := (pantalla.get_node("Fondo/Panel/Volver") as Control).get_global_rect()
+		var visible := lista.get_global_rect()
+		var segura := Telefono.area(tamano)
+		for fila: Container in pantalla.filas():
+			var tocados := fila.find_children("*", "BaseButton", true, false)
+			tocados.append_array(fila.find_children("*", "Range", true, false))
+			for nodo: Node in tocados:
+				var control := nodo as Control
+				var caja := control.get_global_rect()
+				if not visible.grow(TOLERANCIA).encloses(caja):
+					fallas.append(
+						"%s un control queda fuera de la lista: %s en %s" % [tamano, caja, visible]
+					)
+				if minf(caja.size.x, caja.size.y) < DEDO - TOLERANCIA:
+					fallas.append("%s un control mide %s" % [tamano, caja.size])
+				if not segura.grow(TOLERANCIA).encloses(caja):
+					fallas.append("%s un control sale del área segura" % tamano)
+				if caja.intersects(volver):
+					fallas.append("%s un control pisa Volver" % tamano)
+		var barra := lista.get_v_scroll_bar()
+		if barra.max_value - barra.page > TOLERANCIA:
+			fallas.append("%s la lista todavía se desplaza" % tamano)
+	assert_array(fallas).is_empty()
+
+
+func test_las_instrucciones_usan_todo_el_alto_y_el_retrato_llena_su_columna() -> void:  # AC-SHF-162
+	var fallas: Array[String] = []
+	for tamano: Vector2i in CON_Y_SIN_BARRA:
+		var ahora: Array[int] = [0]
+		var pantalla := _instrucciones(tamano, ahora)
+		pantalla.mostrar(
+			InstruccionesDelJefe.de_la_jornada(GUION.mensajes, ReglasDeLaPartida.PRIMERA_JORNADA)
+		)
+		_avanzar_el_reloj(pantalla, ahora, 1000000)
+		pantalla.call("_al_avanzar")
+		_avanzar_el_reloj(pantalla, ahora, 1000000)
+		await await_idle_frame()
+		var escala := LienzoDelTelefono.escala_en(Vector2(tamano))
+		var segura := Telefono.area(tamano)
+		var aire := LienzoDelTelefono.AIRE * escala
+		var columna := LienzoDelTelefono.ANCHO_DE_LA_BARRA_LATERAL * escala
+		var bloque := Rect2()
+		for nombre: String in [
+			"_retrato", "_contador", "_pie", "_progreso", "_recuadro", "_botones"
+		]:
+			var caja := (pantalla.get(nombre) as Control).get_global_rect()
+			bloque = bloque.merge(caja) if bloque.has_area() else caja
+		if absf(bloque.position.y - segura.position.y - aire) > TOLERANCIA:
+			fallas.append(
+				"%s arriba queda %.1f libres" % [tamano, bloque.position.y - segura.position.y]
+			)
+		if absf(segura.end.y - bloque.end.y - aire) > TOLERANCIA:
+			fallas.append("%s abajo queda %.1f libres" % [tamano, segura.end.y - bloque.end.y])
+		var retrato := (pantalla.get("_retrato") as Control).get_global_rect()
+		var nombre := (pantalla.get("_pie") as Control).get_global_rect()
+		if retrato.size.x > columna + TOLERANCIA:
+			fallas.append("%s el retrato se pasa de su columna: %.1f" % [tamano, retrato.size.x])
+		if retrato.end.y > nombre.position.y + TOLERANCIA:
+			fallas.append("%s el retrato pisa el nombre" % tamano)
+		var llena_el_ancho := absf(retrato.size.x - columna) <= TOLERANCIA
+		var separacion := LienzoDelTelefono.SEPARACION * escala
+		var llena_el_alto := nombre.position.y - retrato.end.y <= separacion + TOLERANCIA
+		if not (llena_el_ancho or llena_el_alto):
+			fallas.append("%s el retrato mide %s y deja lugar" % [tamano, retrato.size])
+	assert_array(fallas).is_empty()

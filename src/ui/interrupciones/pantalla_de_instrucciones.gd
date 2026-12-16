@@ -582,6 +582,15 @@ func _recordar_el_apaisado() -> void:
 ## Pone cada control en el lugar de la orientación. El contenido va adentro del recuadro.
 func _disponer() -> void:
 	var lugares := _lugares_apaisados
+	var escala_del_retrato := ESCALA_DEL_RETRATO_EN_VERTICAL if _vertical else 1.0
+	_pie.text = _nombre_del_jefe.text if _vertical else _nota_del_celular
+	for control: Control in _letras_apaisadas:
+		var letra := _letras_apaisadas[control]
+		if _vertical:
+			letra = LienzoDelTelefono.LETRA_DE_LECTURA
+		if _vertical and control == _pie:
+			letra = LienzoDelTelefono.LETRA_DE_TITULO
+		control.add_theme_font_size_override("font_size", letra)
 	if _vertical:
 		var pantalla := get_viewport().get_visible_rect().size
 		var franja := ControlesTactiles.franja_de_arriba(pantalla).end.y - _marco.position.y
@@ -594,6 +603,7 @@ func _disponer() -> void:
 		var ancho := carril.y
 		var de_la_columna := Vector2(izquierda, ancho)
 		if _apaisado:
+			arriba = LienzoDelTelefono.AIRE
 			de_la_columna = Vector2(MARGEN, LienzoDelTelefono.ANCHO_DE_LA_BARRA_LATERAL)
 			var desde := de_la_columna.x + de_la_columna.y + MARGEN
 			var libre := _marco.size.x - desde - MARGEN
@@ -604,14 +614,11 @@ func _disponer() -> void:
 		var x_del_nombre := de_la_columna.x + busto.x * ESCALA_DEL_RETRATO_EN_VERTICAL + 40.0
 		var ancho_del_nombre := de_la_columna.x + de_la_columna.y - x_del_nombre
 		var inicio := arriba if _apaisado else abajo_del_busto + 40.0
-		# En la columna angosta el nombre se parte en dos renglones y el contador baja.
-		var alto_del_nombre := 170.0 if _apaisado else 80.0
-		var y_del_contador := arriba + (190.0 if _apaisado else 100.0)
 		var oficina := _enrique.get_parent() as Control
 		lugares = {
 			_recuadro: Rect2(izquierda, inicio, ancho, pie - inicio - 32),
-			_pie: Rect2(x_del_nombre, arriba + 8, ancho_del_nombre, alto_del_nombre),
-			_contador: Rect2(x_del_nombre, y_del_contador, ancho_del_nombre, 64),
+			_pie: Rect2(x_del_nombre, arriba + 8, ancho_del_nombre, 80.0),
+			_contador: Rect2(x_del_nombre, arriba + 100.0, ancho_del_nombre, 64),
 			_progreso:
 			Rect2(
 				x_del_nombre,
@@ -626,7 +633,8 @@ func _disponer() -> void:
 			_retrato: Rect2(Vector2(de_la_columna.x, arriba), busto),
 			oficina: Rect2(_lugares_apaisados[oficina].position, busto - Vector2(4, 0)),
 		}
-	_pie.text = _nombre_del_jefe.text if _vertical else _nota_del_celular
+		if _apaisado:
+			escala_del_retrato = _columna_apaisada(lugares, busto, de_la_columna, arriba, pie)
 	_contador.horizontal_alignment = (
 		HORIZONTAL_ALIGNMENT_LEFT if _vertical else HORIZONTAL_ALIGNMENT_RIGHT
 	)
@@ -634,13 +642,6 @@ func _disponer() -> void:
 	_progreso.visible = _vertical
 	_recuadro.mouse_filter = Control.MOUSE_FILTER_STOP if _vertical else Control.MOUSE_FILTER_IGNORE
 	_recuadro.volver_al_inicio()
-	for control: Control in _letras_apaisadas:
-		var letra := _letras_apaisadas[control]
-		if _vertical:
-			letra = LienzoDelTelefono.LETRA_DE_LECTURA
-		if _vertical and control == _pie:
-			letra = LienzoDelTelefono.LETRA_DE_TITULO
-		control.add_theme_font_size_override("font_size", letra)
 	for control: Control in lugares:
 		control.position = lugares[control].position
 		# El ancho va primero: el alto mínimo de un texto partido sale de su ancho.
@@ -648,7 +649,39 @@ func _disponer() -> void:
 		control.update_minimum_size()
 		control.size = lugares[control].size
 	_contenido.size = _recuadro.size
-	_retrato.scale = Vector2.ONE * (ESCALA_DEL_RETRATO_EN_VERTICAL if _vertical else 1.0)
+	_retrato.scale = Vector2.ONE * escala_del_retrato
+
+
+## En apaisado táctil la columna de la izquierda va de arriba a abajo: el retrato, el nombre, el
+## contador y el avance, al pie. El retrato crece hasta usar el ancho de la columna o el alto que
+## dejan los demás, y queda centrado en ella. Devuelve su escala.
+func _columna_apaisada(
+	lugares: Dictionary, busto: Vector2, columna: Vector2, arriba: float, pie: float
+) -> float:
+	var fondo := pie + ALTO_DEL_BOTON
+	var avance := Rect2(columna.x, fondo - ALTO_DEL_PROGRESO, columna.y, ALTO_DEL_PROGRESO)
+	var numero := Rect2(
+		columna.x, avance.position.y - SEPARACION_DEL_PROGRESO - 64.0, columna.y, 64.0
+	)
+	_pie.size = Vector2(columna.y, 0.0)
+	_pie.update_minimum_size()
+	var alto_del_nombre := _pie.get_minimum_size().y
+	var nombre := Rect2(
+		columna.x,
+		numero.position.y - SEPARACION_DEL_PROGRESO - alto_del_nombre,
+		columna.y,
+		alto_del_nombre
+	)
+	var libre := nombre.position.y - LienzoDelTelefono.SEPARACION - arriba
+	var escala := minf(columna.y / busto.x, libre / busto.y)
+	var ancho_del_retrato := busto.x * escala
+	lugares[_pie] = nombre
+	lugares[_contador] = numero
+	lugares[_progreso] = avance
+	lugares[_retrato] = Rect2(
+		Vector2(columna.x + (columna.y - ancho_del_retrato) / 2.0, arriba), busto
+	)
+	return escala
 
 
 ## Vuelve a componer lo que está a la vista, sin tocar en qué paso ni en qué punto de su

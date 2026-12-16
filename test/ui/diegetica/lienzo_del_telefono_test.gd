@@ -108,6 +108,20 @@ func test_una_grilla_lleva_dos_o_tres_columnas_segun_su_ancho() -> void:  # AC-P
 	assert_int(LienzoDelTelefono.columnas_de_la_grilla(10.0 * para_tres)).is_equal(maximas)
 
 
+func test_las_columnas_que_entran_son_las_menos_que_dejan_ver_todo() -> void:  # AC-CFG-083
+	var fila := LienzoDelTelefono.LADO_TOCABLE
+	var separacion := LienzoDelTelefono.SEPARACION
+	var al_pie := fila
+	# Ocho filas: en dos columnas son cuatro renglones y lo de abajo a la derecha va debajo; en
+	# tres son tres, y la celda libre de la última deja ese lugar.
+	var en_dos := 4.0 * fila + 3.0 * separacion + separacion + al_pie
+	var en_tres := 3.0 * fila + 2.0 * separacion
+	assert_int(LienzoDelTelefono.columnas_que_entran(8, fila, en_dos, al_pie)).is_equal(2)
+	assert_int(LienzoDelTelefono.columnas_que_entran(8, fila, en_dos - 1.0, al_pie)).is_equal(3)
+	assert_int(LienzoDelTelefono.columnas_que_entran(8, fila, en_tres, al_pie)).is_equal(3)
+	assert_int(LienzoDelTelefono.columnas_que_entran(8, fila, en_tres - 1.0, al_pie)).is_zero()
+
+
 func test_el_borde_de_un_boton_llega_a_un_pixel_con_cada_escala() -> void:  # AC-PLY-308
 	for pantalla: Vector2 in APAISADOS + [VERTICAL, CHICO]:
 		var escala := LienzoDelTelefono.escala_en(pantalla)

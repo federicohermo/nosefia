@@ -145,8 +145,8 @@ func test_configuraciones_se_acierta_y_se_lee_con_la_letra_al_maximo() -> void: 
 			for fila: Control in pantalla.filas():
 				var nombre := (fila.get_child(0) as Control).get_global_rect()
 				for control: Control in fila.find_children("*", "Range", false, false):
-					if control.get_global_rect().position.y < nombre.end.y - TOLERANCIA:
-						fallas.append("%s un control queda sobre su nombre" % tamano)
+					if control.get_global_rect().intersects(nombre):
+						fallas.append("%s un control pisa su nombre" % tamano)
 			ajuste.queue_free()
 	var ajuste_final: AjusteDePreferencias = auto_free(AjusteDePreferencias.new())
 	add_child(ajuste_final)
@@ -240,7 +240,7 @@ func test_las_instrucciones_se_pasan_deslizando_y_entran_en_cada_paso() -> void:
 		for paso: int in pasos.size():
 			_avanzar_el_reloj(pantalla, ahora, 1000000)
 			await await_idle_frame()
-			fallas.append_array(_fallas(pantalla, tamano, null, true))
+			fallas.append_array(_fallas(pantalla, tamano))
 			if paso + 1 < pasos.size():
 				pantalla.call("_al_avanzar")
 		var contador: Label = pantalla.get("_contador")

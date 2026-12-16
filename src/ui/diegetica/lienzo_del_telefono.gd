@@ -86,6 +86,23 @@ static func columnas_de_la_grilla(ancho: float, separacion: float = SEPARACION) 
 	return clampi(entran, COLUMNAS_MINIMAS, COLUMNAS_MAXIMAS)
 
 
+## Cuántas columnas hacen falta para que `filas` filas de `alto_de_la_fila` entren en `alto` sin
+## desplazarse, entre `COLUMNAS_MINIMAS` y `COLUMNAS_MAXIMAS`. Si la última fila deja libre su celda
+## de la derecha, allí cabe lo que va abajo a la derecha; si no, ese `al_pie` va debajo de las
+## filas. 0 si no entran en el máximo.
+static func columnas_que_entran(
+	filas: int, alto_de_la_fila: float, alto: float, al_pie: float, separacion: float = SEPARACION
+) -> int:
+	for columnas: int in range(COLUMNAS_MINIMAS, COLUMNAS_MAXIMAS + 1):
+		var renglones := ceili(float(filas) / columnas)
+		var ocupado := renglones * alto_de_la_fila + (renglones - 1) * separacion
+		if filas % columnas == 0:
+			ocupado += separacion + al_pie
+		if ocupado <= alto:
+			return columnas
+	return 0
+
+
 ## Un estilo con el borde como único margen cambiaría el tamaño mínimo de lo que lo lleva, y ese
 ## tamaño no se recalcula al volver al tema de escritorio.
 static func _tiene_todos_los_margenes(estilo: StyleBox) -> bool:
