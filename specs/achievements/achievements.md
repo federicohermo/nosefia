@@ -142,13 +142,17 @@ de pistas está logros. Arriba de la sección DEBE haber una fila con el título
 y una flecha a cada lado; cada flecha DEBE llevar el nombre de la sección vecina, y tocarla DEBE
 hacer lo mismo que deslizar. Debajo, un punto por sección DEBE marcar la que se ve. En apaisado
 táctil no hay flechas ni puntos: las tres secciones DEBEN ser una lista vertical a la izquierda,
-con «Volver» al pie (BR-PLY-101), y tocar una DEBE mostrarla a la derecha, en una grilla de dos o
-tres columnas según el ancho. La sección que llega DEBE entrar deslizándose, con la misma curva y duración que las instrucciones del jefe. Con
+con «Volver» abajo a la derecha (BR-PLY-101), y tocar una DEBE mostrarla a la derecha, en una grilla
+de dos o tres columnas según el ancho. En esa grilla cada pista, esté o no descubierta, DEBE
+ocupar una celda del mismo tamaño que las demás, con su imagen —o el signo de pregunta— en un lugar
+de la misma proporción y su nombre debajo, y las filas DEBEN alinearse arriba. La sección que llega
+DEBE entrar deslizándose, con la misma curva y duración que las instrucciones del jefe, ya sea por
+un gesto, por una flecha o por tocarla en la lista. Con
 teclado o mando, derecha DEBE pasar a la siguiente e izquierda a la anterior. La foto de una pista
 descubierta DEBE ocupar el ancho de la sección y conservar sus proporciones. En un teléfono de
 390×844 puntos, y en apaisado táctil de 844×390 y de 1180×820, «Volver», cada flecha y cada sección
-de la lista DEBEN medir al menos 44×44 puntos, y «Volver» DEBE quedar al
-pie, quieto mientras la sección se desplaza. El texto DEBE medir al menos 16 puntos. Nada DEBE
+de la lista DEBEN medir al menos 44×44 puntos, y «Volver» DEBE quedar fijo al pie (en apaisado
+táctil, abajo a la derecha), quieto mientras la sección se desplaza. El texto DEBE medir al menos 16 puntos. Nada DEBE
 salirse a lo ancho, ni quedar fuera del área segura del teléfono. CUANDO la pantalla gira, o el modo de entrada cambia, DEBE
 reacomodarse sin cerrarse y sin perder el lugar de la lista. En apaisado de escritorio, las tres
 columnas siguen una al lado de la otra.
@@ -268,12 +272,14 @@ ve se distingue de los demás y pasa a la nueva al cambiar de sección. En apais
 ### AC-ACH-020 — La pantalla en apaisado táctil *(verifica BR-ACH-016)*
 
 DADO la pantalla de logros con el modo táctil en 844×390 y en 1180×820 ENTONCES se ve sólo la
-sección de pistas, con las tres secciones como lista a la izquierda y «Volver» debajo, nada se sale
-a lo ancho, «Volver» y cada sección de la lista miden al menos 44×44 puntos, el texto mide al menos
-16 puntos y nada queda fuera del área segura. CUANDO se toca finales ENTONCES se ve finales. CUANDO se desliza el dedo hacia
+sección de pistas, con las tres secciones como lista a la izquierda y «Volver» abajo a la
+derecha, nada se sale a lo ancho, todas las pistas, descubiertas o no, ocupan celdas del mismo
+tamaño con la imagen en un lugar de la misma proporción y sus filas alineadas arriba, «Volver» y cada sección de la lista miden al menos 44×44 puntos, el texto mide al menos
+16 puntos y nada queda fuera del área segura. CUANDO se toca finales ENTONCES se ve finales, entrando deslizándose desde la derecha, y al tocar
+pistas desde la izquierda. CUANDO se desliza el dedo hacia
 la izquierda ENTONCES se ve finales, y hacia la derecha desde pistas, logros. DADO todo descubierto
 CUANDO se arrastra la sección de pistas hasta el final ENTONCES se ve la última pista, con
-«Volver» quieto al pie. DADO la lista desplazada CUANDO el modo de entrada pasa a Teclado y mouse en
+«Volver» quieto abajo a la derecha. DADO la lista desplazada CUANDO el modo de entrada pasa a Teclado y mouse en
 844×390 ENTONCES las tres columnas quedan una al lado de la otra, y al volver al modo táctil la
 sección y su lugar son los mismos.
 

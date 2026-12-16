@@ -10,9 +10,9 @@ class_name LienzoDelTelefono
 extends RefCounted
 
 const UNIDADES_POR_PUNTO := 3.0
-## Lo más angosto que es el lienzo: el ancho de un teléfono de 360 puntos. En uno más angosto el
+## Lo más angosto que es el lienzo: el ancho de un teléfono de 320 puntos. En uno más angosto el
 ## lienzo se achica entero, para que entre.
-const ANCHO := 1080.0
+const ANCHO := 960.0
 ## 16 puntos: la letra más chica que se lee sin zoom.
 const LETRA_DE_LECTURA := 48
 const LETRA_DE_TITULO := 64
@@ -46,9 +46,10 @@ const TEMA := preload("res://assets/ui/manada/tema.tres")
 
 const _LETRA_APAISADA := &"letra_apaisada"
 const _LUGAR_APAISADO := &"lugar_apaisado_del_telefono"
-const _TEMA_DE_ESCRITORIO := &"tema_de_escritorio"
+const _BORDE_DE_ESCRITORIO := &"borde_de_escritorio"
 
-static var _temas_con_borde: Dictionary[int, Theme] = {}
+## El ancho que llevan hoy los bordes del tema: 0 si son los de escritorio.
+static var _borde_puesto: int = 0
 
 
 static func es_vertical(pantalla: Vector2) -> bool:
@@ -103,7 +104,7 @@ static func borde_en(escala: float) -> int:
 static func ajustar(marco: Control, pantalla: Vector2) -> bool:
 	var tactil := con_diseno_tactil(pantalla)
 	var escala := escala_en(pantalla)
-	_poner_el_borde(marco, tactil, escala)
+	_poner_el_borde(es_apaisada_tactil(pantalla), escala)
 	if not tactil:
 		marco.size = LienzoDeManada.TAMANO_DEL_DISENO
 		LienzoDeManada.ajustar(marco, pantalla)
@@ -115,31 +116,43 @@ static func ajustar(marco: Control, pantalla: Vector2) -> bool:
 	return true
 
 
-## Con el diseño táctil, los bordes de `marco` llevan al menos un píxel; después vuelven a los del
-## tema.
-static func _poner_el_borde(marco: Control, tactil: bool, escala: float) -> void:
-	if not marco.has_meta(_TEMA_DE_ESCRITORIO):
-		if not tactil:
-			return
-		marco.set_meta(_TEMA_DE_ESCRITORIO, marco.theme)
-	var de_escritorio: Theme = marco.get_meta(_TEMA_DE_ESCRITORIO)
-	marco.theme = _tema_con_borde(borde_en(escala)) if tactil else de_escritorio
+## Los bordes del tema vuelven a los de escritorio. Los usa un test al terminar.
+static func restaurar_el_borde() -> void:
+	_poner_el_borde(false, 1.0)
 
 
-static func _tema_con_borde(ancho: int) -> Theme:
-	if not _temas_con_borde.has(ancho):
-		var tema: Theme = TEMA.duplicate()
-		for tipo: StringName in tema.get_stylebox_type_list():
-			for nombre: StringName in tema.get_stylebox_list(tipo):
-				var estilo := tema.get_stylebox(nombre, tipo).duplicate() as StyleBoxFlat
-				if estilo == null or not _tiene_todos_los_margenes(estilo):
-					continue
-				for lado: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-					if estilo.get_border_width(lado) > 0:
-						estilo.set_border_width(lado, maxi(estilo.get_border_width(lado), ancho))
-				tema.set_stylebox(nombre, tipo, estilo)
-		_temas_con_borde[ancho] = tema
-	return _temas_con_borde[ancho]
+## En apaisado táctil, los bordes del tema llevan al menos un píxel; después vuelven a los de
+## escritorio. Se escriben en el propio tema y no en una copia: `AjusteDePreferencias` reconoce
+## las pantallas por ese tema, y la letra y el brillo se aplican sobre él. Escribir un estilo avisa
+## a todos los controles del tema, y `ajustar` corre en cada cuadro: sólo se escribe si el ancho
+## cambió.
+static func _poner_el_borde(apaisada_tactil: bool, escala: float) -> void:
+	var ancho := borde_en(escala) if apaisada_tactil else 0
+	if ancho == _borde_puesto:
+		return
+	_borde_puesto = ancho
+	for tipo: StringName in TEMA.get_stylebox_type_list():
+		for nombre: StringName in TEMA.get_stylebox_list(tipo):
+			var estilo := TEMA.get_stylebox(nombre, tipo) as StyleBoxFlat
+			if estilo == null or not _tiene_todos_los_margenes(estilo):
+				continue
+			if not estilo.has_meta(_BORDE_DE_ESCRITORIO):
+				estilo.set_meta(_BORDE_DE_ESCRITORIO, _bordes_de(estilo))
+			var de_escritorio: Array = estilo.get_meta(_BORDE_DE_ESCRITORIO)
+			for lado: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+				var propio: int = de_escritorio[lado]
+				var nuevo := maxi(propio, ancho) if propio > 0 else propio
+				if estilo.get_border_width(lado) != nuevo:
+					estilo.set_border_width(lado, nuevo)
+
+
+static func _bordes_de(estilo: StyleBoxFlat) -> Array:
+	return [
+		estilo.get_border_width(SIDE_LEFT),
+		estilo.get_border_width(SIDE_TOP),
+		estilo.get_border_width(SIDE_RIGHT),
+		estilo.get_border_width(SIDE_BOTTOM),
+	]
 
 
 ## Los píxeles de `pantalla` que ocupa una unidad del lienzo táctil. `ANCHO` es el lado corto de la

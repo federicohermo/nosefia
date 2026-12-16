@@ -27,7 +27,7 @@ func _fallas_de_la_lectura(raiz: Node, tamano: Vector2i, nombre: String) -> Arra
 
 
 # AC-PLY-306
-func test_las_instrucciones_y_las_hipotesis_van_centradas_y_no_pasan_del_ancho_de_lectura() -> void:
+func test_las_hipotesis_van_centradas_y_las_instrucciones_no_pasan_del_ancho_de_lectura() -> void:
 	var fallas: Array[String] = []
 	var expediente := Expediente.new(CasoDeInvestigacion.de_la_partida())
 	expediente.registrar("2A")
@@ -39,7 +39,10 @@ func test_las_instrucciones_y_las_hipotesis_van_centradas_y_no_pasan_del_ancho_d
 		instrucciones.mostrar(InstruccionesDelJefe.de_la_jornada(GUION.mensajes, 1))
 		_avanzar_el_reloj(instrucciones, ahora, 1000000)
 		await await_idle_frame()
-		fallas.append_array(_fallas_de_la_lectura(instrucciones, tamano, "instrucciones"))
+		var texto := (instrucciones.get("_recuadro") as Control).get_global_rect()
+		var escala := LienzoDelTelefono.escala_en(Vector2(tamano))
+		if texto.size.x > LienzoDelTelefono.ANCHO_DE_LECTURA * escala + TOLERANCIA:
+			fallas.append("%s instrucciones mide %.1f de ancho" % [tamano, texto.size.x])
 		var hipotesis: PantallaDeHipotesis = _montar(tamano, HIPOTESIS)
 		hipotesis.mostrar(reflexion)
 		await await_idle_frame()

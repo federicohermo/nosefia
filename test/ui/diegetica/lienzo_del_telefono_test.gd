@@ -6,12 +6,14 @@ const M := ModoDeEntrada.Modo
 const VERTICAL := Vector2(390, 844)
 const APAISADOS: Array[Vector2] = [Vector2(844, 390), Vector2(1180, 820)]
 const ESCRITORIO := Vector2(1920, 1080)
-## Lo que mide el lado corto de un teléfono chico, en puntos.
-const LADO_CORTO_CHICO := 320.0
-const CHICO := Vector2(640, LADO_CORTO_CHICO)
-## Los teléfonos apaisados más bajos que siguen con la escala del vertical: su lado corto mide 360
-## puntos o más, aunque el área segura les quite alto.
-const BAJOS: Array[Vector2] = [Vector2(667, 375), Vector2(640, 360)]
+## Lo que mide el lado corto de un teléfono más chico que el mínimo, en puntos.
+const LADO_CORTO_CHICO := 300.0
+const CHICO := Vector2(600, LADO_CORTO_CHICO)
+## Los teléfonos apaisados más bajos que siguen con la escala del vertical: su lado corto mide lo
+## mínimo o más, aunque el área segura les quite alto. El 915×340 es el de la barra del navegador.
+const BAJOS: Array[Vector2] = [
+	Vector2(667, 375), Vector2(640, 360), Vector2(915, 340), Vector2(640, 320)
+]
 ## La letra mínima que se lee sin zoom, en puntos.
 const LETRA_MINIMA := 16.0
 
@@ -25,6 +27,7 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	LienzoDelTelefono.restaurar_el_borde()
 	DetectorDeModoDeEntrada.olvidar()
 	AreaSegura.olvidar()
 
@@ -111,3 +114,15 @@ func test_el_borde_de_un_boton_llega_a_un_pixel_con_cada_escala() -> void:  # AC
 		var borde := LienzoDelTelefono.borde_en(escala)
 		assert_float(borde * escala).is_greater_equal(LienzoDelTelefono.PIXELES_DEL_BORDE - 1e-3)
 		assert_float((borde - 1) * escala).is_less(LienzoDelTelefono.PIXELES_DEL_BORDE)
+
+
+func test_ajustar_de_nuevo_no_avisa_al_tema_si_el_borde_no_cambio() -> void:  # AC-PLY-308
+	_detector.preferir(M.TACTIL)
+	var marco := _marco(APAISADOS[0])
+	var estilo := LienzoDelTelefono.TEMA.get_stylebox(&"normal", &"Button") as StyleBoxFlat
+	var avisos: Array[int] = [0]
+	var contar := func() -> void: avisos[0] += 1
+	estilo.changed.connect(contar)
+	LienzoDelTelefono.ajustar(marco, APAISADOS[0])
+	estilo.changed.disconnect(contar)
+	assert_int(avisos[0]).is_equal(0)

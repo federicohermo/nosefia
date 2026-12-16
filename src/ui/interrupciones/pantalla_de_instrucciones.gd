@@ -110,6 +110,9 @@ var _sentido: int = 1
 var _transcurrido_del_deslizamiento: int = 0
 var _numeracion: String = ""
 var _vertical: bool = false
+## Si el diseño táctil es el apaisado: el retrato, el nombre y el avance quedan en una columna
+## angosta a la izquierda, y el texto y los botones ocupan el resto.
+var _apaisado: bool = false
 var _nota_del_celular: String
 ## Dónde va cada control en apaisado y con qué letra, que es como lo trae la escena.
 var _lugares_apaisados: Dictionary[Control, Rect2] = {}
@@ -589,16 +592,26 @@ func _disponer() -> void:
 		var carril := LienzoDelTelefono.carril_de_lectura(_marco.size.x, MARGEN)
 		var izquierda := carril.x
 		var ancho := carril.y
+		var de_la_columna := Vector2(izquierda, ancho)
+		if _apaisado:
+			de_la_columna = Vector2(MARGEN, LienzoDelTelefono.ANCHO_DE_LA_BARRA_LATERAL)
+			var desde := de_la_columna.x + de_la_columna.y + LienzoDelTelefono.MARGEN
+			var libre := _marco.size.x - desde - MARGEN
+			ancho = minf(libre, LienzoDelTelefono.ANCHO_DE_LECTURA)
+			izquierda = desde + (libre - ancho) / 2.0
 		var busto := Vector2(_lugares_apaisados[_retrato].size.x, ALTO_DEL_BUSTO)
 		var abajo_del_busto := arriba + ALTO_DEL_BUSTO * ESCALA_DEL_RETRATO_EN_VERTICAL
-		var x_del_nombre := izquierda + busto.x * ESCALA_DEL_RETRATO_EN_VERTICAL + 40.0
-		var ancho_del_nombre := izquierda + ancho - x_del_nombre
-		var inicio := abajo_del_busto + 40.0
+		var x_del_nombre := de_la_columna.x + busto.x * ESCALA_DEL_RETRATO_EN_VERTICAL + 40.0
+		var ancho_del_nombre := de_la_columna.x + de_la_columna.y - x_del_nombre
+		var inicio := arriba if _apaisado else abajo_del_busto + 40.0
+		# En la columna angosta el nombre se parte en dos renglones y el contador baja.
+		var alto_del_nombre := 170.0 if _apaisado else 80.0
+		var y_del_contador := arriba + (190.0 if _apaisado else 100.0)
 		var oficina := _enrique.get_parent() as Control
 		lugares = {
 			_recuadro: Rect2(izquierda, inicio, ancho, pie - inicio - 32),
-			_pie: Rect2(x_del_nombre, arriba + 8, ancho_del_nombre, 80),
-			_contador: Rect2(x_del_nombre, arriba + 100, ancho_del_nombre, 64),
+			_pie: Rect2(x_del_nombre, arriba + 8, ancho_del_nombre, alto_del_nombre),
+			_contador: Rect2(x_del_nombre, y_del_contador, ancho_del_nombre, 64),
 			_progreso:
 			Rect2(
 				x_del_nombre,
@@ -610,7 +623,7 @@ func _disponer() -> void:
 			_volver: Rect2(0, 0, ANCHO_DE_VOLVER, ALTO_DEL_BOTON),
 			_siguiente:
 			Rect2(ANCHO_DE_VOLVER + 24, 0, ancho - ANCHO_DE_VOLVER - 24, ALTO_DEL_BOTON),
-			_retrato: Rect2(Vector2(izquierda, arriba), busto),
+			_retrato: Rect2(Vector2(de_la_columna.x, arriba), busto),
 			oficina: Rect2(_lugares_apaisados[oficina].position, busto - Vector2(4, 0)),
 		}
 	_pie.text = _nombre_del_jefe.text if _vertical else _nota_del_celular
@@ -658,10 +671,12 @@ func _recomponer() -> void:
 func _ajustar() -> void:
 	var disponible := get_viewport().get_visible_rect().size
 	var tactil := LienzoDelTelefono.con_diseno_tactil(disponible)
+	var apaisado := LienzoDelTelefono.es_apaisada_tactil(disponible)
 	var anterior := _marco.size
 	LienzoDeManada.ajustar(_marco, disponible)
-	if tactil != _vertical or (_vertical and anterior != _marco.size):
+	if tactil != _vertical or apaisado != _apaisado or (_vertical and anterior != _marco.size):
 		_vertical = tactil
+		_apaisado = apaisado
 		_disponer()
 		if _etapa != Etapa.OCULTA and _instrucciones != null:
 			_recomponer()
