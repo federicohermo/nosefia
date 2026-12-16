@@ -110,7 +110,10 @@ func _ajustar_al_viewport() -> void:
 	contenido.offset_right = medio
 	contenido.offset_top = -272.0
 	if vertical:
-		contenido.offset_top = maxf(412.0, LienzoDelTelefono.libre(_marco, disponible).position.y)
+		# Con 320 puntos de lado corto el bloque, bajo la barra, no entra con los 412 del vertical.
+		var bajo_la_barra := 264.0 + 70.3 + LienzoDelTelefono.SEPARACION
+		var desde := bajo_la_barra if LienzoDelTelefono.es_apaisada_tactil(disponible) else 412.0
+		contenido.offset_top = maxf(desde, LienzoDelTelefono.libre(_marco, disponible).position.y)
 	contenido.offset_bottom = -LienzoDelTelefono.AIRE if vertical else 296.0
 	# En vertical el aire se reparte arriba y abajo del bloque: el título queda en el medio de lo
 	# que dejan libre la barra y los botones.

@@ -120,6 +120,7 @@ func test_configuraciones_se_acierta_y_se_lee_con_la_letra_al_maximo() -> void: 
 				for control: Control in fila.find_children("*", "Range", false, false):
 					if control.get_global_rect().position.y < nombre.end.y - TOLERANCIA:
 						fallas.append("%s un control queda sobre su nombre" % tamano)
+			ajuste.queue_free()
 	var ajuste_final: AjusteDePreferencias = auto_free(AjusteDePreferencias.new())
 	add_child(ajuste_final)
 	ajuste_final.aplicar(_preferencias())
