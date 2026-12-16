@@ -33,6 +33,7 @@ size = Vector2(5.8, 1.6275)
 transparency = 2
 cull_mode = 2
 shading_mode = 0
+albedo_color = Color(0.16, 0.2, 0.19, 1)
 albedo_texture = ExtResource("tex_arbusto")
 roughness = 0.95
 
@@ -114,6 +115,7 @@ resource_local_to_scene = true
 transparency = 1
 cull_mode = 2
 shading_mode = 0
+disable_fog = true
 albedo_color = Color(1, 1, 1, 0)
 albedo_texture = ExtResource("tex_contraluz")
 roughness = 0.9
