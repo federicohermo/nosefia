@@ -332,9 +332,14 @@ static func segunda_jornada_definida() -> Array[Comprador]:
 
 
 ## Genera la agenda de compradores de la jornada con pedidos sorteados del catálogo vigente.
+## En jornadas que ya tienen `AGENDAS_AL_AZAR`, delega a `_al_azar` para respetar `PEDIDOS_CON_FORMA`
+## y `obligatorios` (como el `Oaaaa` final de Cami o `Durextra` de Fede en sus guiones).
 static func dinamico_de_la_jornada(jornada: int, semilla: int) -> Array[Comprador]:
+	var semilla_viva: int = hash([semilla, jornada, Time.get_ticks_msec()])
+	if AGENDAS_AL_AZAR.has(jornada):
+		return _al_azar(jornada, semilla_viva)
 	var azar := RandomNumberGenerator.new()
-	azar.seed = hash([semilla, jornada, Time.get_ticks_msec()])
+	azar.seed = semilla_viva
 	var vendibles: Array[Producto.Id] = []
 	for producto: Producto in Catalogo.de_la_jornada(jornada):
 		vendibles.append(producto.id)
