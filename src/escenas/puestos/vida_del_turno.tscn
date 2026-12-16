@@ -32,6 +32,7 @@ size = Vector2(5.8, 1.6275)
 [sub_resource type="StandardMaterial3D" id="Arbusto"]
 transparency = 2
 cull_mode = 2
+shading_mode = 0
 albedo_texture = ExtResource("tex_arbusto")
 roughness = 0.95
 
@@ -91,6 +92,7 @@ roughness = 0.85
 
 [sub_resource type="StandardMaterial3D" id="Cono"]
 cull_mode = 2
+shading_mode = 0
 albedo_texture = ExtResource("tex_cono")
 roughness = 0.65
 
@@ -110,6 +112,8 @@ size = Vector2(1, 1)
 [sub_resource type="StandardMaterial3D" id="LuzDeBanquina"]
 resource_local_to_scene = true
 transparency = 1
+cull_mode = 2
+shading_mode = 0
 albedo_color = Color(1, 1, 1, 0)
 albedo_texture = ExtResource("tex_contraluz")
 roughness = 0.9
@@ -156,6 +160,7 @@ rings = 1
 
 [sub_resource type="StandardMaterial3D" id="Pasto"]
 cull_mode = 2
+shading_mode = 0
 albedo_color = Color(0.041, 0.078, 0.066, 1)
 roughness = 0.95
 

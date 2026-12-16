@@ -43,7 +43,7 @@ var _normales_empaquetadas := PackedInt32Array()
 var _inicio_de_normales := 0
 var _paso_de_normales := 0
 var _gotas: Gotas
-var _pintura_de_gotas: ShaderMaterial
+var _pintura_de_gotas: StandardMaterial3D
 var _nivel_previo := Vector2.ZERO
 var _centro_de_onda := Vector2.ZERO
 var _ultima_inclinacion := Vector2.INF
@@ -74,10 +74,12 @@ func _ready() -> void:
 		pintura.set_shader_parameter(&"ondas_en_vertices", true)
 		pintura.set_shader_parameter(&"radio_del_disco", _radio)
 		pintura.set_shader_parameter(&"relieve_de_las_ondas", RELIEVE_DE_LAS_ONDAS)
-		# Las gotas comparten el mismo shader sin deformación de vértices para no aplastarse.
-		_pintura_de_gotas = pintura.duplicate() as ShaderMaterial
-		_pintura_de_gotas.set_shader_parameter(&"ondas_en_vertices", false)
-		_pintura_de_gotas.set_shader_parameter(&"transparencia", 0.55)
+		# Las gotas usan material estándar compartido con la mopa: un ShaderMaterial en MultiMesh
+		# compilaría una variante instanciada entera de `agua_y_manchas.gdshader` sólo para gotas.
+		_pintura_de_gotas = StandardMaterial3D.new()
+		_pintura_de_gotas.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_pintura_de_gotas.roughness = 0.25
+		_pintura_de_gotas.albedo_color = color_de_la_superficie()
 		_gotas = Gotas.new()
 		add_child(_gotas)
 		_gotas.preparar(_pintura_de_gotas)
@@ -124,8 +126,7 @@ func pintar(color: Color) -> void:
 		(material_override as ShaderMaterial).set_shader_parameter("color_del_agua", color)
 		(material_override as ShaderMaterial).set_shader_parameter("densidad_de_solucion", densidad)
 		if _pintura_de_gotas != null:
-			_pintura_de_gotas.set_shader_parameter("color_del_agua", color)
-			_pintura_de_gotas.set_shader_parameter("densidad_de_solucion", densidad)
+			_pintura_de_gotas.albedo_color = color
 	else:
 		(material_override as StandardMaterial3D).albedo_color = color
 	_cancelar_mezcla()
@@ -151,8 +152,7 @@ func mezclar(color: Color) -> void:
 	pintura.set_shader_parameter("color_del_agua", color)
 	pintura.set_shader_parameter("densidad_de_solucion", densidad)
 	if _pintura_de_gotas != null:
-		_pintura_de_gotas.set_shader_parameter("color_del_agua", color)
-		_pintura_de_gotas.set_shader_parameter("densidad_de_solucion", densidad)
+		_pintura_de_gotas.albedo_color = color
 	_progreso_de_mezcla = 0.0
 	_actualizar_mezcla()
 	_ondas.perturbar(Vector2(0.15, -0.1), 0.28)

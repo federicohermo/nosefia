@@ -64,6 +64,7 @@ roughness = 0.86
 [sub_resource type="StandardMaterial3D" id="DialManometro"]
 transparency = 2
 alpha_scissor_threshold = 0.45
+cull_mode = 2
 albedo_texture = ExtResource("manometro")
 roughness = 0.18
 

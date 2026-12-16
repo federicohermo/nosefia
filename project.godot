@@ -197,3 +197,4 @@ anti_aliasing/quality/msaa_3d=1
 reflections/reflection_atlas/reflection_count.web=5
 web/area_lights_need_parallel_link=true
 driver/depth_prepass/enable.web=false
+lightmapping/lightmap_gi/use_bicubic_filter.web=false
