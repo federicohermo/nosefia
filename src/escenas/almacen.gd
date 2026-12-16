@@ -1629,16 +1629,25 @@ static func mostrar_las_bandejas(estructura: Node, de_prueba: bool) -> void:
 
 func _cablear_memoria_del_local() -> void:
 	for nodo: Node3D in _puertas:
-		if nodo is PuertaDelLocal and String(nodo.get_parent().name).begins_with("puerta_heladera"):
+		if not (nodo is PuertaDelLocal):
+			continue
+		var padre: String = String(nodo.get_parent().name)
+		if padre.begins_with("puerta_heladera"):
 			(nodo as PuertaDelLocal).hoja_quieta.connect(_al_cambiar_heladera_3d.unbind(1))
+		elif padre in ["puerta", "puerta2"]:
+			(nodo as PuertaDelLocal).hoja_quieta.connect(_al_cambiar_deposito_3d.unbind(1))
+	_atenciones.comprador_llegado.connect(_al_llegar_comprador_memoria)
 	_atenciones.comprador_vencido.connect(_al_vencer_comprador_memoria)
 	_atenciones.compra_realizada.connect(_al_completar_compra_memoria)
 	_atenciones.entrega_dicha.connect(_al_hablar_comprador_memoria.unbind(1))
 	_atenciones.conversacion_iniciada.connect(_al_hablar_comprador_memoria.unbind(1))
 	if _limpiador != null:
 		_limpiador.balde_tenido_con.connect(_al_tenir_balde_memoria)
+		_limpiador.pasada_dada.connect(_al_limpiar_mancha_memoria.unbind(1))
 	if _reloj != null:
 		_reloj.tiempo_consumido.connect(_al_avanzar_temperatura_memoria)
+	if _wifi != null:
+		_wifi.estado_cambiado.connect(_al_cambiar_wifi_memoria.unbind(1))
 	var ventanilla: PuestoDeVentanilla = $Estructura/Ventanilla
 	if ventanilla != null:
 		ventanilla.pista_pedida.connect(_al_rescatar_pista_memoria)
@@ -1657,6 +1666,40 @@ func _al_cambiar_heladera_3d() -> void:
 				alguna_abierta = true
 				break
 	_partida.memoria.registrar_heladera(alguna_abierta)
+
+
+func _al_cambiar_deposito_3d() -> void:
+	var alguna_abierta: bool = false
+	for nodo: Node3D in _puertas:
+		if nodo is PuertaDelLocal and String(nodo.get_parent().name) in ["puerta", "puerta2"]:
+			var p: Puerta = (nodo as PuertaDelLocal).puerta()
+			if p != null and p.abierta():
+				alguna_abierta = true
+				break
+	_partida.memoria.registrar_puerta_deposito(alguna_abierta)
+
+
+func _al_cambiar_wifi_memoria() -> void:
+	_partida.memoria.registrar_wifi(_wifi.hay_wifi())
+	if _wifi.hay_wifi():
+		_volcar_indicios_al_celular()
+
+
+func _al_limpiar_mancha_memoria() -> void:
+	if _limpiador != null and _limpiador.piso() != null:
+		_partida.memoria.registrar_local_sucio(not _limpiador.piso().esta_limpio())
+
+
+func _al_llegar_comprador_memoria(comprador: Comprador) -> void:
+	if _limpiador != null and _limpiador.piso() != null:
+		_partida.memoria.registrar_local_sucio(not _limpiador.piso().esta_limpio())
+	var delta_paciencia: float = _partida.memoria.ajuste_de_paciencia(comprador.personaje)
+	if delta_paciencia != 0.0:
+		comprador.horario.y = maxf(
+			comprador.horario.x + 20.0, comprador.horario.y + delta_paciencia
+		)
+		if comprador.permanencia > 0.0:
+			comprador.permanencia = maxf(20.0, comprador.permanencia + delta_paciencia)
 
 
 func _al_tenir_balde_memoria(identidad: StringName, _agua: ReglasDeLaLimpieza.Agua) -> void:
@@ -1692,7 +1735,7 @@ func _al_hablar_comprador_memoria() -> void:
 
 
 func _volcar_indicios_al_celular() -> void:
-	if _celular == null:
+	if _celular == null or (_wifi != null and not _wifi.hay_wifi()):
 		return
 	for linea: String in _partida.memoria.tomar_indicios_pendientes():
 		var msg := Mensaje.new()

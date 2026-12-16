@@ -57,11 +57,10 @@ func seguir_al_corte(corte: AnomaliasDeLaJornada.Corte) -> void:
 				_poner(Estado.DESCOMPUESTO)
 
 
-## El clic izquierdo sobre el router: apaga el descompuesto y prende el apagado. En cualquier otro
-## estado no hace nada.
+## El clic izquierdo sobre el router: apaga el wifi o el descompuesto, y prende el apagado.
 func accionar() -> void:
 	match _estado:
-		Estado.DESCOMPUESTO:
+		Estado.CON_WIFI, Estado.DESCOMPUESTO:
 			_poner(Estado.APAGADO)
 			router_apagado.emit()
 		Estado.APAGADO:

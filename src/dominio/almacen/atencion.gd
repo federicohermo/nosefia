@@ -104,10 +104,35 @@ func interactuar(objeto: ObjetoDelAlmacen) -> RecepcionDeCompra.Resultado:
 		)
 		_decir(DialogosDeCompradores.una(rechazo_temp), true)
 		return RecepcionDeCompra.Resultado.RECHAZADA
+	var nota_vencido: String = ""
+	if (
+		objeto is UnidadDeProducto
+		and (objeto as UnidadDeProducto).vencido
+		and _comprador.memoria != null
+		and _recepcion.pendientes((objeto as UnidadDeProducto).producto) > 0
+	):
+		var eval_v: Dictionary = _comprador.memoria.evaluar_producto_vencido(
+			_comprador.personaje, (objeto as UnidadDeProducto).producto
+		)
+		if not bool(eval_v.get("aceptar", false)):
+			_decir(DialogosDeCompradores.una(String(eval_v["texto"])), true)
+			return RecepcionDeCompra.Resultado.RECHAZADA
+		nota_vencido = String(eval_v["texto"])
 	var resultado := RecepcionDeCompra.Resultado.RECHAZADA
 	if not objeto is UnidadDeProducto or _inventario.esta_afuera(objeto as UnidadDeProducto):
 		resultado = _recepcion.recibir(objeto, _inicial_terminada)
 	if resultado == RecepcionDeCompra.Resultado.RECHAZADA:
+		if objeto is Ticket and _solo_falta_ticket() and _comprador.memoria != null:
+			var eval_t: Dictionary = _comprador.memoria.evaluar_ticket_incompleto(
+				_comprador.personaje
+			)
+			if bool(eval_t.get("aceptar", false)):
+				_vendida = _inventario.vender_unidades(_recepcion.unidades())
+				_decir(DialogosDeCompradores.una(String(eval_t["texto"])), false)
+				_despachada = _vendida and _dialogo.terminado()
+				return RecepcionDeCompra.Resultado.COMPLETA
+			_decir(DialogosDeCompradores.una(String(eval_t["texto"])), true)
+			return RecepcionDeCompra.Resultado.RECHAZADA
 		var reaccion_extra: String = ""
 		if objeto is UnidadDeProducto and not _ya_entregado(objeto) and _comprador.memoria != null:
 			reaccion_extra = _comprador.memoria.reaccion_a_producto_extra(
@@ -126,12 +151,15 @@ func interactuar(objeto: ObjetoDelAlmacen) -> RecepcionDeCompra.Resultado:
 			true
 		)
 	elif resultado == RecepcionDeCompra.Resultado.ACEPTADA:
-		_decir(
-			DialogosDeCompradores.agradecimiento(
-				_comprador.pedido(), _recepcion, _comprador.personaje
-			),
-			true
-		)
+		if nota_vencido != "":
+			_decir(DialogosDeCompradores.una(nota_vencido), true)
+		else:
+			_decir(
+				DialogosDeCompradores.agradecimiento(
+					_comprador.pedido(), _recepcion, _comprador.personaje
+				),
+				true
+			)
 	elif resultado == RecepcionDeCompra.Resultado.COMPLETA:
 		_vendida = _inventario.vender_unidades(_recepcion.unidades())
 		_decir(_despedida(), false)

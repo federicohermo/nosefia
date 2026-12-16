@@ -2,8 +2,8 @@ class_name MemoriaDelLocal
 extends RefCounted
 ## Memoria viva compartida entre el local 3D, los compradores de la ventanilla y la investigación.
 ##
-## Persiste entre noches en `Partida`: recuerda hechos físicos del local, fiados, regalos fuera
-## de pedido y pistas clickeables en lila rescatadas de los diálogos.
+## Respeta las voces y guiones originales de Tin, Tía, Fede, Mía y Cami, sumando reacciones a:
+## temperatura, productos vencidos, limpieza/Poético, puerta del depósito, WiFi, fiado y tickets.
 
 const LILA: String = "#c9a0ff"
 const DESCRIPCIONES_PISTAS: Dictionary = {
@@ -15,9 +15,12 @@ const DESCRIPCIONES_PISTAS: Dictionary = {
 	"Mía confesó que alguien del pueblo le pasó el tip de mezclar Poético con Pura-Cola.",
 	"MEM_TIA":
 	"Tía conoce a los empleados anteriores y no se inmuta ante lo que pasa en el depósito.",
+	"MEM_TIA_VENCIDO": "Tía vio que el producto estaba vencido y se lo llevó igual sin inmutarse.",
 	"MEM_TICKET": "Tin avisó que Enrique Peldaño controla hasta el último ticket de la caja.",
 	"MEM_HELADERA":
 	"Cami se quejó de las bebidas calientes y comentó que Peldaño nunca arregla las heladeras.",
+	"MEM_DEPOSITO":
+	"Con la puerta del depósito abierta, se notó que atrás pasa algo que los anteriores conocían.",
 }
 const PRODUCTOS_FRIOS: Array[Producto.Id] = [
 	Producto.Id.PURA_COLA,
@@ -34,13 +37,19 @@ const UMBRAL_TIBIO: float = 13.0
 var heladera_abierta: bool = false
 var temperatura_heladera: float = TEMPERATURA_FRIA
 var luz_cortada: bool = false
+var wifi_cortado: bool = false
+var puerta_deposito_abierta: bool = false
+var local_sucio: bool = true
 var poetico_usado: bool = false
 var ultimo_vencido: String = ""
 var ultimo_atendido: String = ""
 var quejas_temperatura: int = 0
 var ultima_queja_temperatura: String = ""
+var rumor_vencidos: bool = false
+var vencido_colado_a: Dictionary = {}
 var regalos_dados: Dictionary = {}
 var fiados_por_personaje: Dictionary = {}
+var fiados_cobrados: Dictionary = {}
 var total_fiado: int = 0
 var confianza: Dictionary = {}
 var indicios_descubiertos: Dictionary = {}
@@ -51,7 +60,6 @@ var indicios_pendientes: Array[String] = []
 func registrar_heladera(abierta: bool) -> void:
 	heladera_abierta = abierta
 	if abierta and temperatura_heladera < UMBRAL_TIBIO:
-		# Si el jugador abre la heladera, sube rápido hacia tibio para que se note en el turno.
 		temperatura_heladera = minf(TEMPERATURA_AMBIENTE, temperatura_heladera + 5.0)
 
 
@@ -68,51 +76,20 @@ func esta_tibio(producto_id: Producto.Id) -> bool:
 	return PRODUCTOS_FRIOS.has(producto_id) and temperatura_heladera >= UMBRAL_TIBIO
 
 
-## Reacción del cliente al recibir un producto pedido que debería estar frío pero llegó caliente.
-func reaccion_por_temperatura(personaje: int, producto: Producto) -> String:
-	if not esta_tibio(producto.id):
-		return ""
-	quejas_temperatura += 1
-	confianza[personaje] = maxf(0.0, float(confianza.get(personaje, 0.35)) - 0.15)
-	var nombre_p: String = producto.nombre
-	var temp_ent: int = int(roundf(temperatura_heladera))
-	match personaje:
-		DialogosDeCompradores.Personaje.TIN:
-			ultima_queja_temperatura = "Tin rechazó %s porque estaba caliente." % nombre_p
-			return (
-				"No, hermano, este %s está re caliente (%d°C)… cerrá la heladera y traémelo frío."
-				% [nombre_p, temp_ent]
-			)
-		DialogosDeCompradores.Personaje.FEDE:
-			ultima_queja_temperatura = "Fede rechazó %s porque estaba tibio." % nombre_p
-			return (
-				"Así tibio no me lo llevo, compañero… enfriame ese %s porque así no hay placer."
-				% nombre_p
-			)
-		DialogosDeCompradores.Personaje.CAMI:
-			ultima_queja_temperatura = "Cami rechazó %s porque estaba caliente." % nombre_p
-			_anotar_indicio(
-				"cami_heladera",
-				(
-					"Cami rechazó %s caliente y dijo que Peldaño nunca arregla las heladeras."
-					% nombre_p
-				)
-			)
-			return (
-				"¡Ay no, amor! Caliente no me llevo este %s… seguro %s."
-				% [nombre_p, _enlace_pista("MEM_HELADERA", "Peldaño ni arregla las heladeras")]
-			)
-		DialogosDeCompradores.Personaje.MIA:
-			ultima_queja_temperatura = "Mía rechazó %s tibio." % nombre_p
-			return "No… %s tibio no me sirve… traémelo frío… zzzz…" % nombre_p
-		DialogosDeCompradores.Personaje.TIA:
-			ultima_queja_temperatura = "Tía rechazó %s caliente." % nombre_p
-			return "…… Está caliente. No lo quiero."
-	return "No lo quiero así de caliente, traeme %s frío." % nombre_p
-
-
 func registrar_luz(hay_luz: bool) -> void:
 	luz_cortada = not hay_luz
+
+
+func registrar_wifi(hay_wifi: bool) -> void:
+	wifi_cortado = not hay_wifi
+
+
+func registrar_puerta_deposito(abierta: bool) -> void:
+	puerta_deposito_abierta = abierta
+
+
+func registrar_local_sucio(sucio: bool) -> void:
+	local_sucio = sucio
 
 
 func registrar_poetico_usado() -> void:
@@ -136,7 +113,7 @@ func registrar_fiado(comprador: Comprador) -> void:
 	var monto: int = comprador.pedido().total()
 	fiados_por_personaje[p] = int(fiados_por_personaje.get(p, 0)) + monto
 	total_fiado += monto
-	confianza[p] = clampf(float(confianza.get(p, 0.0)) + 0.35, 0.0, 1.0)
+	confianza[p] = clampf(float(confianza.get(p, 0.35)) + 0.35, 0.0, 1.0)
 	ultimo_atendido = comprador.nombre()
 	_anotar_indicio(
 		"fiado_%d" % p,
@@ -164,10 +141,188 @@ func tomar_indicios_pendientes() -> Array[String]:
 	return salida
 
 
+## Modifica la paciencia de la ventana de atención según la suciedad del local o el olor a Poético.
+func ajuste_de_paciencia(personaje: int) -> float:
+	if personaje == DialogosDeCompradores.Personaje.MIA and poetico_usado:
+		return 30.0
+	if (
+		local_sucio
+		and (
+			personaje
+			in [DialogosDeCompradores.Personaje.CAMI, DialogosDeCompradores.Personaje.FEDE]
+		)
+	):
+		return -25.0
+	return 0.0
+
+
+## Reacción cuando un cliente recibe un producto frío que está caliente: lo rechaza en su voz.
+func reaccion_por_temperatura(personaje: int, producto: Producto) -> String:
+	if not esta_tibio(producto.id):
+		return ""
+	quejas_temperatura += 1
+	confianza[personaje] = maxf(0.0, float(confianza.get(personaje, 0.35)) - 0.15)
+	var nombre_p: String = producto.nombre
+	var temp_ent: int = int(roundf(temperatura_heladera))
+	match personaje:
+		DialogosDeCompradores.Personaje.TIN:
+			ultima_queja_temperatura = "Tin rechazó %s porque estaba caliente." % nombre_p
+			return (
+				(
+					"Eee pará, wacho… este %s está re caliente (%d°C), una cagada loco. "
+					+ "Cerrá la heladera y traémelo frío, de onda."
+				)
+				% [nombre_p, temp_ent]
+			)
+		DialogosDeCompradores.Personaje.FEDE:
+			ultima_queja_temperatura = "Fede rechazó %s porque estaba tibio." % nombre_p
+			return (
+				(
+					"No, compañero… así tibio no me lo llevo. Busco tranquilidad y placer, "
+					+ "¿vos entendés? Enfriame ese %s."
+				)
+				% nombre_p
+			)
+		DialogosDeCompradores.Personaje.CAMI:
+			ultima_queja_temperatura = "Cami rechazó %s porque estaba caliente." % nombre_p
+			_anotar_indicio(
+				"cami_heladera",
+				(
+					"Cami rechazó %s caliente y dijo que Peldaño nunca arregla las heladeras."
+					% nombre_p
+				)
+			)
+			return (
+				"¡Ay no, bebé! Caliente no me llevo este %s ni loca jajajaj… "
+				+ (
+					"seguro %s."
+					% [nombre_p, _enlace_pista("MEM_HELADERA", "Peldaño ni arregla las heladeras")]
+				)
+			)
+		DialogosDeCompradores.Personaje.MIA:
+			ultima_queja_temperatura = "Mía rechazó %s tibio." % nombre_p
+			return "no… %s tibio no pega igual… traémelo frío porfa… zzzzz…" % nombre_p
+		DialogosDeCompradores.Personaje.TIA:
+			ultima_queja_temperatura = "Tía rechazó %s caliente." % nombre_p
+			return "…… Está caliente. No."
+	return "No lo quiero caliente, traeme %s frío." % nombre_p
+
+
+## Evalúa un producto vencido entregado en la ventanilla. Devuelve `{"aceptar": bool, "texto": String}`.
+func evaluar_producto_vencido(personaje: int, producto: Producto) -> Dictionary:
+	var nombre_p: String = producto.nombre
+	match personaje:
+		DialogosDeCompradores.Personaje.CAMI:
+			confianza[personaje] = maxf(0.0, float(confianza.get(personaje, 0.35)) - 0.3)
+			rumor_vencidos = true
+			return {
+				"aceptar": false,
+				"texto":
+				(
+					(
+						"¡Ay pará, amor! ¿Me estás queriendo encajar un %s vencido?! "
+						+ "Mirá que yo me fijo en todo, ¿eh? ¡Qué horror!"
+					)
+					% nombre_p
+				),
+			}
+		DialogosDeCompradores.Personaje.FEDE:
+			confianza[personaje] = maxf(0.0, float(confianza.get(personaje, 0.35)) - 0.25)
+			rumor_vencidos = true
+			return {
+				"aceptar": false,
+				"texto":
+				(
+					(
+						"Eh, muchacho… este %s está vencido. Ni el Chiqui Tapia te recomienda eso. "
+						+ "Dame uno bueno, por favor."
+					)
+					% nombre_p
+				),
+			}
+		DialogosDeCompradores.Personaje.TIN:
+			vencido_colado_a[personaje] = nombre_p
+			return {
+				"aceptar": true,
+				"texto": "Joyaaa, gracias amigou… ni miré la fecha pero confío en vos.",
+			}
+		DialogosDeCompradores.Personaje.MIA:
+			vencido_colado_a[personaje] = nombre_p
+			return {
+				"aceptar": true,
+				"texto": "zzzz… gracias… si está pasado capaz pega más fuerte…",
+			}
+		DialogosDeCompradores.Personaje.TIA:
+			_anotar_indicio(
+				"tia_vencido",
+				"Tía notó que %s estaba vencido y se lo llevó igual sin inmutarse." % nombre_p
+			)
+			return {
+				"aceptar": true,
+				"texto":
+				"…… Está vencido. …… %s." % _enlace_pista("MEM_TIA_VENCIDO", "Igual me lo llevo"),
+			}
+	return {"aceptar": false, "texto": "Esto está vencido."}
+
+
+## Evalúa un ticket que no coincide con el pedido: Tin lo rechaza; con confianza alta otros hacen vista gorda.
+func evaluar_ticket_incompleto(personaje: int) -> Dictionary:
+	var conf: float = float(confianza.get(personaje, 0.35))
+	match personaje:
+		DialogosDeCompradores.Personaje.TIN:
+			return {
+				"aceptar": false,
+				"texto":
+				(
+					"Pará, pará, wacho… acá en el ticket faltan cosas. "
+					+ "Si caigo así mi vieja cree que me compré birra con su plata."
+				),
+			}
+		DialogosDeCompradores.Personaje.CAMI:
+			if conf >= 0.45:
+				return {
+					"aceptar": true,
+					"texto":
+					"¡Jajajaj te comiste algo en el ticket, amor! No pasa nada, yo no vi nada. ¡Besitos!",
+				}
+			return {
+				"aceptar": false,
+				"texto":
+				"Ay bebé, este ticket está mal impreso… hacémelo bien que después Peldaño te mata.",
+			}
+		DialogosDeCompradores.Personaje.FEDE:
+			if conf >= 0.45:
+				return {
+					"aceptar": true,
+					"texto":
+					"Falta algo en el ticket, compañero, pero entre nosotros queda así. ¡Hasta pronto!",
+				}
+			return {
+				"aceptar": false,
+				"texto":
+				"Compañero, este ticket no coincide con lo que llevo. Revisalo, por favor.",
+			}
+		DialogosDeCompradores.Personaje.MIA:
+			if poetico_usado or conf >= 0.35:
+				return {
+					"aceptar": true,
+					"texto": "zzzz… sí, dame el papelito así como está… gracias…",
+				}
+			return {"aceptar": false, "texto": "mm… creo que este ticket no es el mío…"}
+		DialogosDeCompradores.Personaje.TIA:
+			return {"aceptar": false, "texto": "…… Este ticket no es."}
+	return {"aceptar": false, "texto": "Este ticket no coincide."}
+
+
+## Construye el diálogo de apertura preservando las voces reales y los guiones dinámicos del equipo.
 func dialogo_inicial(comprador: Comprador) -> Dialogo:
 	var p: int = comprador.personaje
 	var pedido: Venta = comprador.pedido()
 	var lineas := PackedStringArray()
+
+	var reclamo_pasado: String = _linea_por_deuda_y_vencido_previo(p)
+	if reclamo_pasado != "":
+		lineas.append(reclamo_pasado)
 
 	var reaccion_local: String = _linea_por_estado_del_local(p)
 	if reaccion_local != "":
@@ -177,8 +332,8 @@ func dialogo_inicial(comprador: Comprador) -> Dialogo:
 	if rumor != "":
 		lineas.append(rumor)
 
-	for linea_pedido: String in _lineas_de_pedido(p, pedido):
-		lineas.append(linea_pedido)
+	for linea_base: String in _lineas_base_con_personalidad(comprador, pedido):
+		lineas.append(linea_base)
 
 	return Dialogo.new(lineas)
 
@@ -189,41 +344,49 @@ func dialogo_despedida(comprador: Comprador) -> Dialogo:
 	match p:
 		DialogosDeCompradores.Personaje.TIN:
 			if regalos_dados.has(p):
-				lineas.append("¡Sos un crack, hermano! En serio, gracias por la buena onda.")
+				lineas.append("¡Gracias amigou! Sos lo más, en serio. Nos vemos la próxima.")
 			else:
-				lineas.append("¡Gracias, che! Menos mal que me diste el ticket por mi vieja.")
+				lineas.append("¡Gracias, che! Sos lo más, en serio.")
 		DialogosDeCompradores.Personaje.TIA:
-			if luz_cortada or poetico_usado:
+			if luz_cortada or poetico_usado or puerta_deposito_abierta:
 				lineas.append("…… %s. Volveré." % _enlace_pista("MEM_TIA", "Nada cambia acá atrás"))
 				_anotar_indicio(
 					"tia_despedida_rara",
 					"Tía comentó que nada cambia atrás antes de irse. Conoce a los empleados anteriores."
 				)
 			else:
-				lineas.append("Hasta luego… Volveré.")
+				lineas.append("Hasta luego…. Volveré.")
 		DialogosDeCompradores.Personaje.FEDE:
-			(
-				lineas
-				. append(
-					"¡Gracias, compañero! Este sigue siendo el mejor negocio de la zona, con o sin Peldaño."
+			lineas.append(
+				(
+					"¡Gracias, compañero! Como siempre digo, este es el mejor negocio de la zona. "
+					+ "Cuando quieras podés venir a casa y los probamos juntos."
 				)
 			)
 		DialogosDeCompradores.Personaje.MIA:
+			lineas.append("Zzzzzz.zzzzz.zzzzz")
+			lineas.append("Perdón, me quedé dormida... ¿En dónde estaba?")
 			if _pedido_tiene(comprador.pedido(), Producto.Id.POETICO):
-				lineas.append("zzzzz… gracias… ojalá esta mezcla por fin me haga dormir…")
+				lineas.append("Ah sí, gracias… creo que esto va a ser suficiente para dormir…")
 			else:
-				lineas.append("zzzzz… perdón… gracias, nos vemos…")
+				lineas.append("Ah sí, gracias… espero que esto me ayude a dormir mejor…")
 		DialogosDeCompradores.Personaje.CAMI:
-			if float(confianza.get(p, 0.0)) > 0.0:
-				lineas.append(
-					(
-						"¡Gracias, amor! Acordate lo de %s… cuidate y hablale a Yasmín. ¡Besitos!"
-						% _enlace_pista("MEM_PELDANO", "Enrique Peldaño")
+			if float(confianza.get(p, 0.0)) > 0.45:
+				(
+					lineas
+					. append(
+						(
+							"¡Gracias, hermoso! Acordate lo de %s… hablale a Naty… digo, ¡Yasmín! Jajajaj. ¡Besitos!"
+							% _enlace_pista("MEM_PELDANO", "Enrique Peldaño")
+						)
 					)
 				)
 			else:
 				lineas.append(
-					"¡Gracias, bebé! Otro día te cuento todos los chismes del pueblo. ¡Chau!"
+					(
+						"¡Gracias, bebé! Otro día que tenga más tiempo te cuento todos los chismes "
+						+ "que tenés que saber, ¿dale? ¡Chau chau!"
+					)
 				)
 		_:
 			lineas.append(DialogosDeCompradores.DESPEDIDA)
@@ -237,26 +400,32 @@ func dialogo_fiado(comprador: Comprador) -> Dialogo:
 		DialogosDeCompradores.Personaje.TIN:
 			lineas.append(
 				(
-					"¡Nooo, en serio me lo fiás sin ticket?! Sos un ángel, hermano. "
+					"¡Pará, wacho, en serio me lo dejás fiado?! Joyaaa, sos lo más, amigou. "
 					+ "Ojo con %s si revisa la caja." % _enlace_pista("MEM_TICKET", "Peldaño")
 				)
 			)
 		DialogosDeCompradores.Personaje.TIA:
-			lineas.append("…… No se fía, dice el cartel. Pero vos fiás. Volveré.")
+			lineas.append("…… El cartel dice que no se fía. …… Volveré.")
 		DialogosDeCompradores.Personaje.FEDE:
 			lineas.append(
 				(
-					"¡Un gesto enorme, compañero! Después te lo devuelvo. Entre nos, %s."
-					% _enlace_pista("MEM_CAJAS", "las cajas de atrás siempre vienen cambiadas")
+					"¡Un gesto enorme, compañero! El Chiqui Tapia estaría orgulloso. "
+					+ (
+						"Entre nos, %s."
+						% _enlace_pista("MEM_CAJAS", "las cajas de atrás siempre vienen cambiadas")
+					)
 				)
 			)
 		DialogosDeCompradores.Personaje.MIA:
-			lineas.append("zzzz… gracias por fiarme… nadie me fía por acá…")
+			lineas.append("zzzz… gracias por fiarme… nadie me fía por acá… perdón…")
 		DialogosDeCompradores.Personaje.CAMI:
 			lineas.append(
 				(
-					"¡Ay, amor, me salvaste! Vos sí sos distinto… no como %s. ¡Te debo una!"
-					% _enlace_pista("MEM_PELDANO", "las actitudes raras de Peldaño")
+					"¡Ay, belleza tropical, me salvaste! Vos tenés otra energía, ¿viste? "
+					+ (
+						"Nada que ver con %s. ¡Te debo una, besitos!"
+						% _enlace_pista("MEM_PELDANO", "las actitudes raras de Peldaño")
+					)
 				)
 			)
 		_:
@@ -274,15 +443,15 @@ func reaccion_a_producto_extra(personaje: int, producto_id: Producto.Id) -> Stri
 					"Tin te avisó tras convidarle Malbardo: Peldaño revisa hasta el último ticket de la caja."
 				)
 				return (
-					"¡Pará! ¿Un Malbardo de onda? Sos un genio, hermano. "
+					"¡Nooo, wacho! ¿Un Malbardo de onda?! Te juro que era un chiste, hermano, "
 					+ (
-						"Te tiro un dato: %s, no te regales."
+						"sos lo más. Te tiro una: %s, no te regales."
 						% _enlace_pista("MEM_TICKET", "Peldaño revisa cada ticket")
 					)
 				)
 			if producto_id in [Producto.Id.PURA_COLA, Producto.Id.FERNET_GOD]:
 				_sumar_confianza(personaje, 0.2, producto_id)
-				return "Jaja, me lo llevo escondido porque mi vieja me mata… ¡gracias por la onda!"
+				return "Jaja, me lo escondo porque si lo ve mi vieja me mata… ¡gracias amigou!"
 		DialogosDeCompradores.Personaje.CAMI:
 			if (
 				producto_id
@@ -300,9 +469,9 @@ func reaccion_a_producto_extra(personaje: int, producto_id: Producto.Id) -> Stri
 					"Cami se soltó tras darle algo dulce: los empleados no duran nada por las actitudes raras de Enrique Peldaño."
 				)
 				return (
-					"¡Ay amor, me leíste la mente con algo dulce! Ya que sos tan divino te cuento: "
+					"¡Ay amor, me leíste la mente! Qué te puedo decir, me gusta lo dulce jajajaj. "
 					+ (
-						"acá los empleados no duran nada por %s."
+						"Te tiro un chisme de onda: acá los empleados no duran nada por %s."
 						% _enlace_pista("MEM_PELDANO", "las actitudes extrañas de Peldaño")
 					)
 				)
@@ -314,9 +483,9 @@ func reaccion_a_producto_extra(personaje: int, producto_id: Producto.Id) -> Stri
 					"Fede te comentó en confianza que la mercadería del depósito siempre viene cambiada o a medias."
 				)
 				return (
-					"¡Eh, compañero! Sabés exactamente lo que busco después de un día así. "
+					"¡Guau, compañero! Sabés exactamente lo que busco para un momento de tranquilidad "
 					+ (
-						"Entre nos: %s."
+						"y placer. Entre nos: %s."
 						% _enlace_pista("MEM_CAJAS", "las cajas del fondo siempre vienen cambiadas")
 					)
 				)
@@ -328,7 +497,7 @@ func reaccion_a_producto_extra(personaje: int, producto_id: Producto.Id) -> Stri
 					"Mía admitió que alguien del pueblo le pasó el tip de mezclar Poético con Pura-Cola para el insomnio."
 				)
 				return (
-					"zzzz… ¿me das esto? Gracias… alguien de acá me dijo que %s…"
+					"zzzz… ¿me das esto? gracias… necesito algo más potente… alguien me dijo que %s…"
 					% _enlace_pista(
 						"MEM_BREBAJE", "mezclar Poético con Pura-Cola sirve para dormir"
 					)
@@ -341,8 +510,7 @@ func reaccion_a_producto_extra(personaje: int, producto_id: Producto.Id) -> Stri
 					"Tía reconoció el olor de Poético: dijo que el empleado anterior también lo usaba de noche."
 				)
 				return (
-					"…… Ese olor. %s también usaba eso de noche…"
-					% _enlace_pista("MEM_TIA", "El chico que estaba antes que vos")
+					"…… Ese olor. %s también usaba eso." % _enlace_pista("MEM_TIA", "El de antes")
 				)
 	return ""
 
@@ -354,9 +522,12 @@ func a_diccionario() -> Dictionary:
 		"ultimo_atendido": ultimo_atendido,
 		"regalos_dados": regalos_dados.duplicate(true),
 		"fiados_por_personaje": fiados_por_personaje.duplicate(true),
+		"fiados_cobrados": fiados_cobrados.duplicate(true),
 		"total_fiado": total_fiado,
 		"quejas_temperatura": quejas_temperatura,
 		"temperatura_heladera": temperatura_heladera,
+		"rumor_vencidos": rumor_vencidos,
+		"vencido_colado_a": vencido_colado_a.duplicate(true),
 		"confianza": confianza.duplicate(true),
 		"indicios_descubiertos": indicios_descubiertos.duplicate(true),
 		"pistas_rescatadas": pistas_rescatadas.duplicate(true),
@@ -369,19 +540,86 @@ func cargar_diccionario(datos: Dictionary) -> void:
 	poetico_usado = bool(datos.get("poetico_usado", false))
 	ultimo_vencido = String(datos.get("ultimo_vencido", ""))
 	ultimo_atendido = String(datos.get("ultimo_atendido", ""))
-	if datos.get("regalos_dados") is Dictionary:
-		regalos_dados = (datos["regalos_dados"] as Dictionary).duplicate(true)
-	if datos.get("fiados_por_personaje") is Dictionary:
-		fiados_por_personaje = (datos["fiados_por_personaje"] as Dictionary).duplicate(true)
+	rumor_vencidos = bool(datos.get("rumor_vencidos", false))
 	total_fiado = int(datos.get("total_fiado", 0))
 	quejas_temperatura = int(datos.get("quejas_temperatura", 0))
 	temperatura_heladera = float(datos.get("temperatura_heladera", TEMPERATURA_FRIA))
-	if datos.get("confianza") is Dictionary:
-		confianza = (datos["confianza"] as Dictionary).duplicate(true)
-	if datos.get("indicios_descubiertos") is Dictionary:
-		indicios_descubiertos = (datos["indicios_descubiertos"] as Dictionary).duplicate(true)
-	if datos.get("pistas_rescatadas") is Dictionary:
-		pistas_rescatadas = (datos["pistas_rescatadas"] as Dictionary).duplicate(true)
+	for clave: String in [
+		"regalos_dados",
+		"fiados_por_personaje",
+		"fiados_cobrados",
+		"vencido_colado_a",
+		"confianza",
+		"indicios_descubiertos",
+		"pistas_rescatadas",
+	]:
+		if datos.get(clave) is Dictionary:
+			set(clave, (datos[clave] as Dictionary).duplicate(true))
+
+
+func _linea_por_deuda_y_vencido_previo(personaje: int) -> String:
+	if vencido_colado_a.has(personaje):
+		var prod_v: String = String(vencido_colado_a[personaje])
+		vencido_colado_a.erase(personaje)
+		confianza[personaje] = maxf(0.0, float(confianza.get(personaje, 0.35)) - 0.35)
+		if personaje == DialogosDeCompradores.Personaje.TIN:
+			return (
+				(
+					"Che, wacho… la otra vez me diste un %s vencido y mi vieja me cagó a pedos mal. "
+					+ "Una cagada, loco… hoy fijate bien, ¿dale?"
+				)
+				% prod_v
+			)
+		return "che… el %s de la otra vez estaba re vencido… casi no me despierto…" % prod_v
+
+	var deuda: int = int(fiados_por_personaje.get(personaje, 0))
+	if deuda <= 0:
+		return ""
+	var conf: float = float(confianza.get(personaje, 0.35))
+	if conf >= 0.5:
+		fiados_por_personaje[personaje] = 0
+		fiados_cobrados[personaje] = int(fiados_cobrados.get(personaje, 0)) + deuda
+		total_fiado = maxi(0, total_fiado - deuda)
+		match personaje:
+			DialogosDeCompradores.Personaje.TIN:
+				return (
+					"¡Eh, amigou! Acá te traje los $%d de la otra vez, gracias por hacerme la segunda. "
+					+ (
+						"Escuché a Yasmín decir que %s."
+						% [deuda, _enlace_pista("MEM_PELDANO", "Peldaño está cada vez más raro")]
+					)
+				)
+			DialogosDeCompradores.Personaje.CAMI:
+				return (
+					"¡Hola holaaaaaa! Primero que nada, tomá los $%d que me fiaste, bebé. "
+					+ (
+						"Y te aviso que %s."
+						% [
+							deuda,
+							_enlace_pista(
+								"MEM_DEPOSITO", "atrás en el depósito guardan cosas rarísimas"
+							)
+						]
+					)
+				)
+			DialogosDeCompradores.Personaje.FEDE:
+				return (
+					"Buenas noches, compañero. Acá tiene los $%d del otro día, palabra de caballero. "
+					+ (
+						"Ojo que %s."
+						% [deuda, _enlace_pista("MEM_CAJAS", "las cajas del fondo no cierran")]
+					)
+				)
+			_:
+				return "…… Te traje los $%d." % deuda
+	# Confianza baja: se hace el boludo con la deuda.
+	match personaje:
+		DialogosDeCompradores.Personaje.TIN:
+			return "Eee… ¿yo te debía $%d? Pará, pará… la próxima te los traigo, amigou…" % deuda
+		DialogosDeCompradores.Personaje.CAMI:
+			return "Ay, amor, me re colgué con la plata de la otra vez jajajaj… te la traigo mañana, ¿sí?"
+		_:
+			return "Me olvidé la plata de la otra vez… después arreglamos."
 
 
 func _linea_por_estado_del_local(personaje: int) -> String:
@@ -392,134 +630,175 @@ func _linea_por_estado_del_local(personaje: int) -> String:
 					"tia_oscuridad",
 					"Con la luz cortada, Tía ni se inmutó y miró directo hacia el depósito."
 				)
-				return (
-					"…… Qué tranquilo está sin luz. %s."
-					% _enlace_pista("MEM_TIA", "Se escucha mejor lo de atrás")
-				)
+				return "…… Sin luz se escucha mejor %s." % _enlace_pista("MEM_TIA", "lo de atrás")
 			DialogosDeCompradores.Personaje.CAMI:
-				return "¡Ay, amor! ¿Otra vez sin luz? Este lugar se cae a pedazos y Peldaño ni aparece."
+				return "¡Ay, amor! ¿Otra vez sin luz? Este local se cae a pedazos y Peldaño ni aparece."
 			DialogosDeCompradores.Personaje.TIN:
-				return "Eee… ¿se cortó la luz, che? Medio turbio el local así, ¿no?"
+				return "Eee… ¿se cortó la luz, wacho? Medio turbio el local así, ¿no?"
 			_:
 				return "Qué oscuro está acá adentro… ¿se cortó la luz?"
+	if puerta_deposito_abierta:
+		if personaje == DialogosDeCompradores.Personaje.CAMI:
+			_anotar_indicio(
+				"cami_deposito",
+				"Cami espió por la puerta del depósito abierta y comentó que al empleado anterior tampoco le gustaba entrar ahí."
+			)
+			return (
+				"¡Che, tenés la puerta del depósito abierta! Mirá que %s, ¿eh?"
+				% _enlace_pista("MEM_DEPOSITO", "al chico de antes le daba cosa entrar ahí")
+			)
+		if personaje == DialogosDeCompradores.Personaje.TIA:
+			_anotar_indicio(
+				"tia_deposito",
+				"Con la puerta del depósito abierta, Tía se quedó mirando el fondo y dijo que todavía está igual."
+			)
+			return "…… Dejaste abierto atrás. …… %s." % _enlace_pista("MEM_DEPOSITO", "Sigue igual")
+	if wifi_cortado and personaje == DialogosDeCompradores.Personaje.CAMI:
+		return "¡Ay, no me carga nada el celu acá afuera! ¿Peldaño ni paga el WiFi? Qué gede."
 	if heladera_abierta:
 		match personaje:
 			DialogosDeCompradores.Personaje.CAMI:
-				return "¡Che, dejaste la heladera abierta! Se escapa todo el frío hasta la ventanilla."
+				return "¡Che, bebé, dejaste la heladera abierta! Se escapa todo el frío hasta acá."
 			DialogosDeCompradores.Personaje.FEDE:
-				return "Compañero, dejaste la heladera abierta… mirá que las bebidas calientes no van."
+				return "Compañero, dejaste la heladera abierta… mirá que lo tibio arruina el placer."
 			_:
-				return "¿Está abierta la heladera? Siento olor medio raro saliendo de adentro."
+				return "Eee… ¿quedó abierta la heladera? Sale un aire tibio de adentro."
+	if (
+		local_sucio
+		and (
+			personaje
+			in [DialogosDeCompradores.Personaje.CAMI, DialogosDeCompradores.Personaje.FEDE]
+		)
+	):
+		if personaje == DialogosDeCompradores.Personaje.CAMI:
+			return "Uf, qué baranda sale de ahí adentro, amor… metele pata que me tengo que ir."
+		return "Está medio sucio el salón hoy, compañero… apurémonos si podés."
 	if poetico_usado:
-		match personaje:
-			DialogosDeCompradores.Personaje.MIA:
-				return "Mmm… ese olor a Poético… me da un sueño tremendo…"
-			DialogosDeCompradores.Personaje.CAMI:
-				return "¡Qué perfume fuerte a Poético! ¿Otra vez se quedaron sin jabón? Yasmín siempre se queja."
+		if personaje == DialogosDeCompradores.Personaje.MIA:
+			return "mmm… ese olor dulce a Poético… qué tranquilo está acá… zzzz…"
+		if personaje == DialogosDeCompradores.Personaje.CAMI:
+			return "¡Qué perfume fuerte a Poético! ¿Otra vez sin jabón? Yasmín siempre se queja de eso."
 	return ""
 
 
 func _linea_por_historia_y_pistas(personaje: int) -> String:
-	if int(fiados_por_personaje.get(personaje, 0)) > 0:
-		if personaje == DialogosDeCompradores.Personaje.TIN:
-			return "¡Eh, crack! Todavía te debo lo de la otra vez, no me olvidé."
-		if personaje == DialogosDeCompradores.Personaje.CAMI:
-			return "¡Hola, amor! Sos un sol por haberme fiado, casi nadie hace eso acá."
-		return "Gracias todavía por haberme fiado la última vez…"
-	if total_fiado > 0 and not fiados_por_personaje.has(personaje):
-		if personaje == DialogosDeCompradores.Personaje.CAMI:
-			return "¡Che! Ya corre el chisme por el pueblo de que en el turno noche a veces fiás, jajaja."
-		if personaje == DialogosDeCompradores.Personaje.TIN:
-			return "Me contaron que acá de noche a veces hacés la gauchada de fiar…"
-	if pistas_rescatadas.has("MEM_PELDANO") and personaje == DialogosDeCompradores.Personaje.FEDE:
-		return "Veo que ya te enteraste cómo es Peldaño… por eso yo nunca pregunto de más."
-	if pistas_rescatadas.has("MEM_BREBAJE") and personaje == DialogosDeCompradores.Personaje.TIA:
-		return "…… Mía sigue buscando con qué dormir. No le des cualquier cosa."
+	if rumor_vencidos and personaje == DialogosDeCompradores.Personaje.CAMI:
+		rumor_vencidos = false
+		return "¡Ojo, eh! Ya anda el chisme de que acá venden vencido… te voy a mirar la fecha jajaj."
 	if ultima_queja_temperatura != "":
 		var queja: String = ultima_queja_temperatura
 		ultima_queja_temperatura = ""
 		if personaje == DialogosDeCompradores.Personaje.CAMI:
-			return (
-				"¡Me enteré que recién entregaste algo caliente! (%s) ¡Cerrá esa heladera, amor!"
-				% queja
-			)
+			return "¡Recién me crucé un escándalo por las heladeras! (%s) ¡Cerralas, amor!" % queja
 		if personaje == DialogosDeCompradores.Personaje.FEDE:
 			return "Ojalá hoy anden bien las heladeras, compañero… me dijeron que recién salió algo tibio."
+	if total_fiado > 0 and not fiados_por_personaje.has(personaje):
+		if personaje == DialogosDeCompradores.Personaje.CAMI:
+			return "¡Che! Ya corre el chisme por el pueblo de que en el turno noche a veces fiás, jajajaj."
+		if personaje == DialogosDeCompradores.Personaje.TIN:
+			return "Che wacho, me contaron que de noche a veces hacés la gauchada de fiar…"
+	if pistas_rescatadas.has("MEM_PELDANO") and personaje == DialogosDeCompradores.Personaje.FEDE:
+		return "Veo que ya te enteraste cómo es Peldaño… por eso yo nunca pregunto de más, muchacho."
+	if pistas_rescatadas.has("MEM_BREBAJE") and personaje == DialogosDeCompradores.Personaje.TIA:
+		return "…… Mía sigue buscando con qué dormir. …… Cuidado con lo que le das."
 	if ultimo_vencido != "":
 		var nombre_v: String = ultimo_vencido
 		ultimo_vencido = ""
 		if personaje == DialogosDeCompradores.Personaje.CAMI:
-			return "¡Recién me crucé a %s re caliente afuera! ¿Qué pasó, amor?" % nombre_v
-		return "Recién vi irse a %s medio apurado de la ventanilla…" % nombre_v
-	if not regalos_dados.is_empty() and not regalos_dados.has(personaje):
-		if personaje == DialogosDeCompradores.Personaje.TIN:
-			return "Che, me contaron que hoy andás re copado convidando cosas…"
+			return (
+				"¡Recién me crucé a %s re caliente afuera! ¿Qué pasó, belleza tropical?" % nombre_v
+			)
+		return "Recién vi irse a %s medio caliente de la ventanilla…" % nombre_v
 	return ""
 
 
-func _lineas_de_pedido(personaje: int, pedido: Venta) -> PackedStringArray:
+## Usa el guion real de los compañeros cuando trae marcadores dinámicos (`{pedido}` / `{producto1}`),
+## y cuando el guion original tenía IDs fijos conserva sus muletillas exactas con el pedido sorteado.
+func _lineas_base_con_personalidad(comprador: Comprador, pedido: Venta) -> PackedStringArray:
+	var p: int = comprador.personaje
+	if comprador.dialogos != null and comprador.dialogos.tiene_guion(p):
+		var crudo: PackedStringArray = comprador.dialogos._entradas_de(p, false)
+		var tiene_placeholder: bool = false
+		for l: String in crudo:
+			if l.find("{pedido}") != -1 or l.find("{producto1}") != -1:
+				tiene_placeholder = true
+				break
+		if tiene_placeholder:
+			var dlg: Dialogo = comprador.dialogos.inicial(p, pedido, comprador.pistas_activas)
+			var res := PackedStringArray()
+			while not dlg.terminado():
+				res.append(dlg.entrada_actual())
+				dlg.avanzar()
+			return res
+
 	var texto_pedido: String = _enumerar_pedido(pedido)
 	var lineas := PackedStringArray()
-	match personaje:
+	match p:
 		DialogosDeCompradores.Personaje.TIN:
+			(
+				lineas
+				. append(
+					"Hola... ¿cómo andás?... Mmm, eee... me parece que hoy me toca cocinar en lo de mi vieja, ¿viste?"
+				)
+			)
 			if _pedido_tiene(pedido, Producto.Id.MALBARDO):
 				(
 					lineas
 					. append(
 						(
-							"Hola, wacho… hoy me mandó mi vieja, ¿me pasás %s? Ah, y no te olvides el ticket que sino cree que me compré birra."
+							"¿No me pasás %s, de onda? Uh, ¿no te sobra un puchito? Jaja es un chiste, hermano... dame todo."
 							% texto_pedido
 						)
 					)
 				)
 			else:
-				lineas.append(
-					"¡Hola, che! Mi vieja me caga a pedos si me olvido: necesito %s." % texto_pedido
-				)
-		DialogosDeCompradores.Personaje.TIA:
-			lineas.append("……")
-			lineas.append("Dame %s…" % texto_pedido)
-		DialogosDeCompradores.Personaje.FEDE:
-			if (
-				_pedido_tiene(pedido, Producto.Id.DURONGA)
-				or _pedido_tiene(pedido, Producto.Id.DUREXTRA)
-			):
 				(
 					lineas
 					. append(
 						(
-							"Buenas noches, compañero. Salí tardísimo del laburo y busco tranquilidad y placer: dame %s."
+							"Me caga a pedos si me olvido… ¿me pasás %s, de onda? Y no te olvides el ticket por mi vieja."
 							% texto_pedido
 						)
 					)
 				)
-			else:
-				lineas.append(
-					(
-						"Qué tarde se hizo… menos mal que seguís abierto. Pasame %s, por favor."
-						% texto_pedido
-					)
+		DialogosDeCompradores.Personaje.TIA:
+			lineas.append("……")
+			lineas.append("………….")
+			lineas.append("Dame %s…" % texto_pedido)
+		DialogosDeCompradores.Personaje.FEDE:
+			(
+				lineas
+				. append(
+					"Hola, ¿qué tal? Qué tarde se hizo… salí tardísimo del trabajo y no tuve un buen día."
 				)
+			)
+			lineas.append(
+				(
+					"Por eso busco un momento de tranquilidad y placer, ¿vos entendés? Quiero %s."
+					% texto_pedido
+				)
+			)
 		DialogosDeCompradores.Personaje.MIA:
+			lineas.append("hola.. llevo meses sin dormir, necesito encontrar algo más potente..")
 			if (
 				_pedido_tiene(pedido, Producto.Id.POETICO)
 				or _pedido_tiene(pedido, Producto.Id.PURA_COLA)
 			):
 				lineas.append(
 					(
-						"Hola… llevo meses sin dormir… encontré un tip con %s. Dame %s…"
-						% [_enlace_pista("MEM_BREBAJE", "Poético y Pura-Cola"), texto_pedido]
+						"encontré un tip que dice que si mezclo %s puedo llegar a dormirme… zzzzz…"
+						% _enlace_pista("MEM_BREBAJE", "Poético con Pura-Cola")
 					)
 				)
-			else:
-				lineas.append("Hola… zzzzz… perdón, me dormí parada. ¿Me das %s?" % texto_pedido)
+			lineas.append("perdón… ¿me darías %s?" % texto_pedido)
 		DialogosDeCompradores.Personaje.CAMI:
+			lineas.append("¡Hola holaaaaaa! ¿Cómo andás, belleza tropical?")
 			(
 				lineas
 				. append(
 					(
-						"¡Hola, amor! Me tengo que ir rajando antes de que se me quemen los fideos. Dame %s, porfa."
-						% texto_pedido
+						"Te la hago corta porque dejé unos fideos en la hornalla y tengo miedo de que el gato "
+						+ "se prenda fuego jajajaj. ¿Me das %s, porfa?" % texto_pedido
 					)
 				)
 			)
@@ -556,7 +835,7 @@ func _pedido_tiene(pedido: Venta, id_prod: Producto.Id) -> bool:
 
 
 func _sumar_confianza(personaje: int, delta: float, producto_id: Producto.Id) -> void:
-	confianza[personaje] = clampf(float(confianza.get(personaje, 0.0)) + delta, 0.0, 1.0)
+	confianza[personaje] = clampf(float(confianza.get(personaje, 0.35)) + delta, 0.0, 1.0)
 	regalos_dados[personaje] = producto_id
 
 
