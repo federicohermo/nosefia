@@ -153,8 +153,11 @@ func _calentar_la_pasada(escena: Node3D) -> void:
 		_pendientes.append(objeto)
 		_objetos.append(objeto)
 	var sondas_para_vistas: Array = _reflejos.keys()
-	if _unificadas and sondas_para_vistas.size() > 1:
-		sondas_para_vistas = [sondas_para_vistas[0]]
+	if _unificadas:
+		if _luces_de_firma().is_empty():
+			sondas_para_vistas = []
+		elif sondas_para_vistas.size() > 1:
+			sondas_para_vistas = [sondas_para_vistas[0]]
 	for reflejo: ReflectionProbe in sondas_para_vistas:
 		for giro: float in [0.0, PI / 2.0, PI, -PI / 2.0]:
 			_vistas.append(
@@ -343,7 +346,7 @@ func _process(_delta: float) -> void:
 			_vistos[clave] = true
 	# La captura de LightmapGI se asigna después de volver visible la instancia. Pasar a las
 	# muestras al cuadro siguiente dejaba sin preparar la variante con esa captura.
-	if _pendientes.is_empty():
+	if _pendientes.is_empty() and (not _por_muestrear.is_empty() or not _vistas.is_empty()):
 		_cuadros_de_asentamiento = 2
 	avanzo.emit(progreso())
 
@@ -647,14 +650,24 @@ func _lugares_distintos(
 	return lugares
 
 
+func _sin_area_en_web() -> bool:
+	return (
+		_unificadas
+		and OS.has_feature("web")
+		and programas_en_cola.call() < 0
+		and bool(ProjectSettings.get_setting("rendering/web/area_lights_need_parallel_link", false))
+	)
+
+
 func _luces_de_firma() -> Array[Light3D]:
+	var sin_area := _sin_area_en_web()
 	var relevantes: Array[Light3D] = []
 	for luz: Light3D in _luces:
 		if not is_instance_valid(luz):
 			continue
 		if not (luz is OmniLight3D or luz is SpotLight3D or luz is AreaLight3D):
 			continue
-		if _unificadas and not luz.shadow_enabled and not luz is AreaLight3D:
+		if _unificadas and not luz.shadow_enabled and (not luz is AreaLight3D or sin_area):
 			continue
 		relevantes.append(luz)
 	return relevantes
