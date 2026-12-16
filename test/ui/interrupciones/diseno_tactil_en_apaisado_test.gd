@@ -100,6 +100,33 @@ func test_la_pausa_y_configuraciones_dejan_aire_en_el_alto() -> void:  # AC-PLY-
 	assert_array(fallas).is_empty()
 
 
+# AC-PLY-306
+func test_el_final_pone_sus_botones_en_una_fila_y_deja_aire_al_pie() -> void:
+	var fallas: Array[String] = []
+	for con_area_segura: bool in [true, false]:
+		if not con_area_segura:
+			AreaSegura.olvidar()
+		var pantalla: PantallaDeFinal = _montar(CON_BARRA, FINAL)
+		var mensaje: Label = pantalla.get("_mensaje")
+		for final: FinalConPantalla.Cual in FINALES:
+			pantalla.mostrar(final)
+			var mensajes: Array = [pantalla.mensaje()]
+			if final == FinalConPantalla.Cual.DESPEDIDO:
+				mensajes = FinalConPantalla.TIPS
+			for texto: String in mensajes:
+				mensaje.text = texto
+				await _asentar()
+				var nueva := pantalla.boton_de_nueva_partida().get_global_rect()
+				var volver := pantalla.boton_de_volver().get_global_rect()
+				if absf(nueva.position.y - volver.position.y) > TOLERANCIA:
+					fallas.append("%s los botones no van en una fila" % final)
+				if volver.position.x < nueva.end.x:
+					fallas.append("%s los botones se pisan" % final)
+				fallas.append_array(_sin_aire(pantalla, CON_BARRA))
+				fallas.append_array(_fallas(pantalla, CON_BARRA))
+	assert_array(fallas).is_empty()
+
+
 func test_configuraciones_se_acierta_y_se_lee_con_la_letra_al_maximo() -> void:  # AC-CFG-080
 	var fallas: Array[String] = []
 	for tamano: Vector2i in TAMANOS:
@@ -241,14 +268,21 @@ func test_las_instrucciones_van_en_dos_zonas_la_cabecera_y_el_texto() -> void:  
 		var texto := (pantalla.get("_recuadro") as Control).get_global_rect()
 		var botones := (pantalla.get("_botones") as Control).get_global_rect()
 		var retrato := (pantalla.get("_retrato") as Control).get_global_rect()
+		var fin_de_la_columna := 0.0
 		for nombre: String in ["_retrato", "_contador", "_pie", "_progreso"]:
 			var caja := (pantalla.get(nombre) as Control).get_global_rect()
+			fin_de_la_columna = maxf(fin_de_la_columna, caja.end.x)
 			if caja.end.x > texto.position.x + TOLERANCIA:
 				fallas.append("%s %s invade la zona del texto" % [tamano, nombre])
 		if absf(texto.position.y - retrato.position.y) > TOLERANCIA:
 			fallas.append("%s el texto no arranca a la altura del retrato" % tamano)
 		if botones.position.x < texto.position.x - TOLERANCIA or botones.position.y < texto.end.y:
 			fallas.append("%s los botones no quedan al pie del texto" % tamano)
+		var marco := (pantalla.get("_marco") as Control).get_global_rect()
+		var izquierda := texto.position.x - fin_de_la_columna
+		var derecha := marco.end.x - texto.end.x
+		if absf(izquierda - derecha) > TOLERANCIA:
+			fallas.append("%s el texto no va centrado: %.1f y %.1f" % [tamano, izquierda, derecha])
 		if texto.size.y < botones.size.y:
 			fallas.append("%s al texto le queda %.1f de alto" % [tamano, texto.size.y])
 	assert_array(fallas).is_empty()

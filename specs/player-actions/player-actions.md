@@ -2354,9 +2354,11 @@ siguen abiertos, con lo mismo cargado.
 DADO el modo táctil en 844×390 CUANDO se abre el menú de pausa, Configuraciones, las instrucciones
 del jefe, las hipótesis, el epílogo o la pantalla de final ENTONCES arriba y abajo del bloque queda
 al menos el aire del diseño táctil, adentro del área segura, y donde el bloque no entra ocupa el
-alto sin perder ese aire. DADO las hipótesis, el epílogo y la pantalla de final en 1180×820
-ENTONCES lo que se lee queda centrado y no mide más de un ancho de lectura. DADO las instrucciones
-del jefe en 1180×820 ENTONCES su texto no mide más de un ancho de lectura.
+alto sin perder ese aire. DADO 915×340 CUANDO se abre la pantalla de final ENTONCES sus dos botones
+van lado a lado en una fila y debajo queda al menos ese aire. DADO las hipótesis, el epílogo y la
+pantalla de final en 1180×820 ENTONCES lo que se lee queda centrado y no mide más de un ancho de
+lectura. DADO las instrucciones del jefe en 1180×820 ENTONCES su texto no mide más de un ancho de
+lectura.
 
 ### AC-PLY-307 — Las listas en apaisado táctil se reparten en dos zonas *(verifica BR-PLY-101)*
 

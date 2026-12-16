@@ -595,7 +595,7 @@ func _disponer() -> void:
 		var de_la_columna := Vector2(izquierda, ancho)
 		if _apaisado:
 			de_la_columna = Vector2(MARGEN, LienzoDelTelefono.ANCHO_DE_LA_BARRA_LATERAL)
-			var desde := de_la_columna.x + de_la_columna.y + LienzoDelTelefono.MARGEN
+			var desde := de_la_columna.x + de_la_columna.y + MARGEN
 			var libre := _marco.size.x - desde - MARGEN
 			ancho = minf(libre, LienzoDelTelefono.ANCHO_DE_LECTURA)
 			izquierda = desde + (libre - ancho) / 2.0
