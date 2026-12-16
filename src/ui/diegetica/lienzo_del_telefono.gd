@@ -48,6 +48,9 @@ const _LETRA_APAISADA := &"letra_apaisada"
 const _LUGAR_APAISADO := &"lugar_apaisado_del_telefono"
 const _BORDE_DE_ESCRITORIO := &"borde_de_escritorio"
 
+## El ancho que llevan hoy los bordes del tema: 0 si son los de escritorio.
+static var _borde_puesto: int = 0
+
 
 static func es_vertical(pantalla: Vector2) -> bool:
 	return pantalla.x > 0.0 and pantalla.x < pantalla.y
@@ -120,9 +123,14 @@ static func restaurar_el_borde() -> void:
 
 ## En apaisado táctil, los bordes del tema llevan al menos un píxel; después vuelven a los de
 ## escritorio. Se escriben en el propio tema y no en una copia: `AjusteDePreferencias` reconoce
-## las pantallas por ese tema, y la letra y el brillo se aplican sobre él.
+## las pantallas por ese tema, y la letra y el brillo se aplican sobre él. Escribir un estilo avisa
+## a todos los controles del tema, y `ajustar` corre en cada cuadro: sólo se escribe si el ancho
+## cambió.
 static func _poner_el_borde(apaisada_tactil: bool, escala: float) -> void:
-	var ancho := borde_en(escala)
+	var ancho := borde_en(escala) if apaisada_tactil else 0
+	if ancho == _borde_puesto:
+		return
+	_borde_puesto = ancho
 	for tipo: StringName in TEMA.get_stylebox_type_list():
 		for nombre: StringName in TEMA.get_stylebox_list(tipo):
 			var estilo := TEMA.get_stylebox(nombre, tipo) as StyleBoxFlat
@@ -133,9 +141,9 @@ static func _poner_el_borde(apaisada_tactil: bool, escala: float) -> void:
 			var de_escritorio: Array = estilo.get_meta(_BORDE_DE_ESCRITORIO)
 			for lado: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 				var propio: int = de_escritorio[lado]
-				estilo.set_border_width(
-					lado, maxi(propio, ancho) if apaisada_tactil and propio > 0 else propio
-				)
+				var nuevo := maxi(propio, ancho) if propio > 0 else propio
+				if estilo.get_border_width(lado) != nuevo:
+					estilo.set_border_width(lado, nuevo)
 
 
 static func _bordes_de(estilo: StyleBoxFlat) -> Array:

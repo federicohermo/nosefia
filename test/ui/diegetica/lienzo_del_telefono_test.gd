@@ -27,6 +27,7 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	LienzoDelTelefono.restaurar_el_borde()
 	DetectorDeModoDeEntrada.olvidar()
 	AreaSegura.olvidar()
 
@@ -113,3 +114,15 @@ func test_el_borde_de_un_boton_llega_a_un_pixel_con_cada_escala() -> void:  # AC
 		var borde := LienzoDelTelefono.borde_en(escala)
 		assert_float(borde * escala).is_greater_equal(LienzoDelTelefono.PIXELES_DEL_BORDE - 1e-3)
 		assert_float((borde - 1) * escala).is_less(LienzoDelTelefono.PIXELES_DEL_BORDE)
+
+
+func test_ajustar_de_nuevo_no_avisa_al_tema_si_el_borde_no_cambio() -> void:  # AC-PLY-308
+	_detector.preferir(M.TACTIL)
+	var marco := _marco(APAISADOS[0])
+	var estilo := LienzoDelTelefono.TEMA.get_stylebox(&"normal", &"Button") as StyleBoxFlat
+	var avisos: Array[int] = [0]
+	var contar := func() -> void: avisos[0] += 1
+	estilo.changed.connect(contar)
+	LienzoDelTelefono.ajustar(marco, APAISADOS[0])
+	estilo.changed.disconnect(contar)
+	assert_int(avisos[0]).is_equal(0)
