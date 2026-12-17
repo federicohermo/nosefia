@@ -32,6 +32,14 @@
 [ext_resource type="ConvexPolygonShape3D" path="res://assets/models/caja_registradora_colision.res" id="colision_caja_nueva"]
 [ext_resource type="Script" path="res://src/escenas/puestos/oclusion_de_exhibido.gd" id="oclusion_exhibido"]
 [ext_resource type="Script" path="res://src/escenas/puestos/oclusion_de_apoyo_fijo.gd" id="oclusion_apoyo_fijo"]
+[ext_resource type="Texture2D" path="res://assets/models/gondola_paleta_grafito.png" id="gondola_paleta_grafito"]
+
+[sub_resource type="StandardMaterial3D" id="gondola_paleta_grafito_mat"]
+cull_mode = 2
+albedo_texture = ExtResource("gondola_paleta_grafito")
+metallic = 0.08
+roughness = 0.72
+texture_filter = 2
 
 [sub_resource type="StandardMaterial3D" id="freezer_esmalte_via"]
 cull_mode = 2
@@ -4164,6 +4172,7 @@ disabled = true
 disabled = true
 
 [node name="gondolanueva" parent="."]
+surface_material_override/5 = SubResource("gondola_paleta_grafito_mat")
 script = ExtResource("oclusion_apoyo_fijo")
 radio = 0.018
 intensidad = 0.36
@@ -5072,6 +5081,7 @@ altura_de_apoyo = 0.1032
 cajas_manuales = Array[Rect2]([Rect2(10.1647, 4.1707, 0.1253, 0.008), Rect2(10.1647, 4.1707, 0.008, 0.1253), Rect2(11.72, 4.1707, 0.18, 0.008), Rect2(11.7747, 4.1707, 0.008, 0.1253), Rect2(11.8373, 4.1707, 0.008, 0.1253)])
 
 [node name="gondolanueva2" parent="."]
+surface_material_override/3 = SubResource("gondola_paleta_grafito_mat")
 script = ExtResource("oclusion_apoyo_fijo")
 radio = 0.018
 intensidad = 0.36
