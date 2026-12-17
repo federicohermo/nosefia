@@ -405,6 +405,14 @@ static func _sortear_amplio(
 			return not id in elegidos and not id in ultimos and not id in excluidos
 	)
 
+	var conteo_categorias: Dictionary = {}
+	for id: Producto.Id in elegidos:
+		var cat: Catalogo.Categoria = Catalogo.categoria_de(id)
+		conteo_categorias[cat] = int(conteo_categorias.get(cat, 0)) + 1
+	for id: Producto.Id in ultimos:
+		var cat_u: Catalogo.Categoria = Catalogo.categoria_de(id)
+		conteo_categorias[cat_u] = int(conteo_categorias.get(cat_u, 0)) + 1
+
 	var por_sortear: int = maxi(0, tipos - obligatorios.size() - ultimos.size())
 	for paso: int in range(por_sortear):
 		var bolsa: Array = favoritos if not favoritos.is_empty() else todo_el_local
@@ -416,7 +424,9 @@ static func _sortear_amplio(
 				bolsa = filtrada
 		if bolsa.is_empty():
 			break
-		var id_elegido: Producto.Id = bolsa[azar.randi_range(0, bolsa.size() - 1)]
+		var id_elegido: Producto.Id = _elegir_ponderado(bolsa, conteo_categorias, azar)
+		var cat_elegida: Catalogo.Categoria = Catalogo.categoria_de(id_elegido)
+		conteo_categorias[cat_elegida] = int(conteo_categorias.get(cat_elegida, 0)) + 1
 		favoritos.erase(id_elegido)
 		todo_el_local.erase(id_elegido)
 		elegidos.append(id_elegido)
@@ -424,6 +434,27 @@ static func _sortear_amplio(
 	for id: Producto.Id in ultimos:
 		lineas.append([id, 1])
 	return lineas
+
+
+## Repetir una categoría ya presente en el pedido (ej. dos bebidas o dos cereales) pesa mucho menos,
+## pero nunca tiene peso cero: sigue siendo posible.
+static func _elegir_ponderado(
+	bolsa: Array, conteo_categorias: Dictionary, azar: RandomNumberGenerator
+) -> Producto.Id:
+	var pesos: Array[float] = []
+	var total: float = 0.0
+	for id: Producto.Id in bolsa:
+		var cant: int = int(conteo_categorias.get(Catalogo.categoria_de(id), 0))
+		var peso: float = 1.0 if cant == 0 else (0.2 if cant == 1 else 0.05)
+		pesos.append(peso)
+		total += peso
+	var tiro: float = azar.randf_range(0.0, total)
+	var acumulado: float = 0.0
+	for i: int in range(bolsa.size()):
+		acumulado += pesos[i]
+		if tiro <= acumulado:
+			return bolsa[i]
+	return bolsa[bolsa.size() - 1]
 
 
 static func _desde_apertura(hora: Vector2i) -> float:

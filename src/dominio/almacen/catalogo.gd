@@ -13,6 +13,54 @@ extends RefCounted
 ## Los dos tamaños de caja que guarda el depósito.
 enum TamanoDeCaja { CHICA, GRANDE }
 
+## Tipo de producto para ponderar pedidos variados sin prohibir repeticiones de rubro.
+enum Categoria {
+	BEBIDA_SIN_ALCOHOL,
+	BEBIDA_ALCOHOLICA,
+	DULCE,
+	CEREAL,
+	SNACK_SALADO,
+	ALMACEN_COCINA,
+	CIGARRILLOS,
+	FARMACIA_CUIDADO,
+	LIMPIEZA,
+}
+
+const CATEGORIAS: Dictionary[Producto.Id, Categoria] = {
+	Producto.Id.ACTRONCITO: Categoria.FARMACIA_CUIDADO,
+	Producto.Id.DUREXTRA: Categoria.FARMACIA_CUIDADO,
+	Producto.Id.DURONGA: Categoria.FARMACIA_CUIDADO,
+	Producto.Id.PURA_COLA: Categoria.BEBIDA_SIN_ALCOHOL,
+	Producto.Id.CINDOLOR: Categoria.BEBIDA_SIN_ALCOHOL,
+	Producto.Id.OAAAA: Categoria.BEBIDA_SIN_ALCOHOL,
+	Producto.Id.FERNET_GOD: Categoria.BEBIDA_ALCOHOLICA,
+	Producto.Id.TERMINATOR: Categoria.BEBIDA_ALCOHOLICA,
+	Producto.Id.ZUCARACHAS: Categoria.CEREAL,
+	Producto.Id.FROT_LUPS: Categoria.CEREAL,
+	Producto.Id.BURBALOO: Categoria.DULCE,
+	Producto.Id.JORGILLO: Categoria.DULCE,
+	Producto.Id.OREMOS: Categoria.DULCE,
+	Producto.Id.PEPITO: Categoria.DULCE,
+	Producto.Id.FLIM_POF: Categoria.DULCE,
+	Producto.Id.DON_SATURADOS: Categoria.DULCE,
+	Producto.Id.PETISAS: Categoria.DULCE,
+	Producto.Id.MACUMBAS: Categoria.DULCE,
+	Producto.Id.COSA_DE_MANI: Categoria.DULCE,
+	Producto.Id.FEEL_RICKY_FORT: Categoria.DULCE,
+	Producto.Id.LAYSNNT: Categoria.SNACK_SALADO,
+	Producto.Id.PROGRES: Categoria.SNACK_SALADO,
+	Producto.Id.CHISITOS: Categoria.SNACK_SALADO,
+	Producto.Id.SALADICK: Categoria.SNACK_SALADO,
+	Producto.Id.ARVECOR: Categoria.ALMACEN_COCINA,
+	Producto.Id.UAKALAS: Categoria.ALMACEN_COCINA,
+	Producto.Id.MAROLINI: Categoria.ALMACEN_COCINA,
+	Producto.Id.AMARGADITO: Categoria.ALMACEN_COCINA,
+	Producto.Id.MAYONCHIS: Categoria.ALMACEN_COCINA,
+	Producto.Id.MARRANOS: Categoria.ALMACEN_COCINA,
+	Producto.Id.MALBARDO: Categoria.CIGARRILLOS,
+	Producto.Id.POETICO: Categoria.LIMPIEZA,
+}
+
 ## Cada letra con tilde cuenta como su letra sola, salvo la «ñ»: va como una «n» más grande que
 ## cualquier letra que la siga, y queda entre la «n» y la «o» (BR-STK-053).
 const _SIN_TILDE := {
@@ -284,6 +332,11 @@ static func admite_encima(id: Producto.Id) -> bool:
 ## El tamaño de la caja del depósito de ese producto.
 static func caja_de(id: Producto.Id) -> TamanoDeCaja:
 	return TAMANOS_DE_CAJA.get(id, TamanoDeCaja.GRANDE)
+
+
+## La categoría de consumo de ese producto.
+static func categoria_de(id: Producto.Id) -> Categoria:
+	return CATEGORIAS.get(id, Categoria.ALMACEN_COCINA)
 
 
 ## En el orden del enum, que es el orden en que el jugador los va a ver listados.
