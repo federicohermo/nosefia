@@ -97,6 +97,12 @@ func interactuar(objeto: ObjetoDelAlmacen) -> RecepcionDeCompra.Resultado:
 		objeto is UnidadDeProducto
 		and _comprador.memoria != null
 		and _comprador.memoria.esta_caliente(objeto as UnidadDeProducto)
+		and (
+			_recepcion.pendientes((objeto as UnidadDeProducto).producto) > 0
+			or _comprador.memoria.acepta_como_regalo(
+				_comprador.personaje, (objeto as UnidadDeProducto).producto.id
+			)
+		)
 	):
 		var rechazo_temp: String = _comprador.memoria.reaccion_por_temperatura(
 			_comprador.personaje, objeto as UnidadDeProducto
@@ -138,7 +144,7 @@ func interactuar(objeto: ObjetoDelAlmacen) -> RecepcionDeCompra.Resultado:
 				_comprador.personaje, (objeto as UnidadDeProducto).producto.id
 			)
 		if reaccion_extra != "":
-			_inventario.vender_unidades([objeto as UnidadDeProducto])
+			_inventario.desechar(objeto as UnidadDeProducto)
 			_decir(DialogosDeCompradores.una(reaccion_extra), true)
 			return RecepcionDeCompra.Resultado.ACEPTADA
 		_decir(

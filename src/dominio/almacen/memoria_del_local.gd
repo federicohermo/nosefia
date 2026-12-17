@@ -39,7 +39,7 @@ var temperatura_heladera: float = TEMPERATURA_FRIA
 var luz_cortada: bool = false
 var wifi_cortado: bool = false
 var puerta_deposito_abierta: bool = false
-var local_sucio: bool = true
+var local_sucio: bool = false
 var poetico_usado: bool = false
 var ultimo_vencido: String = ""
 var ultimo_atendido: String = ""
@@ -59,6 +59,15 @@ var confianza: Dictionary = {}
 var indicios_descubiertos: Dictionary = {}
 var pistas_rescatadas: Dictionary = {}
 var indicios_pendientes: Array[String] = []
+
+
+func abrir_nueva_noche() -> void:
+	heladera_abierta = false
+	temperatura_heladera = TEMPERATURA_FRIA
+	luz_cortada = false
+	wifi_cortado = false
+	puerta_deposito_abierta = false
+	local_sucio = false
 
 
 func registrar_heladera(abierta: bool) -> void:
@@ -353,26 +362,69 @@ func evaluar_ticket_incompleto(personaje: int) -> Dictionary:
 	return {"aceptar": false, "texto": "Este ticket no coincide."}
 
 
+## Si este personaje acepta este producto como regalo fuera de pedido.
+func acepta_como_regalo(personaje: int, producto_id: Producto.Id) -> bool:
+	match personaje:
+		DialogosDeCompradores.Personaje.TIN:
+			return (
+				producto_id in [Producto.Id.MALBARDO, Producto.Id.PURA_COLA, Producto.Id.FERNET_GOD]
+			)
+		DialogosDeCompradores.Personaje.CAMI:
+			return (
+				producto_id
+				in [
+					Producto.Id.OAAAA,
+					Producto.Id.CINDOLOR,
+					Producto.Id.PEPITO,
+					Producto.Id.OREMOS,
+					Producto.Id.FLIM_POF,
+				]
+			)
+		DialogosDeCompradores.Personaje.FEDE:
+			return (
+				producto_id in [Producto.Id.FERNET_GOD, Producto.Id.DURONGA, Producto.Id.DUREXTRA]
+			)
+		DialogosDeCompradores.Personaje.MIA:
+			return (
+				producto_id in [Producto.Id.ACTRONCITO, Producto.Id.TERMINATOR, Producto.Id.POETICO]
+			)
+		DialogosDeCompradores.Personaje.TIA:
+			return producto_id == Producto.Id.POETICO
+	return false
+
+
 ## Construye el diálogo de apertura preservando las voces reales y los guiones dinámicos del equipo.
+## Inserta las líneas reactivas DESPUÉS del saludo inicial para no duplicar saludos.
 func dialogo_inicial(comprador: Comprador) -> Dialogo:
 	var p: int = comprador.personaje
 	var pedido: Venta = comprador.pedido()
-	var lineas := PackedStringArray()
+	var base: PackedStringArray = _lineas_base_con_personalidad(comprador, pedido)
+	var reactivas := PackedStringArray()
 
 	var reclamo_pasado: String = _linea_por_deuda_y_vencido_previo(p)
 	if reclamo_pasado != "":
-		lineas.append(reclamo_pasado)
+		reactivas.append(reclamo_pasado)
 
 	var reaccion_local: String = _linea_por_estado_del_local(p)
 	if reaccion_local != "":
-		lineas.append(reaccion_local)
+		reactivas.append(reaccion_local)
 
 	var rumor: String = _linea_por_historia_y_pistas(p)
 	if rumor != "":
-		lineas.append(rumor)
+		reactivas.append(rumor)
 
-	for linea_base: String in _lineas_base_con_personalidad(comprador, pedido):
-		lineas.append(linea_base)
+	if reactivas.is_empty():
+		return Dialogo.new(base)
+
+	var lineas := PackedStringArray()
+	if base.size() >= 2:
+		lineas.append(base[0])
+		lineas.append_array(reactivas)
+		for i: int in range(1, base.size()):
+			lineas.append(base[i])
+	else:
+		lineas.append_array(reactivas)
+		lineas.append_array(base)
 
 	return Dialogo.new(lineas)
 
@@ -622,32 +674,32 @@ func _linea_por_deuda_y_vencido_previo(personaje: int) -> String:
 		match personaje:
 			DialogosDeCompradores.Personaje.TIN:
 				return (
-					"¡Eh, amigou! Acá te traje los $%d de la otra vez, gracias por hacerme la segunda. "
-					+ (
-						"Escuché a Yasmín decir que %s."
-						% [deuda, _enlace_pista("MEM_PELDANO", "Peldaño está cada vez más raro")]
+					(
+						"Antes de que me olvide: acá te traje los $%d de la otra vez, gracias por hacerme la segunda. "
+						+ "Escuché a Yasmín decir que %s."
 					)
+					% [deuda, _enlace_pista("MEM_PELDANO", "Peldaño está cada vez más raro")]
 				)
 			DialogosDeCompradores.Personaje.CAMI:
 				return (
-					"¡Hola holaaaaaa! Primero que nada, tomá los $%d que me fiaste, bebé. "
-					+ (
-						"Y te aviso que %s."
-						% [
-							deuda,
-							_enlace_pista(
-								"MEM_DEPOSITO", "atrás en el depósito guardan cosas rarísimas"
-							)
-						]
+					(
+						"Primero que nada, tomá los $%d que me fiaste la otra vez, bebé. "
+						+ "Y te aviso que %s."
 					)
+					% [
+						deuda,
+						_enlace_pista(
+							"MEM_DEPOSITO", "atrás en el depósito guardan cosas rarísimas"
+						),
+					]
 				)
 			DialogosDeCompradores.Personaje.FEDE:
 				return (
-					"Buenas noches, compañero. Acá tiene los $%d del otro día, palabra de caballero. "
-					+ (
-						"Ojo que %s."
-						% [deuda, _enlace_pista("MEM_CAJAS", "las cajas del fondo no cierran")]
+					(
+						"Antes que nada, acá tiene los $%d del otro día, palabra de caballero. "
+						+ "Ojo que %s."
 					)
+					% [deuda, _enlace_pista("MEM_CAJAS", "las cajas del fondo no cierran")]
 				)
 			_:
 				return "…… Te traje los $%d." % deuda

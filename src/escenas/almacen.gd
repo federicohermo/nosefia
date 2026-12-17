@@ -165,6 +165,7 @@ var _enlace_de_guardado: EnlaceDeGuardado
 var _salida_preparada := false
 var _salida: SalidaDelAlmacen
 var _hojas_de_entrada: Array[PuertaDelLocal] = []
+var _seq_memoria: int = 0
 
 @onready var _instrucciones: PantallaDeInstrucciones = $Interfaz/PantallaDeInstrucciones
 @onready var _celular: CelularDelEmpleado = $Interfaz/CelularDelEmpleado
@@ -513,6 +514,7 @@ func _cablear_los_logros(pausa: ControlDePausa) -> void:
 ## arma en este lado y no en el `Repositor` porque «con cuánta mercadería arranca una jornada»
 ## es una regla del juego, y `Apertura` es donde tiene test.
 func _al_abrir_la_jornada(jornada: int) -> void:
+	_partida.memoria.abrir_nueva_noche()
 	_salida.reiniciar()
 	_salida_preparada = false
 	(get_node("Interfaz/PilaDeNotificaciones") as PilaDeNotificaciones).vaciar()
@@ -1738,8 +1740,9 @@ func _volcar_indicios_al_celular() -> void:
 	if _celular == null or (_wifi != null and not _wifi.hay_wifi()):
 		return
 	for linea: String in _partida.memoria.tomar_indicios_pendientes():
+		_seq_memoria += 1
 		var msg := Mensaje.new()
-		msg.identidad = "memoria_%d" % Time.get_ticks_msec()
+		msg.identidad = "memoria_%d_%d" % [_partida.jornada(), _seq_memoria]
 		msg.jornada = _partida.jornada()
 		msg.de_quien = "Notas"
 		msg.texto = linea
