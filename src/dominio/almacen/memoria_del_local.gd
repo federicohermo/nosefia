@@ -46,6 +46,10 @@ var ultimo_atendido: String = ""
 var quejas_temperatura: int = 0
 var ultima_queja_temperatura: String = ""
 var rumor_vencidos: bool = false
+var fiado_de_la_noche: int = 0
+var quejas_temp_de_la_noche: int = 0
+var regalos_de_la_noche: int = 0
+var rumor_vencidos_de_la_noche: bool = false
 var vencido_colado_a: Dictionary = {}
 var regalos_dados: Dictionary = {}
 var fiados_por_personaje: Dictionary = {}
@@ -113,6 +117,7 @@ func registrar_fiado(comprador: Comprador) -> void:
 	var monto: int = comprador.pedido().total()
 	fiados_por_personaje[p] = int(fiados_por_personaje.get(p, 0)) + monto
 	total_fiado += monto
+	fiado_de_la_noche += monto
 	confianza[p] = clampf(float(confianza.get(p, 0.35)) + 0.35, 0.0, 1.0)
 	ultimo_atendido = comprador.nombre()
 	_anotar_indicio(
@@ -170,6 +175,7 @@ func reaccion_por_temperatura(personaje: int, unidad: UnidadDeProducto) -> Strin
 	if not esta_caliente(unidad):
 		return ""
 	quejas_temperatura += 1
+	quejas_temp_de_la_noche += 1
 	confianza[personaje] = maxf(0.0, float(confianza.get(personaje, 0.35)) - 0.15)
 	var nombre_p: String = unidad.producto.nombre
 	var del_dep: bool = unidad.del_deposito
@@ -246,6 +252,7 @@ func evaluar_producto_vencido(personaje: int, producto: Producto) -> Dictionary:
 		DialogosDeCompradores.Personaje.CAMI:
 			confianza[personaje] = maxf(0.0, float(confianza.get(personaje, 0.35)) - 0.3)
 			rumor_vencidos = true
+			rumor_vencidos_de_la_noche = true
 			return {
 				"aceptar": false,
 				"texto":
@@ -260,6 +267,7 @@ func evaluar_producto_vencido(personaje: int, producto: Producto) -> Dictionary:
 		DialogosDeCompradores.Personaje.FEDE:
 			confianza[personaje] = maxf(0.0, float(confianza.get(personaje, 0.35)) - 0.25)
 			rumor_vencidos = true
+			rumor_vencidos_de_la_noche = true
 			return {
 				"aceptar": false,
 				"texto":
@@ -868,6 +876,54 @@ func _pedido_tiene(pedido: Venta, id_prod: Producto.Id) -> bool:
 func _sumar_confianza(personaje: int, delta: float, producto_id: Producto.Id) -> void:
 	confianza[personaje] = clampf(float(confianza.get(personaje, 0.35)) + delta, 0.0, 1.0)
 	regalos_dados[personaje] = producto_id
+	regalos_de_la_noche += 1
+
+
+## Mensajes que Enrique Peldaño manda al cierre según las desviaciones reales de esta noche.
+func consumir_reproches_del_jefe() -> Array[String]:
+	var reproches: Array[String] = []
+	if fiado_de_la_noche > 0:
+		reproches.append(
+			(
+				(
+					"Ah, y me llegó el rumor de que anduviste fiando sin ticket anoche ($%d). "
+					+ "El cartel no está de adorno: NO SE FÍA. Que no se vuelva a repetir."
+				)
+				% fiado_de_la_noche
+			)
+		)
+	if quejas_temp_de_la_noche > 0:
+		(
+			reproches
+			. append(
+				(
+					"También me comentaron que quisiste entregar bebidas calientes. "
+					+ "Lo del depósito va a la heladera, no directo a la ventanilla. Qué tan difícil es?"
+				)
+			)
+		)
+	if regalos_de_la_noche > 0:
+		(
+			reproches
+			. append(
+				(
+					"Me faltan unidades que no figuran en ningún ticket. "
+					+ "Si estás regalando mercadería para caerle bien a los vecinos, acá no hacemos caridad."
+				)
+			)
+		)
+	if rumor_vencidos_de_la_noche:
+		reproches.append(
+			(
+				"Un cliente se quejó de que le quisiste encajar un producto vencido. "
+				+ "Si eso se corre por el pueblo me arruinás el negocio."
+			)
+		)
+	fiado_de_la_noche = 0
+	quejas_temp_de_la_noche = 0
+	regalos_de_la_noche = 0
+	rumor_vencidos_de_la_noche = false
+	return reproches
 
 
 func _anotar_indicio(clave: String, texto: String) -> void:

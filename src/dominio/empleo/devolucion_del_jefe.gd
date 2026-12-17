@@ -401,6 +401,12 @@ func _init(jornada: int, partida: Partida) -> void:
 	_mensajes = DevolucionDelJefe.armar(
 		jornada, partida.medios(), partida.antecedentes(), sin_cumplir, partida.llamados(), hechos
 	)
+	var reproches_vivos: Array[String] = partida.memoria.consumir_reproches_del_jefe()
+	if not reproches_vivos.is_empty():
+		var cierre_final: String = _mensajes.pop_back() if _mensajes.size() > 1 else ""
+		_mensajes.append_array(reproches_vivos)
+		if cierre_final != "":
+			_mensajes.append(cierre_final)
 
 
 ## Al terminar la partida la única salida lleva a la pantalla de final si el final la tiene, y si no
