@@ -4,7 +4,7 @@
 extends "res://test/ui/interrupciones/apoyo_del_apaisado_tactil.gd"
 
 const SIN_BARRA := Vector2i(915, 412)
-const APAISADOS: Array[Vector2i] = [CON_BARRA, SIN_BARRA, APAISADO, TABLET]
+const APAISADOS: Array[Vector2i] = [APAISADO_BAJO, CON_BARRA, SIN_BARRA, APAISADO, TABLET]
 const SECCIONES: Array[StringName] = [&"PISTAS", &"FINALES", &"LOGROS"]
 const VERTICAL := Vector2i(390, 844)
 
@@ -121,8 +121,11 @@ func _x_distintas(entradas: Array[BoxContainer]) -> int:
 
 func test_botones_y_campos_llevan_un_borde_de_un_pixel_en_apaisado_tactil() -> void:  # AC-PLY-308
 	var fallas: Array[String] = []
+	var menu := _menu(APAISADOS[0])
+	var vista_del_menu := menu.get_viewport() as SubViewport
 	for tamano: Vector2i in APAISADOS:
-		var pantallas: Array[Node] = [_menu(tamano), _montar(tamano, PAUSA), _logros(tamano)]
+		vista_del_menu.size = tamano
+		var pantallas: Array[Node] = [menu, _montar(tamano, PAUSA), _logros(tamano)]
 		(pantallas[1] as MenuDePausa).mostrar()
 		pantallas.append(_configuraciones(tamano))
 		for hay_sesion: bool in [false, true]:
@@ -381,4 +384,64 @@ func test_controles_reparte_pestanas_volver_y_lista() -> void:  # AC-PLY-307
 			fallas.append("%s Volver mide %.1f" % [tamano, volver.size.x])
 		if segura.end.x - lista.end.x < margen - TOLERANCIA:
 			fallas.append("%s la lista toca el borde derecho" % tamano)
+		var mensaje := pantalla.marco().get_node("Volver").get_parent().get_children()
+		for nodo: Node in mensaje:
+			var etiqueta := nodo as Label
+			if etiqueta != null and etiqueta != pantalla.marco().get_node("Titulo"):
+				var caja_mensaje := etiqueta.get_global_rect()
+				if caja_mensaje.size.y <= 0.0:
+					fallas.append("%s el mensaje de controles no tiene alto" % tamano)
+				if caja_mensaje.intersects(volver):
+					fallas.append("%s el mensaje pisa Volver" % tamano)
 	assert_array(fallas).is_empty()
+
+
+# AC-PLY-307
+func test_logros_y_configuraciones_alojan_volver_en_la_solapa_del_pie_como_en_escritorio() -> void:
+	var fallas: Array[String] = []
+	for cual: String in [LOGROS, CONFIGURACIONES]:
+		_detector.preferir(M.TECLADO_Y_MOUSE)
+		var pc := _montar(ESCRITORIO, cual)
+		pc.call("abrir")
+		await _asentar()
+		fallas.append_array(_volver_en_solapa_del_pie(pc, ESCRITORIO))
+		_detector.preferir(M.TACTIL)
+		for tamano: Vector2i in APAISADOS:
+			var tactil := _montar(tamano, cual)
+			tactil.call("abrir")
+			await _asentar()
+			fallas.append_array(_volver_en_solapa_del_pie(tactil, tamano))
+	assert_array(fallas).is_empty()
+
+
+## La misma relación geométrica que en escritorio: el pie envuelve a «Volver» por abajo y su borde
+## superior cae entre el borde superior e inferior del botón, mientras la lista termina encima.
+func _volver_en_solapa_del_pie(pantalla: Node, tamano: Vector2i) -> Array[String]:
+	var fallas: Array[String] = []
+	var pie := (pantalla.get_node("Fondo/Panel/Pie") as Control).get_global_rect()
+	var volver := (pantalla.get_node("Fondo/Panel/Volver") as Control).get_global_rect()
+	var lista := (pantalla.get_node("Fondo/Panel/Desplazador") as Control).get_global_rect()
+	if not (volver.position.y < pie.position.y and pie.position.y < volver.end.y):
+		fallas.append(
+			(
+				"%s %s: el pie (%s) no corta a la altura de Volver (%s)"
+				% [tamano, pantalla.name, pie, volver]
+			)
+		)
+	if pie.end.y <= volver.end.y + TOLERANCIA:
+		fallas.append(
+			(
+				"%s %s: el borde inferior del pie (%s) no queda debajo de Volver (%s)"
+				% [tamano, pantalla.name, pie, volver]
+			)
+		)
+	if volver.position.x <= pie.position.x or volver.end.x >= pie.end.x:
+		fallas.append("%s %s: Volver queda fuera del ancho del pie" % [tamano, pantalla.name])
+	if lista.end.y > volver.position.y + TOLERANCIA:
+		fallas.append(
+			(
+				"%s %s: la lista (%s) no termina encima de Volver (%s)"
+				% [tamano, pantalla.name, lista, volver]
+			)
+		)
+	return fallas

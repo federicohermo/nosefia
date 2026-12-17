@@ -73,8 +73,10 @@ func _menu(tamano: Vector2i) -> Control:
 
 func test_el_menu_de_inicio_la_pausa_y_la_carga_se_aciertan_y_se_leen() -> void:  # AC-SAV-060
 	var fallas: Array[String] = []
+	var menu := _menu(TAMANOS[0])
+	var vista_del_menu := menu.get_viewport() as SubViewport
 	for tamano: Vector2i in TAMANOS:
-		var menu := _menu(tamano)
+		vista_del_menu.size = tamano
 		var pausa: MenuDePausa = _montar(tamano, PAUSA)
 		pausa.mostrar()
 		var carga: PantallaDeCarga = _montar(tamano, CARGA)
@@ -162,14 +164,14 @@ func test_la_lista_de_configuraciones_se_arrastra_y_volver_no_se_mueve() -> void
 	var ajuste: AjusteDePreferencias = auto_free(AjusteDePreferencias.new())
 	add_child(ajuste)
 	ajuste.aplicar(grande)
-	var pantalla: PantallaDeConfiguraciones = _montar(APAISADO, CONFIGURACIONES)
+	var pantalla: PantallaDeConfiguraciones = _montar(Vector2i(568, 320), CONFIGURACIONES)
 	pantalla.preparar(grande)
 	pantalla.preferencias_cambiadas.connect(func(_p: Preferencias) -> void: _avisos += 1)
 	pantalla.abrir()
 	await _asentar()
 	var lista: ScrollContainer = pantalla.get_node("Fondo/Panel/Desplazador")
 	var volver := (pantalla.get_node("Fondo/Panel/Volver") as Control).get_global_rect()
-	var nombre := (pantalla.filas()[2].get_child(0) as Control).get_global_rect().get_center()
+	var nombre := (pantalla.filas()[0].get_child(0) as Control).get_global_rect().get_center()
 	await _arrastrar(pantalla, nombre, nombre - Vector2(0, 150))
 	assert_int(lista.scroll_vertical).is_greater(0)
 	assert_int(_avisos).is_zero()

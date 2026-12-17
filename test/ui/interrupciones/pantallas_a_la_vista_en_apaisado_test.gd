@@ -4,7 +4,7 @@
 extends "res://test/ui/interrupciones/apoyo_del_apaisado_tactil.gd"
 
 const SIN_BARRA := Vector2i(915, 412)
-const CON_Y_SIN_BARRA: Array[Vector2i] = [CON_BARRA, SIN_BARRA]
+const CON_Y_SIN_BARRA: Array[Vector2i] = [APAISADO_BAJO, CON_BARRA, SIN_BARRA]
 const SECCIONES: Array[StringName] = [&"PISTAS", &"FINALES", &"LOGROS"]
 ## Un teléfono apaisado chico, donde las filas no entran en tres columnas.
 const CHICO := Vector2i(568, 320)
@@ -139,7 +139,132 @@ func _filas_sin_entrar(pantalla: PantallaDeConfiguraciones, tamano: Vector2i) ->
 	var barra := lista.get_v_scroll_bar()
 	if barra.max_value - barra.page > TOLERANCIA:
 		fallas.append("%s la lista todavía se desplaza" % tamano)
+	fallas.append_array(_alineacion_de_columnas(pantalla, tamano))
 	return fallas
+
+
+## En columnas, cada columna alinea el arranque de sus controles y todas las barras tienen el mismo
+## ancho; entre columnas hay más aire que entre los controles de una misma fila.
+func _alineacion_de_columnas(
+	pantalla: PantallaDeConfiguraciones, tamano: Vector2i
+) -> Array[String]:
+	var fallas: Array[String] = []
+	var por_columna: Dictionary = {}
+	var anchos_de_barra: Array[float] = []
+	for fila: Container in pantalla.filas():
+		var col := roundi(fila.get_global_rect().position.x)
+		if not por_columna.has(col):
+			por_columna[col] = []
+		por_columna[col].append(fila)
+		for barra: Node in fila.find_children("*", "Range", false, false):
+			anchos_de_barra.append((barra as Control).get_global_rect().size.x)
+	for col: int in por_columna:
+		var inicio := -1.0
+		for fila: Container in por_columna[col]:
+			var primer_control := (fila.get_child(1) as Control).get_global_rect().position.x
+			if inicio < 0.0:
+				inicio = primer_control
+			elif absf(primer_control - inicio) > TOLERANCIA:
+				fallas.append(
+					(
+						"%s controles desalineados en la columna: %.1f vs %.1f"
+						% [tamano, primer_control, inicio]
+					)
+				)
+	if anchos_de_barra.size() >= 2:
+		var referencia := anchos_de_barra[0]
+		for ancho: float in anchos_de_barra:
+			if absf(ancho - referencia) > TOLERANCIA * 2.0:
+				fallas.append(
+					"%s barras con distinto ancho: %.1f vs %.1f" % [tamano, ancho, referencia]
+				)
+	return fallas
+
+
+func test_el_menu_principal_entra_en_su_marco_con_aire_y_botones_tocables() -> void:  # AC-SAV-060
+	var fallas: Array[String] = []
+	var vista := Telefono.vista(self, CON_Y_SIN_BARRA[0])
+	auto_free(vista)
+	var menu: Control = load(MENU).instantiate()
+	(menu.get("_guardado") as Guardado).ruta = _ruta
+	menu.set("_menu_de_la_web", true)
+	vista.add_child(menu)
+	for con_area_segura: bool in [true, false]:
+		if not con_area_segura:
+			AreaSegura.olvidar()
+		for tamano: Vector2i in CON_Y_SIN_BARRA:
+			vista.size = tamano
+			await _asentar()
+			var arriba := (menu.get_node("Marco/BarraSuperior") as Control).get_global_rect()
+			var abajo := (menu.get_node("Marco/BarraInferior") as Control).get_global_rect()
+			var botones: Array[Button] = []
+			for nodo: Node in menu.get_node("Marco").find_children("*", "Button", true, false):
+				var boton := nodo as Button
+				if boton.is_visible_in_tree():
+					botones.append(boton)
+			for i: int in botones.size():
+				var caja := botones[i].get_global_rect()
+				if minf(caja.size.x, caja.size.y) < DEDO - TOLERANCIA:
+					fallas.append("%s botón mide %s" % [tamano, caja.size])
+				if caja.position.y <= arriba.end.y + TOLERANCIA:
+					fallas.append(
+						(
+							"%s un botón toca o cruza la barra superior: %.1f <= %.1f"
+							% [tamano, caja.position.y, arriba.end.y]
+						)
+					)
+				if caja.end.y >= abajo.position.y - TOLERANCIA:
+					fallas.append(
+						(
+							"%s un botón toca o cruza la barra inferior: %.1f >= %.1f"
+							% [tamano, caja.end.y, abajo.position.y]
+						)
+					)
+				for j: int in range(i + 1, botones.size()):
+					var otra := botones[j].get_global_rect()
+					if caja.grow(1.0).intersects(otra):
+						fallas.append("%s dos botones se tocan o superponen" % tamano)
+	assert_array(fallas).is_empty()
+
+
+func test_la_pantalla_de_carga_entra_entera_sin_cortarse_ni_pisarse() -> void:  # AC-SAV-060
+	var fallas: Array[String] = []
+	for con_area_segura: bool in [true, false]:
+		if not con_area_segura:
+			AreaSegura.olvidar()
+		for tamano: Vector2i in CON_Y_SIN_BARRA:
+			var carga: PantallaDeCarga = _montar(tamano, CARGA)
+			carga.mostrar()
+			carga.pintar(0.5)
+			carga.contar_lectura(0.5)
+			await _asentar()
+			var segura := Telefono.area(tamano).grow(TOLERANCIA)
+			var arriba := (carga.get_node("Marco/BarraSuperior") as Control).get_global_rect()
+			var abajo := (carga.get_node("Marco/BarraInferior") as Control).get_global_rect()
+			var marca := (carga.get_node("Marco/Marca") as Control).get_global_rect()
+			var centro := (carga.get_node("Marco/Centro") as Control).get_global_rect()
+			for ruta_nodo: String in [
+				"Marco/BarraSuperior",
+				"Marco/BarraInferior",
+				"Marco/PuntosIzquierda",
+				"Marco/PuntosDerecha",
+				"Marco/Marca",
+				"Marco/Centro/Borde",
+				"Marco/Centro/Texto",
+				"Marco/Centro/Detalle",
+			]:
+				var caja := (carga.get_node(ruta_nodo) as Control).get_global_rect()
+				if not segura.encloses(caja):
+					fallas.append(
+						"%s %s sale del área segura: %s en %s" % [tamano, ruta_nodo, caja, segura]
+					)
+			if marca.position.y < arriba.end.y - TOLERANCIA:
+				fallas.append("%s la marca pisa la barra superior" % tamano)
+			if centro.position.y < marca.end.y - TOLERANCIA:
+				fallas.append("%s el progreso pisa la marca" % tamano)
+			if centro.end.y > abajo.position.y + TOLERANCIA:
+				fallas.append("%s el progreso pisa la barra inferior" % tamano)
+	assert_array(fallas).is_empty()
 
 
 func test_las_instrucciones_usan_todo_el_alto_y_el_retrato_llena_su_columna() -> void:  # AC-SHF-162

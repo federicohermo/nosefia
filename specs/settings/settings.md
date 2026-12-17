@@ -463,13 +463,14 @@ preferencias y asignaciones. Volver al menú y empezar un nuevo juego NO DEBEN t
 MIENTRAS la pantalla usa el diseño táctil ([`player-actions`](../player-actions/player-actions.md),
 BR-PLY-100), Configuraciones DEBE usar un diseño en columna: el nombre de cada fila arriba de sus
 controles, y los controles a lo ancho de la pantalla. En apaisado táctil las filas DEBEN
-repartirse en dos o tres columnas, con el nombre de cada fila a la izquierda de sus controles, de
-modo que todas entren sin desplazarse y «Volver» quede abajo a la derecha, sin tapar ninguna
-(BR-PLY-101 de [`player-actions`](../player-actions/player-actions.md)); se usan las menos
-columnas que lo logran. SI no entran en tres, ENTONCES quedan en una columna, con el nombre arriba
-y a lo sumo un ancho de lectura, y la lista se desplaza. En un teléfono de 390×844 puntos, y en
-apaisado táctil de 844×390 y de 1180×820, cada barra y cada botón DEBE medir al menos 44×44
-puntos, y el texto al menos 16 puntos. Con la letra de siempre, en 390×844 la lista DEBE entrar entera, sin desplazarse. El lugar
+repartirse en dos o tres columnas alineadas, con el nombre de cada fila a la izquierda de sus
+controles —todos los controles de una columna arrancando en el mismo borde izquierdo y las barras del
+mismo ancho—, de modo que todas entren sin desplazarse y «Volver» quede abajo a la derecha en la
+solapa del pie del marco, sin tapar ninguna (BR-PLY-101 de [`player-actions`](../player-actions/player-actions.md));
+se usan las menos columnas que lo logran. SI no entran en tres, ENTONCES quedan en una columna, con
+el nombre arriba y a lo sumo un ancho de lectura, y la lista se desplaza. En un teléfono de 390×844
+puntos, y en apaisado táctil de 863×308, 844×390 y de 1180×820, cada barra y cada botón DEBE medir al
+menos 44×44 puntos, y el texto al menos 16 puntos. Con la letra de siempre, en 390×844 la lista DEBE entrar entera, sin desplazarse. El lugar
 del bloque y su aire son los de BR-PLY-098 de
 [`player-actions`](../player-actions/player-actions.md). «Volver» DEBE quedar al pie del bloque, o abajo a la derecha en apaisado táctil,
 quieto mientras la lista se desplaza. Nada DEBE salirse a lo ancho, tampoco con la letra al máximo
@@ -1081,9 +1082,10 @@ modo de entrada cambia ENTONCES sigue esperando el botón de esa acción, en la 
 
 ### AC-CFG-083 — Las filas entran sin desplazar en apaisado táctil *(verifica BR-CFG-047)*
 
-DADO Configuraciones con el modo táctil en 915×340 y en 915×412 ENTONCES cada barra y cada botón de
-cada fila se ve entero dentro de la lista, sin desplazarla, mide al menos 44×44 puntos, queda dentro
-del área segura y no pisa «Volver». DADO ocho filas de 44 puntos ENTONCES se usan las menos
+DADO Configuraciones con el modo táctil en 863×308, 915×340 y en 915×412 ENTONCES cada barra y cada
+botón de cada fila se ve entero dentro de la lista, sin desplazarla, mide al menos 44×44 puntos, queda
+dentro del área segura, los controles de cada columna arrancan alineados con las barras del mismo
+ancho, y ningún control pisa «Volver». DADO ocho filas de 44 puntos ENTONCES se usan las menos
 columnas, entre dos y tres, en que entran con «Volver» abajo a la derecha, y ninguna si no entran en
 tres. DADO Configuraciones con el modo táctil en 568×320, donde las filas, medidas con el ancho de su
 celda, no entran en tres columnas, ENTONCES quedan en una columna, con el nombre de cada fila arriba

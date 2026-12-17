@@ -928,7 +928,13 @@ func _ajustar_al_viewport() -> void:
 		var caja := (
 			_caja_vertical(MARGENES_VERTICALES[nombre]) if _vertical else _cajas_en_apaisado[nombre]
 		)
-		if _lateral and nombre == "Volver":
+		if _lateral and nombre == "Cabecera":
+			caja = _caja_vertical(Vector4(40, 0, -40, 102))
+		elif _lateral and nombre == "Titulo":
+			caja = _caja_vertical(Vector4(62, 7, -52, 91))
+		elif _lateral and nombre == "Pie":
+			caja = Rect2(40.0, _marco.size.y + 4.0, _marco.size.x - 80.0, 42.0)
+		elif _lateral and nombre == "Volver":
 			caja = _caja_lateral_de_volver()
 		_poner(_marco.get_node(nombre), caja)
 	_flecha.position = CAJA_DE_LA_FLECHA.position
@@ -957,7 +963,7 @@ func _caja_vertical(margenes: Vector4) -> Rect2:
 ## VOLVER al pie de la columna de la izquierda.
 func _caja_lateral_de_volver() -> Rect2:
 	var tocable := LienzoDelTelefono.LADO_TOCABLE
-	var abajo := _marco.size.y - LienzoDelTelefono.ABAJO_DEL_CONTENIDO
+	var abajo := _marco.size.y
 	var ancho := LienzoDelTelefono.ANCHO_DE_LA_BARRA_LATERAL
 	return Rect2(LienzoDelTelefono.MARGEN_DEL_CONTENIDO, abajo - tocable, ancho, tocable)
 
@@ -1019,18 +1025,21 @@ func _acomodar_el_pie() -> void:
 func _acomodar_la_columna_lateral() -> void:
 	var izquierda := LienzoDelTelefono.MARGEN_DEL_CONTENIDO
 	var ancho := LienzoDelTelefono.ANCHO_DE_LA_BARRA_LATERAL
-	var arriba := LienzoDelTelefono.ARRIBA_DEL_CONTENIDO
+	var arriba := 110.0
 	var barra := Rect2(izquierda, arriba, ancho, _barra.get_combined_minimum_size().y)
 	_poner(_barra, barra)
-	var desde := barra.end.y + SEPARACION_DEL_PIE_VERTICAL
-	var hasta := _caja_lateral_de_volver().position.y - SEPARACION_DEL_PIE_VERTICAL
+	var volver := _caja_lateral_de_volver()
+	var hueco := volver.position.y - barra.end.y
+	var margen_mensaje := minf(SEPARACION_DEL_PIE_VERTICAL, maxf(0.0, (hueco - 48.0) / 2.0))
+	var desde := barra.end.y + margen_mensaje
+	var hasta := volver.position.y - margen_mensaje
 	_mensaje.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_mensaje.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_mensaje.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_poner(_mensaje, Rect2(izquierda, desde, ancho, hasta - desde))
+	_poner(_mensaje, Rect2(izquierda, desde, ancho, maxf(1.0, hasta - desde)))
 	var a_la_derecha := izquierda + ancho + LienzoDelTelefono.MARGEN
 	var libre := _marco.size.x - a_la_derecha - izquierda
-	var alto := _marco.size.y - arriba - LienzoDelTelefono.ABAJO_DEL_CONTENIDO
+	var alto := _marco.size.y - arriba
 	_caja_de_la_lista = Rect2(a_la_derecha, arriba, libre, alto)
 
 

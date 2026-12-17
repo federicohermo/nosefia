@@ -24,7 +24,9 @@ const APAISADO := Vector2i(844, 390)
 const TABLET := Vector2i(1180, 820)
 ## Un teléfono apaisado con la barra del navegador: su lado corto mide 340 puntos.
 const CON_BARRA := Vector2i(915, 340)
-const TAMANOS: Array[Vector2i] = [APAISADO, TABLET, CON_BARRA]
+## Un teléfono apaisado en Chrome Custom Tab: 863×308 puntos.
+const APAISADO_BAJO := Vector2i(863, 308)
+const TAMANOS: Array[Vector2i] = [APAISADO_BAJO, APAISADO, TABLET, CON_BARRA]
 const ESCRITORIO := Vector2i(1920, 1080)
 ## El lado mínimo de lo que se toca y la letra mínima de lo que se lee, en puntos.
 const DEDO := 44.0

@@ -56,6 +56,8 @@ const INCLINACION_QUE_CUENTA := 0.5
 ## En vertical el nombre ocupa su renglón: con esto menos que el ancho del marco, que en una tablet
 ## supera el del lienzo, no entra ningún control a su lado.
 const MARGEN_DEL_NOMBRE_VERTICAL := 180.0
+## Separación horizontal entre columnas en apaisado táctil: el doble que entre controles.
+const SEPARACION_DE_COLUMNAS_APAISADA := 48.0
 
 @export var _marco: Control
 @export var _titulo: Label
@@ -361,31 +363,36 @@ func _acomodar(disponible: Vector2, vertical: bool) -> void:
 	_grilla.add_theme_constant_override(
 		&"v_separation", int(LienzoDelTelefono.SEPARACION) if vertical else _separacion_de_las_filas
 	)
-	_grilla.add_theme_constant_override(&"h_separation", int(LienzoDelTelefono.SEPARACION))
+	_grilla.add_theme_constant_override(
+		&"h_separation",
+		int(SEPARACION_DE_COLUMNAS_APAISADA) if _columnas > 1 else int(LienzoDelTelefono.SEPARACION)
+	)
 	_filas.alignment = (
-		BoxContainer.ALIGNMENT_BEGIN if _en_apaisado else BoxContainer.ALIGNMENT_CENTER
+		BoxContainer.ALIGNMENT_BEGIN
+		if (_en_apaisado and _columnas == 1)
+		else BoxContainer.ALIGNMENT_CENTER
 	)
 	var letra := LienzoDelTelefono.LETRA_DE_LECTURA
 	var tocable := Vector2.ONE * LienzoDelTelefono.LADO_TOCABLE
 	var tamano_del_nombre := Vector2(_marco.size.x - MARGEN_DEL_NOMBRE_VERTICAL, 0)
-	var ancho_de_la_celda := 0.0
+	var ancho_libre := 0.0
 	if _en_apaisado:
 		var barra := _desplazador.get_v_scroll_bar().get_combined_minimum_size().x
 		tamano_del_nombre.x = _desplazador.offset_right - _desplazador.offset_left
 		tamano_del_nombre.x += _marco.size.x - barra
-		var separaciones := (_columnas - 1) * LienzoDelTelefono.SEPARACION
 		# La lista recorta en píxeles enteros: sin un borde libre a la derecha, el último botón
 		# pierde el suyo.
 		var borde := float(LienzoDelTelefono.borde_en(_marco.scale.x))
-		ancho_de_la_celda = (tamano_del_nombre.x - borde - separaciones) / _columnas
+		ancho_libre = tamano_del_nombre.x - borde
 	if _columnas > 1:
 		tamano_del_nombre.x = 0.0
 	for valor: Label in _valores:
 		valor.autowrap_mode = (
 			TextServer.AUTOWRAP_WORD_SMART if _columnas > 1 else TextServer.AUTOWRAP_OFF
 		)
-	for fila: Container in filas():
-		fila.custom_minimum_size.x = ancho_de_la_celda if _columnas > 1 else 0.0
+	var todas := filas()
+	for fila: Container in todas:
+		fila.custom_minimum_size.x = 0.0
 		# En una celda angosta los controles de la fila van más juntos.
 		fila.add_theme_constant_override(
 			&"h_separation",
@@ -396,40 +403,60 @@ func _acomodar(disponible: Vector2, vertical: bool) -> void:
 		for hijo: Control in fila.get_children().slice(1):
 			var tamano := Vector2.ZERO if hijo is Label else tocable
 			LienzoDeManada.agrandar_al_tacto(hijo, disponible, tamano, letra)
+	if _columnas > 1:
+		_alinear_columnas(todas, ancho_libre)
 	LienzoDeManada.agrandar_al_tacto(_volver, disponible, Vector2(0, tocable.y), letra)
 	LienzoDeManada.agrandar_al_tacto(
 		_titulo, disponible, Vector2.ZERO, LienzoDelTelefono.LETRA_DE_TITULO
 	)
 
 
-## La lista, con `_columnas`: en columnas llega al pie, donde «Volver» ocupa la celda libre de la
-## última fila; en una sola columna, con el ancho de lectura, deja libre el lugar de «Volver».
+## Alinea los controles de cada columna en el mismo borde izquierdo y reparte el ancho restante en
+## partes iguales para que todas las barras midan lo mismo.
+func _alinear_columnas(todas: Array[Container], ancho_libre: float) -> void:
+	var nombres_por_columna: Array[float] = []
+	nombres_por_columna.resize(_columnas)
+	nombres_por_columna.fill(0.0)
+	for indice: int in todas.size():
+		var col := indice % _columnas
+		var nombre := todas[indice].get_child(0) as Label
+		nombres_por_columna[col] = maxf(
+			nombres_por_columna[col], nombre.get_combined_minimum_size().x
+		)
+	var total_nombres := 0.0
+	for ancho: float in nombres_por_columna:
+		total_nombres += ancho
+	var separaciones := (_columnas - 1) * SEPARACION_DE_COLUMNAS_APAISADA
+	var ancho_de_controles := (ancho_libre - separaciones - total_nombres) / _columnas
+	for indice: int in todas.size():
+		var col := indice % _columnas
+		var fila := todas[indice]
+		var nombre := fila.get_child(0) as Label
+		nombre.custom_minimum_size.x = nombres_por_columna[col]
+		fila.custom_minimum_size.x = nombres_por_columna[col] + ancho_de_controles
+
+
+## La lista, con `_columnas`: siempre termina encima de «Volver», que vive en la solapa del pie.
 func _repartir_la_lista() -> void:
 	var ancho_de_la_lista := INF if _columnas > 1 else LienzoDelTelefono.ANCHO_DE_LECTURA
 	MarcoDeMenu.repartir_con_barra_lateral(
 		_marco, _desplazador, _volver, ancho_de_la_lista, true, false
 	)
-	if _columnas > 1:
-		_desplazador.offset_bottom = -LienzoDelTelefono.ABAJO_DEL_CONTENIDO
 
 
 ## En apaisado táctil, cuántas columnas hacen falta para que las filas entren sin desplazarse, con
 ## «Volver» abajo a la derecha. Cada fila se mide con el ancho de su celda, que parte sus controles
 ## en renglones. Una sola, con el nombre arriba, si no entran en tres.
 func _columnas_que_entran(disponible: Vector2, vertical: bool) -> int:
-	var alto := _marco.size.y
-	alto -= LienzoDelTelefono.ARRIBA_DEL_CONTENIDO + LienzoDelTelefono.ABAJO_DEL_CONTENIDO
 	for columnas: int in range(
 		LienzoDelTelefono.COLUMNAS_MINIMAS, LienzoDelTelefono.COLUMNAS_MAXIMAS + 1
 	):
 		_columnas = columnas
 		_repartir_la_lista()
 		_acomodar(disponible, vertical)
+		var alto := _marco.size.y + _desplazador.offset_bottom - _desplazador.offset_top
 		var entran := LienzoDelTelefono.columnas_que_entran(
-			_grilla.get_child_count(),
-			_alto_de_la_fila_mas_alta(),
-			alto,
-			LienzoDelTelefono.LADO_TOCABLE
+			_grilla.get_child_count(), _alto_de_la_fila_mas_alta(), alto, 0.0
 		)
 		if entran == columnas:
 			return columnas

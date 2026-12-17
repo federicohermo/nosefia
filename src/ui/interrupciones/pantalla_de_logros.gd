@@ -470,7 +470,7 @@ func _repartir_en_la_barra_lateral() -> void:
 	alto += (_SECCIONES.size() - 1) * LienzoDelTelefono.SEPARACION
 	_barra.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	_barra.offset_left = izquierda
-	_barra.offset_top = LienzoDelTelefono.ARRIBA_DEL_CONTENIDO
+	_barra.offset_top = _desplazador.offset_top
 	_barra.offset_right = izquierda + LienzoDelTelefono.ANCHO_DE_LA_BARRA_LATERAL
 	_barra.offset_bottom = _barra.offset_top + alto
 

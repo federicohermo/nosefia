@@ -13,6 +13,7 @@ const UNIDADES_POR_PUNTO := 3.0
 ## Lo más angosto que es el lienzo: el ancho de un teléfono de 320 puntos. En uno más angosto el
 ## lienzo se achica entero, para que entre.
 const ANCHO := 960.0
+const ALTO_MINIMO_APAISADO := 900.0
 ## 16 puntos: la letra más chica que se lee sin zoom.
 const LETRA_DE_LECTURA := 48
 const LETRA_DE_TITULO := 64
@@ -96,7 +97,7 @@ static func columnas_que_entran(
 	for columnas: int in range(COLUMNAS_MINIMAS, COLUMNAS_MAXIMAS + 1):
 		var renglones := ceili(float(filas) / columnas)
 		var ocupado := renglones * alto_de_la_fila + (renglones - 1) * separacion
-		if filas % columnas == 0:
+		if al_pie > 0.0 and filas % columnas == 0:
 			ocupado += separacion + al_pie
 		if ocupado <= alto:
 			return columnas
@@ -176,7 +177,8 @@ static func _bordes_de(estilo: StyleBoxFlat) -> Array:
 ## pantalla, no el del área segura: la isla o el indicador de inicio no achican las letras.
 static func escala_en(pantalla: Vector2) -> float:
 	var por_punto := AreaSegura.pixeles_por_punto(pantalla) / UNIDADES_POR_PUNTO
-	return minf(por_punto, minf(pantalla.x, pantalla.y) / ANCHO)
+	var minimo := ANCHO if es_vertical(pantalla) else ALTO_MINIMO_APAISADO
+	return minf(por_punto, minf(pantalla.x, pantalla.y) / minimo)
 
 
 ## Lo que en el lienzo de `marco` dejan libre la franja de arriba y los botones de acción, con

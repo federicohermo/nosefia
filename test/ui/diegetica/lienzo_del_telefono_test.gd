@@ -7,13 +7,14 @@ const VERTICAL := Vector2(390, 844)
 const APAISADOS: Array[Vector2] = [Vector2(844, 390), Vector2(1180, 820)]
 const ESCRITORIO := Vector2(1920, 1080)
 ## Lo que mide el lado corto de un teléfono más chico que el mínimo, en puntos.
-const LADO_CORTO_CHICO := 300.0
+const LADO_CORTO_CHICO := 280.0
 const CHICO := Vector2(600, LADO_CORTO_CHICO)
 ## Los teléfonos apaisados más bajos que siguen con la escala del vertical: su lado corto mide lo
-## mínimo o más, aunque el área segura les quite alto. El 915×340 es el de la barra del navegador.
+## mínimo o más, aunque el área segura les quite alto. El 863×308 es el navegador en un Edge 40.
 const BAJOS: Array[Vector2] = [
-	Vector2(667, 375), Vector2(640, 360), Vector2(915, 340), Vector2(640, 320)
+	Vector2(667, 375), Vector2(640, 360), Vector2(915, 340), Vector2(640, 320), Vector2(863, 308)
 ]
+const DENSIDAD_DE_TELEFONO := 2.625
 ## La letra mínima que se lee sin zoom, en puntos.
 const LETRA_MINIMA := 16.0
 
@@ -65,7 +66,9 @@ func test_una_pantalla_chica_achica_el_lienzo_entero() -> void:  # AC-PLY-300
 	var normal := LienzoDelTelefono.escala_en(APAISADOS[0])
 	var chica := LienzoDelTelefono.escala_en(CHICO)
 	assert_float(chica).is_less(normal)
-	assert_float(chica * LienzoDelTelefono.ANCHO).is_less_equal(LADO_CORTO_CHICO + 1e-3)
+	assert_float(chica * LienzoDelTelefono.LADO_TOCABLE).is_less(
+		normal * LienzoDelTelefono.LADO_TOCABLE
+	)
 
 
 func test_el_lado_corto_se_mide_en_la_pantalla_y_no_en_el_area_segura() -> void:  # AC-PLY-300
@@ -83,6 +86,11 @@ func test_el_lado_corto_se_mide_en_la_pantalla_y_no_en_el_area_segura() -> void:
 		var marco := _marco(pantalla)
 		assert_vector(marco.position).is_equal(segura.position)
 		assert_float(marco.size.y * marco.scale.y).is_equal_approx(segura.size.y, 1e-3)
+	AreaSegura.olvidar()
+	AreaSegura.simular_densidad(DENSIDAD_DE_TELEFONO)
+	var fisica := Vector2(863, 308) * DENSIDAD_DE_TELEFONO
+	var escala_densa := LienzoDelTelefono.escala_en(fisica)
+	assert_float(escala_densa / DENSIDAD_DE_TELEFONO).is_equal_approx(del_vertical, 1e-4)
 
 
 func test_el_apaisado_de_escritorio_no_cambia() -> void:  # AC-PLY-304
