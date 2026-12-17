@@ -38,12 +38,14 @@ cull_mode = 2
 albedo_color = Color(0.86, 0.92, 0.96, 1)
 metallic = 0.12
 roughness = 0.42
+texture_filter = 2
 
 [sub_resource type="StandardMaterial3D" id="freezer_borde_via"]
 cull_mode = 2
 albedo_color = Color(0.085, 0.2, 0.39, 1)
 metallic = 0.12
 roughness = 0.42
+texture_filter = 2
 
 [sub_resource type="BoxShape3D" id="losa_del_techo_continuo"]
 size = Vector3(10.35, 0.03, 14.15)
@@ -100,9 +102,11 @@ points = PackedVector3Array(0.320000000, 1.025000000, 0.310000000, 0.320000000, 
 points = PackedVector3Array(0.240000000, 0.045000000, -0.245000000, 0.205000000, 0.045000000, -0.280000000, -0.205000000, 0.045000000, -0.280000000, -0.240000000, 0.045000000, -0.245000000, -0.240000000, 0.045000000, 0.245000000, -0.205000000, 0.045000000, 0.280000000, 0.205000000, 0.045000000, 0.280000000, 0.240000000, 0.045000000, 0.245000000, 0.186500000, 0.130000000, -0.199500000, 0.159500000, 0.130000000, -0.226500000, -0.159500000, 0.130000000, -0.226500000, -0.186500000, 0.130000000, -0.199500000, -0.186500000, 0.130000000, 0.199500000, -0.159500000, 0.130000000, 0.226500000, 0.159500000, 0.130000000, 0.226500000, 0.186500000, 0.130000000, 0.199500000)
 
 [sub_resource type="StandardMaterial3D" id="fondo_del_contenedor_material"]
+cull_mode = 2
 albedo_color = Color(0.008, 0.008, 0.01, 1)
 roughness = 1.0
 metallic_specular = 0.0
+texture_filter = 2
 
 [sub_resource type="PlaneMesh" id="fondo_del_contenedor_malla"]
 material = SubResource("fondo_del_contenedor_material")

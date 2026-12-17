@@ -48,6 +48,7 @@ var _ocultos: Array[GeometryInstance3D] = []
 ## devuelve vacíos.
 var _sin_cuadros: Array[AnimatedSprite3D] = []
 var _vistos: Dictionary = {}
+var _huellas: Dictionary[Variant, Variant] = {}
 var _total := 0
 ## Con cola, el progreso es tiempo sobre tiempo estimado: destapar y enlazar no duran lo mismo,
 ## y cuánto dura enlazar depende del caché del navegador.
@@ -329,18 +330,26 @@ func _process(_delta: float) -> void:
 		var objeto: GeometryInstance3D = _pendientes.pop_back()
 		objeto.visible = true
 		for material: Variant in _materiales_de(objeto):
-			# En una copia, la clase compila sólo el material por defecto de una superficie sin el
-			# suyo. Contarla por cada combinación dejaba una sola copia por cuadro.
-			if material is String and _firmas.has(objeto) and _superficies_con_material(objeto):
+			# En una copia o con variantes unificadas, la clase compila sólo el material por
+			# defecto de una superficie sin el suyo.
+			if (
+				material is String
+				and (_firmas.has(objeto) or _unificadas)
+				and _superficies_con_material(objeto)
+			):
 				continue
 			# Un mismo material compila otra variante en cada combinación de luces y sondas, y dos
 			# materiales con la misma huella compilan la misma.
-			var clave: Variant = (
-				[_huella(material), _firmas[objeto]] if _firmas.has(objeto) else material
-			)
+			var clave: Variant
+			if _firmas.has(objeto):
+				clave = [_huella_de(material), _firmas[objeto]]
+			elif _unificadas:
+				clave = [_huella_de(material), objeto.get_class(), objeto.gi_mode]
+			else:
+				clave = material
 			# Sin luz no hay combinación: unificadas, sólo la clase de objeto cambia el programa.
 			if _firmas.has(objeto) and _unificadas and _sin_luz(material):
-				clave = [_huella(material), objeto.get_class()]
+				clave = [_huella_de(material), objeto.get_class()]
 			if not _vistos.has(clave):
 				nuevos += 1
 			_vistos[clave] = true
@@ -495,6 +504,12 @@ static func _formato_de(malla: Mesh) -> Array:
 	return formato
 
 
+func _huella_de(material: Variant) -> Variant:
+	if not _huellas.has(material):
+		_huellas[material] = _huella(material)
+	return _huellas[material]
+
+
 static func _huella(material: Variant) -> Variant:
 	if material is ShaderMaterial:
 		return (material as ShaderMaterial).shader
@@ -572,10 +587,7 @@ func _puntos_a_recorrer(fuentes: Array, altura: Vector2, volumen: AABB) -> Array
 	for reflejo: ReflectionProbe in _reflejos:
 		if is_instance_valid(reflejo) and not _unificadas:
 			sondas.append(_caja_de_la_sonda(reflejo))
-	var luces: Array[Light3D] = _luces.filter(
-		func(luz: Light3D) -> bool:
-			return not _unificadas or luz.shadow_enabled or luz is AreaLight3D
-	)
+	var luces: Array[Light3D] = _luces_de_firma() if _unificadas else _luces
 	for indice: int in sondas.size():
 		for otra: int in range(indice + 1, sondas.size()):
 			var desde := sondas[indice].position.max(sondas[otra].position)
@@ -920,6 +932,8 @@ func _caja_en_mundo(objeto: GeometryInstance3D) -> AABB:
 ## Una vista por programa: sin luces, dos objetos con el mismo programa compilan lo mismo aunque
 ## cambie su malla, y cada vista cuesta un cuadro entero de la carga.
 func _agregar_vistas_sin_luces() -> void:
+	if _unificadas and _luces_de_firma().is_empty():
+		return
 	var sondas: Array[AABB] = []
 	for reflejo: ReflectionProbe in _reflejos:
 		sondas.append(_caja_de_la_sonda(reflejo))
@@ -1052,6 +1066,7 @@ func _pasar_a_oscuras(escena: Node3D) -> void:
 	_ocultos.clear()
 	_luces.clear()
 	_vistos.clear()
+	_huellas.clear()
 	_total = 0
 	_fin_del_destape = -1
 	_cola_al_destapar = 0
