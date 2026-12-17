@@ -407,9 +407,7 @@ static func _sortear_amplio(
 
 	var por_sortear: int = maxi(0, tipos - obligatorios.size() - ultimos.size())
 	for paso: int in range(por_sortear):
-		# Mezcla favoritos del personaje con comodines de todo el catálogo para variedad real.
-		var usar_comodin: bool = paso == por_sortear - 1 and azar.randf() < 0.6
-		var bolsa: Array = todo_el_local if usar_comodin or favoritos.is_empty() else favoritos
+		var bolsa: Array = favoritos if not favoritos.is_empty() else todo_el_local
 		if paso == 0 and obligatorios.is_empty() and forma.has("no_primero"):
 			var filtrada: Array = bolsa.filter(
 				func(id: Producto.Id) -> bool: return not id in forma["no_primero"]
