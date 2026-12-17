@@ -58,7 +58,7 @@ func test_al_soltar_la_lista_sigue_un_rato() -> void:  # AC-PLY-302, AC-CFG-081
 	var pantalla := _configuraciones()
 	await _asentar()
 	var lista := _lista_de(pantalla)
-	var nombre := (pantalla.filas()[2].get_child(0) as Control).get_global_rect().get_center()
+	var nombre := (pantalla.filas()[0].get_child(0) as Control).get_global_rect().get_center()
 	await _arrastrar(pantalla, nombre, nombre - Vector2(0, 150))
 	var al_soltar := lista.scroll_vertical
 	await _asentar()

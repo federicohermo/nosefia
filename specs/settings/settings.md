@@ -1085,7 +1085,9 @@ DADO Configuraciones con el modo táctil en 915×340 y en 915×412 ENTONCES cada
 cada fila se ve entero dentro de la lista, sin desplazarla, mide al menos 44×44 puntos, queda dentro
 del área segura y no pisa «Volver». DADO ocho filas de 44 puntos ENTONCES se usan las menos
 columnas, entre dos y tres, en que entran con «Volver» abajo a la derecha, y ninguna si no entran en
-tres.
+tres. DADO Configuraciones con el modo táctil en 568×320, donde las filas, medidas con el ancho de su
+celda, no entran en tres columnas, ENTONCES quedan en una columna, con el nombre de cada fila arriba
+de sus controles, y la lista no llega a «Volver».
 
 ## No objetivos
 

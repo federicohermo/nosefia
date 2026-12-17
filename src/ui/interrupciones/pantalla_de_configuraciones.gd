@@ -343,13 +343,8 @@ func _ajustar_al_viewport() -> void:
 	_en_apaisado = LienzoDelTelefono.es_apaisada_tactil(disponible)
 	_columnas = 1
 	if _en_apaisado:
-		_columnas = _columnas_que_entran()
-		var ancho_de_la_lista := INF if _columnas > 1 else LienzoDelTelefono.ANCHO_DE_LECTURA
-		MarcoDeMenu.repartir_con_barra_lateral(
-			_marco, _desplazador, _volver, ancho_de_la_lista, true, false
-		)
-		if _columnas > 1:
-			_desplazador.offset_bottom = -LienzoDelTelefono.ABAJO_DEL_CONTENIDO
+		_columnas = _columnas_que_entran(disponible, vertical)
+		_repartir_la_lista()
 	_acomodar(disponible, vertical)
 	_centrar_el_bloque()
 	if vertical and not _en_vertical:
@@ -407,15 +402,76 @@ func _acomodar(disponible: Vector2, vertical: bool) -> void:
 	)
 
 
+## La lista, con `_columnas`: en columnas llega al pie, donde «Volver» ocupa la celda libre de la
+## última fila; en una sola columna, con el ancho de lectura, deja libre el lugar de «Volver».
+func _repartir_la_lista() -> void:
+	var ancho_de_la_lista := INF if _columnas > 1 else LienzoDelTelefono.ANCHO_DE_LECTURA
+	MarcoDeMenu.repartir_con_barra_lateral(
+		_marco, _desplazador, _volver, ancho_de_la_lista, true, false
+	)
+	if _columnas > 1:
+		_desplazador.offset_bottom = -LienzoDelTelefono.ABAJO_DEL_CONTENIDO
+
+
 ## En apaisado táctil, cuántas columnas hacen falta para que las filas entren sin desplazarse, con
-## «Volver» abajo a la derecha. Una sola, con el nombre arriba, si no entran en tres.
-func _columnas_que_entran() -> int:
+## «Volver» abajo a la derecha. Cada fila se mide con el ancho de su celda, que parte sus controles
+## en renglones. Una sola, con el nombre arriba, si no entran en tres.
+func _columnas_que_entran(disponible: Vector2, vertical: bool) -> int:
 	var alto := _marco.size.y
 	alto -= LienzoDelTelefono.ARRIBA_DEL_CONTENIDO + LienzoDelTelefono.ABAJO_DEL_CONTENIDO
-	var lado := LienzoDelTelefono.LADO_TOCABLE
-	return maxi(
-		LienzoDelTelefono.columnas_que_entran(_grilla.get_child_count(), lado, alto, lado), 1
-	)
+	for columnas: int in range(
+		LienzoDelTelefono.COLUMNAS_MINIMAS, LienzoDelTelefono.COLUMNAS_MAXIMAS + 1
+	):
+		_columnas = columnas
+		_repartir_la_lista()
+		_acomodar(disponible, vertical)
+		var entran := LienzoDelTelefono.columnas_que_entran(
+			_grilla.get_child_count(),
+			_alto_de_la_fila_mas_alta(),
+			alto,
+			LienzoDelTelefono.LADO_TOCABLE
+		)
+		if entran == columnas:
+			return columnas
+	return 1
+
+
+## Lo que mide la fila más alta con su celda ya puesta. Mientras la pantalla está oculta los
+## contenedores no acomodan a sus hijos: el reparto en renglones se calcula con lo que miden.
+func _alto_de_la_fila_mas_alta() -> float:
+	var mas_alta := 0.0
+	for fila: Container in filas():
+		mas_alta = maxf(mas_alta, _alto_en_renglones(fila, fila.custom_minimum_size.x))
+	return mas_alta
+
+
+## Lo que mide `fila` en `ancho`: sus hijos van en un renglón hasta que el siguiente no entra.
+func _alto_en_renglones(fila: Container, ancho: float) -> float:
+	var entre_controles := float(fila.get_theme_constant(&"h_separation"))
+	var entre_renglones := float(fila.get_theme_constant(&"v_separation"))
+	var alto := 0.0
+	var largo := 0.0
+	var del_renglon := 0.0
+	for hijo: Control in fila.get_children():
+		var minimo := _minimo_de(hijo)
+		if del_renglon > 0.0 and largo + entre_controles + minimo.x > ancho:
+			alto += del_renglon + entre_renglones
+			largo = 0.0
+			del_renglon = 0.0
+		largo += minimo.x if del_renglon == 0.0 else entre_controles + minimo.x
+		del_renglon = maxf(del_renglon, minimo.y)
+	return alto + del_renglon
+
+
+## Lo que pide `hijo`. El alto de un texto que parte sus palabras depende del ancho que le toque:
+## acá cuenta como un renglón, y comparte el suyo con los botones de la fila.
+func _minimo_de(hijo: Control) -> Vector2:
+	var minimo := hijo.get_combined_minimum_size()
+	var texto := hijo as Label
+	if texto != null and texto.autowrap_mode != TextServer.AUTOWRAP_OFF:
+		var letra := texto.get_theme_font_size(&"font_size")
+		minimo.y = texto.get_theme_font(&"font").get_height(letra)
+	return minimo
 
 
 ## En vertical, el título, las filas y «Volver» son un bloque centrado.

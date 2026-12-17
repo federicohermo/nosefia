@@ -6,6 +6,8 @@ extends "res://test/ui/interrupciones/apoyo_del_apaisado_tactil.gd"
 const SIN_BARRA := Vector2i(915, 412)
 const CON_Y_SIN_BARRA: Array[Vector2i] = [CON_BARRA, SIN_BARRA]
 const SECCIONES: Array[StringName] = [&"PISTAS", &"FINALES", &"LOGROS"]
+## Un teléfono apaisado chico, donde las filas no entran en tres columnas.
+const CHICO := Vector2i(568, 320)
 
 
 func _logros_descubiertos(tamano: Vector2i) -> PantallaDeLogros:
@@ -68,6 +70,46 @@ func test_las_filas_de_configuraciones_entran_sin_desplazar_y_se_aciertan() -> v
 			pantalla.abrir()
 			await _asentar()
 			fallas.append_array(_filas_sin_entrar(pantalla, tamano))
+	assert_array(fallas).is_empty()
+
+
+## Cuántas columnas ocupan las filas de Configuraciones: las posiciones distintas de su borde
+## izquierdo.
+func _columnas_de(pantalla: PantallaDeConfiguraciones) -> int:
+	var izquierdos := {}
+	for fila: Container in pantalla.filas():
+		izquierdos[roundi(fila.get_global_rect().position.x)] = true
+	return izquierdos.size()
+
+
+func test_configuraciones_usa_las_columnas_en_que_las_filas_reales_entran() -> void:  # AC-CFG-083
+	var fallas: Array[String] = []
+	for tamano: Vector2i in CON_Y_SIN_BARRA:
+		var pantalla: PantallaDeConfiguraciones = _montar(tamano, CONFIGURACIONES)
+		pantalla.preparar(_preferencias())
+		pantalla.abrir()
+		await _asentar()
+		var columnas := _columnas_de(pantalla)
+		if (
+			columnas < LienzoDelTelefono.COLUMNAS_MINIMAS
+			or columnas > LienzoDelTelefono.COLUMNAS_MAXIMAS
+		):
+			fallas.append("%s usa %d columnas" % [tamano, columnas])
+	var chico: PantallaDeConfiguraciones = _montar(CHICO, CONFIGURACIONES)
+	chico.preparar(_preferencias())
+	chico.abrir()
+	await _asentar()
+	if _columnas_de(chico) != 1:
+		fallas.append("%s usa %d columnas" % [CHICO, _columnas_de(chico)])
+	var lista: ScrollContainer = chico.get_node("Fondo/Panel/Desplazador")
+	var volver := (chico.get_node("Fondo/Panel/Volver") as Control).get_global_rect()
+	if lista.get_global_rect().intersects(volver):
+		fallas.append("%s la lista llega a Volver" % CHICO)
+	for fila: Container in chico.filas():
+		var nombre := (fila.get_child(0) as Control).get_global_rect()
+		for control: Control in fila.find_children("*", "BaseButton", false, false):
+			if control.get_global_rect().position.y < nombre.end.y - TOLERANCIA:
+				fallas.append("%s un control queda al lado de su nombre" % CHICO)
 	assert_array(fallas).is_empty()
 
 
