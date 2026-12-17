@@ -331,27 +331,29 @@ static func segunda_jornada_definida() -> Array[Comprador]:
 	return [fede, mia]
 
 
-## Genera la agenda de compradores de la jornada con pedidos sorteados del catálogo vigente.
-## En jornadas que ya tienen `AGENDAS_AL_AZAR`, delega a `_al_azar` para respetar `PEDIDOS_CON_FORMA`
-## y `obligatorios` (como el `Oaaaa` final de Cami o `Durextra` de Fede en sus guiones).
-static func dinamico_de_la_jornada(jornada: int, semilla: int) -> Array[Comprador]:
-	var semilla_viva: int = hash([semilla, jornada, Time.get_ticks_msec()])
-	if AGENDAS_AL_AZAR.has(jornada):
-		return _al_azar(jornada, semilla_viva)
+## Genera la agenda de compradores de la jornada con pedidos realmente aleatorios del catálogo
+## vigente (entropía real con `randomize()`, mezclando favoritos del personaje y comodines del
+## catálogo completo, respetando `PEDIDOS_CON_FORMA` y `obligatorios` para los guiones).
+static func dinamico_de_la_jornada(jornada: int, _semilla: int) -> Array[Comprador]:
 	var azar := RandomNumberGenerator.new()
-	azar.seed = semilla_viva
+	azar.randomize()
 	var vendibles: Array[Producto.Id] = []
 	for producto: Producto in Catalogo.de_la_jornada(jornada):
 		vendibles.append(producto.id)
-	var base: Array[Comprador] = de_la_jornada(jornada, semilla)
+	var base: Array[Comprador] = de_la_jornada(jornada, azar.randi())
 	var resultado: Array[Comprador] = []
-	for orig: Comprador in base:
+	var agendas_jornada: Array = AGENDAS_AL_AZAR.get(jornada, [])
+	for idx: int in range(base.size()):
+		var orig: Comprador = base[idx]
 		var p: int = orig.personaje
 		if not GRUPOS.has(p):
 			resultado.append(orig)
 			continue
-		var fila_falsa: Array = [orig.nombre(), p, Vector2i.ZERO, Vector2i.ZERO]
-		var lineas: Array = _sortear(fila_falsa, {}, vendibles, azar)
+		var forma: Dictionary = PEDIDOS_CON_FORMA.get(jornada, {}).get(p, {})
+		var obligatorios: Array = []
+		if idx < agendas_jornada.size() and agendas_jornada[idx].size() > 4:
+			obligatorios = agendas_jornada[idx][4]
+		var lineas: Array = _sortear_amplio(p, obligatorios, forma, vendibles, azar)
 		if lineas.is_empty():
 			resultado.append(orig)
 			continue
@@ -368,6 +370,62 @@ static func dinamico_de_la_jornada(jornada: int, semilla: int) -> Array[Comprado
 		if resultado[i].llega_tras != null and i > 0:
 			resultado[i].llega_tras = resultado[i - 1]
 	return resultado
+
+
+static func _sortear_amplio(
+	personaje: int,
+	obligatorios: Array,
+	forma: Dictionary,
+	vendibles: Array[Producto.Id],
+	azar: RandomNumberGenerator
+) -> Array:
+	if forma.has("fijo"):
+		return forma["fijo"].duplicate(true)
+	var lineas: Array = []
+	var elegidos: Array[Producto.Id] = []
+	for id: Producto.Id in obligatorios:
+		lineas.append([id, 1])
+		elegidos.append(id)
+	var ultimos: Array = [forma["ultimo"]] if forma.has("ultimo") else []
+	var excluidos: Array = forma.get("sin", [])
+	var tipos: int = TIPOS_MAXIMOS_POR_PEDIDO
+	if forma.has("tipos"):
+		tipos = forma["tipos"]
+	elif not (forma.has("ultimo") or forma.has("no_primero")):
+		tipos = azar.randi_range(TIPOS_MINIMOS_POR_PEDIDO, TIPOS_MAXIMOS_POR_PEDIDO)
+
+	var favoritos: Array = GRUPOS[personaje].filter(
+		func(id: Producto.Id) -> bool:
+			return (
+				id in vendibles and not id in elegidos and not id in ultimos and not id in excluidos
+			)
+	)
+	var todo_el_local: Array = vendibles.filter(
+		func(id: Producto.Id) -> bool:
+			return not id in elegidos and not id in ultimos and not id in excluidos
+	)
+
+	var por_sortear: int = maxi(0, tipos - obligatorios.size() - ultimos.size())
+	for paso: int in range(por_sortear):
+		# Mezcla favoritos del personaje con comodines de todo el catálogo para variedad real.
+		var usar_comodin: bool = paso == por_sortear - 1 and azar.randf() < 0.6
+		var bolsa: Array = todo_el_local if usar_comodin or favoritos.is_empty() else favoritos
+		if paso == 0 and obligatorios.is_empty() and forma.has("no_primero"):
+			var filtrada: Array = bolsa.filter(
+				func(id: Producto.Id) -> bool: return not id in forma["no_primero"]
+			)
+			if not filtrada.is_empty():
+				bolsa = filtrada
+		if bolsa.is_empty():
+			break
+		var id_elegido: Producto.Id = bolsa[azar.randi_range(0, bolsa.size() - 1)]
+		favoritos.erase(id_elegido)
+		todo_el_local.erase(id_elegido)
+		elegidos.append(id_elegido)
+		lineas.append([id_elegido, 1])
+	for id: Producto.Id in ultimos:
+		lineas.append([id, 1])
+	return lineas
 
 
 static func _desde_apertura(hora: Vector2i) -> float:

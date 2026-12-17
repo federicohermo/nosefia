@@ -1246,6 +1246,8 @@ func _process(delta: float) -> void:
 	if _lugar_del_pensamiento.is_finite():
 		var distancia := _jugador.global_position.distance_to(_lugar_del_pensamiento)
 		_hud.alejarse(distancia - _distancia_al_pensar)
+	if not get_tree().paused and _reloj != null and _reloj.corriendo():
+		_partida.memoria.avanzar_temperatura(delta)
 
 
 ## Lo soltado que queda quieto afuera de las tres habitaciones piensa en la ventana. Se mira
@@ -1646,17 +1648,11 @@ func _cablear_memoria_del_local() -> void:
 	if _limpiador != null:
 		_limpiador.balde_tenido_con.connect(_al_tenir_balde_memoria)
 		_limpiador.pasada_dada.connect(_al_limpiar_mancha_memoria.unbind(1))
-	if _reloj != null:
-		_reloj.tiempo_consumido.connect(_al_avanzar_temperatura_memoria)
 	if _wifi != null:
 		_wifi.estado_cambiado.connect(_al_cambiar_wifi_memoria.unbind(1))
 	var ventanilla: PuestoDeVentanilla = $Estructura/Ventanilla
 	if ventanilla != null:
 		ventanilla.pista_pedida.connect(_al_rescatar_pista_memoria)
-
-
-func _al_avanzar_temperatura_memoria(segundos: float) -> void:
-	_partida.memoria.avanzar_temperatura(segundos)
 
 
 func _al_cambiar_heladera_3d() -> void:

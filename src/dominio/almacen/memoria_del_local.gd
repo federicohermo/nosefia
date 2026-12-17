@@ -72,17 +72,17 @@ func abrir_nueva_noche() -> void:
 
 func registrar_heladera(abierta: bool) -> void:
 	heladera_abierta = abierta
-	if abierta and temperatura_heladera < UMBRAL_TIBIO:
-		temperatura_heladera = minf(TEMPERATURA_AMBIENTE, temperatura_heladera + 5.0)
 
 
-func avanzar_temperatura(segundos: float) -> void:
-	if segundos <= 0.0:
+## Recibe segundos REALES transcurridos: abrir la heladera un instante para sacar una bebida no la
+## calienta; dejarla abierta ~25s reales (o quedarse sin luz) sí la lleva por encima de 13°C.
+func avanzar_temperatura(segundos_reales: float) -> void:
+	if segundos_reales <= 0.0:
 		return
 	var pierde_frio: bool = heladera_abierta or luz_cortada
 	var objetivo: float = TEMPERATURA_AMBIENTE if pierde_frio else TEMPERATURA_FRIA
-	var ritmo: float = 0.08 if pierde_frio else 0.05
-	temperatura_heladera = move_toward(temperatura_heladera, objetivo, ritmo * segundos)
+	var ritmo: float = 0.36 if pierde_frio else 0.75
+	temperatura_heladera = move_toward(temperatura_heladera, objetivo, ritmo * segundos_reales)
 
 
 func esta_tibio(producto_id: Producto.Id) -> bool:
