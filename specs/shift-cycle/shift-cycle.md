@@ -404,15 +404,15 @@ columna, una debajo de otra con su leyenda. La persiana y el fondo del epílogo 
 pantalla sin franjas. En una pantalla de 390×844, y en apaisado táctil de 844×390 y de 1180×820, el texto de lectura DEBE medir al menos 16
 píxeles, cada botón DEBE medir al menos 44×44 y nada DEBE quedar debajo de la franja superior
 de los botones táctiles, salvo las instrucciones en apaisado táctil, que se leen antes de jugar, sin
-esos botones, y usan todo el alto del área segura, con el aire de BR-PLY-098 arriba y abajo. Ninguna DEBE exigir teclado ni clic derecho para avanzar o salir. Las
+esos botones, y usan todo el alto del área segura, con el aire de BR-PLY-098 arriba y abajo. Nada de ellas DEBE quedar sobre el botón de pausa, que sigue a la vista. Ninguna DEBE exigir teclado ni clic derecho para avanzar o salir. Las
 instrucciones DEBEN pasarse deslizando con el dedo también en apaisado táctil: hacia la izquierda
 avanza y hacia la derecha vuelve, con el mismo umbral que en vertical; desde la última pantalla no
 avanza y desde la primera no vuelve; un deslizamiento vertical desplaza el texto, si no entra, y no
 cambia de pantalla. En apaisado táctil las instrucciones DEBEN repartirse en dos zonas: a la
 izquierda, en una columna angosta y de arriba a abajo, el retrato del jefe, su nombre, el contador
 y la barra de avance, y el retrato DEBE crecer hasta usar el ancho de la columna o el alto que
-dejan el nombre y el avance; a la derecha, con todo el alto de la pantalla, el texto con letra de lectura y la foto si
-la hay, que se desplaza con el dedo, y «Volver» y «Siguiente» fijos al pie de esa zona. En apaisado
+dejan el nombre y el avance; a la derecha, con todo el alto de la pantalla, el texto con letra de lectura y, a su derecha, la foto si
+la hay, que DEBE verse entera, con su proporción y con su leyenda debajo; el texto se desplaza con el dedo si no entra, y «Volver» y «Siguiente» fijos al pie de esa zona. En apaisado
 de escritorio el diseño DEBE ser el de siempre.
 
 ### BR-SHF-077 — Girar la pantalla no reinicia estas pantallas
@@ -1043,8 +1043,8 @@ mismo avance y en la misma placa, y ninguna pide de nuevo su salida ni su entrad
 DADO las instrucciones con el modo táctil en 844×390, en 915×340 y en 1180×820 CUANDO se recorre
 cada paso de las jornadas 1, 2 y 3 ENTONCES retrato, contador, botones y la ventana de lectura
 quedan dentro de la pantalla, sin solaparse; el retrato, el nombre, el contador
-y la barra de avance quedan en una columna a la izquierda del texto, y el texto arranca a la altura
-del retrato, con los botones debajo; la letra de lectura mide al menos 16
+y la barra de avance quedan en una columna a la izquierda del texto, y el retrato no arranca más
+arriba que el texto, con los botones debajo; la letra de lectura mide al menos 16
 puntos; y «Volver» y «Siguiente» miden al menos 44×44 y quedan al pie. CUANDO se desliza el dedo
 hacia la izquierda, con un recorrido que llega al lado mínimo de lo que se toca, ENTONCES avanza un
 paso, y hacia la derecha vuelve uno. Desde el último paso, deslizar a la izquierda no avanza, y
@@ -1066,6 +1066,18 @@ paso, la misma placa y el mismo texto.
 DADO las instrucciones con el modo táctil en 915×340 y en 915×412, en un paso cualquiera, ENTONCES
 el bloque va desde el aire de arriba hasta el aire de abajo del área segura, el retrato no pasa del
 ancho de su columna ni pisa el nombre, y mide el ancho de la columna o llega hasta el nombre.
+
+### AC-SHF-163 — Las instrucciones dejan libre el botón de pausa en apaisado táctil *(verifica BR-SHF-076)*
+
+DADO las instrucciones con el modo táctil en 915×340 y en 915×412, en cada paso de la jornada 1,
+ENTONCES ni el retrato, ni el nombre, ni el contador, ni la barra de avance, ni la ventana de
+lectura, ni los botones tocan el lugar del botón de pausa.
+
+### AC-SHF-164 — La foto de cada paso se ve entera en apaisado táctil *(verifica BR-SHF-076)*
+
+DADO las instrucciones con el modo táctil en 915×340 y en 915×412, en cada paso de las jornadas 1,
+2 y 3, ENTONCES cada foto conserva su proporción, no mide más que la ventana de lectura, no pisa
+ningún texto, y la primera se ve entera sin desplazar.
 
 ## No objetivos
 

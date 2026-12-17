@@ -298,9 +298,13 @@ func _caja_y_ticket(
 	_imagen(TICKET, Rect2(del_ticket, TAMANO_DEL_TICKET * escala))
 
 
-## Cada foto al ancho de la columna, con su leyenda en un globo pegado debajo.
-func _fotos_en_columna(fotos: Array[Mensaje], altura: float) -> float:
-	var ancho := _contenido.size.x
+## Cada foto al ancho de la columna, con su leyenda en un globo pegado debajo. La columna es toda la
+## ventana de lectura, o la que empieza en `izquierda` y mide `ancho`.
+func _fotos_en_columna(
+	fotos: Array[Mensaje], altura: float, izquierda: float = 0.0, ancho: float = -1.0
+) -> float:
+	if ancho < 0.0:
+		ancho = _contenido.size.x
 	var relleno := RELLENO_DEL_GLOBO
 	for mensaje in fotos:
 		var textura := mensaje.foto
@@ -308,14 +312,14 @@ func _fotos_en_columna(fotos: Array[Mensaje], altura: float) -> float:
 			BORDE_DE_LA_FOTO
 			+ (ancho - BORDE_DE_LA_FOTO) * textura.get_height() / textura.get_width()
 		)
-		_marco_de_foto(textura, Rect2(0, altura, ancho, alto))
+		_marco_de_foto(textura, Rect2(izquierda, altura, ancho, alto))
 		altura += alto
 		var arriba := altura
 		altura += relleno * 0.75
 		var ficha: Dictionary = FOTOS[mensaje.identidad]
 		var titulo := _texto(
 			ficha["titulo"],
-			Vector2(relleno, altura),
+			Vector2(izquierda + relleno, altura),
 			ancho - 2.0 * relleno,
 			LienzoDelTelefono.LETRA_DE_LECTURA,
 			COLOR_DE_RESALTE
@@ -323,7 +327,7 @@ func _fotos_en_columna(fotos: Array[Mensaje], altura: float) -> float:
 		altura += titulo.get_content_height()
 		var sector := _texto(
 			ficha["sector"],
-			Vector2(relleno, altura),
+			Vector2(izquierda + relleno, altura),
 			ancho - 2.0 * relleno,
 			LienzoDelTelefono.LETRA_DE_LECTURA,
 			COLOR_DE_SECTOR
@@ -333,14 +337,14 @@ func _fotos_en_columna(fotos: Array[Mensaje], altura: float) -> float:
 			altura += SEPARACION_VERTICAL
 			var escala := ESCALA_DE_LA_CAJA_EN_VERTICAL
 			_caja_y_ticket(
-				Vector2(relleno, altura),
-				relleno + TAMANO_DE_LA_CAJA.x * escala + SEPARACION_HORIZONTAL,
+				Vector2(izquierda + relleno, altura),
+				izquierda + relleno + TAMANO_DE_LA_CAJA.x * escala + SEPARACION_HORIZONTAL,
 				LienzoDelTelefono.LETRA_DE_LECTURA,
 				escala
 			)
 			altura += TAMANO_DE_LA_CAJA.y * escala
 		altura += relleno
-		_globo(Rect2(0, arriba, ancho, altura - arriba), titulo, false)
+		_globo(Rect2(izquierda, arriba, ancho, altura - arriba), titulo, false)
 		altura += SEPARACION_VERTICAL
 	return altura
 
@@ -349,6 +353,10 @@ func _fotos_en_columna(fotos: Array[Mensaje], altura: float) -> float:
 ## después quedan en el celular.
 func _componer_en_globos(paso: InstruccionesDelJefe.Paso) -> void:
 	var ancho := _contenido.size.x
+	var con_fotos_al_costado := _apaisado and not paso.fotos.is_empty()
+	var ancho_de_las_fotos := _ancho_de_las_fotos(paso.fotos) if con_fotos_al_costado else 0.0
+	if con_fotos_al_costado:
+		ancho -= ancho_de_las_fotos + SEPARACION_HORIZONTAL
 	var altura := 0.0
 	for mensaje in paso.textos:
 		var texto := _texto(
@@ -360,7 +368,13 @@ func _componer_en_globos(paso: InstruccionesDelJefe.Paso) -> void:
 		var fin := texto.position.y + texto.get_content_height() + RELLENO_DEL_GLOBO
 		_globo(Rect2(0, altura, ancho, fin - altura), texto)
 		altura = fin + SEPARACION_VERTICAL
-	altura = _fotos_en_columna(paso.fotos, altura)
+	var fin_de_las_fotos := 0.0
+	if con_fotos_al_costado:
+		fin_de_las_fotos = _fotos_en_columna(
+			paso.fotos, 0.0, ancho + SEPARACION_HORIZONTAL, ancho_de_las_fotos
+		)
+	else:
+		altura = _fotos_en_columna(paso.fotos, altura)
 	var nota := _texto(
 		"[center]%s[/center]" % _nota_del_celular,
 		Vector2(0, altura),
@@ -368,7 +382,19 @@ func _componer_en_globos(paso: InstruccionesDelJefe.Paso) -> void:
 		LienzoDelTelefono.LETRA_DE_LECTURA,
 		COLOR_DE_SECTOR
 	)
-	_contenido.size.y = nota.position.y + nota.get_content_height()
+	_contenido.size.y = maxf(nota.position.y + nota.get_content_height(), fin_de_las_fotos)
+
+
+## En apaisado táctil las fotos van a la derecha del texto, todas del mismo ancho: el que deja a la
+## más alta entera en la ventana junto a su leyenda, sin pasar de la mitad de la zona.
+func _ancho_de_las_fotos(fotos: Array[Mensaje]) -> float:
+	var alto_de_la_leyenda := 4.0 * LienzoDelTelefono.LETRA_DE_LECTURA
+	var alto_maximo := _recuadro.size.y - alto_de_la_leyenda - BORDE_DE_LA_FOTO
+	var ancho_maximo := _contenido.size.x / 2.0
+	for mensaje in fotos:
+		var proporcion := float(mensaje.foto.get_width()) / mensaje.foto.get_height()
+		ancho_maximo = minf(ancho_maximo, BORDE_DE_LA_FOTO + alto_maximo * proporcion)
+	return ancho_maximo
 
 
 ## Un globo detrás de `primera`, la pieza que abre lo que envuelve.
@@ -654,7 +680,8 @@ func _disponer() -> void:
 
 ## En apaisado táctil la columna de la izquierda va de arriba a abajo: el retrato, el nombre, el
 ## contador y el avance, al pie. El retrato crece hasta usar el ancho de la columna o el alto que
-## dejan los demás, y queda centrado en ella. Devuelve su escala.
+## dejan los demás, y queda centrado en ella, debajo del botón de pausa, que sigue a la vista.
+## Devuelve su escala.
 func _columna_apaisada(
 	lugares: Dictionary, busto: Vector2, columna: Vector2, arriba: float, pie: float
 ) -> float:
@@ -671,6 +698,10 @@ func _columna_apaisada(
 		numero.position.y - SEPARACION_DEL_PROGRESO - alto_del_nombre,
 		columna.y,
 		alto_del_nombre
+	)
+	var pausa := ControlesTactiles.zona_de_la_salida(get_viewport().get_visible_rect().size)
+	arriba = maxf(
+		arriba, (pausa.end.y - _marco.position.y) / _marco.scale.y + LienzoDelTelefono.SEPARACION
 	)
 	var libre := nombre.position.y - LienzoDelTelefono.SEPARACION - arriba
 	var escala := minf(columna.y / busto.x, libre / busto.y)

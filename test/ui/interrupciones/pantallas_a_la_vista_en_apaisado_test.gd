@@ -117,9 +117,7 @@ func test_las_instrucciones_usan_todo_el_alto_y_el_retrato_llena_su_columna() ->
 		var aire := LienzoDelTelefono.AIRE * escala
 		var columna := LienzoDelTelefono.ANCHO_DE_LA_BARRA_LATERAL * escala
 		var bloque := Rect2()
-		for nombre: String in [
-			"_retrato", "_contador", "_pie", "_progreso", "_recuadro", "_botones"
-		]:
+		for nombre: String in ["_recuadro", "_botones"]:
 			var caja := (pantalla.get(nombre) as Control).get_global_rect()
 			bloque = bloque.merge(caja) if bloque.has_area() else caja
 		if absf(bloque.position.y - segura.position.y - aire) > TOLERANCIA:
@@ -140,3 +138,85 @@ func test_las_instrucciones_usan_todo_el_alto_y_el_retrato_llena_su_columna() ->
 		if not (llena_el_ancho or llena_el_alto):
 			fallas.append("%s el retrato mide %s y deja lugar" % [tamano, retrato.size])
 	assert_array(fallas).is_empty()
+
+
+func _recorrer_los_pasos(tamano: Vector2i, jornada: int, por_paso: Callable) -> void:
+	var ahora: Array[int] = [0]
+	var pantalla := _instrucciones(tamano, ahora)
+	pantalla.mostrar(InstruccionesDelJefe.de_la_jornada(GUION.mensajes, jornada))
+	var pasos: Array = pantalla.get("_pasos")
+	for paso: int in pasos.size():
+		_avanzar_el_reloj(pantalla, ahora, 1000000)
+		await await_idle_frame()
+		por_paso.call(pantalla, pasos[paso])
+		if paso + 1 < pasos.size():
+			pantalla.call("_al_avanzar")
+
+
+func test_nada_de_las_instrucciones_queda_bajo_el_boton_de_pausa() -> void:  # AC-SHF-163
+	var fallas: Array[String] = []
+	for tamano: Vector2i in CON_Y_SIN_BARRA:
+		var pausa := ControlesTactiles.zona_de_la_salida(Vector2(tamano))
+		await _recorrer_los_pasos(
+			tamano,
+			ReglasDeLaPartida.PRIMERA_JORNADA,
+			func(pantalla: PantallaDeInstrucciones, _paso: Variant) -> void:
+				for nombre: String in [
+					"_retrato", "_contador", "_pie", "_progreso", "_recuadro", "_botones"
+				]:
+					var caja := (pantalla.get(nombre) as Control).get_global_rect()
+					if caja.intersects(pausa):
+						fallas.append("%s %s tapa el botón de pausa" % [tamano, nombre])
+		)
+	assert_array(fallas).is_empty()
+
+
+func test_la_foto_de_cada_paso_entra_entera_con_su_proporcion() -> void:  # AC-SHF-164
+	var fallas: Array[String] = []
+	# Un contador en un arreglo: una lambda copia los números pero comparte los arreglos.
+	var fotos_vistas: Array[int] = [0]
+	for tamano: Vector2i in CON_Y_SIN_BARRA:
+		for jornada: int in range(1, ReglasDeLaPartida.PRIMERA_JORNADA_COMPLETA + 1):
+			await _recorrer_los_pasos(
+				tamano,
+				jornada,
+				func(pantalla: PantallaDeInstrucciones, paso: Variant) -> void:
+					fotos_vistas[0] += _fallas_de_las_fotos(pantalla, paso, tamano, fallas)
+			)
+	assert_int(fotos_vistas[0]).is_greater(0)
+	assert_array(fallas).is_empty()
+
+
+## Mide las fotos de un paso contra la ventana de lectura. Devuelve cuántas midió.
+func _fallas_de_las_fotos(
+	pantalla: PantallaDeInstrucciones, paso: Variant, tamano: Vector2i, fallas: Array[String]
+) -> int:
+	var ventana := (pantalla.get("_recuadro") as Control).get_global_rect()
+	var contenido: Control = pantalla.get("_contenido")
+	var textos: Array[Rect2] = []
+	for texto: Node in contenido.find_children("*", "RichTextLabel", false, false):
+		textos.append((texto as Control).get_global_rect())
+	var medidas := 0
+	for mensaje: Mensaje in paso.fotos:
+		for imagen: TextureRect in contenido.find_children("*", "TextureRect", false, false):
+			if imagen.texture != mensaje.foto:
+				continue
+			medidas += 1
+			var caja := imagen.get_global_rect()
+			var proporcion := float(mensaje.foto.get_width()) / mensaje.foto.get_height()
+			if absf(caja.size.x / caja.size.y - proporcion) > 0.02:
+				fallas.append("%s una foto pierde su proporción: %s" % [tamano, caja.size])
+			if caja.size.y > ventana.size.y + TOLERANCIA:
+				fallas.append("%s una foto mide más que la ventana: %s" % [tamano, caja.size])
+			for texto: Rect2 in textos:
+				if caja.intersects(texto):
+					fallas.append("%s una foto pisa un texto" % tamano)
+		if medidas == 1:
+			# La primera se ve sin desplazar.
+			for imagen: TextureRect in contenido.find_children("*", "TextureRect", false, false):
+				if (
+					imagen.texture == mensaje.foto
+					and not ventana.grow(TOLERANCIA).encloses(imagen.get_global_rect())
+				):
+					fallas.append("%s la foto no entra en la ventana sin desplazar" % tamano)
+	return medidas

@@ -274,8 +274,8 @@ func test_las_instrucciones_van_en_dos_zonas_la_cabecera_y_el_texto() -> void:  
 			fin_de_la_columna = maxf(fin_de_la_columna, caja.end.x)
 			if caja.end.x > texto.position.x + TOLERANCIA:
 				fallas.append("%s %s invade la zona del texto" % [tamano, nombre])
-		if absf(texto.position.y - retrato.position.y) > TOLERANCIA:
-			fallas.append("%s el texto no arranca a la altura del retrato" % tamano)
+		if retrato.position.y < texto.position.y - TOLERANCIA:
+			fallas.append("%s el retrato arranca sobre el texto" % tamano)
 		if botones.position.x < texto.position.x - TOLERANCIA or botones.position.y < texto.end.y:
 			fallas.append("%s los botones no quedan al pie del texto" % tamano)
 		var marco := (pantalla.get("_marco") as Control).get_global_rect()
