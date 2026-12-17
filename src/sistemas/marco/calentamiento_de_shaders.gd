@@ -50,6 +50,8 @@ var _sin_cuadros: Array[AnimatedSprite3D] = []
 var _vistos: Dictionary = {}
 var _huellas: Dictionary[Variant, Variant] = {}
 var _total := 0
+var _programas_totales := 0
+var _programas_hechos := 0
 ## Con cola, el progreso es tiempo sobre tiempo estimado: destapar y enlazar no duran lo mismo,
 ## y cuánto dura enlazar depende del caché del navegador.
 var _con_cola := false
@@ -266,8 +268,12 @@ func progreso() -> float:
 
 func _progreso_de_la_pasada() -> float:
 	var faltan := _por_preparar_en_la_pasada()
+	if faltan == 0 and (not _con_cola or _cola <= 0):
+		return 1.0
+	if not _con_cola and _programas_totales > 0 and OS.has_feature("web"):
+		return clampf(float(_programas_hechos) / float(_programas_totales), 0.0, 1.0)
 	var destapado := 1.0 - float(faltan) / maxi(_total, 1)
-	if not _con_cola or (faltan == 0 and _cola <= 0):
+	if not _con_cola:
 		return destapado
 	var hechos := _total - faltan
 	var transcurrido: float = (ahora.call() - _inicio) / 1000000.0
@@ -310,6 +316,7 @@ func _process(_delta: float) -> void:
 		if _por_muestrear.is_empty():
 			if not _vistas.is_empty():
 				_mirar(_vistas.pop_back())
+				_programas_hechos += 1
 				avanzo.emit(progreso())
 				return
 			if _fin_del_destape < 0:
@@ -325,33 +332,22 @@ func _process(_delta: float) -> void:
 		_vistos.clear()
 	if cola >= 0:
 		_con_cola = true
+	# Sin enlace en paralelo en web (Firefox), cada programa nuevo bloquea ~200 ms el hilo
+	# principal: destapar de a uno por huella evita congelamientos de ~1 s por cuadro.
+	var limite := (
+		1 if (_unificadas and OS.has_feature("web") and cola < 0) else MATERIALES_NUEVOS_POR_CUADRO
+	)
 	var nuevos := 0
-	while not _pendientes.is_empty() and nuevos < MATERIALES_NUEVOS_POR_CUADRO:
+	while not _pendientes.is_empty() and nuevos < limite:
 		var objeto: GeometryInstance3D = _pendientes.pop_back()
 		objeto.visible = true
 		for material: Variant in _materiales_de(objeto):
-			# En una copia o con variantes unificadas, la clase compila sólo el material por
-			# defecto de una superficie sin el suyo.
-			if (
-				material is String
-				and (_firmas.has(objeto) or _unificadas)
-				and _superficies_con_material(objeto)
-			):
+			if _ignora_clase(objeto, material):
 				continue
-			# Un mismo material compila otra variante en cada combinación de luces y sondas, y dos
-			# materiales con la misma huella compilan la misma.
-			var clave: Variant
-			if _firmas.has(objeto):
-				clave = [_huella_de(material), _firmas[objeto]]
-			elif _unificadas:
-				clave = [_huella_de(material), objeto.get_class(), objeto.gi_mode]
-			else:
-				clave = material
-			# Sin luz no hay combinación: unificadas, sólo la clase de objeto cambia el programa.
-			if _firmas.has(objeto) and _unificadas and _sin_luz(material):
-				clave = [_huella_de(material), objeto.get_class()]
+			var clave: Variant = _clave_de(objeto, material)
 			if not _vistos.has(clave):
 				nuevos += 1
+				_programas_hechos += 1
 			_vistos[clave] = true
 	# La captura de LightmapGI se asigna después de volver visible la instancia. Pasar a las
 	# muestras al cuadro siguiente dejaba sin preparar la variante con esa captura.
@@ -392,7 +388,47 @@ func _preparar_contornos() -> void:
 		marco.enfocar(sprite)
 		_marcos.append(marco)
 	_agregar_muestras()
+	_contar_programas()
+	if _unificadas and OS.has_feature("web") and programas_en_cola.call() < 0:
+		# Un cuadro libre antes del primer 3D deja compilar los shaders 2D y de cielo aparte.
+		_cuadros_de_asentamiento = 1
 	_contornos_listos = true
+
+
+func _ignora_clase(objeto: GeometryInstance3D, material: Variant) -> bool:
+	return (
+		material is String
+		and (_firmas.has(objeto) or _unificadas)
+		and _superficies_con_material(objeto)
+	)
+
+
+func _clave_de(objeto: GeometryInstance3D, material: Variant) -> Variant:
+	if _firmas.has(objeto):
+		if _unificadas and _sin_luz(material):
+			return [_huella_de(material), objeto.get_class()]
+		return [_huella_de(material), _firmas[objeto]]
+	if _unificadas:
+		return [_huella_de(material), objeto.get_class(), objeto.gi_mode]
+	return material
+
+
+func _contar_programas() -> void:
+	_programas_hechos = 0
+	if not _unificadas:
+		_programas_totales = 0
+		return
+	var unicos_base: Dictionary = {}
+	for objeto: GeometryInstance3D in _pendientes:
+		for material: Variant in _materiales_de(objeto):
+			if not _ignora_clase(objeto, material):
+				unicos_base[_clave_de(objeto, material)] = true
+	var unicos_muestras: Dictionary = {}
+	for objeto: GeometryInstance3D in _por_muestrear:
+		for material: Variant in _materiales_de(objeto):
+			if not _ignora_clase(objeto, material):
+				unicos_muestras[_clave_de(objeto, material)] = true
+	_programas_totales = unicos_base.size() + unicos_muestras.size() + _vistas.size()
 
 
 ## La copia ocupa un cubo que encierra al objeto en cualquier orientación, porque en la mano gira:
@@ -1068,6 +1104,8 @@ func _pasar_a_oscuras(escena: Node3D) -> void:
 	_vistos.clear()
 	_huellas.clear()
 	_total = 0
+	_programas_totales = 0
+	_programas_hechos = 0
 	_fin_del_destape = -1
 	_cola_al_destapar = 0
 	_contornos_listos = false

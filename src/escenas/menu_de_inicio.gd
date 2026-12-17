@@ -10,9 +10,9 @@ const CAPA_DE_LA_CARGA := 10
 const PARTE_DE_LA_LECTURA := 0.15
 const DURACION_DEL_FUNDIDO := 0.3
 ## En segundos: la barra termina de llenarse antes de entrar, desde donde haya quedado.
-const LLENADO_FINAL := 0.12
+const LLENADO_FINAL := 0.24
 ## Un cuadro trabado no saltea el llenado: dura también al menos estos cuadros.
-const CUADROS_DEL_LLENADO := 4
+const CUADROS_DEL_LLENADO := 8
 ## En segundos: la barra llena se ve antes de pasar a la partida.
 const BARRA_LLENA := 0.1
 const TEMA := preload("res://assets/audio/MUS_MenuPrincipal.ogg")
