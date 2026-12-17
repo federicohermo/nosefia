@@ -16,14 +16,14 @@ paths:
 La cáscara: el HUD, la computadora, la ventanilla, y los scripts pegados a un `.tscn`.
 **Cablean, no deciden.**
 
-## Estas dos capas no tienen test obligatorio, y eso no es una amnistía
+## UI y arte no se testean — las reglas bajan al dominio
 
-`gate_de_tests.py` no las mira porque probarlas pide el `scene_runner` y frames de verdad.
-Exigirlo por gate empujaría a escribir tests de humo que pasan sin ejercer nada — peor que no
-tenerlos, porque además mienten sobre la cobertura.
+`test/ui/` está prohibido por `gate_de_tests.py`, y las decisiones de arte, layout y presentación
+se revisan jugando. Probar pantallas o geometría produce tests frágiles que frenan cada iteración
+visual.
 
 **La consecuencia es la regla que importa acá: una regla del juego escrita en esta capa queda sin
-test.** La salida no es testear la pantalla: es mover la regla a `dominio/`.
+cobertura funcional.** La salida no es testear la pantalla: es mover la regla a `dominio/`.
 
 La pregunta antes de escribir un `if` acá: ¿esto es «cómo se ve» o «qué pasa»? Lo segundo no va.
 
@@ -65,15 +65,8 @@ puesto, la geometría del local, un mueble con sus partes.
 
 **Por qué, y no es estilo:** casi todo cambio del juego toca esa escena, y un `.tscn` no se
 mergea. Con la geometría adentro, dos cambios que se cruzaran chocaban sobre líneas ajenas. **La
-escena grande serializa el orden de implementación de todo el juego.**
-
-**Quién lo verifica: `test/escenas/almacen_test.gd`**, en `_violaciones_de_cableado()`. El
-discriminador es el `owner` y no la profundidad. En una sub-escena instanciada, el `owner` de
-cada hijo es la raíz de la sub-escena: la cámara del jugador no la viola.
-
-**Hasta dónde llega:** `gate_de_tests.py` no mira `test/escenas/`, así que nada obliga a que ese
-caso exista, y la regla vale para `almacen.tscn` y nada más. Es un caso, no un gate, y el precio
-se paga a cambio de no reimplementar el formato de escena en Python para contestar peor.
+escena grande serializa el orden de implementación de todo el juego.** Se cuida en la revisión de
+escenas.
 
 **Un anclaje no es un padre.** Un `Marker3D` como `HuecoDeLaVentanilla` es un punto de
 cableado. Colgarle una instancia la deja con `owner` en la raíz y otro padre. Se instancia como

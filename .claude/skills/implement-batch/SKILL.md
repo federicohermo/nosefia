@@ -1,6 +1,6 @@
 ---
 name: implement-batch
-description: "Implementa N issues de No se fía en paralelo —un carril por cadena de dependencias, cada uno en su worktree— delegando cada issue a implement-feature, y cierra con un PR por issue, verificar.py en verde y ningún criterio sin test que lo cite. Usar al implementar dos o más issues de una. Para uno solo, implement-feature."
+description: "Implementa N issues de No se fía en paralelo —un carril por cadena de dependencias, cada uno en su worktree— delegando cada issue a implement-feature, y cierra con un PR por issue y verificar.py en verde. Usar al implementar dos o más issues de una. Para uno solo, implement-feature."
 argument-hint: "<NN NN ...>"
 ---
 
@@ -345,7 +345,7 @@ Cada agente recibe, literal:
 
 ### La condición de terminado del carril — no se negocia
 
-> **Un carril termina con el PR abierto y sin un solo criterio sin test que lo cite. No antes.**
+> **Un carril termina con el PR abierto y `verificar.py` en verde. No antes.**
 >
 > Por cada issue suyo: `verificar.py` en verde **sin nodos salteados**, todo lo que el issue pide
 > hecho, rama pusheada, PR abierto contra la base que le toca y con `Closes #N`.
@@ -362,11 +362,7 @@ Cada agente recibe, literal:
 
 ```bash
 gh pr list --repo federicohermo/nosefia --head <tipo>/<N>-<kebab> --json number,statusCheckRollup
-rg -n "AC-<COD>-###" test/ .claude/scripts/tests/
 ```
-
-La cita de cada criterio **no se cuenta a mano**: `gate_de_specs.py` la cobra sobre los specs
-`ratified`, y el `rg` contesta por los que todavía están en `draft`.
 
 Un reporte que dice «listo» sin PR es un carril incompleto: terminalo vos o relanzalo con lo que
 le faltó. Esperá a que vuelvan todos antes del reporte.

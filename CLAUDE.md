@@ -76,10 +76,11 @@ Cada una nombra quién la verifica. El porqué está en la
   y por eso `gate_de_capas.py` indexa las clases.
 - **Una subcarpeta de capa sale de `CARPETAS_POR_CAPA`**, en `.claude/scripts/lib/repo.py`. Lo
   verifica `gate_de_capas.py`.
-- **Todo `.gd` de `dominio/` y `sistemas/` tiene su test espejo en `test/<capa>/`.** Lo verifica
-  `gate_de_tests.py`, que también frena un test sin aserción o apagado.
-- **Cada criterio de un spec `ratified` lo cita un test como `AC-<COD>-###`.** Lo verifica
-  `gate_de_specs.py`.
+- **Las pruebas cubren funcionalidad, features y rendimiento — no hay tests espejo ni tests de
+  arte, modelos, posiciones o UI.** Lo verifica `gate_de_tests.py`, que rechaza `test/ui/` y frena
+  un test sin aserción, apagado o mal nombrado.
+- **Los specs describen comportamiento durable, sin detalles mutables de arte o UI.**
+  `gate_de_specs.py` verifica su estructura y la integridad de sus IDs.
 - **Toda declaración lleva tipo.** Lo verifica el motor: `project.godot` hace error del tipo
   faltante.
 - **`gdformat` decide el formato**, y un hook lo corre después de editar un `.gd`. Nombres y
@@ -91,19 +92,19 @@ Cada una nombra quién la verifica. El porqué está en la
 - **Un `.tscn` no se mergea.** `.gitattributes` hace que el merge dé conflicto. Dos issues que
   tocan la misma escena se ordenan, no se paralelizan.
 
-El gate de capas valida el **nombre** de la carpeta, no que el archivo esté en la correcta. El de
-specs verifica la **cita**, no que el test ejerza el criterio. Lo que falta lo mira la revisión,
-igual que las directrices sin verificador.
+El gate de capas valida el **nombre** de la carpeta, no que el archivo esté en la correcta. Lo que
+falta lo mira la revisión, igual que las directrices sin verificador.
 
-## TDD sin cobertura
+## Pruebas de funcionalidad y rendimiento
 
-Godot **no mide cobertura**. La reemplaza el gate de tests, que sabe si el archivo existe, si
-afirma algo y si va a correr. **Lo que se pierde: el gate no sabe si un test ejerce una rama.**
+Godot **no mide cobertura**, y este repo no busca tests unitarios espejo 1:1 ni pruebas sobre arte,
+modelos, posiciones o UI. **Sólo valen las pruebas de funcionalidad/features (flujos observables
+por el jugador) y las de rendimiento u optimización.**
 
-El ciclo: **el test primero**, contra la firma que todavía no existe. Se lo ve **fallar por lo
-que se espera**: un `nonexistent function` verifica que el archivo no existe, no el criterio.
-Después, lo mínimo para que pase. Después, limpiar con el test de testigo.
-[TDD sin cobertura](./docs/guides/tdd.md).
+El gate de tests cuida la higiene básica: ninguna suite en `test/ui/`, ningún test vacío o sin
+aserción, ninguno apagado con `do_skip` y ningún archivo mal nombrado. Cuando se implementa una
+feature, conviene escribir primero la prueba funcional en rojo, luego lo mínimo para que pase y
+después limpiar. Detalle en [pruebas y TDD](./docs/guides/tdd.md).
 
 ## Antes de un cambio
 
@@ -126,7 +127,8 @@ spec, el implementador si no.
 - **El código contesta al spec, nunca al revés.** Si el código no cumple un criterio, se corrige
   el código. Si el criterio ya no describe el juego, eso es una decisión de diseño y la toma una
   persona.
-- **Un spec no nombra archivos, clases ni escenas.** Eso caduca con el refactor siguiente.
+- **Un spec no nombra archivos, clases, escenas ni detalles mutables de arte o UI.** Eso caduca
+  con la siguiente iteración visual o refactor.
 - **Un issue no es un vertedero.** Se abre para planificar un cambio, nunca para terminar una
   corrida. La doctrina: [sin-deuda.md](./.claude/skills/to-spec/sin-deuda.md).
 - **Qué NO necesita spec:** un refactor, un bug que no cambia ninguna regla, o una mejora de UI,

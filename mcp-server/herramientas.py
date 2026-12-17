@@ -376,9 +376,7 @@ def criterio(identificador: str) -> str:
             lineas.append("Lo citan:")
             lineas += [f"- {c}" for c in citas]
         else:
-            lineas.append(
-                "**Ningún test lo cita.** Sobre un spec `ratified` eso es rojo en el nodo `specs`."
-            )
+            lineas.append("Ningún test lo cita por ID.")
         return "\n".join(lineas)
     return f"No hay un criterio `{identificador}`. Los IDs son `AC-<COD>-###`."
 

@@ -16,39 +16,38 @@ depende de la salida de otro.
 La CI llama al script y no enumera los nodos. Una segunda lista en el workflow seguiría
 corriendo la vieja el día que se agregue un nodo, y en verde.
 
-En GitHub Actions, las suites de Godot se reparten entre seis runners independientes:
+En GitHub Actions, las suites de Godot se reparten entre dos runners independientes:
 
 ```bash
-python .claude/scripts/verificar.py --particion-tests 0/6
+python .claude/scripts/verificar.py --particion-tests 0/2
 ```
 
-El índice empieza en cero. La última partición corre también los demás nodos; las otras sólo
-corren sus suites. En el reparto actual es más liviana y deja CPU libre en la partición más larga.
+El índice empieza en cero. La última partición corre también los demás nodos; la primera sólo
+corre sus suites.
 La asignación prioriza las suites más lentas y las agrega al runner con menor carga estimada.
-Usa las duraciones de `SEGUNDOS_ESTIMADOS`: las suites de 8 s o más del JUnit de `staging`. Reserva margen para los demás nodos en la última partición.
+Usa las duraciones de `SEGUNDOS_ESTIMADOS`: las suites lentas medidas en `staging`. Reserva margen
+para los demás nodos en la última partición.
 Las suites nuevas reciben un costo estimado por defecto. Los tiempos orientan el reparto;
 el inventario sigue saliendo de todos los archivos `_test.gd` actuales.
 El orden es determinista y conserva la selección en Windows y Linux.
 Cada runner importa sus recursos y tiene sus propios datos de usuario y reportes. El check
-obligatorio `verify` sólo pasa cuando pasan las seis particiones.
+obligatorio `verify` sólo pasa cuando pasan ambas particiones.
 Cada partición tiene un límite de veinte minutos. Si lo agota, el check falla.
 
-Los nombres de los jobs señalan sus suites principales:
+Los nombres de los jobs señalan su reparto:
 
 | Partición | Nombre |
 | --- | --- |
-| 0 | Cajas y agarre |
-| 1 | Reposición y puestos |
-| 2 | Apoyos y cierre |
-| 3 | Arrastre y colisiones |
-| 4 | Giro y balde |
-| 5 | Limpieza y validaciones |
+| 0 | Funcionalidad y rendimiento |
+| 1 | Flujos y validaciones |
 
-Cada partición incluye también suites de otras áreas, asignadas por duración estimada.
 La última corre además los demás checks del proyecto.
-Revisar los nombres si cambia la asignación de las suites principales.
 
-Sin `--particion-tests`, el comando conserva la ejecución completa en un solo checkout.
+Sin `--particion-tests`, el comando corre la suite completa en un solo checkout y paraleliza
+automáticamente las suites de Godot en varios workers locales (hasta 4, según los núcleos de la
+máquina), cada uno con su propia carpeta `user://` y reporte JUnit. Se puede forzar la cantidad
+con `--workers-tests N` (por ejemplo `--workers-tests 1` para correr en serie). En CI con
+`--particion-tests`, el valor por defecto es 1 worker por runner.
 
 ## Motor nativo corregido
 
@@ -59,7 +58,7 @@ La importación multihilo permanece habilitada con el motor corregido.
 El alcance es la carrera reproducida del getter, sin prometer seguridad de hilos para todos los accesos de `ClassDB`.
 La causa de los timeouts anteriores de Linux sigue sin confirmarse.
 
-Las seis particiones comienzan en paralelo, sin esperar un job de preparación del motor.
+Ambas particiones comienzan en paralelo, sin esperar un job de preparación del motor.
 Cada una restaura o descarga el mismo motor Linux publicado y valida la receta y los hashes contra el lock versionado.
 Cada máquina necesita su propia copia del ejecutable.
 El trabajo acumulado incluye esas transferencias, aunque se solapen en el tiempo.
@@ -76,21 +75,10 @@ La plantilla web mantiene sus parches y su validación independientes del editor
 
 ## Paso fijo en pruebas físicas
 
-Las suites `lo_soltado_fuera_de_los_solidos_test.gd` y `agarre_fisico_test.gd` observan pasos de física y estados espaciales.
-El verificador las ejecuta con `--fixed-fps 60`, sin esperar que transcurra el tiempo real de cada paso.
-La frecuencia física sigue en 60 Hz y `time_scale` conserva su valor normal.
-Los casos, bucles y aserciones permanecen completos.
-
-Las demás suites conservan el reloj habitual, incluidas las de tiempo real e interpolación a 144 Hz.
-Agregar una suite no la incorpora automáticamente al modo de paso fijo.
-Al modificar las dos suites auditadas o la temporización del código que ejercen, revisar su contrato temporal.
-Una aserción sobre reloj real o cuadros de presentación requiere ejecución normal o una nueva comparación de equivalencia.
-La lista de suites auditadas vive en `lib/particiones_de_tests.py`.
-
-Cada partición ejecuta hasta dos grupos secuenciales, `normal` y `fisica60`, después de una única importación.
-El comando local usa los mismos grupos.
+`lib/particiones_de_tests.py` conserva soporte opcional para ejecutar suites explícitamente
+listadas en `SUITES_FISICA_60` con `--fixed-fps 60`. Actualmente la lista está vacía: todas las
+suites activas corren con el reloj habitual en el grupo `normal`.
 Cada grupo genera su propio JUnit en una carpeta nueva y exige cobertura exacta de las suites seleccionadas.
-Un grupo fallido o sin reporte mantiene rojo el nodo completo, aunque el otro pase.
 `grupos.json` registra el plan; `cobertura.txt` y `salida-gdunit4.log` conservan el resultado del nodo.
 
 ## Reutilizar importaciones entre revisiones
@@ -186,10 +174,6 @@ El principio está en la [constitución](../architecture/constitution.md). El re
 `salteado` de `ok`, y cada salteo dice **qué no miró y cómo hacer que mire**. Las condiciones
 de cada salteo son las llamadas a `_saltear` de `verificar.py`.
 
-**El ancla AC↔test no se saltea: cambia de fuerza con el estado del spec.** Sobre un `ratified`,
-un criterio sin test es rojo. Sobre un `draft`, el gate cuenta cuántos faltan y lo imprime.
-Cobrarle a todo spec escrito haría que nadie escriba el contrato de una capacidad nueva.
-
 ## Sobre el nodo `tests`
 
 El veredicto es el código de salida del proceso de Godot, no el texto del reporte. Cada flag de
@@ -208,11 +192,9 @@ la salida de gdUnit4 y sus reportes. No se aceptan XML de una ejecución anterio
 
 ## Lo que esta verificación NO cubre
 
-- **No hay cobertura de código.** Godot no instrumenta GDScript. Qué la reemplaza y qué se
-  pierde, en [TDD sin cobertura](./tdd.md).
-- **No verifica que un test ejerza el criterio que cita.** El nodo `specs` verifica la **cita**.
-  Un `# AC-EMP-004` en un test que no afirma nada pasa igual.
-- **Verifica poco de las escenas.** De un `.tscn` mira lo que cobran `lib/escenas.py` y los
-  tests de `test/escenas/`. El resto se ve abriendo el juego.
+- **No hay cobertura de código.** Godot no instrumenta GDScript. Qué cubre la suite, en
+  [pruebas de funcionalidad y rendimiento](./tdd.md).
+- **No verifica arte, layout ni UI.** `test/ui/` está prohibido a propósito; las decisiones
+  visuales se revisan jugando.
 - **No verifica que el juego sea divertido**, ni que una tarea del turno se sienta bien. Eso es
   playtesting, y no tiene gate a propósito.
