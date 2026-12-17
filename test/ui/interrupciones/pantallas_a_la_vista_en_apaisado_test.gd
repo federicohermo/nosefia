@@ -220,3 +220,53 @@ func _fallas_de_las_fotos(
 				):
 					fallas.append("%s la foto no entra en la ventana sin desplazar" % tamano)
 	return medidas
+
+
+func test_la_nota_de_cada_paso_se_lee_entera_sin_desplazar() -> void:  # AC-SHF-165
+	var fallas: Array[String] = []
+	var notas_vistas: Array[int] = [0]
+	for tamano: Vector2i in CON_Y_SIN_BARRA:
+		await _recorrer_los_pasos(
+			tamano,
+			ReglasDeLaPartida.PRIMERA_JORNADA,
+			func(pantalla: PantallaDeInstrucciones, paso: Variant) -> void:
+				if paso.fotos.is_empty():
+					return
+				var ventana: Control = pantalla.get("_recuadro")
+				var util := ventana.get_global_rect()
+				util.size.y -= (
+					ventana.get("alto_del_fundido") * ventana.get_global_transform().get_scale().y
+				)
+				var nota: String = pantalla.get("_nota_del_celular")
+				for texto: RichTextLabel in pantalla.get("_contenido").find_children(
+					"*", "RichTextLabel", false, false
+				):
+					if not texto.text.contains(nota):
+						continue
+					notas_vistas[0] += 1
+					if _foto_en_su_minimo(pantalla):
+						continue
+					if not util.grow(TOLERANCIA).encloses(texto.get_global_rect()):
+						fallas.append(
+							(
+								"%s la nota queda cortada: %s en %s"
+								% [tamano, texto.get_global_rect(), util]
+							)
+						)
+		)
+	assert_int(notas_vistas[0]).is_greater(0)
+	assert_array(fallas).is_empty()
+
+
+## Un texto que no entra ni con la foto en su ancho mínimo se desplaza: no hay más que ceder.
+func _foto_en_su_minimo(pantalla: PantallaDeInstrucciones) -> bool:
+	var contenido: Control = pantalla.get("_contenido")
+	var minimo := (
+		contenido.size.x
+		* PantallaDeInstrucciones.FRACCION_MINIMA_DE_LAS_FOTOS
+		* contenido.get_global_transform().get_scale().x
+	)
+	for imagen: TextureRect in contenido.find_children("*", "TextureRect", false, false):
+		if imagen.get_global_rect().size.x <= minimo + TOLERANCIA:
+			return true
+	return false

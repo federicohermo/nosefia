@@ -37,6 +37,8 @@ const ARRIBA_DEL_RETRATO := 250.0
 const ALTO_DEL_BUSTO := 640.0
 const ESCALA_DEL_RETRATO_EN_VERTICAL := 0.42
 const ALTO_DEL_PROGRESO := 14.0
+## Lo menos que ocupan las fotos del paso, a lo ancho de la zona de lectura, junto al texto.
+const FRACCION_MINIMA_DE_LAS_FOTOS := 0.25
 const SEPARACION_DEL_PROGRESO := 12.0
 const COLOR_DEL_BORDE := Color("c8c8c8")
 const COLOR_DEL_GLOBO := Color("1f1e1e")
@@ -354,7 +356,7 @@ func _fotos_en_columna(
 func _componer_en_globos(paso: InstruccionesDelJefe.Paso) -> void:
 	var ancho := _contenido.size.x
 	var con_fotos_al_costado := _apaisado and not paso.fotos.is_empty()
-	var ancho_de_las_fotos := _ancho_de_las_fotos(paso.fotos) if con_fotos_al_costado else 0.0
+	var ancho_de_las_fotos := _ancho_de_las_fotos(paso) if con_fotos_al_costado else 0.0
 	if con_fotos_al_costado:
 		ancho -= ancho_de_las_fotos + SEPARACION_HORIZONTAL
 	var altura := 0.0
@@ -385,16 +387,44 @@ func _componer_en_globos(paso: InstruccionesDelJefe.Paso) -> void:
 	_contenido.size.y = maxf(nota.position.y + nota.get_content_height(), fin_de_las_fotos)
 
 
-## En apaisado táctil las fotos van a la derecha del texto, todas del mismo ancho: el que deja a la
-## más alta entera en la ventana junto a su leyenda, sin pasar de la mitad de la zona.
-func _ancho_de_las_fotos(fotos: Array[Mensaje]) -> float:
+## En apaisado táctil las fotos van a la derecha del texto, todas del mismo ancho. Empieza por el
+## que deja a la más alta entera en la ventana junto a su leyenda, sin pasar de la mitad de la
+## zona, y lo achica hasta que el texto y su nota entren sin desplazar, sin bajar de su mínimo.
+func _ancho_de_las_fotos(paso: InstruccionesDelJefe.Paso) -> float:
 	var alto_de_la_leyenda := 4.0 * LienzoDelTelefono.LETRA_DE_LECTURA
 	var alto_maximo := _recuadro.size.y - alto_de_la_leyenda - BORDE_DE_LA_FOTO
 	var ancho_maximo := _contenido.size.x / 2.0
-	for mensaje in fotos:
+	for mensaje in paso.fotos:
 		var proporcion := float(mensaje.foto.get_width()) / mensaje.foto.get_height()
 		ancho_maximo = minf(ancho_maximo, BORDE_DE_LA_FOTO + alto_maximo * proporcion)
-	return ancho_maximo
+	var ancho := ancho_maximo
+	var minimo := _contenido.size.x * FRACCION_MINIMA_DE_LAS_FOTOS
+	var alto_libre := _recuadro.size.y - _recuadro.alto_del_fundido
+	while ancho > minimo:
+		if _alto_del_texto(paso, _contenido.size.x - ancho - SEPARACION_HORIZONTAL) <= alto_libre:
+			break
+		ancho = maxf(minimo, ancho - _contenido.size.x / 20.0)
+	return ancho
+
+
+## Lo que mide, a `ancho`, el texto de un paso con su nota: los globos y lo que va debajo.
+func _alto_del_texto(paso: InstruccionesDelJefe.Paso, ancho: float) -> float:
+	var alto := 0.0
+	for mensaje in paso.textos:
+		alto += (
+			_alto_de(_resaltar(mensaje.texto), ancho - 2.0 * RELLENO_DEL_GLOBO)
+			+ 2.0 * RELLENO_DEL_GLOBO
+			+ SEPARACION_VERTICAL
+		)
+	return alto + _alto_de("[center]%s[/center]" % _nota_del_celular, ancho)
+
+
+func _alto_de(cuerpo: String, ancho: float) -> float:
+	var medida := _texto(cuerpo, Vector2.ZERO, ancho, LienzoDelTelefono.LETRA_DE_LECTURA)
+	var alto := medida.get_content_height()
+	_contenido.remove_child(medida)
+	medida.queue_free()
+	return alto
 
 
 ## Un globo detrás de `primera`, la pieza que abre lo que envuelve.
@@ -667,6 +697,7 @@ func _disponer() -> void:
 	_panel_de_mensajes.visible = not _vertical
 	_progreso.visible = _vertical
 	_recuadro.mouse_filter = Control.MOUSE_FILTER_STOP if _vertical else Control.MOUSE_FILTER_IGNORE
+	_recuadro.alto_del_fundido = LienzoDelTelefono.AIRE if _apaisado else Lectura.ALTO_DEL_FUNDIDO
 	_recuadro.volver_al_inicio()
 	for control: Control in lugares:
 		control.position = lugares[control].position

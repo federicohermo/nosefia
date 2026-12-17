@@ -412,7 +412,8 @@ cambia de pantalla. En apaisado táctil las instrucciones DEBEN repartirse en do
 izquierda, en una columna angosta y de arriba a abajo, el retrato del jefe, su nombre, el contador
 y la barra de avance, y el retrato DEBE crecer hasta usar el ancho de la columna o el alto que
 dejan el nombre y el avance; a la derecha, con todo el alto de la pantalla, el texto con letra de lectura y, a su derecha, la foto si
-la hay, que DEBE verse entera, con su proporción y con su leyenda debajo; el texto se desplaza con el dedo si no entra, y «Volver» y «Siguiente» fijos al pie de esa zona. En apaisado
+la hay, que DEBE verse entera, con su proporción y con su leyenda debajo, y que cede ancho al texto
+hasta que el texto y su nota entren sin desplazar, o hasta su mínimo; el texto se desplaza con el dedo si no entra, y «Volver» y «Siguiente» fijos al pie de esa zona. En apaisado
 de escritorio el diseño DEBE ser el de siempre.
 
 ### BR-SHF-077 — Girar la pantalla no reinicia estas pantallas
@@ -1078,6 +1079,12 @@ lectura, ni los botones tocan el lugar del botón de pausa.
 DADO las instrucciones con el modo táctil en 915×340 y en 915×412, en cada paso de las jornadas 1,
 2 y 3, ENTONCES cada foto conserva su proporción, no mide más que la ventana de lectura, no pisa
 ningún texto, y la primera se ve entera sin desplazar.
+
+### AC-SHF-165 — La nota de un paso con foto se lee entera en apaisado táctil *(verifica BR-SHF-076)*
+
+DADO las instrucciones con el modo táctil en 915×340 y en 915×412, en cada paso de la jornada 1 con
+foto, ENTONCES la nota del celular queda entera dentro de la ventana de lectura y fuera del fundido
+de su pie, salvo que el texto no entre ni con la foto en su ancho mínimo.
 
 ## No objetivos
 
