@@ -1742,6 +1742,6 @@ func _volcar_indicios_al_celular() -> void:
 		msg.jornada = _partida.jornada()
 		msg.de_quien = "Notas"
 		msg.texto = linea
-		msg.de_la_noche = true
+		msg.de_la_noche = false
 		msg.hora = _reloj.hora()
 		_celular.recibir_nota(msg)

@@ -45,11 +45,15 @@ func usar_quejas(quejas: QuejasDeLaJornada) -> void:
 func conversaciones() -> Array[Conversacion]:
 	var visibles: Array[Conversacion] = []
 	for conversacion in _conversaciones:
+		var tiene_mensajes: bool = not mensajes_de(conversacion.interlocutor).is_empty()
+		var habilitada_por_notas: bool = (
+			conversacion.interlocutor == Conversacion.Interlocutor.NOTAS and tiene_mensajes
+		)
 		if (
-			conversacion.jornada_de_menu <= _jornada
-			and (
-				conversacion.abre_sin_mensajes
-				or not mensajes_de(conversacion.interlocutor).is_empty()
+			habilitada_por_notas
+			or (
+				conversacion.jornada_de_menu <= _jornada
+				and (conversacion.abre_sin_mensajes or tiene_mensajes)
 			)
 		):
 			visibles.append(conversacion)
