@@ -269,7 +269,7 @@ func _ready() -> void:
 	_reloj.tiempo_consumido.connect(_pantalla_del_celular.barra_de_estado().mostrar_tiempo)
 	_reloj.tiempo_consumido.connect(avisos.actualizar_tiempo)
 	_ciclo.jornada_abierta.connect(_reloj_de_mesa.declarar_jornada)
-	var vida: VidaDelTurno = $ArquitecturaDelSalon/VidaDelTurno
+	var vida: VidaDelTurno = $Estructura/ArquitecturaDelSalon/VidaDelTurno
 	vida.preparar($Exterior)
 	_cablear_el_corte_de_luz()
 	_ciclo.jornada_abierta.connect(vida.abrir_jornada)

@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://src/escenas/puestos/reloj_de_mesa.tscn" id="8_reloj_de_mesa"]
 [ext_resource type="PackedScene" path="res://src/escenas/puestos/ventanilla.tscn" id="15_ventanilla"]
 [ext_resource type="PackedScene" path="res://src/escenas/puestos/detalles_del_freezer.tscn" id="detalles_freezer"]
+[ext_resource type="PackedScene" path="res://src/escenas/puestos/arquitectura_del_salon.tscn" id="salon"]
 
 [ext_resource type="PackedScene" path="res://assets/models/SEPT_JUEGOS_PROTOTIPO.glb" id="modelo"]
 [ext_resource type="PackedScene" path="res://src/escenas/puestos/sondas_de_la_heladera.tscn" id="sondas_de_la_heladera"]
@@ -7647,4 +7648,6 @@ shape = SubResource("apoyo_gondolanueva2_contorno_122")
 
 [node name="Apoyo123" type="CollisionShape3D" parent="gondolanueva2/Contorno"]
 shape = SubResource("apoyo_gondolanueva2_contorno_123")
+
+[node name="ArquitecturaDelSalon" parent="." instance=ExtResource("salon")]
 

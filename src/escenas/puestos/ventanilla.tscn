@@ -6,10 +6,16 @@
 [sub_resource type="BoxShape3D" id="BoxShape3D_acceso"]
 size = Vector3(1.2, 1.34, 0.001)
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_referencia"]
+cull_mode = 2
+texture_filter = 2
+
 [sub_resource type="BoxMesh" id="BoxMesh_antepecho"]
+material = SubResource("StandardMaterial3D_referencia")
 size = Vector3(1.4, 0.08, 0.4)
 
 [sub_resource type="BoxMesh" id="BoxMesh_apoyo_interior"]
+material = SubResource("StandardMaterial3D_referencia")
 size = Vector3(1.4, 0.08, 0.3)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_apoyo"]
@@ -57,7 +63,7 @@ antepecho = NodePath("../../Antepecho")
 
 [node name="Forma" type="CollisionShape3D" parent="Comprador/Objetivo"]
 
-[node name="Antepecho" type="MeshInstance3D" parent="." groups=["geometria_de_referencia"]]
+[node name="Antepecho" type="MeshInstance3D" parent="."]
 visible = false
 position = Vector3(0, 0, -0.1795)
 editor_description = "Termina en el plano exterior de la pared y sobresale sólo hacia adentro. Medio milímetro por delante del dintel mantiene positiva la profundidad del encuadre. No se dibuja: la tabla que se ve es la del modelo, y esta caja da las medidas del encuadre."
@@ -69,7 +75,7 @@ gi_mode = 2
 position = Vector3(0, 1.34, 0.02)
 rotation = Vector3(0, 3.1415927, 0)
 
-[node name="ApoyoInterior" type="MeshInstance3D" parent="." groups=["geometria_de_referencia"]]
+[node name="ApoyoInterior" type="MeshInstance3D" parent="."]
 visible = false
 mesh = SubResource("BoxMesh_apoyo_interior")
 position = Vector3(0, 0, -0.35)

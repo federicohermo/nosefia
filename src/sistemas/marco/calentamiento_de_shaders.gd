@@ -398,7 +398,7 @@ func _preparar_contornos() -> void:
 func _ignora_clase(objeto: GeometryInstance3D, material: Variant) -> bool:
 	return (
 		material is String
-		and (_firmas.has(objeto) or _unificadas)
+		and (_firmas.has(objeto) or (_unificadas and OS.has_feature("web")))
 		and _superficies_con_material(objeto)
 	)
 
@@ -408,7 +408,7 @@ func _clave_de(objeto: GeometryInstance3D, material: Variant) -> Variant:
 		if _unificadas and _sin_luz(material):
 			return [_huella_de(material), objeto.get_class()]
 		return [_huella_de(material), _firmas[objeto]]
-	if _unificadas:
+	if _unificadas and OS.has_feature("web"):
 		return [_huella_de(material), objeto.get_class(), objeto.gi_mode]
 	return material
 
