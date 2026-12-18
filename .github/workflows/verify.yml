@@ -22,17 +22,9 @@ jobs:
       matrix:
         include:
           - particion: 0
-            tema: Cajas y agarre
+            tema: Funcionalidad y rendimiento
           - particion: 1
-            tema: Reposición y puestos
-          - particion: 2
-            tema: Apoyos y cierre
-          - particion: 3
-            tema: Arrastre y colisiones
-          - particion: 4
-            tema: Giro y balde
-          - particion: 5
-            tema: Limpieza y validaciones
+            tema: Flujos y validaciones
     steps:
       - uses: actions/checkout@v5
         with:
@@ -110,12 +102,13 @@ jobs:
           CACHE_CLAVE_RESTAURADA: ${{ steps.restaurar-importaciones.outputs.cache-matched-key }}
         run: python .github/scripts/cache_importaciones.py preparar
 
-      - run: pip install "gdtoolkit==4.*"
+      - run: pip install "gdtoolkit==4.8.*"
 
       - name: verificar
         run: >-
           python .claude/scripts/verificar.py
           --particion-tests ${{ matrix.particion }}/${{ strategy.job-total }}
+          --workers-tests 2
 
       - name: Registrar recursos derivados actuales
         if: always()

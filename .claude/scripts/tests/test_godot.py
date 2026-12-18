@@ -251,3 +251,10 @@ class EntornoDeLaSuite(unittest.TestCase):
         original = {"XDG_DATA_HOME": "/del/usuario"}
         entorno_de_la_suite(original, self.RAIZ, "linux")
         self.assertEqual(original, {"XDG_DATA_HOME": "/del/usuario"})
+
+    def test_subcarpeta_aisla_workers_en_el_mismo_checkout(self):
+        w0 = entorno_de_la_suite({}, self.RAIZ, "win32", "worker-0")
+        w1 = entorno_de_la_suite({}, self.RAIZ, "win32", "worker-1")
+        self.assertNotEqual(w0["APPDATA"], w1["APPDATA"])
+        self.assertTrue(w0["APPDATA"].endswith("worker-0"))
+        self.assertTrue(w1["APPDATA"].endswith("worker-1"))
