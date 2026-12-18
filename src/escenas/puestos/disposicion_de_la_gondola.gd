@@ -135,3 +135,9 @@ static func frente(bloque: PackedFloat32Array, fila_de_adelante: int) -> Vector3
 	var direccion := adelante - atras
 	direccion.y = 0.0
 	return direccion.normalized()
+
+
+## El giro alrededor de la vertical que lleva `frente` a +Z, que es de donde mira la cámara: con
+## el frente en -X es 90, en +X es 270 —o -90—, en +Z es 0 y en -Z es 180.
+static func giro_hacia_la_camara(frente_de_la_tanda: Vector3) -> float:
+	return rad_to_deg(atan2(-frente_de_la_tanda.x, frente_de_la_tanda.z))

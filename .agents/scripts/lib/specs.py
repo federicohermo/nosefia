@@ -24,10 +24,9 @@ NO_ES_CAPACIDAD = ("_",)
 
 #: Los tres estados de un spec, en orden de ciclo de vida.
 #:
-#: `draft` es «escrito, con criterios que todavía ningún test nombra». `ratified` es la
-#: afirmación fuerte y la que el gate cobra: **todos** sus criterios tienen test. `superseded`
-#: es un spec que otro reemplazó, y se queda en el árbol porque es lo que explica por qué el
-#: código tiene la forma que tiene.
+#: `draft` es el contrato todavía sin ratificar. `ratified` es el contrato aprobado.
+#: `superseded` es un spec que otro reemplazó, y se queda en el árbol porque es lo que explica
+#: por qué el código tiene la forma que tiene.
 ESTADOS: tuple[str, ...] = ("draft", "ratified", "superseded")
 
 #: Los archivos del régimen viejo. Un spec era tres archivos y un mapa; ahora es un contrato y

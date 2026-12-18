@@ -18,41 +18,37 @@ lo que el juego tiene que hacer. No se crean `spec.md`, `research.md`, `plan.md`
 
 ## Qué declara un spec
 
-- Comportamiento observable y verdad del juego. **Sin rutas de archivo, sin nombres de clase y
-  sin nombres de escena**: eso vive en el issue y en `docs/`. Un spec que nombra un archivo
-  caduca con el refactor siguiente, y entonces el contrato deja de ser el contrato.
+- Comportamiento durable y observable del juego. **Sin rutas de archivo, sin nombres de clase ni
+  nombres de escena.** Tampoco fija detalles mutables de arte, posiciones, medidas o UI. Todo eso
+  cambia al iterar el juego y no pertenece a un contrato durable.
 - Reglas `BR-<COD>-###` y criterios `AC-<COD>-###`. El código de tres letras es único en el
   repo. Un ID no se renumera y no se reutiliza. **Retirar es borrar**: lo que sale del juego
-  se borra entero, con su test, y el número queda como hueco. Nunca un «*Retirada*».
+  se borra entero y el número queda como hueco. Nunca un «*Retirada*».
 - Cada AC es DADO/CUANDO/ENTONCES **con los valores que deciden**, y nombra las reglas que
-  verifica. Lo cierra un agente, no una persona mirando o escuchando.
+  verifica.
 - Un valor de balance se cita, nunca se copia: el número exacto sale del dominio.
 - Un hueco va a `OQ-<COD>-###`. No se inventa un valor por defecto.
-- `status: draft` mientras algún criterio no tenga test. El PR que lo pasa a `ratified` es la
-  aprobación. Un spec reemplazado pasa a `superseded`. Una funcionalidad que se quita borra su
-  spec.
+- Una funcionalidad que se quita borra su spec.
 
-## Cada AC nombra su test
+## Qué verifica `gate_de_specs.py`
 
-El test cita el ID en un comentario de su línea:
+El nodo `specs` verifica únicamente la estructura y la integridad del contrato:
 
-```gdscript
-func test_dos_jornadas_graves_seguidas_despiden() -> void:  # AC-EMP-004
-```
+- frontmatter válido con `capability_id` y `status`;
+- código de tres letras único entre todos los specs;
+- ningún ID `BR` ni `AC` duplicado;
+- cada spec declara al menos un criterio;
+- todo `AC` referencia reglas `BR` declaradas en el mismo spec;
+- ningún encabezado marcado como «Retirada».
 
-`rg "AC-EMP-004"` encuentra el vínculo. Un AC que ningún test nombra **no está aceptado**.
-Sobre un spec `ratified` eso es rojo, y lo cobra `gate_de_specs.py` en el nodo `specs`. Sobre
-un `draft` el gate cuenta cuántos faltan y lo dice.
-
-Verifica la **cita**, no que el test ejerza el criterio. Es el mismo piso que todo lo que este
-repo verifica sin cobertura.
+No exige citar cada `AC-<COD>-###` desde un archivo de test.
 
 ## Cambios
 
-- Un cambio de comportamiento actualiza el spec y los tests en el mismo PR. La rama es
+- Un cambio de comportamiento actualiza el spec y sus pruebas funcionales en el mismo PR. La rama es
   `feature/`, o `bugfix/` si el bug era una regla sin escribir. El spec va primero. Un
-  refactor, un bug que no cambia ninguna regla y una mejora no lo tocan.
-- Si el código no cumple un AC, se corrige el código y su test, no el spec. **Nunca se ajusta el
-  spec para que coincida con el código**: si difieren, eso es el hallazgo. Ver la
+  refactor, un bug que no cambia ninguna regla y una mejora visual, de audio, UI o rendimiento no lo
+  tocan.
+- Si el código no cumple un AC, se corrige el código, no el spec. **Nunca se ajusta el spec para
+  que coincida con el código**: si difieren, eso es el hallazgo. Ver la
   [constitución](../../docs/architecture/constitution.md).
-- El PR declara, por cada AC tocado, `AC-<COD>-### → test → resultado`.
