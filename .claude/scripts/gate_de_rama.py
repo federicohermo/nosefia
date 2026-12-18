@@ -348,7 +348,7 @@ def motivo_del_bloqueo(rama: str, ruta: str) -> str | None:
     # repo. Va antes del prefijo porque si no cae en el genérico de abajo.
     #
     # **Lo que se paga, dicho una vez:** lo que se commitea acá sin rama no pasa por ningún
-    # PR, así que no hay dónde declarar `AC-<COD>-### → test → resultado`.
+    # PR, así que no hay dónde declarar qué prueba cubre cada criterio.
     if rama == RAMA_DE_INTEGRACION:
         return None
 

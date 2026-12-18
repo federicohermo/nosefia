@@ -1,7 +1,6 @@
 ## Qué pasa con reponer cuando el jugador cierra la noche con una unidad en la mano.
 ##
-## Va aparte de `estante_test.gd` por el tope de métodos públicos por archivo: aquella suite ya
-## tiene veinte. Ningún caso levanta una escena.
+## Ningún caso levanta una escena.
 extends GdUnitTestSuite
 
 ## Una fila chica para que vaciar o llenar un producto sean pocas llamadas.
