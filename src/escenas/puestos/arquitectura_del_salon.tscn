@@ -857,7 +857,9 @@ rotation = Vector3(0, -1.570796, 0)
 gi_mode = 2
 mesh = SubResource("Papel")
 
-[node name="VidaDelTurno" parent="." instance=ExtResource("vida")]
+[node name="VidaDelTurno" parent="." node_paths=PackedStringArray("_persiana", "_tubo_malla") instance=ExtResource("vida")]
+_persiana = NodePath("../Ventanal/Persiana4")
+_tubo_malla = NodePath("../Mostrador/TuboCafe2/Tubo2")
 
 [node name="Marca" type="MeshInstance3D" parent="Mostrador"]
 position = Vector3(0.99, 3.097, 2.879)

@@ -8,6 +8,9 @@ const CURVAS := Vector2(0.024, 0.012)
 const CENTRO_RUTA := -14.8
 const EXTREMO := 35.0
 
+@export var _persiana: Node3D
+@export var _tubo_malla: MeshInstance3D
+
 var _tiempo := 0.0
 var _proximo_auto := 0.0
 var _inicio_de_contraluz := 0.0
@@ -23,7 +26,6 @@ var _energia: float
 @onready var _sedan: MeshInstance3D = $Playa/Sedan
 @onready var _carroceria := _sedan.get_active_material(0) as ShaderMaterial
 @onready var _cono: Node3D = $Playa/Cono
-@onready var _persiana: Node3D = $"../Ventanal/Persiana4"
 @onready var _motor: AudioStreamPlayer3D = $Compresor
 @onready var _lluvia: AudioStreamPlayer3D = $LluviaVidrio
 @onready var _auto: AudioStreamPlayer3D = $PasoRuta
@@ -44,10 +46,9 @@ func preparar(exterior: Node3D) -> void:
 	)
 	_estacionado = exterior.get_node("Auto") as MeshInstance3D
 	# Aislar el tubo antes de que el corte guarde las energías de cada material.
-	var malla: MeshInstance3D = $"../Mostrador/TuboCafe2/Tubo2"
-	_tubo = malla.get_active_material(0).duplicate() as StandardMaterial3D
+	_tubo = _tubo_malla.get_active_material(0).duplicate() as StandardMaterial3D
 	_energia = _tubo.emission_energy_multiplier
-	malla.material_override = _tubo
+	_tubo_malla.material_override = _tubo
 
 
 func abrir_jornada(jornada: int) -> void:
