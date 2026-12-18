@@ -43,10 +43,10 @@ Los nombres de los jobs señalan su reparto:
 
 La última corre además los demás checks del proyecto.
 
-Sin `--particion-tests`, el comando corre la suite completa en un solo checkout y paraleliza
-automáticamente las suites de Godot en varios workers locales (hasta 4, según los núcleos de la
-máquina), cada uno con su propia carpeta `user://` y reporte JUnit. Se puede forzar la cantidad
-con `--workers-tests N` (por ejemplo `--workers-tests 1` para correr en serie). En CI con
+Sin `--particion-tests`, el comando corre la suite completa en un solo checkout. Paraleliza las
+suites de Godot en varios workers locales, hasta 4 según los núcleos de la máquina. Cada worker
+usa su propia carpeta `user://` y su propio reporte JUnit. Se puede forzar la cantidad con
+`--workers-tests N` (por ejemplo `--workers-tests 1` para correr en serie). En CI con
 `--particion-tests`, el valor por defecto es 1 worker por runner.
 
 ## Motor nativo corregido

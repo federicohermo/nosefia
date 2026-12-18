@@ -35,7 +35,7 @@ import herramientas  # noqa: E402
 
 
 class ElMcpNoContradiceAlGateDeTests(unittest.TestCase):
-    def test_lista_exactamente_los_espejos_que_el_gate_reclama(self):
+    def test_sin_test_no_reclama_espejos_obligatorios(self):
         fuentes, tests = herramientas._fuentes(), herramientas._tests()
         del_gate = {
             ruta
@@ -52,15 +52,14 @@ class ElMcpNoContradiceAlGateDeTests(unittest.TestCase):
         }
         self.assertEqual(de_la_herramienta, del_gate)
 
-    def test_no_reclama_test_a_las_capas_que_no_lo_llevan(self):
+    def test_no_reclama_test_a_ninguna_capa(self):
         seccion = herramientas.sin_test().split("## Criterios")[0]
         for capa in (c for c, _ in CAPAS if c not in CAPAS_CON_TEST_OBLIGATORIO):
-            self.assertNotIn(f"{capa}/", seccion, f"`{capa}/` no lleva test obligatorio")
+            self.assertNotIn(f"{capa}/", seccion, f"`{capa}/` no tiene test espejo obligatorio")
 
-
-    def test_tests_de_dice_lo_mismo_que_el_gate_sobre_cada_espejo(self):
-        # La otra punta de `sin_test`: preguntado sobre una muestra de cada capa, contesta
-        # «FALTA» exactamente donde el gate lo reclama, y nunca donde no.
+    def test_tests_de_no_reclama_espejo_faltante(self):
+        # La otra punta de `sin_test`: preguntado sobre una muestra de cada capa, no reclama
+        # un espejo que el gate no exige.
         fuentes, suites = herramientas._fuentes(), herramientas._tests()
         del_gate = {
             ruta
@@ -79,18 +78,18 @@ class ElMcpNoContradiceAlGateDeTests(unittest.TestCase):
                 self.assertEqual("FALTA" in herramientas.tests_de(ruta), ruta in del_gate)
 
 
-class ElMcpNoContradiceAlGateDeSpecs(unittest.TestCase):
-    def test_los_criterios_sin_cita_son_los_mismos_que_ve_el_gate(self):
+class ElMcpListaLasCitasDeSpecs(unittest.TestCase):
+    def test_los_criterios_sin_cita_son_los_que_lista_la_herramienta(self):
         citados = ids_citados((RAIZ / TESTS, RAIZ / ".claude" / "scripts" / "tests"))
-        del_gate = {
+        sin_cita = {
             criterio
             for spec in specs_del_repo()
             for criterio in spec.criterios
             if criterio not in citados
         }
         salida = herramientas.sin_test()
-        for criterio in del_gate:
-            self.assertIn(criterio, salida, "el gate lo ve sin cita y la herramienta no lo lista")
+        for criterio in sin_cita:
+            self.assertIn(criterio, salida, "la herramienta no lo lista")
         # Y la otra dirección: no puede listar uno que sí está citado.
         for spec in specs_del_repo():
             for criterio in spec.criterios:

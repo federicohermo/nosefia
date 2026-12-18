@@ -415,12 +415,8 @@ def donde_vive_el_numero(nombre: str) -> str:
 
 
 def sin_test() -> str:
-    """Qué `.gd` no tiene espejo y qué criterio no tiene cita. El trabajo pendiente, derivado."""
+    """Qué scripts no tienen test espejo y qué criterios no tienen cita. Lista informativa."""
     fuentes, tests = _fuentes(), _tests()
-    # **Se le pregunta al gate, con sus mismos argumentos.** No es economía: una herramienta que
-    # contesta distinto que el gate se deja de mirar el mismo día. La primera versión recorría
-    # las cuatro capas y listaba `ui/` y `escenas/` como faltas de test, que es justo lo que el
-    # gate NO pide — y habría empujado a los tests de humo que la regla de presentación prohíbe.
     faltan = [
         f"- {ruta} → {motivo}"
         for ruta, motivo in violaciones_de_tdd(fuentes, tests, CAPAS_CON_TEST_OBLIGATORIO, TESTS)
@@ -428,7 +424,7 @@ def sin_test() -> str:
     ]
 
     citados = ids_citados((RAIZ / TESTS, RAIZ / ".claude" / "scripts" / "tests"))
-    lineas = ["# Lo que falta", "", "## Scripts sin test espejo"]
+    lineas = ["# Lista informativa", "", "## Scripts sin test espejo"]
     lineas += faltan or ["- (ninguno)"]
     lineas.append("")
     lineas.append("## Criterios que ningún test cita")
@@ -441,7 +437,7 @@ def sin_test() -> str:
     if not hubo:
         lineas.append("- (ninguno)")
     lineas.append("")
-    lineas.append("El veredicto lo dan `gate_de_tests.py` y `gate_de_specs.py`. Esto sólo lista.")
+    lineas.append("Ningún gate exige tests espejo ni citas `AC↔test`. Esto sólo lista.")
     return "\n".join(lineas)
 
 
@@ -485,9 +481,7 @@ def contexto_de_test(ruta: str) -> str:
     lineas.append(f"Casos: {len(casos)}")
     lineas.append("")
     lineas.append("## Criterios que cita")
-    lineas += [f"- `{c}`" for c in citados] or [
-        "- (ninguno) — un criterio que ningún test nombra no está aceptado"
-    ]
+    lineas += [f"- `{c}`" for c in citados] or ["- (ninguno)"]
     lineas.append("")
     lineas.append("## Ejerce")
     lineas += [f"- `{c}` ({indice[c]})" for c in ejerce] or ["- (ninguna clase de `src/`)"]
@@ -498,25 +492,23 @@ def contexto_de_test(ruta: str) -> str:
 
 
 def tests_de(ruta: str) -> str:
-    """Qué suites prueban un script: su espejo, y las que nombran alguna de sus clases."""
+    """Qué suites prueban un script: su espejo si existe, y las que nombran alguna de sus clases."""
     fuentes = _fuentes()
     if ruta not in fuentes:
         return f"No hay `{ruta}` en `src/`."
     tests = _tests()
-    espejo = ruta_de_test(ruta, CAPAS_CON_TEST_OBLIGATORIO, TESTS)
+    capa = capa_de(ruta, CAPAS)
+    espejo = ruta_de_test(ruta, tuple(c for c, _ in CAPAS), TESTS) if capa else None
     clases = [n for t, n in _simbolos_de(fuentes[ruta]) if t == "class_name"]
     indirectos = sorted({r for c in clases for r, _ in _menciones(c, tests)} - {espejo})
 
     lineas = [f"# Qué prueba a `{ruta}`", ""]
     if espejo is None:
-        lineas.append(
-            "Su capa **no lleva test obligatorio**: ahí probar pide el `scene_runner`, y exigirlo "
-            "empuja a tests de humo que pasan sin ejercer nada."
-        )
+        lineas.append("Su ruta no sigue el espejo de una capa de `src/`.")
     elif espejo in tests:
         lineas.append(f"Espejo: `{espejo}`")
     else:
-        lineas.append(f"Espejo: `{espejo}` — **FALTA**, y el nodo `tdd` lo cobra.")
+        lineas.append(f"Espejo: `{espejo}` (sin test; no es obligatorio)")
     lineas.append("")
     lineas.append("## Otras suites que lo nombran")
     lineas += [f"- {r}" for r in indirectos] or ["- (ninguna)"]

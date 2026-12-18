@@ -19,9 +19,9 @@ Qué **NO** se testea:
   triángulos, normales, materiales ni layouts. `test/ui/` está prohibido por `gate_de_tests.py`.
 - Reubicar o ajustar un elemento de arte o interfaz nunca debe romper una prueba.
 
-Comprobar colisiones o alcance únicamente cuando afectan una funcionalidad del jugador (por
-ejemplo, limpiar una mancha, abrir una puerta o recoger un producto sin atravesar sólidos). Derivar
-sus puntos de prueba de la escena cuando sea posible; no convertir su ubicación actual en contrato.
+Comprobar colisiones o alcance sólo cuando afectan una funcionalidad del jugador. Ejemplos:
+limpiar una mancha, abrir una puerta o recoger un producto sin atravesar sólidos. Derivar sus puntos
+de prueba de la escena cuando sea posible; no convertir su ubicación actual en contrato.
 No ajustar reglas de jugabilidad para satisfacer una aproximación geométrica de un test.
 
 ## La forma de una suite
@@ -57,8 +57,8 @@ Saltear un test se decide borrándolo o arreglándolo.
 
 ## El test se escribe primero, y en rojo
 
-Para una feature o bug funcional, escribir la prueba de comportamiento primero evita probar lo que
-el código hace en vez de lo que tenía que hacer. Detalle en
+En una feature o bug funcional, escribir primero la prueba de comportamiento. Evita probar lo que
+el código hace en vez de lo que debía hacer. Detalle en
 [pruebas y TDD](../../docs/guides/tdd.md).
 
 **gdUnit4 no corre un caso solo desde la línea de comandos.** `-a` toma una suite o una

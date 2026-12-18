@@ -516,6 +516,16 @@ class WorkersLocalesEnParalelo(unittest.TestCase):
         with self.assertRaises(ValueError):
             repartir_en_lotes(["a.gd"], 0)
 
+    def test_workers_por_defecto_es_automatico_solo_sin_particion(self):
+        from lib.particiones_de_tests import ParticionTests
+
+        with patch("verificar.os.cpu_count", return_value=8):
+            self.assertEqual(verificar._workers_para_grupo(10, None, None), 4)
+            self.assertEqual(verificar._workers_para_grupo(4, None, None), 1)
+            self.assertEqual(verificar._workers_para_grupo(10, ParticionTests(0, 2), None), 1)
+            self.assertEqual(verificar._workers_para_grupo(10, None, 3), 3)
+            self.assertEqual(verificar._workers_para_grupo(1, None, 3), 1)
+
     def test_nodo_tests_con_workers_aisla_entornos_y_verifica_cobertura_total(self):
         suites = [f"test/dominio/s{i}_test.gd" for i in range(4)]
         with tempfile.TemporaryDirectory() as tmp:

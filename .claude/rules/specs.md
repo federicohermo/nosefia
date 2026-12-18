@@ -18,9 +18,9 @@ lo que el juego tiene que hacer. No se crean `spec.md`, `research.md`, `plan.md`
 
 ## Qué declara un spec
 
-- Comportamiento durable y observable del juego. **Sin rutas de archivo, sin nombres de clase, sin
-  nombres de escena y sin detalles mutables de arte, posiciones, medidas o UI**: todo eso cambia al
-  iterar el juego y no pertenece a un contrato durable.
+- Comportamiento durable y observable del juego. **Sin rutas de archivo, sin nombres de clase ni
+  nombres de escena.** Tampoco fija detalles mutables de arte, posiciones, medidas o UI. Todo eso
+  cambia al iterar el juego y no pertenece a un contrato durable.
 - Reglas `BR-<COD>-###` y criterios `AC-<COD>-###`. El código de tres letras es único en el
   repo. Un ID no se renumera y no se reutiliza. **Retirar es borrar**: lo que sale del juego
   se borra entero y el número queda como hueco. Nunca un «*Retirada*».
@@ -34,9 +34,10 @@ lo que el juego tiene que hacer. No se crean `spec.md`, `research.md`, `plan.md`
 
 El nodo `specs` verifica únicamente la estructura y la integridad del contrato:
 
-- frontmatter válido (`capability`, `code`, `status`);
+- frontmatter válido con `capability_id` y `status`;
 - código de tres letras único entre todos los specs;
-- ningún ID (`BR`, `AC`, `OQ`) duplicado;
+- ningún ID `BR` ni `AC` duplicado;
+- cada spec declara al menos un criterio;
 - todo `AC` referencia reglas `BR` declaradas en el mismo spec;
 - ningún encabezado marcado como «Retirada».
 

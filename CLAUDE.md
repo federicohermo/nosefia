@@ -101,8 +101,8 @@ Godot **no mide cobertura**, y este repo no busca tests unitarios espejo 1:1 ni 
 modelos, posiciones o UI. **Sólo valen las pruebas de funcionalidad/features (flujos observables
 por el jugador) y las de rendimiento u optimización.**
 
-El gate de tests cuida la higiene básica: ninguna suite en `test/ui/`, ningún test vacío o sin
-aserción, ninguno apagado con `do_skip` y ningún archivo mal nombrado. Cuando se implementa una
+El gate de tests cuida la higiene básica. Ninguna suite va en `test/ui/`, ningún test queda vacío
+o sin aserción, ninguno se apaga con `do_skip` y ningún archivo queda mal nombrado. Cuando se implementa una
 feature, conviene escribir primero la prueba funcional en rojo, luego lo mínimo para que pase y
 después limpiar. Detalle en [pruebas y TDD](./docs/guides/tdd.md).
 
@@ -144,7 +144,7 @@ spec, el implementador si no.
 | [Inicio rápido](./docs/guides/quickstart.md) | Qué instalar, `GODOT_BIN`, qué correr |
 | [Motor nativo](./docs/guides/motor_nativo.md) | Preparar y validar el editor con la corrección de ClassDB |
 | [Verificación](./docs/guides/verificacion.md) | Los nodos, qué se saltea y hasta cuándo |
-| [TDD sin cobertura](./docs/guides/tdd.md) | Qué reemplaza al umbral y qué se pierde |
+| [Pruebas de funcionalidad y rendimiento](./docs/guides/tdd.md) | Qué cubre la suite y qué se pierde |
 | [Directrices](./docs/guides/conventions.md) | Cómo se escribe el código y los docs, el lenguaje y el glosario |
 | [Rendimiento](./docs/guides/rendimiento.md) | Cómo se mide y dónde queda el resultado |
 | [Iluminación](./docs/guides/iluminacion.md) | Toda la luz está horneada: por qué, cómo se hornea y qué se commitea |
