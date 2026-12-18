@@ -414,6 +414,9 @@ static func _sortear_amplio(
 		conteo_categorias[cat_u] = int(conteo_categorias.get(cat_u, 0)) + 1
 
 	var por_sortear: int = maxi(0, tipos - obligatorios.size() - ultimos.size())
+	var cantidad_flexible: bool = not (
+		forma.has("tipos") or forma.has("ultimo") or forma.has("no_primero")
+	)
 	for paso: int in range(por_sortear):
 		var bolsa: Array = favoritos if not favoritos.is_empty() else todo_el_local
 		if paso == 0 and obligatorios.is_empty() and forma.has("no_primero"):
@@ -423,6 +426,13 @@ static func _sortear_amplio(
 			if not filtrada.is_empty():
 				bolsa = filtrada
 		if bolsa.is_empty():
+			break
+		if (
+			cantidad_flexible
+			and lineas.size() + ultimos.size() >= TIPOS_MINIMOS_POR_PEDIDO
+			and not _hay_categoria_nueva(bolsa, conteo_categorias)
+			and azar.randf() < 0.90
+		):
 			break
 		var id_elegido: Producto.Id = _elegir_ponderado(bolsa, conteo_categorias, azar)
 		var cat_elegida: Catalogo.Categoria = Catalogo.categoria_de(id_elegido)
@@ -436,6 +446,13 @@ static func _sortear_amplio(
 	return lineas
 
 
+static func _hay_categoria_nueva(bolsa: Array, conteo_categorias: Dictionary) -> bool:
+	for id: Producto.Id in bolsa:
+		if int(conteo_categorias.get(Catalogo.categoria_de(id), 0)) == 0:
+			return true
+	return false
+
+
 ## Repetir una categoría ya presente en el pedido (ej. dos bebidas o dos cereales) pesa mucho menos,
 ## pero nunca tiene peso cero: sigue siendo posible.
 static func _elegir_ponderado(
@@ -445,7 +462,7 @@ static func _elegir_ponderado(
 	var total: float = 0.0
 	for id: Producto.Id in bolsa:
 		var cant: int = int(conteo_categorias.get(Catalogo.categoria_de(id), 0))
-		var peso: float = 1.0 if cant == 0 else (0.2 if cant == 1 else 0.05)
+		var peso: float = 1.0 if cant == 0 else (0.03 if cant == 1 else 0.005)
 		pesos.append(peso)
 		total += peso
 	var tiro: float = azar.randf_range(0.0, total)

@@ -15,8 +15,7 @@ enum TamanoDeCaja { CHICA, GRANDE }
 
 ## Tipo de producto para ponderar pedidos variados sin prohibir repeticiones de rubro.
 enum Categoria {
-	BEBIDA_SIN_ALCOHOL,
-	BEBIDA_ALCOHOLICA,
+	BEBIDA,
 	DULCE,
 	CEREAL,
 	SNACK_SALADO,
@@ -30,11 +29,11 @@ const CATEGORIAS: Dictionary[Producto.Id, Categoria] = {
 	Producto.Id.ACTRONCITO: Categoria.FARMACIA_CUIDADO,
 	Producto.Id.DUREXTRA: Categoria.FARMACIA_CUIDADO,
 	Producto.Id.DURONGA: Categoria.FARMACIA_CUIDADO,
-	Producto.Id.PURA_COLA: Categoria.BEBIDA_SIN_ALCOHOL,
-	Producto.Id.CINDOLOR: Categoria.BEBIDA_SIN_ALCOHOL,
-	Producto.Id.OAAAA: Categoria.BEBIDA_SIN_ALCOHOL,
-	Producto.Id.FERNET_GOD: Categoria.BEBIDA_ALCOHOLICA,
-	Producto.Id.TERMINATOR: Categoria.BEBIDA_ALCOHOLICA,
+	Producto.Id.PURA_COLA: Categoria.BEBIDA,
+	Producto.Id.CINDOLOR: Categoria.BEBIDA,
+	Producto.Id.OAAAA: Categoria.BEBIDA,
+	Producto.Id.FERNET_GOD: Categoria.BEBIDA,
+	Producto.Id.TERMINATOR: Categoria.BEBIDA,
 	Producto.Id.ZUCARACHAS: Categoria.CEREAL,
 	Producto.Id.FROT_LUPS: Categoria.CEREAL,
 	Producto.Id.BURBALOO: Categoria.DULCE,

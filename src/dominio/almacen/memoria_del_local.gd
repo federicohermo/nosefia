@@ -22,10 +22,9 @@ const DESCRIPCIONES_PISTAS: Dictionary = {
 	"MEM_DEPOSITO":
 	"Con la puerta del depósito abierta, se notó que atrás pasa algo que los anteriores conocían.",
 }
+## Exactamente los cuatro productos ubicados dentro de `heladeranueva` y `heladeranueva_001`.
 const PRODUCTOS_FRIOS: Array[Producto.Id] = [
 	Producto.Id.PURA_COLA,
-	Producto.Id.FERNET_GOD,
-	Producto.Id.TERMINATOR,
 	Producto.Id.CINDOLOR,
 	Producto.Id.OAAAA,
 	Producto.Id.MAYONCHIS,
