@@ -47,10 +47,11 @@ def reporte(suites):
 
 
 class GruposTemporales(unittest.TestCase):
-    def test_solo_las_dos_rutas_auditadas_reciben_fps_fijos(self):
+    def test_solo_las_rutas_configuradas_reciben_fps_fijos(self):
         nueva = "test/escenas/nueva_fisica_test.gd"
         suites = [*SUITES, nueva, *FISICAS]
-        normal, fisica = agrupar_suites(list(reversed(suites)))
+        with patch("lib.particiones_de_tests.SUITES_FISICA_60", frozenset(FISICAS)):
+            normal, fisica = agrupar_suites(list(reversed(suites)))
         self.assertEqual((normal.nombre, normal.fps_fijos), ("normal", None))
         self.assertEqual((fisica.nombre, fisica.fps_fijos), ("fisica60", 60))
         self.assertEqual(normal.suites, tuple(sorted([*SUITES, nueva])))
@@ -60,7 +61,8 @@ class GruposTemporales(unittest.TestCase):
     def test_omite_grupos_vacios_y_normaliza_rutas(self):
         self.assertEqual(agrupar_suites([]), ())
         self.assertEqual(len(agrupar_suites(SUITES)), 1)
-        grupo, = agrupar_suites([ruta.replace("/", "\\") for ruta in FISICAS])
+        with patch("lib.particiones_de_tests.SUITES_FISICA_60", frozenset(FISICAS)):
+            grupo, = agrupar_suites([ruta.replace("/", "\\") for ruta in FISICAS])
         self.assertEqual(grupo.suites, tuple(FISICAS))
         self.assertEqual(grupo.fps_fijos, 60)
 
@@ -326,45 +328,49 @@ class CableadoDeLaSuite(unittest.TestCase):
     def test_ambos_modos_local_y_particionado_importan_una_vez_y_aislan_relojes(self):
         suites = [*SUITES, *FISICAS]
         xml = {"normal": XML, "fisica60": reporte(FISICAS)}
-        for particion in (None, ParticionTests(0, 1)):
-            with self.subTest(particion=particion):
-                resultado = self._correr_suite(particion, xml, suites=suites)
-                self.assertEqual(resultado.codigo, 0)
-                self.assertAlmostEqual(resultado.segundos, 0.2)
-                self.assertEqual(len(self.comandos), 3)
-                self.assertIn("--import", self.comandos[0][0])
-                normal, fisica = [comando for comando, _ in self.comandos[1:]]
-                self.assertNotIn("--fixed-fps", normal)
-                self.assertEqual(fisica[fisica.index("--fixed-fps") + 1], "60")
-                self.assertEqual(
-                    [fisica[i + 1] for i, valor in enumerate(fisica) if valor == "-a"], FISICAS
-                )
-                self.assertIn("4/4 suites", resultado.aviso)
+        with patch("lib.particiones_de_tests.SUITES_FISICA_60", frozenset(FISICAS)):
+            for particion in (None, ParticionTests(0, 1)):
+                with self.subTest(particion=particion):
+                    resultado = self._correr_suite(particion, xml, suites=suites)
+                    self.assertEqual(resultado.codigo, 0)
+                    self.assertAlmostEqual(resultado.segundos, 0.2)
+                    self.assertEqual(len(self.comandos), 3)
+                    self.assertIn("--import", self.comandos[0][0])
+                    normal, fisica = [comando for comando, _ in self.comandos[1:]]
+                    self.assertNotIn("--fixed-fps", normal)
+                    self.assertEqual(fisica[fisica.index("--fixed-fps") + 1], "60")
+                    self.assertEqual(
+                        [fisica[i + 1] for i, valor in enumerate(fisica) if valor == "-a"], FISICAS
+                    )
+                    self.assertIn("4/4 suites", resultado.aviso)
 
     def test_un_grupo_ausente_no_se_rescata_con_el_reporte_del_otro(self):
-        for faltante in ("normal", "fisica60"):
-            xml = {"normal": XML, "fisica60": reporte(FISICAS), faltante: None}
-            with self.subTest(faltante=faltante):
-                resultado = self._correr_suite(None, xml, suites=[*SUITES, *FISICAS])
-                self.assertEqual(resultado.codigo, 1)
-                self.assertEqual(len(self.comandos), 3)
-                self.assertIn("faltantes=", resultado.aviso)
+        with patch("lib.particiones_de_tests.SUITES_FISICA_60", frozenset(FISICAS)):
+            for faltante in ("normal", "fisica60"):
+                xml = {"normal": XML, "fisica60": reporte(FISICAS), faltante: None}
+                with self.subTest(faltante=faltante):
+                    resultado = self._correr_suite(None, xml, suites=[*SUITES, *FISICAS])
+                    self.assertEqual(resultado.codigo, 1)
+                    self.assertEqual(len(self.comandos), 3)
+                    self.assertIn("faltantes=", resultado.aviso)
 
     def test_un_solo_grupo_fisico_no_lanza_un_proceso_normal_vacio(self):
-        resultado = self._correr_suite(None, reporte(FISICAS), suites=FISICAS)
+        with patch("lib.particiones_de_tests.SUITES_FISICA_60", frozenset(FISICAS)):
+            resultado = self._correr_suite(None, reporte(FISICAS), suites=FISICAS)
         self.assertEqual(resultado.codigo, 0)
         self.assertEqual(len(self.comandos), 2)
         self.assertIn("--fixed-fps", self.comandos[1][0])
 
     def test_un_fallo_no_impide_el_otro_grupo_ni_se_oculta_con_su_exito(self):
-        for fallido in ("normal", "fisica60"):
-            with self.subTest(fallido=fallido):
-                resultado = self._correr_suite(
-                    None, {"normal": XML, "fisica60": reporte(FISICAS)},
-                    codigo={fallido: 3}, suites=[*SUITES, *FISICAS],
-                )
-                self.assertEqual(resultado.codigo, 3)
-                self.assertEqual(len(self.comandos), 3)
+        with patch("lib.particiones_de_tests.SUITES_FISICA_60", frozenset(FISICAS)):
+            for fallido in ("normal", "fisica60"):
+                with self.subTest(fallido=fallido):
+                    resultado = self._correr_suite(
+                        None, {"normal": XML, "fisica60": reporte(FISICAS)},
+                        codigo={fallido: 3}, suites=[*SUITES, *FISICAS],
+                    )
+                    self.assertEqual(resultado.codigo, 3)
+                    self.assertEqual(len(self.comandos), 3)
 
     def test_dos_xml_en_un_grupo_no_demuestran_una_ejecucion_unica(self):
         self.assertEqual(self._correr_suite(None, repetido=True).codigo, 1)
@@ -492,9 +498,67 @@ class SeleccionDeNodos(unittest.TestCase):
             ["--particion-tests", "4/4"],
             ["--particion-tests", "0/0"],
             ["--particion-tests", "1/4", "--solo", "lint"],
+            ["--workers-tests", "0"],
+            ["--workers-tests", "2", "--solo", "lint"],
         ):
             with self.subTest(argumentos=argumentos):
                 self.assertEqual(self._invocar(argumentos), (2, []))
+
+
+class WorkersLocalesEnParalelo(unittest.TestCase):
+    def test_repartir_en_lotes_divide_parejo_sin_reserva_de_gates(self):
+        from lib.particiones_de_tests import repartir_en_lotes
+
+        costos = {"a.gd": 100.0, "b.gd": 90.0, "c.gd": 50.0, "d.gd": 40.0}
+        lotes = repartir_en_lotes(list(costos), 2, costos)
+        self.assertEqual(lotes, [["a.gd", "d.gd"], ["b.gd", "c.gd"]])
+        self.assertEqual(repartir_en_lotes(["a.gd"], 4, {"a.gd": 10.0}), [["a.gd"]])
+        with self.assertRaises(ValueError):
+            repartir_en_lotes(["a.gd"], 0)
+
+    def test_workers_por_defecto_es_automatico_solo_sin_particion(self):
+        from lib.particiones_de_tests import ParticionTests
+
+        with patch("verificar.os.cpu_count", return_value=8):
+            self.assertEqual(verificar._workers_para_grupo(10, None, None), 4)
+            self.assertEqual(verificar._workers_para_grupo(4, None, None), 1)
+            self.assertEqual(verificar._workers_para_grupo(10, ParticionTests(0, 2), None), 1)
+            self.assertEqual(verificar._workers_para_grupo(10, None, 3), 3)
+            self.assertEqual(verificar._workers_para_grupo(1, None, 3), 1)
+
+    def test_nodo_tests_con_workers_aisla_entornos_y_verifica_cobertura_total(self):
+        suites = [f"test/dominio/s{i}_test.gd" for i in range(4)]
+        with tempfile.TemporaryDirectory() as tmp:
+            raiz = Path(tmp)
+            entornos_vistos: list[dict[str, str]] = []
+
+            def correr(nodo, comando, **opciones):
+                if "-rd" in comando:
+                    entornos_vistos.append(opciones["entorno"])
+                    reportes = raiz / comando[comando.index("-rd") + 1]
+                    elegidas = [comando[i + 1] for i, v in enumerate(comando) if v == "-a"]
+                    (reportes / "report_1").mkdir()
+                    (reportes / "report_1" / "results.xml").write_text(
+                        reporte(elegidas), encoding="utf-8"
+                    )
+                return verificar.Resultado(nodo, 0, "ok", 0.5)
+
+            with (
+                patch.object(verificar, "RAIZ", raiz),
+                patch.object(verificar, "scripts_gd", return_value=dict.fromkeys(suites, "")),
+                patch.object(verificar, "resolver", return_value=("godot", None)),
+                patch.object(verificar, "validar_motor", return_value={}),
+                patch.object(verificar, "_correr", side_effect=correr),
+            ):
+                resultado = verificar.nodo_tests(None, workers=2)
+
+            self.assertEqual(resultado.codigo, 0)
+            self.assertEqual(len(entornos_vistos), 2)
+            clave = "APPDATA" if "APPDATA" in entornos_vistos[0] else "XDG_DATA_HOME"
+            if clave in entornos_vistos[0]:
+                self.assertNotEqual(entornos_vistos[0][clave], entornos_vistos[1][clave])
+            self.assertIn("2 workers", resultado.aviso)
+            self.assertIn("4/4 suites", resultado.aviso)
 
 
 if __name__ == "__main__":

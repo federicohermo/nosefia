@@ -125,20 +125,15 @@ CARPETAS_POR_CAPA: dict[str, frozenset[str]] = {
     "src/escenas": frozenset({"puestos", "objetos"}),
 }
 
-#: Dónde viven los tests, y de qué son espejo.
-#:
-#: `test/<capa>/<nombre>_test.gd` para `src/<capa>/<nombre>.gd`. Que sea un espejo y no una
-#: carpeta suelta es lo que permite que un gate conteste «esto no tiene test» sin que nadie
-#: mantenga una lista.
+#: Dónde viven los tests del juego (funcionalidad/features y rendimiento/optimización).
 TESTS = "test"
 
-#: Las capas cuyo código **no se mergea sin test**. Ver `gate_de_tests.py`.
+#: Ninguna capa exige test unitario espejo 1:1.
 #:
-#: Son las dos que se pueden ejercer sin levantar una escena. `ui/` y `escenas/` quedan
-#: afuera: ahí el test necesita el `scene_runner` de gdUnit4 y un frame de verdad, y exigirlo
-#: por gate empujaría a escribir tests de humo que pasan sin ejercer nada — que es peor que
-#: no tenerlos, porque además mienten.
-CAPAS_CON_TEST_OBLIGATORIO = ("src/dominio", "src/sistemas")
+#: Sólo se escriben pruebas de funcionalidad/features (comportamiento observable por el jugador) y
+#: rendimiento/optimización. No se escriben tests unitarios espejo ni tests sobre arte, modelos,
+#: posiciones o UI. Ver `gate_de_tests.py` y el ADR de política de tests.
+CAPAS_CON_TEST_OBLIGATORIO: tuple[str, ...] = ()
 
 #: La URI permite que gdUnit4 globalice la ruta antes de limpiar su historial. Una ruta
 #: relativa se repite contra el DirAccess abierto y deja errores al superar veinte reportes.

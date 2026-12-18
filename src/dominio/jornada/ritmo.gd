@@ -14,7 +14,7 @@ class_name Ritmo
 extends RefCounted
 
 ## Cambiarlo sin recalcular `Reglas.DURACION_DEL_TURNO` deja la noche terminando antes o después
-## de que se acabe la sesión, y eso lo caza `ritmo_test.gd`.
+## de que se acabe la sesión.
 const SEGUNDOS_DE_TURNO_POR_SEGUNDO_REAL := 60.0
 
 

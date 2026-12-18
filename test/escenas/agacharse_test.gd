@@ -1,5 +1,5 @@
 ## Agacharse en la escena del jugador: la acción del proyecto, la cámara que baja y la mira que
-## sale desde la altura nueva. La regla de la postura se prueba en `control_del_jugador_test.gd`.
+## sale desde la altura nueva. La regla de la postura vive en `dominio/`.
 extends GdUnitTestSuite
 
 const JUGADOR := preload("res://src/escenas/jugador.tscn")
