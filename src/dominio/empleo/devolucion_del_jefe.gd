@@ -365,6 +365,17 @@ var _jornada: int = 0
 var _opciones: Array[Opcion] = []
 
 
+## Lo que la noche cerrada dejó además de sus tareas y sus llamados. Recién creado, no pasó nada.
+class Hechos:
+	extends RefCounted
+	var uso_de_poetico := false
+	var bolsa_afuera := false
+	var desorden: Array[ReglasDelCierre.Clase] = []
+	var vencido_en_el_local := false
+	var vencido_afuera := false
+	var pedido_equivocado := false
+
+
 ## La partida ya cerró esa noche: sus cuentas incluyen la noche, y sus obligatorias y llamados
 ## son los de la noche cerrada. Las jornadas de introducción cierran sin mensajes.
 func _init(jornada: int, partida: Partida) -> void:
@@ -380,18 +391,15 @@ func _init(jornada: int, partida: Partida) -> void:
 	for tarea: Tarea in partida.obligatorias():
 		if not tarea.completada():
 			sin_cumplir.append(tarea.tipo())
+	var hechos := Hechos.new()
+	hechos.uso_de_poetico = partida.uso_de_poetico_en(jornada)
+	hechos.bolsa_afuera = partida.bolsa_afuera
+	hechos.desorden = partida.clases_de_desorden
+	hechos.vencido_en_el_local = partida.vencido_en_el_local
+	hechos.vencido_afuera = partida.vencido_afuera
+	hechos.pedido_equivocado = partida.pedido_equivocado
 	_mensajes = DevolucionDelJefe.armar(
-		jornada,
-		partida.medios(),
-		partida.antecedentes(),
-		sin_cumplir,
-		partida.llamados(),
-		partida.uso_de_poetico_en(jornada),
-		partida.bolsa_afuera,
-		partida.clases_de_desorden,
-		partida.vencido_en_el_local,
-		partida.vencido_afuera,
-		partida.pedido_equivocado
+		jornada, partida.medios(), partida.antecedentes(), sin_cumplir, partida.llamados(), hechos
 	)
 
 
@@ -477,29 +485,21 @@ static func armar(
 	antecedentes: Antecedentes,
 	sin_cumplir: Array[Tarea.Tipo],
 	llamados: Array[Partida.Llamado],
-	uso_de_poetico: bool = false,
-	bolsa_afuera: bool = false,
-	desorden: Array[ReglasDelCierre.Clase] = [],
-	vencido_en_el_local: bool = false,
-	vencido_afuera: bool = false,
-	pedido_equivocado: bool = false
+	hechos: Hechos = Hechos.new()
 ) -> Array[String]:
 	var mensajes: Array[String] = [_saludo(medios)]
 	for tipo: Tarea.Tipo in Antecedentes.FIJAS:
 		if sin_cumplir.has(tipo):
 			var textos: Array = TAREAS[tipo]
 			mensajes.append(textos[clampi(antecedentes.fallas(tipo), 1, textos.size()) - 1])
-	if uso_de_poetico:
+	if hechos.uso_de_poetico:
 		mensajes.append(POETICO_EN_EL_DESPIDO if medios >= MEDIOS_DEL_DESPIDO else POETICO)
 	if PARTICULARES.has(jornada) and _alguna_particular(sin_cumplir):
-		mensajes.append(
-			_particular(
-				jornada, bolsa_afuera, vencido_en_el_local, vencido_afuera, pedido_equivocado
-			)
-		)
+		mensajes.append(_particular(jornada, hechos))
 	for motivo: Partida.Llamado in retos():
 		if llamados.has(motivo):
-			mensajes.append(_reto(motivo, antecedentes.llamados(motivo), jornada, medios, desorden))
+			var n := antecedentes.llamados(motivo)
+			mensajes.append(_reto(motivo, n, jornada, medios, hechos.desorden))
 	mensajes.append(_cierre(jornada, medios, antecedentes))
 	return mensajes
 
@@ -509,21 +509,15 @@ static func _saludo(medios: int) -> String:
 	return SALUDOS[mini(medios / MEDIOS_POR_PUNTO, SALUDOS.size() - 1)]
 
 
-static func _particular(
-	jornada: int,
-	bolsa_afuera: bool,
-	vencido_en_el_local: bool,
-	vencido_afuera: bool,
-	pedido_equivocado: bool
-) -> String:
-	if pedido_equivocado and Apertura.pide(jornada, Tarea.Tipo.PEDIR_AL_PROVEEDOR):
+static func _particular(jornada: int, hechos: Hechos) -> String:
+	if hechos.pedido_equivocado and Apertura.pide(jornada, Tarea.Tipo.PEDIR_AL_PROVEEDOR):
 		return PEDIDO_EQUIVOCADO
-	if bolsa_afuera and PARTICULARES_CON_BOLSA_AFUERA.has(jornada):
+	if hechos.bolsa_afuera and PARTICULARES_CON_BOLSA_AFUERA.has(jornada):
 		return PARTICULARES_CON_BOLSA_AFUERA[jornada]
-	if vencido_afuera and Apertura.pide(jornada, Tarea.Tipo.DESECHAR_VENCIDOS):
-		return (
-			VENCIDO_EN_EL_LOCAL_Y_POR_LA_VENTANA if vencido_en_el_local else VENCIDO_POR_LA_VENTANA
-		)
+	if hechos.vencido_afuera and Apertura.pide(jornada, Tarea.Tipo.DESECHAR_VENCIDOS):
+		if hechos.vencido_en_el_local:
+			return VENCIDO_EN_EL_LOCAL_Y_POR_LA_VENTANA
+		return VENCIDO_POR_LA_VENTANA
 	return PARTICULARES[jornada]
 
 
@@ -548,15 +542,18 @@ static func _reto(
 				return PAPEL_1 if n <= 1 else PAPEL_2
 			return PAPEL_MAS_DESPEDIDO if despedido else PAPEL_MAS
 		Partida.Llamado.OBJETO_TIRADO:
-			if BASURA_POR_JORNADA.has(jornada):
-				return BASURA_POR_JORNADA[jornada]
-			return BASURA[clampi(n, 1, BASURA.size()) - 1]
+			return BASURA_POR_JORNADA.get(jornada, BASURA[clampi(n, 1, BASURA.size()) - 1])
 		Partida.Llamado.OBJETO_AFUERA:
 			return AFUERA[clampi(n, 1, AFUERA.size()) - 1]
 		Partida.Llamado.HELADERAS_ABIERTAS:
-			if despedido:
-				return HELADERAS_Y_PARA_COLMO
-			return HELADERAS[clampi(n, 1, HELADERAS.size()) - 1]
+			var escalado := HELADERAS[clampi(n, 1, HELADERAS.size()) - 1]
+			return HELADERAS_Y_PARA_COLMO if despedido else escalado
+	return _reto_del_desorden(n, despedido, desorden)
+
+
+static func _reto_del_desorden(
+	n: int, despedido: bool, desorden: Array[ReglasDelCierre.Clase]
+) -> String:
 	var texto := DESORDEN[0]
 	if n >= 5 or (n >= 2 and despedido):
 		texto = DESORDEN_SIN_REMEDIO
@@ -581,9 +578,10 @@ static func _cierre(jornada: int, medios: int, antecedentes: Antecedentes) -> St
 		return CIERRES_IMPECABLES[jornada]
 	var noches := antecedentes.noches_sin_sumar()
 	if noches >= 1:
+		var mejoras: Array[String] = [MEJORA_ALTA, MEJORA_ALTA_SOSTENIDA]
 		if medios < 2 * MEDIOS_POR_PUNTO:
-			return MEJORA_BAJA if noches == 1 else MEJORA_BAJA_SOSTENIDA
-		return MEJORA_ALTA if noches == 1 else MEJORA_ALTA_SOSTENIDA
+			mejoras = [MEJORA_BAJA, MEJORA_BAJA_SOSTENIDA]
+		return mejoras[mini(noches, mejoras.size()) - 1]
 	if medios == 2 * MEDIOS_POR_PUNTO:
 		return (
 			ADVERTENCIA_CON_LLAMADOS if antecedentes.hubo_llamados() else ADVERTENCIA_SIN_LLAMADOS

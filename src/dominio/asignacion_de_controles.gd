@@ -217,9 +217,8 @@ static func acepta(
 		return codigo >= JOY_BUTTON_A and codigo < JOY_BUTTON_SDL_MAX and codigo != BOTON_DE_PAUSA
 	if tipo == TipoDeEntrada.BOTON_DEL_MOUSE:
 		return codigo in BOTONES_ACEPTADOS
-	if tipo != TipoDeEntrada.TECLA or codigo <= KEY_NONE or codigo > KEY_CODE_MASK:
-		return false
-	return not (en_la_web and codigo == KEY_ESCAPE and accion != PAUSA)
+	var es_tecla := tipo == TipoDeEntrada.TECLA and codigo > KEY_NONE and codigo <= KEY_CODE_MASK
+	return es_tecla and not (en_la_web and codigo == KEY_ESCAPE and accion != PAUSA)
 
 
 ## Si apretar esa entrada cancela la espera de una entrada nueva: es una de las dos que tiene Pausa,

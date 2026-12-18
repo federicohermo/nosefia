@@ -31,12 +31,11 @@ func _process(delta: float) -> void:
         ...
 ```
 
-## También tiene test obligatorio
+## También se ejerce sin escena
 
-`gate_de_tests.py` los pide igual que en `dominio/`, y es una decisión: un sistema **fino** se
-prueba sin escena, con `auto_free(Sistema.new())` y llamándole los métodos. Si uno no se puede
-probar así, tiene adentro una regla o un pedazo de presentación — y el arreglo es sacarlos, no
-eximirlo del test.
+Un sistema **fino** se prueba sin escena, con `auto_free(Sistema.new())` y llamándole los métodos.
+Si uno no se puede probar así, tiene adentro una regla o un pedazo de presentación. El arreglo es
+sacarlos, no eximirlo de una prueba funcional.
 
 ## Las subcarpetas: si consume tiempo del turno, y para qué
 

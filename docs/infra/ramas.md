@@ -48,8 +48,8 @@ eso la opción no está.
 ## A `staging` se commitea directo
 
 En un repo de una persona, abrir una rama para mergearla en el minuto siguiente es ceremonia.
-**Lo que se paga:** lo que se commitea directo no pasa por un PR. No hay dónde declarar
-`AC-<COD>-### → test → resultado`, ni nada que cierre un issue.
+**Lo que se paga:** lo que se commitea directo no pasa por un PR. No hay dónde declarar qué prueba
+cubre cada criterio, ni nada que cierre un issue.
 
 **Un cambio que se quiere revisar o que cierra un issue va por su rama y su PR.** Lo demás puede
 ir directo: un arreglo suelto, un asset, el harness, la documentación. `main` sigue bloqueada.
