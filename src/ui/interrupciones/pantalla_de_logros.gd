@@ -470,7 +470,7 @@ func _repartir_en_la_barra_lateral() -> void:
 	alto += (_SECCIONES.size() - 1) * LienzoDelTelefono.SEPARACION
 	_barra.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	_barra.offset_left = izquierda
-	_barra.offset_top = LienzoDelTelefono.ARRIBA_DEL_CONTENIDO
+	_barra.offset_top = _desplazador.offset_top
 	_barra.offset_right = izquierda + LienzoDelTelefono.ANCHO_DE_LA_BARRA_LATERAL
 	_barra.offset_bottom = _barra.offset_top + alto
 
@@ -540,6 +540,8 @@ func _acomodar_las_entradas(disponible: Vector2) -> void:
 	var lado := LADO_DE_LA_IMAGEN_VERTICAL if vertical else LADO_DE_LA_IMAGEN
 	var ancho := ANCHO_DE_LA_COLUMNA_VERTICAL
 	var columnas := 1
+	# Una foto entera, con su nombre debajo, entra en lo que se ve de la lista.
+	var alto_de_la_foto := _desplazador.size.y - LienzoDelTelefono.LADO_TOCABLE
 	if _en_apaisado:
 		var libre := _ancho_de_la_lista()
 		columnas = LienzoDelTelefono.columnas_de_la_grilla(libre)
@@ -571,7 +573,9 @@ func _acomodar_las_entradas(disponible: Vector2) -> void:
 				HORIZONTAL_ALIGNMENT_CENTER if foto else HORIZONTAL_ALIGNMENT_LEFT
 			)
 			if tarjeta:
-				imagen.custom_minimum_size = Vector2(0, ancho / PROPORCION_DE_LA_TARJETA)
+				imagen.custom_minimum_size = Vector2(
+					0, minf(ancho / PROPORCION_DE_LA_TARJETA, alto_de_la_foto)
+				)
 			elif foto:
 				var proporcion := imagen.texture.get_size().aspect()
 				imagen.custom_minimum_size = Vector2(0, ancho / proporcion)

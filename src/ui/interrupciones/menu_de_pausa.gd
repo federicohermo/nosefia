@@ -17,6 +17,8 @@ const TEXTO_DE_VOLVER_AL_MENU := "VOLVER AL MENÚ"
 
 @export var _marco: Control
 @export var _titulo: Label
+@export var _opciones: GridContainer
+@export var _pie: Control
 @export var _reanudar: Button
 @export var _configuraciones: Button
 @export var _logros: Button
@@ -106,7 +108,6 @@ func _al_cerrar_logros() -> void:
 
 func _ajustar_al_viewport() -> void:
 	var disponible := get_viewport().get_visible_rect().size
-	MarcoDeMenu.ajustar(_marco, disponible)
 	var tocable := Vector2(0, LienzoDelTelefono.LADO_TOCABLE)
 	for boton: Button in [_reanudar, _configuraciones, _logros, _volver_al_menu]:
 		LienzoDeManada.agrandar_al_tacto(
@@ -115,3 +116,4 @@ func _ajustar_al_viewport() -> void:
 	LienzoDeManada.agrandar_al_tacto(
 		_titulo, disponible, Vector2.ZERO, LienzoDelTelefono.LETRA_DE_TITULO
 	)
+	MarcoDeMenu.ajustar_con_grilla(_marco, _opciones, _pie, disponible)

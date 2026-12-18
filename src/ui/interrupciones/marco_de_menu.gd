@@ -16,6 +16,17 @@ extends RefCounted
 ## Lo que ocupan arriba la pausa o la X y el celular de los controles táctiles, con aire, en el
 ## lienzo vertical. Ningún contenido empieza más arriba.
 const FRANJA_TACTIL := 240.0
+## Medidas del pie y la cabecera en apaisado táctil cuando «Volver» se aloja en la solapa del pie,
+## repitiendo la relación del escritorio.
+const ARRIBA_CON_SOLAPA := 116.0
+const ANCHO_DE_VOLVER_EN_SOLAPA := 420.0
+const DERECHA_DE_VOLVER_EN_SOLAPA := 120.0
+const ALTO_DE_LA_SOLAPA_DEL_PIE := 120.0
+const BAJADA_DE_LA_SOLAPA_DEL_PIE := 16.0
+const SEPARACION_SOBRE_VOLVER := 16.0
+const ARRIBA_DE_GRILLA_APAISADA := 140.0
+const SEPARACION_AL_PIE_DE_GRILLA := 38.0
+const ALTO_DEL_PIE_DE_GRILLA := 42.0
 
 
 ## `centrar` en falso deja la columna como la declara la escena: quien la retoca la centra después
@@ -60,11 +71,39 @@ static func ajustar(marco: Control, disponible: Vector2, centrar: bool = true) -
 		centrar_la_columna(marco)
 
 
+## Ajusta un menú de botones en grilla: una columna en escritorio o vertical, y dos columnas en
+## apaisado táctil para que entre entero en pantallas bajas.
+static func ajustar_con_grilla(
+	marco: Control, opciones: GridContainer, pie: Control, disponible: Vector2
+) -> void:
+	var apaisado := LienzoDelTelefono.es_apaisada_tactil(disponible)
+	var tactil := LienzoDelTelefono.con_diseno_tactil(disponible)
+	ajustar(marco, disponible, not apaisado)
+	var separacion := int(LienzoDelTelefono.SEPARACION)
+	opciones.add_theme_constant_override(&"h_separation", separacion)
+	opciones.add_theme_constant_override(&"v_separation", separacion)
+	opciones.columns = 2 if apaisado else 1
+	for hijo: Control in opciones.get_children():
+		hijo.size_flags_horizontal = Control.SIZE_EXPAND_FILL if tactil else Control.SIZE_FILL
+	if not apaisado:
+		return
+	var renglones := ceili(float(opciones.get_child_count()) / float(opciones.columns))
+	var alto := (
+		renglones * LienzoDelTelefono.LADO_TOCABLE
+		+ maxf(0.0, float(renglones - 1)) * LienzoDelTelefono.SEPARACION
+	)
+	opciones.offset_top = ARRIBA_DE_GRILLA_APAISADA
+	opciones.offset_bottom = ARRIBA_DE_GRILLA_APAISADA + alto
+	pie.offset_top = opciones.offset_bottom + SEPARACION_AL_PIE_DE_GRILLA
+	pie.offset_bottom = pie.offset_top + ALTO_DEL_PIE_DE_GRILLA
+	centrar_la_columna(marco)
+
+
 ## En apaisado táctil, `lista` ocupa el alto del marco, dentro de sus márgenes y sin pasar de
 ## `ancho_maximo`. Con `con_barra`, deja a la izquierda una columna fija y la lista queda centrada
 ## en el resto; sin ella, la lista empieza en el margen. «Volver» queda al pie de la columna o,
-## con `volver_a_la_derecha`, abajo a la derecha, y la lista termina encima de él. Va después de
-## `ajustar`.
+## con `volver_a_la_derecha`, abajo a la derecha dentro de la solapa del pie como en escritorio, y
+## la lista termina encima de él. Va después de `ajustar`.
 static func repartir_con_barra_lateral(
 	marco: Control,
 	lista: Control,
@@ -83,17 +122,45 @@ static func repartir_con_barra_lateral(
 	if not con_barra:
 		hasta = marco.size.x - desde - minf(libre, ancho_maximo)
 	lista.offset_left = desde + corrido
-	lista.offset_top = LienzoDelTelefono.ARRIBA_DEL_CONTENIDO
+	lista.offset_top = (
+		ARRIBA_CON_SOLAPA if volver_a_la_derecha else LienzoDelTelefono.ARRIBA_DEL_CONTENIDO
+	)
 	lista.offset_right = -hasta
 	lista.offset_bottom = -abajo
 	if volver_a_la_derecha:
-		lista.offset_bottom -= LienzoDelTelefono.LADO_TOCABLE + LienzoDelTelefono.SEPARACION
-	volver.anchor_left = 1.0 if volver_a_la_derecha else 0.0
-	volver.anchor_right = volver.anchor_left
-	volver.offset_left = -derecha if volver_a_la_derecha else izquierda
-	volver.offset_right = -izquierda if volver_a_la_derecha else derecha
+		alojar_volver_en_el_pie(marco, volver, lista)
+		return
+	volver.anchor_left = 0.0
+	volver.anchor_right = 0.0
+	volver.offset_left = izquierda
+	volver.offset_right = derecha
 	volver.offset_top = -(abajo + LienzoDelTelefono.LADO_TOCABLE)
 	volver.offset_bottom = -abajo
+
+
+## Sube la cabecera al tope del marco y aloja «Volver» dentro de la solapa del pie, como en PC.
+static func alojar_volver_en_el_pie(marco: Control, volver: Control, lista: Control = null) -> void:
+	var cabecera := marco.get_node_or_null("Cabecera") as Control
+	if cabecera != null:
+		cabecera.offset_top = 0.0
+		cabecera.offset_bottom = 102.0
+	var titulo := marco.get_node_or_null("Titulo") as Control
+	if titulo != null:
+		titulo.offset_top = 7.0
+		titulo.offset_bottom = 91.0
+	volver.anchor_left = 1.0
+	volver.anchor_right = 1.0
+	volver.offset_right = -DERECHA_DE_VOLVER_EN_SOLAPA
+	volver.offset_left = -(DERECHA_DE_VOLVER_EN_SOLAPA + ANCHO_DE_VOLVER_EN_SOLAPA)
+	volver.offset_top = -LienzoDelTelefono.LADO_TOCABLE
+	volver.offset_bottom = 0.0
+	if lista != null:
+		lista.offset_bottom = -(LienzoDelTelefono.LADO_TOCABLE + SEPARACION_SOBRE_VOLVER)
+	var pie := marco.get_node_or_null("Pie") as Control
+	if pie != null:
+		pie.offset_bottom = BAJADA_DE_LA_SOLAPA_DEL_PIE
+		pie.offset_top = BAJADA_DE_LA_SOLAPA_DEL_PIE - ALTO_DE_LA_SOLAPA_DEL_PIE
+		pie.queue_redraw()
 
 
 ## `bloque` anclado a los dos costados no pasa de `ANCHO_DE_LECTURA`: queda centrado donde estaba.
@@ -133,7 +200,7 @@ static func compactar(marco: Control, disponible: Vector2, arriba: float = 0.0) 
 	marco.size.y = minf(_alto_pedido(marco), maximo)
 	var y := segura.position.y + (segura.size.y - marco.size.y * escala) / 2.0
 	if arriba > 0.0:
-		y = minf(y, disponible.y / 2.0 - arriba * escala)
+		y = maxf(segura.position.y, minf(y, disponible.y / 2.0 - arriba * escala))
 	marco.position.y = y
 	for bloque: Control in marco.get_children():
 		if bloque.has_meta(&"a_sangre"):

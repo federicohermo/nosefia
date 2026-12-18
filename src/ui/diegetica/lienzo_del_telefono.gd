@@ -2,17 +2,21 @@
 ## segura entera y no deja bandas. Vale en vertical y en apaisado con el modo táctil; en apaisado de
 ## escritorio es el lienzo de Manada de siempre.
 ##
-## Es la única escala de la interfaz táctil. Una unidad del lienzo mide un tercio de punto, así
-## que una medida de acá mide lo mismo en todo dispositivo donde entra `ANCHO` en su lado corto; en
-## uno más chico el lienzo se achica entero. Una pantalla más grande tiene un lienzo más grande, no
-## letras más grandes. Las medidas de abajo son las de todas las pantallas: ninguna trae las suyas.
+## Es la única escala de la interfaz táctil. Una unidad del lienzo mide un tercio de punto. Cada
+## medida conserva su tamaño mientras el lado corto llegue a `ANCHO` en vertical o a
+## `ALTO_MINIMO_APAISADO` en apaisado táctil. En una pantalla más chica el lienzo se achica entero.
+## Una pantalla más grande tiene un lienzo más grande, no letras más grandes. Las medidas de abajo
+## son las de todas las pantallas y ninguna trae las suyas.
 class_name LienzoDelTelefono
 extends RefCounted
 
 const UNIDADES_POR_PUNTO := 3.0
-## Lo más angosto que es el lienzo: el ancho de un teléfono de 320 puntos. En uno más angosto el
-## lienzo se achica entero, para que entre.
+## Lado corto mínimo del lienzo en vertical, 320 puntos. En un teléfono más angosto el lienzo se
+## achica entero para que entre.
 const ANCHO := 960.0
+## Lado corto mínimo del lienzo en apaisado táctil, 300 puntos. En apaisado un navegador móvil
+## deja menos de 320 puntos de alto, así que el piso baja para no achicar la interfaz.
+const ALTO_MINIMO_APAISADO := 900.0
 ## 16 puntos: la letra más chica que se lee sin zoom.
 const LETRA_DE_LECTURA := 48
 const LETRA_DE_TITULO := 64
@@ -86,6 +90,23 @@ static func columnas_de_la_grilla(ancho: float, separacion: float = SEPARACION) 
 	return clampi(entran, COLUMNAS_MINIMAS, COLUMNAS_MAXIMAS)
 
 
+## Cuántas columnas hacen falta para que `filas` filas de `alto_de_la_fila` entren en `alto` sin
+## desplazarse, entre `COLUMNAS_MINIMAS` y `COLUMNAS_MAXIMAS`. Si la última fila deja libre su celda
+## de la derecha, allí cabe lo que va abajo a la derecha; si no, ese `al_pie` va debajo de las
+## filas. 0 si no entran en el máximo.
+static func columnas_que_entran(
+	filas: int, alto_de_la_fila: float, alto: float, al_pie: float, separacion: float = SEPARACION
+) -> int:
+	for columnas: int in range(COLUMNAS_MINIMAS, COLUMNAS_MAXIMAS + 1):
+		var renglones := ceili(float(filas) / columnas)
+		var ocupado := renglones * alto_de_la_fila + (renglones - 1) * separacion
+		if al_pie > 0.0 and filas % columnas == 0:
+			ocupado += separacion + al_pie
+		if ocupado <= alto:
+			return columnas
+	return 0
+
+
 ## Un estilo con el borde como único margen cambiaría el tamaño mínimo de lo que lo lleva, y ese
 ## tamaño no se recalcula al volver al tema de escritorio.
 static func _tiene_todos_los_margenes(estilo: StyleBox) -> bool:
@@ -155,11 +176,13 @@ static func _bordes_de(estilo: StyleBoxFlat) -> Array:
 	]
 
 
-## Los píxeles de `pantalla` que ocupa una unidad del lienzo táctil. `ANCHO` es el lado corto de la
-## pantalla, no el del área segura: la isla o el indicador de inicio no achican las letras.
+## Los píxeles de `pantalla` que ocupa una unidad del lienzo táctil. El mínimo se mide sobre el
+## lado corto de la pantalla y no del área segura. Así la isla o el indicador de inicio no achican
+## las letras.
 static func escala_en(pantalla: Vector2) -> float:
 	var por_punto := AreaSegura.pixeles_por_punto(pantalla) / UNIDADES_POR_PUNTO
-	return minf(por_punto, minf(pantalla.x, pantalla.y) / ANCHO)
+	var minimo := ANCHO if es_vertical(pantalla) else ALTO_MINIMO_APAISADO
+	return minf(por_punto, minf(pantalla.x, pantalla.y) / minimo)
 
 
 ## Lo que en el lienzo de `marco` dejan libre la franja de arriba y los botones de acción, con

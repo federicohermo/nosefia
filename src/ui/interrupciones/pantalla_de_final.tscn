@@ -104,9 +104,11 @@ theme_override_font_sizes/font_size = 30
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="Acciones" type="VBoxContainer" parent="Marco/Contenido"]
+[node name="Acciones" type="BoxContainer" parent="Marco/Contenido"]
 layout_mode = 2
 theme_override_constants/separation = 0
+alignment = 1
+vertical = true
 
 [node name="Relleno" type="Control" parent="Marco/Contenido/Acciones"]
 custom_minimum_size = Vector2(0, 26)
@@ -121,7 +123,7 @@ theme_type_variation = &"BotonContinuar"
 theme_override_font_sizes/font_size = 32
 
 [node name="Separacion" type="Control" parent="Marco/Contenido/Acciones"]
-custom_minimum_size = Vector2(0, 24)
+custom_minimum_size = Vector2(24, 24)
 layout_mode = 2
 
 [node name="BotonVolver" type="Button" parent="Marco/Contenido/Acciones"]

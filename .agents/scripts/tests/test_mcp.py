@@ -140,14 +140,15 @@ class LaLecturaDeEscenas(unittest.TestCase):
 
 
 class LoQueFalta(unittest.TestCase):
-    def test_no_reclama_test_a_las_capas_que_no_lo_llevan(self):
-        # `ui/` y `escenas/` no tienen test obligatorio: ahí probar pide el `scene_runner`, y
-        # exigirlo empuja a los tests de humo que la regla de presentación prohíbe. La primera
-        # versión de esta herramienta los listaba como faltantes.
+    def test_no_reclama_test_a_ninguna_capa(self):
+        # Ninguna capa exige test espejo. La primera versión listaba `ui/` y `escenas/` como
+        # faltantes, y ahora el gate tampoco exige espejo en `dominio/` ni en `sistemas/`.
         salida = herramientas.sin_test()
         seccion = salida.split("## Criterios")[0]
         self.assertNotIn("src/ui/", seccion)
         self.assertNotIn("src/escenas/", seccion)
+        self.assertNotIn("src/dominio/", seccion)
+        self.assertNotIn("src/sistemas/", seccion)
 
 
 class LosTests(unittest.TestCase):
@@ -171,18 +172,19 @@ class LosTests(unittest.TestCase):
 
     def test_contexto_de_test_espeja_al_reves(self):
         suites = herramientas._tests()
-        if "test/dominio/reglas_test.gd" not in suites:
+        suite = "test/escenas/puestos/caja_registradora_test.gd"
+        if suite not in suites:
             self.skipTest("no está la suite de referencia")
-        salida = herramientas.contexto_de_test("test/dominio/reglas_test.gd")
-        self.assertIn("src/dominio/reglas.gd", salida)
+        salida = herramientas.contexto_de_test(suite)
+        self.assertIn("src/escenas/puestos/caja_registradora.gd", salida)
         self.assertNotIn("**no existe**", salida)
 
-    def test_tests_de_dice_que_la_capa_no_lleva_espejo_en_vez_de_reclamarlo(self):
+    def test_tests_de_muestra_el_espejo_sin_reclamarlo(self):
         de_ui = [r for r in herramientas._fuentes() if r.startswith("src/ui/")]
         if not de_ui:
             self.skipTest("no hay `.gd` en `src/ui/`")
         salida = herramientas.tests_de(de_ui[0])
-        self.assertIn("no lleva test obligatorio", salida)
+        self.assertIn("no es obligatorio", salida)
         self.assertNotIn("FALTA", salida)
 
 

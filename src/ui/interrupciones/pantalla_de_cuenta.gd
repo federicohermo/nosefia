@@ -459,6 +459,10 @@ func _acomodar_la_columna() -> void:
 	)
 	_cuenta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if vertical else TextServer.AUTOWRAP_OFF
 	MarcoDeMenu.ajustar(_marco, disponible, false)
+	if LienzoDelTelefono.es_apaisada_tactil(disponible):
+		MarcoDeMenu.alojar_volver_en_el_pie(_marco, _volver)
+		_columna.offset_top = MarcoDeMenu.ARRIBA_CON_SOLAPA
+		_columna.offset_bottom = MarcoDeMenu.ARRIBA_CON_SOLAPA
 	if vertical:
 		_centrar_el_bloque()
 		return

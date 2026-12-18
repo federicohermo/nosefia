@@ -75,6 +75,8 @@ const ANCHO_DE_LA_FOTO_EN_VERTICAL := 420.0
 const PROPORCION_DE_LA_FOTO := &"proporcion_de_la_foto"
 const TEXTO_DE_DAR_LA_RAZON := "DARLE LA RAZÓN"
 const TEXTO_DE_RECHAZAR := "RECHAZAR QUEJA"
+## El borde izquierdo del teléfono con su funda, en el lienzo, junto al registro.
+const BORDE_IZQUIERDO_EN_LA_CONJUNTA := CENTRO_A_LA_DERECHA.x - TAMANO.x / 2.0 - SOBRESALE_LA_FUNDA
 ## La captura de la transferencia: el tamaño del diseño y dónde va cada texto sobre la imagen.
 const TAMANO_DE_LA_CAPTURA := Vector2i(736, 922)
 const ZONA_DEL_IMPORTE := Rect2(0.0, 295.0, 736.0, 187.0)
@@ -417,11 +419,6 @@ func abrir_en_la_conjunta() -> void:
 	_lateral = -1.0
 	_destino_lateral = -1.0
 	subir()
-
-
-## El borde izquierdo del teléfono con su funda, en el lienzo, junto al registro.
-static func borde_izquierdo_en_la_conjunta() -> float:
-	return CENTRO_A_LA_DERECHA.x - TAMANO.x / 2.0 - SOBRESALE_LA_FUNDA
 
 
 ## Lleva el teléfono, ya arriba o subiendo, hasta la mitad izquierda sin bajarlo.

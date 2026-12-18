@@ -63,6 +63,7 @@ var _aviso: Label
 var _calentamiento_diferido := false
 var _ajuste: AjusteDePreferencias
 var _botones: Dictionary[MenuDeInicio.Opcion, Button] = {}
+var _grilla: GridContainer
 
 var _carga: CargaEnSegundoPlano
 var _pantalla: PantallaDeCarga
@@ -230,24 +231,57 @@ func _aviso_de_pendientes() -> Label:
 func _acomodar() -> void:
 	MarcoDeMenu.ajustar(_marco, size, false)
 	var vertical := LienzoDelTelefono.con_diseno_tactil(size)
+	var apaisado := LienzoDelTelefono.es_apaisada_tactil(size)
+	_repartir_opciones_en_grilla(apaisado)
 	_opciones.alignment = (
 		BoxContainer.ALIGNMENT_END if vertical else BoxContainer.ALIGNMENT_CENTER
 	)
-	_fila.vertical = vertical
-	_fila.alignment = BoxContainer.ALIGNMENT_BEGIN if vertical else BoxContainer.ALIGNMENT_CENTER
+	_fila.vertical = vertical and not apaisado
+	_fila.alignment = (
+		BoxContainer.ALIGNMENT_BEGIN
+		if (vertical and not apaisado)
+		else BoxContainer.ALIGNMENT_CENTER
+	)
 	var letra := LienzoDelTelefono.LETRA_DE_LECTURA
-	for boton: Button in _botones.values():
+	for opcion: MenuDeInicio.Opcion in _botones:
+		var boton := _botones[opcion]
 		LienzoDeManada.agrandar_al_tacto(
 			boton, size, Vector2(0, LienzoDelTelefono.LADO_TOCABLE), letra
 		)
+		boton.size_flags_horizontal = (Control.SIZE_EXPAND_FILL if apaisado else Control.SIZE_FILL)
 	if _aviso != null:
 		LienzoDeManada.agrandar_al_tacto(_aviso, size, Vector2.ZERO, letra)
 	if vertical:
 		_apilar_en_vertical()
-		if LienzoDelTelefono.es_apaisada_tactil(size):
+		if apaisado:
 			_disponer_en_dos_columnas()
 		else:
 			MarcoDeMenu.centrar_la_columna(_marco)
+
+
+## En apaisado táctil las opciones principales van en una grilla de dos columnas dentro de
+## `_opciones`; en escritorio y vertical vuelven a ser hijas directas de la columna.
+func _repartir_opciones_en_grilla(en_grilla: bool) -> void:
+	if _grilla == null:
+		if not en_grilla:
+			return
+		_grilla = GridContainer.new()
+		_grilla.columns = 2
+		_grilla.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_grilla.add_theme_constant_override(&"h_separation", int(LienzoDelTelefono.SEPARACION))
+		_grilla.add_theme_constant_override(&"v_separation", int(LienzoDelTelefono.SEPARACION))
+		_opciones.add_child(_grilla)
+	var enfocado := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	var destino: Control = _grilla if en_grilla else _opciones
+	for opcion: MenuDeInicio.Opcion in _botones:
+		if opcion in EN_LA_FILA:
+			continue
+		var boton := _botones[opcion]
+		if boton.get_parent() != destino:
+			boton.reparent(destino, false)
+	_grilla.visible = en_grilla
+	if enfocado is Button and enfocado in _botones.values():
+		enfocado.grab_focus()
 
 
 ## Cada bloque empieza donde termina el anterior, con lo que mide su contenido.
@@ -270,31 +304,52 @@ func _apilar_en_vertical() -> void:
 	pie.offset_bottom = pie.offset_top + ALTO_DEL_PIE_VERTICAL
 
 
-## En apaisado táctil la columna entera no entra en el alto: el título queda a la izquierda, y las
-## opciones, la fila y el aviso van apilados a la derecha. Cada mitad queda centrada en el alto.
+## En apaisado táctil el título queda a la izquierda y los botones en dos columnas a la derecha,
+## centrados dentro del marco con aire entre sí y respecto de las barras superior e inferior.
 func _disponer_en_dos_columnas() -> void:
-	var mitad := _marco.size.x / 2.0
-	var titulo := _marco.get_node("Titulo") as Control
-	var alto_del_titulo := titulo.offset_bottom - titulo.offset_top
-	titulo.anchor_right = 0.5
-	titulo.offset_right = -LienzoDelTelefono.MARGEN
-	titulo.offset_top = (_marco.size.y - alto_del_titulo) / 2.0
-	titulo.offset_bottom = titulo.offset_top + alto_del_titulo
-	var bloques: Array[Control] = [_opciones, _fila]
-	if _aviso != null and _aviso.visible:
-		bloques.push_front(_aviso)
-	var arriba := bloques[0].offset_top
-	var abajo := bloques[-1].offset_bottom
-	var corrimiento := (_marco.size.y - (abajo - arriba)) / 2.0 - arriba
-	for bloque: Control in bloques:
-		bloque.offset_left = mitad + LienzoDelTelefono.MARGEN
-		bloque.offset_top += corrimiento
-		bloque.offset_bottom += corrimiento
+	var barra_superior := _marco.get_node("BarraSuperior") as Control
 	var pie := _marco.get_node("BarraInferior") as Control
 	pie.anchor_top = 1.0
 	pie.anchor_bottom = 1.0
 	pie.offset_top = -ALTO_DEL_PIE_VERTICAL
 	pie.offset_bottom = 0.0
+	var tope_interior := barra_superior.offset_bottom
+	var piso_interior := _marco.size.y - ALTO_DEL_PIE_VERTICAL
+	var alto_interior := piso_interior - tope_interior
+	var separacion := LienzoDelTelefono.SEPARACION
+	var margen := LienzoDelTelefono.MARGEN_DEL_CONTENIDO
+	var corte := _marco.size.x * 0.44
+	var titulo := _marco.get_node("Titulo") as Control
+	var alto_del_titulo := titulo.offset_bottom - titulo.offset_top
+	titulo.anchor_left = 0.0
+	titulo.anchor_right = 0.0
+	titulo.offset_left = margen
+	titulo.offset_right = corte - separacion
+	titulo.offset_top = tope_interior + (alto_interior - alto_del_titulo) / 2.0
+	titulo.offset_bottom = titulo.offset_top + alto_del_titulo
+	var libre_derecha := _marco.size.x - corte - separacion - margen
+	var ancho_derecha := minf(libre_derecha, LienzoDelTelefono.ANCHO_DE_LECTURA)
+	var izquierda_botones := corte + separacion + (libre_derecha - ancho_derecha) / 2.0
+	var bloques: Array[Control] = [_opciones, _fila]
+	if _aviso != null and _aviso.visible:
+		bloques.push_front(_aviso)
+	var y := 0.0
+	for indice: int in bloques.size():
+		var bloque := bloques[indice]
+		var alto := bloque.get_combined_minimum_size().y
+		if indice > 0:
+			y += separacion
+		bloque.anchor_left = 0.0
+		bloque.anchor_right = 0.0
+		bloque.offset_left = izquierda_botones
+		bloque.offset_right = izquierda_botones + ancho_derecha
+		bloque.offset_top = y
+		bloque.offset_bottom = y + alto
+		y += alto
+	var corrimiento := tope_interior + (alto_interior - y) / 2.0
+	for bloque: Control in bloques:
+		bloque.offset_top += corrimiento
+		bloque.offset_bottom += corrimiento
 
 
 ## Los botones muestran lo que contesta el menú: el texto de la sesión, qué está habilitado, y el

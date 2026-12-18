@@ -41,7 +41,7 @@ gdUnit4.
 
 | Qué | Cómo | Quién lo verifica |
 |---|---|---|
-| Archivo | `snake_case.gd` | la convención de Godot, y el espejo de `test/` |
+| Archivo | `snake_case.gd` | la convención de Godot |
 | `class_name` | `PascalCase` | `gdlint` |
 | Función y variable | `snake_case` | `gdlint` |
 | Constante | `MAYUSCULA_CON_GUIONES` | `gdlint` |

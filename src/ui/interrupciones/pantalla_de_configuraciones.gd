@@ -3,8 +3,9 @@
 ## Dibuja lo que contesta `Preferencias` y avisa cada gesto que cambió un valor. No escribe ni
 ## aplica nada: eso lo cablea quien la abre.
 ##
-## En apaisado táctil las filas van a la izquierda, con un ancho de lectura, y se desplazan con el
-## dedo. «Volver» queda abajo a la derecha.
+## En apaisado táctil las filas se reparten en dos o tres columnas, con el nombre a la izquierda de
+## sus controles, para que entren sin desplazarse; si no entran, quedan en una columna con el
+## nombre arriba y se desplazan con el dedo. «Volver» queda abajo a la derecha.
 ##
 ## Corre también con el árbol en pausa: se abre desde el menú de pausa. Esc la cierra; en la
 ## pausa lo atiende primero el control de la pausa, que la cierra sin reanudar. Con la pantalla de
@@ -55,6 +56,8 @@ const INCLINACION_QUE_CUENTA := 0.5
 ## En vertical el nombre ocupa su renglón: con esto menos que el ancho del marco, que en una tablet
 ## supera el del lienzo, no entra ningún control a su lado.
 const MARGEN_DEL_NOMBRE_VERTICAL := 180.0
+## Separación horizontal entre columnas en apaisado táctil: el doble que entre controles.
+const SEPARACION_DE_COLUMNAS_APAISADA := 48.0
 
 @export var _marco: Control
 @export var _titulo: Label
@@ -73,6 +76,14 @@ var _en_vertical: bool = false
 var _en_apaisado: bool = false
 ## Dónde estaba la lista en vertical: en apaisado entra entera y ese lugar se pierde.
 var _lugar_de_la_lista: int = 0
+## Las filas van en una grilla: una columna en vertical y en escritorio, y dos o tres en apaisado
+## táctil.
+var _grilla: GridContainer
+## Lo que dicen los valores de las filas con flechas: en columnas angostas parten sus palabras.
+var _valores: Array[Label] = []
+var _separacion_de_las_filas: int = 0
+var _separacion_de_la_fila: int = 0
+var _columnas: int = 1
 
 
 func _ready() -> void:
@@ -80,11 +91,16 @@ func _ready() -> void:
 	_titulo.text = TEXTO_DEL_TITULO
 	_volver.text = TEXTO_DE_VOLVER
 	_volver.pressed.connect(cerrar)
+	_separacion_de_las_filas = _filas.get_theme_constant(&"separation")
+	_separacion_de_la_fila = _filas.get_theme_constant(&"separation", &"FilaDeConfiguraciones")
+	_grilla = GridContainer.new()
+	_grilla.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_filas.add_child(_grilla)
 	for campo: Preferencias.Campo in Preferencias.CAMPOS:
-		_filas.add_child(_fila_de(campo))
-	_filas.add_child(_fila_del_lenguaje())
-	_filas.add_child(_fila_de_los_controles())
-	_filas.add_child(_fila_de_la_entrada())
+		_grilla.add_child(_fila_de(campo))
+	_grilla.add_child(_fila_del_lenguaje())
+	_grilla.add_child(_fila_de_los_controles())
+	_grilla.add_child(_fila_de_la_entrada())
 	_controles.controles_cambiados.connect(_al_cambiar_los_controles)
 	_controles.cerrada.connect(_al_cerrar_los_controles)
 	_filas.minimum_size_changed.connect(_centrar_el_bloque)
@@ -122,7 +138,7 @@ func cerrar() -> void:
 
 func filas() -> Array[Container]:
 	var todas: Array[Container] = []
-	for fila: Container in _filas.get_children():
+	for fila: Container in _grilla.get_children():
 		todas.append(fila)
 	return todas
 
@@ -217,6 +233,7 @@ func _fila_con_flechas(
 	valor.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	valor.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	valor.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_valores.append(valor)
 	_sin_costados(anterior)
 	_sin_costados(siguiente)
 	fila.add_child(anterior)
@@ -264,8 +281,8 @@ static func _sin_costados(control: Control) -> void:
 ## La fila parte en renglones lo que no le entra: en vertical, el nombre queda arriba.
 func _fila_con_nombre(texto: String) -> Container:
 	var fila := HFlowContainer.new()
-	var separacion := _filas.get_theme_constant(&"separation", &"FilaDeConfiguraciones")
-	fila.add_theme_constant_override(&"h_separation", separacion)
+	fila.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fila.add_theme_constant_override(&"h_separation", _separacion_de_la_fila)
 	var nombre := Label.new()
 	nombre.text = texto
 	nombre.theme_type_variation = &"TextoDelMenu"
@@ -326,10 +343,10 @@ func _ajustar_al_viewport() -> void:
 		_lugar_de_la_lista = _desplazador.scroll_vertical
 	MarcoDeMenu.ajustar(_marco, disponible)
 	_en_apaisado = LienzoDelTelefono.es_apaisada_tactil(disponible)
+	_columnas = 1
 	if _en_apaisado:
-		MarcoDeMenu.repartir_con_barra_lateral(
-			_marco, _desplazador, _volver, LienzoDelTelefono.ANCHO_DE_LECTURA, true, false
-		)
+		_columnas = _columnas_que_entran(disponible, vertical)
+		_repartir_la_lista()
 	_acomodar(disponible, vertical)
 	_centrar_el_bloque()
 	if vertical and not _en_vertical:
@@ -338,27 +355,150 @@ func _ajustar_al_viewport() -> void:
 
 
 func _acomodar(disponible: Vector2, vertical: bool) -> void:
-	if vertical:
-		_filas.add_theme_constant_override(&"separation", int(LienzoDelTelefono.SEPARACION))
-	else:
-		_filas.remove_theme_constant_override(&"separation")
+	_grilla.columns = _columnas
+	# En columnas la grilla mide lo que suman sus celdas, y deja libre el borde de la derecha.
+	_grilla.size_flags_horizontal = (
+		Control.SIZE_SHRINK_BEGIN if _columnas > 1 else Control.SIZE_EXPAND_FILL
+	)
+	_grilla.add_theme_constant_override(
+		&"v_separation", int(LienzoDelTelefono.SEPARACION) if vertical else _separacion_de_las_filas
+	)
+	_grilla.add_theme_constant_override(
+		&"h_separation",
+		int(SEPARACION_DE_COLUMNAS_APAISADA) if _columnas > 1 else int(LienzoDelTelefono.SEPARACION)
+	)
+	_filas.alignment = (
+		BoxContainer.ALIGNMENT_BEGIN
+		if (_en_apaisado and _columnas == 1)
+		else BoxContainer.ALIGNMENT_CENTER
+	)
 	var letra := LienzoDelTelefono.LETRA_DE_LECTURA
 	var tocable := Vector2.ONE * LienzoDelTelefono.LADO_TOCABLE
 	var tamano_del_nombre := Vector2(_marco.size.x - MARGEN_DEL_NOMBRE_VERTICAL, 0)
+	var ancho_libre := 0.0
 	if _en_apaisado:
 		var barra := _desplazador.get_v_scroll_bar().get_combined_minimum_size().x
 		tamano_del_nombre.x = _desplazador.offset_right - _desplazador.offset_left
 		tamano_del_nombre.x += _marco.size.x - barra
-	for fila: Container in filas():
+		# La lista recorta en píxeles enteros: sin un borde libre a la derecha, el último botón
+		# pierde el suyo.
+		var borde := float(LienzoDelTelefono.borde_en(_marco.scale.x))
+		ancho_libre = tamano_del_nombre.x - borde
+	if _columnas > 1:
+		tamano_del_nombre.x = 0.0
+	for valor: Label in _valores:
+		valor.autowrap_mode = (
+			TextServer.AUTOWRAP_WORD_SMART if _columnas > 1 else TextServer.AUTOWRAP_OFF
+		)
+	var todas := filas()
+	for fila: Container in todas:
+		fila.custom_minimum_size.x = 0.0
+		# En una celda angosta los controles de la fila van más juntos.
+		fila.add_theme_constant_override(
+			&"h_separation",
+			int(LienzoDelTelefono.SEPARACION / 3.0) if _columnas > 1 else _separacion_de_la_fila
+		)
 		var nombre := fila.get_child(0) as Label
 		LienzoDeManada.agrandar_al_tacto(nombre, disponible, tamano_del_nombre, letra)
 		for hijo: Control in fila.get_children().slice(1):
 			var tamano := Vector2.ZERO if hijo is Label else tocable
 			LienzoDeManada.agrandar_al_tacto(hijo, disponible, tamano, letra)
+	if _columnas > 1:
+		_alinear_columnas(todas, ancho_libre)
 	LienzoDeManada.agrandar_al_tacto(_volver, disponible, Vector2(0, tocable.y), letra)
 	LienzoDeManada.agrandar_al_tacto(
 		_titulo, disponible, Vector2.ZERO, LienzoDelTelefono.LETRA_DE_TITULO
 	)
+
+
+## Alinea los controles de cada columna en el mismo borde izquierdo y reparte el ancho restante en
+## partes iguales para que todas las barras midan lo mismo.
+func _alinear_columnas(todas: Array[Container], ancho_libre: float) -> void:
+	var nombres_por_columna: Array[float] = []
+	nombres_por_columna.resize(_columnas)
+	nombres_por_columna.fill(0.0)
+	for indice: int in todas.size():
+		var col := indice % _columnas
+		var nombre := todas[indice].get_child(0) as Label
+		nombres_por_columna[col] = maxf(
+			nombres_por_columna[col], nombre.get_combined_minimum_size().x
+		)
+	var total_nombres := 0.0
+	for ancho: float in nombres_por_columna:
+		total_nombres += ancho
+	var separaciones := (_columnas - 1) * SEPARACION_DE_COLUMNAS_APAISADA
+	var ancho_de_controles := (ancho_libre - separaciones - total_nombres) / _columnas
+	for indice: int in todas.size():
+		var col := indice % _columnas
+		var fila := todas[indice]
+		var nombre := fila.get_child(0) as Label
+		nombre.custom_minimum_size.x = nombres_por_columna[col]
+		fila.custom_minimum_size.x = nombres_por_columna[col] + ancho_de_controles
+
+
+## La lista, con `_columnas`: siempre termina encima de «Volver», que vive en la solapa del pie.
+func _repartir_la_lista() -> void:
+	var ancho_de_la_lista := INF if _columnas > 1 else LienzoDelTelefono.ANCHO_DE_LECTURA
+	MarcoDeMenu.repartir_con_barra_lateral(
+		_marco, _desplazador, _volver, ancho_de_la_lista, true, false
+	)
+
+
+## En apaisado táctil, cuántas columnas hacen falta para que las filas entren sin desplazarse, con
+## «Volver» abajo a la derecha. Cada fila se mide con el ancho de su celda, que parte sus controles
+## en renglones. Una sola, con el nombre arriba, si no entran en tres.
+func _columnas_que_entran(disponible: Vector2, vertical: bool) -> int:
+	for columnas: int in range(
+		LienzoDelTelefono.COLUMNAS_MINIMAS, LienzoDelTelefono.COLUMNAS_MAXIMAS + 1
+	):
+		_columnas = columnas
+		_repartir_la_lista()
+		_acomodar(disponible, vertical)
+		var alto := _marco.size.y + _desplazador.offset_bottom - _desplazador.offset_top
+		var entran := LienzoDelTelefono.columnas_que_entran(
+			_grilla.get_child_count(), _alto_de_la_fila_mas_alta(), alto, 0.0
+		)
+		if entran == columnas:
+			return columnas
+	return 1
+
+
+## Lo que mide la fila más alta con su celda ya puesta. Mientras la pantalla está oculta los
+## contenedores no acomodan a sus hijos: el reparto en renglones se calcula con lo que miden.
+func _alto_de_la_fila_mas_alta() -> float:
+	var mas_alta := 0.0
+	for fila: Container in filas():
+		mas_alta = maxf(mas_alta, _alto_en_renglones(fila, fila.custom_minimum_size.x))
+	return mas_alta
+
+
+## Lo que mide `fila` en `ancho`: sus hijos van en un renglón hasta que el siguiente no entra.
+func _alto_en_renglones(fila: Container, ancho: float) -> float:
+	var entre_controles := float(fila.get_theme_constant(&"h_separation"))
+	var entre_renglones := float(fila.get_theme_constant(&"v_separation"))
+	var alto := 0.0
+	var largo := 0.0
+	var del_renglon := 0.0
+	for hijo: Control in fila.get_children():
+		var minimo := _minimo_de(hijo)
+		if del_renglon > 0.0 and largo + entre_controles + minimo.x > ancho:
+			alto += del_renglon + entre_renglones
+			largo = 0.0
+			del_renglon = 0.0
+		largo += minimo.x if del_renglon == 0.0 else entre_controles + minimo.x
+		del_renglon = maxf(del_renglon, minimo.y)
+	return alto + del_renglon
+
+
+## Lo que pide `hijo`. El alto de un texto que parte sus palabras depende del ancho que le toque:
+## acá cuenta como un renglón, y comparte el suyo con los botones de la fila.
+func _minimo_de(hijo: Control) -> Vector2:
+	var minimo := hijo.get_combined_minimum_size()
+	var texto := hijo as Label
+	if texto != null and texto.autowrap_mode != TextServer.AUTOWRAP_OFF:
+		var letra := texto.get_theme_font_size(&"font_size")
+		minimo.y = texto.get_theme_font(&"font").get_height(letra)
+	return minimo
 
 
 ## En vertical, el título, las filas y «Volver» son un bloque centrado.

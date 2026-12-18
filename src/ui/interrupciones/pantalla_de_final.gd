@@ -133,6 +133,9 @@ func _ajustar_al_viewport() -> void:
 	contenido.grow_vertical = (
 		Control.GROW_DIRECTION_BOTH if vertical else Control.GROW_DIRECTION_END
 	)
+	# En apaisado táctil el alto no alcanza para los dos botones apilados.
+	var acciones := _boton_de_volver.get_parent() as BoxContainer
+	acciones.vertical = not LienzoDelTelefono.es_apaisada_tactil(disponible)
 	for boton: Button in [_boton_de_nueva_partida, _boton_de_volver]:
 		LienzoDeManada.agrandar_al_tacto(
 			boton,

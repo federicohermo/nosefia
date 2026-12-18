@@ -110,9 +110,15 @@ func _pintar() -> void:
 func ajustar_a(disponible: Vector2) -> void:
 	LienzoDeManada.ajustar(_marco, disponible)
 	var vertical := LienzoDelTelefono.con_diseno_tactil(disponible)
+	var apaisado := LienzoDelTelefono.es_apaisada_tactil(disponible)
 	_contenido.anchor_top = 0 if vertical else 0.5
 	_contenido.anchor_bottom = 1 if vertical else 0.5
-	_contenido.offset_top = maxf(254.0, _marco.size.y * 0.42) if vertical else -240.0
+	var arriba_tactil := (
+		LienzoDelTelefono.libre(_marco, disponible).position.y
+		if apaisado
+		else maxf(254.0, _marco.size.y * 0.42)
+	)
+	_contenido.offset_top = arriba_tactil if vertical else -240.0
 	_contenido.offset_bottom = -LienzoDelTelefono.AIRE if vertical else 300.0
 	_texto.size_flags_vertical = Control.SIZE_EXPAND_FILL if vertical else Control.SIZE_FILL
 	_texto.horizontal_alignment = (

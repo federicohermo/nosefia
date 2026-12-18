@@ -19,6 +19,12 @@ var fondo := Color.BLACK:
 		fondo = nuevo
 		_degrade.set_color(0, Color(fondo, 0.0))
 		_degrade.set_color(1, fondo)
+## Lo que miden los fundidos de arriba y de abajo. Una ventana baja los achica para no tapar lo que
+## se lee.
+var alto_del_fundido := ALTO_DEL_FUNDIDO:
+	set(nuevo):
+		alto_del_fundido = nuevo
+		_sombrear()
 var _dedo := -1
 var _apoyo := Vector2.ZERO
 var _inercia := Inercia.new()
@@ -108,8 +114,8 @@ func _sombrear() -> void:
 	if hoja == null:
 		return
 	_abajo.visible = sigue_abajo()
-	_abajo.position = Vector2(0, size.y - ALTO_DEL_FUNDIDO)
+	_abajo.position = Vector2(0, size.y - alto_del_fundido)
 	_arriba.visible = hoja.position.y < -1.0
 	for fundido: TextureRect in [_arriba, _abajo]:
-		fundido.size = Vector2(size.x, ALTO_DEL_FUNDIDO)
+		fundido.size = Vector2(size.x, alto_del_fundido)
 		move_child(fundido, -1)
