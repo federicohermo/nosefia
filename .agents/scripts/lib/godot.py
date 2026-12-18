@@ -217,22 +217,30 @@ def aviso_de_entorno_viejo(origen: str | None) -> str | None:
 USUARIO_DE_LOS_TESTS = (".godot", "usuario_de_los_tests")
 
 
-def entorno_de_la_suite(entorno: dict[str, str], raiz: Path, plataforma: str) -> dict[str, str]:
+def entorno_de_la_suite(
+    entorno: dict[str, str], raiz: Path, plataforma: str, subcarpeta: str | None = None
+) -> dict[str, str]:
     """Una copia de `entorno` donde `user://` de Godot cae adentro del checkout.
 
     `user://` es **una carpeta por proyecto en la máquina**, no por checkout, y gdUnit4 borra
-    `user://tmp` al terminar cada suite. Dos corridas a la vez —los worktrees de un batch— se
-    borran la carpeta temporal una a la otra en medio de un caso, y el rojo cae en un test que el
-    PR no tocó. Medido el 2026-10-01: `menu_de_inicio_test.gd` falló en un carril y pasó solo.
+    `user://tmp` al terminar cada suite. Dos corridas a la vez —los worktrees de un batch o varios
+    workers locales en paralelo— se borran la carpeta temporal una a la otra en medio de un caso,
+    y el rojo cae en un test que el PR no tocó. Medido el 2026-10-01: `menu_de_inicio_test.gd`
+    falló en un carril y pasó solo.
+
+    `subcarpeta` aísla además varios procesos concurrentes dentro del mismo checkout (por ejemplo
+    `worker-0`, `worker-1`).
 
     Godot no tiene una opción de línea de comandos para esto. Lo deriva del entorno: de
     `XDG_DATA_HOME` en Linux y de `APPDATA` en Windows. En macOS no hay variable que lo mueva, y
     ahí queda como estaba.
     """
     copia = dict(entorno)
-    carpeta = str(raiz.joinpath(*USUARIO_DE_LOS_TESTS))
+    carpeta = raiz.joinpath(*USUARIO_DE_LOS_TESTS)
+    if subcarpeta:
+        carpeta = carpeta / subcarpeta
     if plataforma == "win32":
-        copia["APPDATA"] = carpeta
+        copia["APPDATA"] = str(carpeta)
     elif plataforma != "darwin":
-        copia["XDG_DATA_HOME"] = carpeta
+        copia["XDG_DATA_HOME"] = str(carpeta)
     return copia

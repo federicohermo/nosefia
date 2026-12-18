@@ -6,7 +6,8 @@
 ## Va después de `.claude/scripts/exportar_modelo.py`, que reimporta el `.glb`, y de
 ## `.claude/scripts/blender/disponer.py`, que escribe la disposición: la unidad de cada producto es
 ## **el nodo del modelo parado sobre una copia de su tanda**, y se la encuentra por esa posición y
-## no por su nombre, que lo decide el `.glb`. Es el mismo criterio de `modelo_exportado_test.gd`.
+## no por su nombre, que lo decide el `.glb`. Es el mismo criterio de
+## `.github/scripts/verificar_modelo_exportado.gd`.
 ##
 ## Vive al lado de las mallas que escribe, y no con los scripts de `.claude/scripts/blender/`, que
 ## son de Blender: éste es de Godot.

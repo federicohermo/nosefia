@@ -4,10 +4,9 @@ Godot extrae al lado del `.glb` cada imagen que cambió y le crea su `.import` c
 `process/size_limit=0`, que para él es «sin límite». Hasta ahora alguien lo corregía a mano en un
 commit aparte (`f44d521c`), y un `.import` regenerado lo devolvía a 0. Acá sale de una sola
 cuenta: el paso de `exportar_modelo.py` que corre después de reimportar le pone a cada textura sin
-límite el de su grupo, que es el que vigila `test_texturas_del_modelo.py`.
+límite el de su grupo.
 
-Nada de acá toca el disco: son cuentas sobre el texto de un `.import`, y por eso se prueban sin
-Godot.
+Nada de acá toca el disco: son cuentas sobre el texto de un `.import`.
 """
 
 from __future__ import annotations

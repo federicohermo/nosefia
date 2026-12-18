@@ -17,26 +17,24 @@ envejecido, y eso lo decide una persona.
 1. Leé el contrato: `specs/<capability>/<capability>.md`, entero, reglas y criterios.
 2. Leé el código que lo implementa. El contrato no nombra archivos a propósito, así que el mapeo
    se hace por vocabulario: los términos del glosario son los nombres del árbol de `src/`.
-3. Corré el gate, que ya contesta una parte:
+3. Corré el gate de specs, que verifica la forma y los IDs:
 
    ```bash
    python .claude/scripts/gate_de_specs.py
    ```
 
-   Dice cuántos criterios de esa capacidad no tiene test que los cite. **Un criterio sin test es
-   una sospecha de deriva, no una deriva**: puede estar implementado y sin citar.
+   No ata criterios a tests: esa cobertura se revisa leyendo las pruebas funcionales.
 
 4. Buscá las cuatro formas, en este orden:
 
    | Forma | Cómo se ve |
    |---|---|
-   | **comportamiento del spec que el código no tiene** | la regla existe, no hay código ni test |
+   | **comportamiento del spec que el código no tiene** | la regla existe, no hay código ni prueba |
    | **comportamiento del código que el spec no anticipa** | hay una rama, un `enum` o un rechazo que ninguna regla nombra |
    | **un valor que no coincide** | el spec dice 3600 y la constante dice otra cosa |
-   | **un criterio citado por un test que no lo ejerce** | el comentario `# AC-XXX-###` está y la función no afirma nada sobre eso |
+   | **un criterio que ninguna prueba funcional ejerce** | el comportamiento existe, pero ninguna prueba de flujo o rendimiento lo toca |
 
-   La última es la que ningún gate puede ver, y es la razón por la que este skill existe: el gate
-   verifica la cita, no el ejercicio.
+   Ningún gate ata un criterio a una prueba. Ese cruce es la razón por la que este skill existe.
 
 ## El reporte
 
@@ -48,8 +46,8 @@ Tres bandas, y cada hallazgo dice qué regla o qué criterio toca:
 - **Deriva cosmética** — el contrato quedó viejo: un término, un número que ya se rebalanceó con
   decisión tomada.
 
-Y al final, una línea: **si la capacidad es ratificable**, o sea si todos sus criterios están
-citados y ninguna deriva crítica quedó abierta.
+Y al final, una línea: **si la capacidad es ratificable**, o sea si ninguna deriva crítica quedó
+abierta y cada criterio tiene una prueba funcional que lo ejerce.
 
 ## Lo que este skill no decide
 
