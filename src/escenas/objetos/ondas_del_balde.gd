@@ -94,20 +94,22 @@ static func forma_en(modo: int, punto: Vector2) -> float:
 	var radio := minf(punto.length(), 1.0)
 	var angulo := punto.angle()
 	var anillo := sin(radio * PI * 0.5)
+	var forma: float
 	match modo:
 		0:
-			return cos(radio * PI) + MEDIA_DEL_MODO_AXIAL
+			forma = cos(radio * PI) + MEDIA_DEL_MODO_AXIAL
 		1:
-			return sin(radio * PI * 1.5) * cos(angulo)
+			forma = sin(radio * PI * 1.5) * cos(angulo)
 		2:
-			return sin(radio * PI * 1.5) * sin(angulo)
+			forma = sin(radio * PI * 1.5) * sin(angulo)
 		3:
-			return anillo * anillo * cos(angulo * 2.0)
+			forma = anillo * anillo * cos(angulo * 2.0)
 		4:
-			return anillo * anillo * sin(angulo * 2.0)
+			forma = anillo * anillo * sin(angulo * 2.0)
 		5:
-			return anillo * anillo * anillo * cos(angulo * 3.0)
+			forma = anillo * anillo * anillo * cos(angulo * 3.0)
 		6:
-			return anillo * anillo * anillo * sin(angulo * 3.0)
+			forma = anillo * anillo * anillo * sin(angulo * 3.0)
 		_:
-			return cos(radio * TAU)
+			forma = cos(radio * TAU)
+	return forma

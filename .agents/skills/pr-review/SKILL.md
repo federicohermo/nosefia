@@ -42,8 +42,7 @@ otro nombre deja de matchear el hook que la del PR sí matchea.
 
 **El método —los ejes, el filtro de confianza y la política de triage— está en
 [`hallazgos.md`](hallazgos.md), acá adentro.** El batch tiene el suyo, idéntico y propio: un skill
-trae su implementación completa, no la busca en un hermano. Que no se separen lo verifica
-`test_copias_de_skills.py`, no la buena voluntad.
+trae su implementación completa, no la busca en un hermano.
 
 ---
 
@@ -138,15 +137,14 @@ ejes y las afirmaciones numéricas que el diff agrega.
 
 ## Paso 4 — Contrastar contra los criterios
 
-Cada criterio del issue y cada AC del spec que el PR toca, uno por uno, contra el diff. **Un AC sin contraparte verificable en el diff
-es hallazgo aunque el código esté bien** — y en este repo eso tiene una forma concreta: el AC dice
-que algo pasa, y no hay ni un test de gdUnit4 que lo vea fallar.
+Cada criterio del issue y cada AC del spec que el PR toca, uno por uno, contra el diff. Si un
+cambio altera comportamiento observable o rendimiento, debe tener prueba funcional o de rendimiento
+cuando corresponda (sin exigir tests espejo 1:1, citas `# AC-...` ni tests de arte/UI).
 
-Al revés también: **un AC que no se puede ver fallar es un hallazgo sobre el spec**, no sobre el
-PR. «El HUD muestra el tiempo» no; «con 3 minutos restantes, `tiempo_restante()` devuelve 180.0»
-sí.
+Al revés también: **un AC que fija detalles mutables de arte/UI o no describe comportamiento
+durable es un hallazgo sobre el spec**, no sobre el PR.
 
-**Y se corrige acá, en esta corrida**: se reescribe el criterio en
+**Y se corrige acá, en esta corrida**: se reescribe o simplifica el criterio en
 `specs/<capability>/<capability>.md`, en el mismo PR, y se verifica que el diff lo cumpla. El
 contrato está trackeado, así que la corrección viaja con el código.
 

@@ -153,7 +153,7 @@ func _ponerse_su_etiqueta() -> void:
 
 
 ## Dónde cae la etiqueta de cada caja. Sin el atlas armado no hay reparto, y la caja queda con la
-## textura genérica en vez de tirar el juego: `test_atlas_al_dia.py` es quien exige el atlas.
+## textura genérica en vez de tirar el juego. La comprobación es `armar_atlas.py --comprobar`.
 static func _reparto() -> Dictionary:
 	if not ResourceLoader.exists(RUTA_DEL_REPARTO):
 		return {}
