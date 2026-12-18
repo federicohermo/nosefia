@@ -1307,7 +1307,7 @@ func _giro_del_frente(id: Producto.Id) -> float:
 		var modelo := contenido.get_child(id) as Node3D
 		var local: Vector3 = modelo.get_meta("frente_del_modelo")
 		frente = (modelo.basis * local).normalized()
-	return giro_hacia_la_camara(global_basis * frente)
+	return DisposicionDeLaGondola.giro_hacia_la_camara(global_basis * frente)
 
 
 ## El giro que para derecho el modelo de un producto: lleva a la vertical el eje del envase que
@@ -1324,12 +1324,6 @@ func _derecho(id: Producto.Id) -> Basis:
 		if absf(eje.y) > absf(arriba.y):
 			arriba = eje
 	return Basis(Quaternion(arriba if arriba.y > 0.0 else -arriba, Vector3.UP))
-
-
-## El giro alrededor de la vertical que lleva `frente` a +Z, que es de donde mira la cámara: con
-## el frente en -X es 90, en +X es 270 —o -90—, en +Z es 0 y en -Z es 180.
-static func giro_hacia_la_camara(frente: Vector3) -> float:
-	return rad_to_deg(atan2(-frente.x, frente.z))
 
 
 func _preparar_modelos() -> void:

@@ -1,7 +1,7 @@
 ---
 schema_version: 1
 capability_id: CAP-<COD>
-status: draft        # draft → ratified → superseded. El merge del PR del spec lo ratifica.
+status: draft        # draft → ratified → superseded.
 owner: <dueño de la capacidad>
 provenance: <de dónde sale el contenido>
 ---
@@ -27,7 +27,7 @@ provenance: <de dónde sale el contenido>
 ## Comportamiento normativo
 
 <!-- Un encabezado por regla con ID tipado estable. No se renumera ni se reutiliza.
-     Retirar es borrar: la regla sale entera, con su test, y el número queda como hueco.
+     Retirar es borrar: la regla sale entera y el número queda como hueco.
      EARS: "El sistema DEBE", "CUANDO <disparador>, el sistema DEBE",
      "SI <condición>, ENTONCES el sistema DEBE", "MIENTRAS <estado>, el sistema DEBE".
      Un cálculo va con su fórmula y sus valores de referencia. -->

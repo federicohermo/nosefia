@@ -9,82 +9,35 @@ from types import MappingProxyType
 from xml.etree import ElementTree
 
 
-# Las suites de 8 s o más del JUnit del run 42242098327 de `staging`, commit
-# 9ba63b0c6a3edba4a55a5400f4c505791a097b87. Son estimaciones, nunca el inventario.
-# `mancha_en_el_piso_test` descuenta los 246 s del caso que se reemplazó en #877.
+# Las suites de 8 s o más del JUnit de `staging` que siguen activas en la suite.
+# Son estimaciones para balancear particiones, nunca el inventario.
 SEGUNDOS_ESTIMADOS: Mapping[str, float] = MappingProxyType({
-    "test/escenas/hoja_contra_la_esquina_test.gd": 212.0,
-    "test/escenas/abertura_con_comprador_test.gd": 143.0,
-    "test/escenas/objetos/caja_que_se_lleva_test.gd": 104.0,
-    "test/escenas/puestos/base_de_las_heladeras_test.gd": 76.0,
     "test/escenas/reposicion_manual_test.gd": 75.0,
-    "test/escenas/objetos/apoyos_de_bordes_de_cajas_test.gd": 69.0,
-    "test/escenas/freno_de_la_hoja_test.gd": 56.0,
-    "test/escenas/objetos/mancha_en_el_piso_test.gd": 52.0,
-    "test/escenas/objetos/empuje_de_lo_suelto_test.gd": 49.0,
-    "test/escenas/hoja_que_arrastra_test.gd": 47.0,
-    "test/escenas/giro_parejo_test.gd": 36.0,
-    "test/escenas/patada_a_la_unidad_test.gd": 33.0,
-    "test/escenas/lo_soltado_fuera_de_los_solidos_test.gd": 33.0,
-    "test/escenas/objetos/balde_que_se_apoya_test.gd": 30.0,
-    "test/escenas/unidades_sueltas_del_cierre_test.gd": 29.0,
-    "test/ui/diegetica/programa_de_tickets_test.gd": 29.0,
     "test/escenas/puestos/caja_registradora_test.gd": 23.0,
     "test/escenas/jornada_integrada_test.gd": 23.0,
-    "test/escenas/sonido_al_apoyar_test.gd": 20.0,
     "test/escenas/cierre_anticipado_en_el_almacen_test.gd": 20.0,
-    "test/escenas/objetos/apoyo_sobre_objetos_test.gd": 19.0,
     "test/dominio/almacen/dialogos_de_cami_y_tia_test.gd": 18.0,
     "test/escenas/corte_de_luz_en_el_almacen_test.gd": 17.0,
-    "test/escenas/recorrido_por_el_modelo_test.gd": 16.0,
     "test/escenas/interaccion_directa_con_el_comprador_test.gd": 16.0,
     "test/escenas/atencion_de_la_segunda_jornada_test.gd": 16.0,
     "test/escenas/router_del_wifi_en_el_almacen_test.gd": 16.0,
-    "test/escenas/un_lugar_por_producto_test.gd": 15.0,
-    "test/escenas/puestos/bano_publico_test.gd": 15.0,
-    "test/escenas/contorno_de_los_muebles_test.gd": 15.0,
     "test/escenas/apertura_sorteada_test.gd": 15.0,
-    "test/escenas/deposito_ordenado_test.gd": 13.0,
-    "test/escenas/almacen_test.gd": 13.0,
-    "test/escenas/puestos/puerta_del_local_test.gd": 13.0,
-    "test/escenas/animacion_de_salida_test.gd": 13.0,
-    "test/escenas/objetos/producto_soltado_test.gd": 11.0,
     "test/escenas/pistas_de_la_segunda_jornada_test.gd": 11.0,
-    "test/escenas/objetos/utiles_de_limpieza_test.gd": 11.0,
-    "test/escenas/manos_delante_de_la_mercaderia_test.gd": 11.0,
-    "test/escenas/agarre_fisico_test.gd": 11.0,
-    "test/escenas/llave_test.gd": 10.0,
-    "test/escenas/puestos/contenedor_de_basura_test.gd": 10.0,
-    "test/escenas/objetos/colilla_soltada_test.gd": 10.0,
     "test/escenas/palanca_test.gd": 10.0,
     "test/escenas/celular_en_el_almacen_test.gd": 10.0,
-    "test/escenas/notificaciones_en_el_almacen_test.gd": 10.0,
-    "test/escenas/puestos/tachos_de_basura_test.gd": 9.0,
-    "test/escenas/instrucciones_en_el_almacen_test.gd": 9.0,
     "test/escenas/cierre_de_la_segunda_jornada_test.gd": 9.0,
     "test/escenas/tickets_del_cierre_test.gd": 9.0,
     "test/escenas/nota_bajo_la_puerta_test.gd": 9.0,
     "test/escenas/entrada_a_la_noche_en_el_almacen_test.gd": 9.0,
     "test/escenas/cierre_del_almacen_test.gd": 8.0,
-    "test/escenas/soporte_del_exterior_test.gd": 8.0,
-    "test/escenas/sprites_de_compradores_jornada_2_test.gd": 8.0,
-    "test/escenas/puestos/heladeras_del_local_test.gd": 8.0,
-    "test/escenas/puestos/notas_del_almacen_test.gd": 8.0,
 })
 SEGUNDOS_POR_SUITE_NUEVA = 1.0
-# Los otros gates comparten la última partición. Sus imports agregaron unos 50 s
-# en esa corrida; reservar toda su duración contaría dos veces el trabajo concurrente.
+# Los otros gates comparten la última partición.
 SEGUNDOS_RESERVADOS_PARA_GATES = 50.0
 
 
-# Estas suites afirman pasos de simulación y estado físico a 60 Hz, sin depender de
-# duración real, relojes monotónicos ni cantidad variable de frames de presentación.
-# Cambiar ese contrato en las suites o en su código ejercido requiere volver a comparar
-# ambos modos, o retirar la ruta de esta lista. Las demás suites conservan reloj normal.
-SUITES_FISICA_60 = frozenset({
-    "test/escenas/lo_soltado_fuera_de_los_solidos_test.gd",
-    "test/escenas/agarre_fisico_test.gd",
-})
+# Suites que requieran ejecución aislada a `--fixed-fps 60`. Hoy vacío: todas corren en reloj normal.
+SUITES_FISICA_60: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -140,16 +93,18 @@ def _ruta_relativa(ruta: str) -> str:
     return normalizada.as_posix()
 
 
-def seleccionar_suites(
-    suites: list[str],
-    particion: ParticionTests,
-    segundos_estimados: Mapping[str, float] | None = None,
-) -> list[str]:
+def _validar_suites(suites: list[str]) -> list[str]:
     normalizadas = sorted(_ruta_relativa(ruta) for ruta in suites)
     if len(set(normalizadas)) != len(normalizadas):
         raise ValueError("la lista contiene suites duplicadas")
+    return normalizadas
+
+
+def _validar_estimaciones(
+    segundos_estimados: Mapping[str, float] | None,
+) -> dict[str, float]:
     estimaciones = SEGUNDOS_ESTIMADOS if segundos_estimados is None else segundos_estimados
-    costos = {}
+    costos: dict[str, float] = {}
     for ruta, segundos in estimaciones.items():
         normalizada = _ruta_relativa(ruta)
         if normalizada in costos:
@@ -162,15 +117,26 @@ def seleccionar_suites(
         ):
             raise ValueError(f"el costo estimado debe ser finito y positivo: {ruta!r}")
         costos[normalizada] = segundos
-    cargas = [0.0] * particion.total
-    cargas[-1] = SEGUNDOS_RESERVADOS_PARA_GATES
-    asignadas: list[list[str]] = [[] for _ in range(particion.total)]
+    return costos
+
+
+def _asignar_lotes(
+    suites: list[str],
+    total: int,
+    segundos_estimados: Mapping[str, float] | None = None,
+    reservar_ultima: float = 0.0,
+) -> list[list[str]]:
+    normalizadas = _validar_suites(suites)
+    costos = _validar_estimaciones(segundos_estimados)
+    cargas = [0.0] * total
+    cargas[-1] = reservar_ultima
+    asignadas: list[list[str]] = [[] for _ in range(total)]
     for ruta in sorted(
         normalizadas,
         key=lambda ruta: (-costos.get(ruta, SEGUNDOS_POR_SUITE_NUEVA), ruta),
     ):
         indice = min(
-            range(particion.total),
+            range(total),
             key=lambda indice: (
                 bool(asignadas[indice]),
                 cargas[indice],
@@ -179,10 +145,39 @@ def seleccionar_suites(
         )
         asignadas[indice].append(ruta)
         cargas[indice] += costos.get(ruta, SEGUNDOS_POR_SUITE_NUEVA)
-    seleccionadas = sorted(asignadas[particion.indice])
+    return [sorted(lote) for lote in asignadas]
+
+
+def seleccionar_suites(
+    suites: list[str],
+    particion: ParticionTests,
+    segundos_estimados: Mapping[str, float] | None = None,
+) -> list[str]:
+    asignadas = _asignar_lotes(
+        suites,
+        particion.total,
+        segundos_estimados,
+        reservar_ultima=SEGUNDOS_RESERVADOS_PARA_GATES,
+    )
+    seleccionadas = asignadas[particion.indice]
     if not seleccionadas:
         raise ValueError(f"la partición {particion.indice}/{particion.total} no contiene suites")
     return seleccionadas
+
+
+def repartir_en_lotes(
+    suites: list[str],
+    cantidad: int,
+    segundos_estimados: Mapping[str, float] | None = None,
+) -> list[list[str]]:
+    """Reparte las suites en hasta `cantidad` lotes parejos para correr workers en paralelo."""
+    if isinstance(cantidad, bool) or not isinstance(cantidad, int) or cantidad < 1:
+        raise ValueError("la cantidad de workers debe ser un entero positivo")
+    normalizadas = _validar_suites(suites)
+    if not normalizadas:
+        return []
+    total = min(cantidad, len(normalizadas))
+    return _asignar_lotes(normalizadas, total, segundos_estimados, reservar_ultima=0.0)
 
 
 def comprobar_reporte(suites: list[str], xml: str) -> list[str]:

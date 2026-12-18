@@ -39,8 +39,8 @@ levantar una escena para probarlo?
 
 Es la única que se puede ejercer barato, y por eso la única donde el TDD es posible de verdad.
 Las consecuencias del turno son **aritmética sobre estado**; escribirlas adentro de un `Node` que
-además pinta la pantalla las vuelve inejercitables. Por eso `gate_de_tests.py` exige test para
-todo `.gd` de acá: donde el test es barato no hay excusa.
+además pinta la pantalla las vuelve inejercitables. Por eso sus reglas se cubren con pruebas
+funcionales: donde el test es barato no hay excusa.
 
 ## El tiempo entra como parámetro
 

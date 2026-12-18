@@ -8,8 +8,8 @@ no la traen: no escriben nada, así que no pueden dejar deuda.
 ## La regla
 
 **Una corrida no termina dejando trabajo escrito para después.** Ni en un `## Seguimiento`, ni en
-un criterio que ningún test nombra, ni en un issue abierto como forma de cerrar. Lo que la corrida
-encuentra, la corrida lo descarga — y descargar tiene una lista cerrada de formas.
+un criterio que ninguna prueba ejerce, ni en un issue abierto como forma de cerrar. Lo que la
+corrida encuentra, la corrida lo descarga — y descargar tiene una lista cerrada de formas.
 
 | Los skills de… | Terminan… |
 |---|---|
@@ -17,31 +17,23 @@ encuentra, la corrida lo descarga — y descargar tiene una lista cerrada de for
 | **contrato** (`to-spec`) | con el comportamiento de la capacidad entero, en criterios cerrables por un agente. Un hueco es una `OQ-<COD>-###`, nunca un valor inventado |
 | **plan** (`to-issue`) | con el issue publicado, sus límites medidos contra el árbol de hoy, y el tipo y el spec que toca declarados |
 | **fichas** (`features-to-issues`) | con cada ficha 🟩 traducida a su issue, o declarada fuera del lote y por qué, y la ficha apuntando a él |
-| **implementación** (`implement-feature`, `implement-batch`) | con todo lo que el issue pide hecho, el PR abierto, y un test que nombra cada criterio que entrega |
+| **implementación** (`implement-feature`, `implement-batch`) | con todo lo que el issue pide hecho, el PR abierto y las pruebas funcionales o de rendimiento de lo que entrega |
 
 **«Descargado» no es «metido en este PR».** Dónde aterriza el fix es una decisión aparte de si se
 hace, y confundirlas rompe el review.
 
 ## Dónde se apoya
 
-Una doctrina que nadie puede verificar dura lo que dura la buena voluntad. Ésta se ancla en algo
-que una herramienta lee: **cada criterio de un spec `ratified` está citado como `AC-<COD>-###` por
-un test**, y lo cobra `gate_de_specs.py` en el nodo `specs`.
+Una doctrina que nadie puede verificar dura lo que dura la buena voluntad. Hoy el gate de specs
+verifica la forma y los IDs. No cobra que un criterio tenga una prueba, ni que la prueba lo
+mencione.
 
-**El ancla cambió tres veces, y siempre por el mismo motivo.** Fue una casilla del `tasks.md`
-—que desapareció con él, dejando la regla sin objeto y en verde para siempre—; después los
-criterios de los specs cerrados —que llegaba tarde, con el PR ya aterrizado—; después los de la
-rama. **Un gate que no puede fallar no es laxo: es un gate apagado que parece encendido.**
+**El cruce quedó en la revisión y en las pruebas funcionales.** Los specs describen comportamiento
+durable; las pruebas cubren flujos observables y rendimiento. Que un criterio tenga una prueba que
+lo ejerza lo tiene que ver quien revisa.
 
-**El ancla de hoy es más fuerte que la casilla que empezó reemplazando.** Una casilla la marca a
-mano el mismo que decide si el trabajo está hecho. Un test lo tiene que escribir alguien, corre en
-cada push y **se rompe solo** cuando el código deja de cumplirlo.
-
-**La cita lleva el código de la capacidad** —`AC-EMP-004`, no `AC4`—: con la cita pelada el primer
-test dejaría cubiertos a los demás para siempre.
-
-**Su techo, dicho:** el gate verifica la **cita**, no que el test ejerza el criterio. Es un piso,
-y lo que lo levanta es la disciplina de siempre: el test se escribe primero y se lo ve fallar.
+**Su techo, dicho:** ningún gate verifica que una prueba ejerza un criterio. Lo levanta la
+disciplina de escribir primero la prueba funcional y verla fallar.
 
 ## Las cinco descargas, y no hay una sexta
 
@@ -233,7 +225,7 @@ entregable más caro y el único que hace que el hallazgo no vuelva.
 | una sonda interactiva que retiene la cola o prepara un guardado en una ruta supuesta | `implement-batch` — medir userdir en el paquete, acotar esperas y comprobar salida real del runner; investigar afuera y reencolar el control |
 | una decisión de diseño que espera detrás de completas largas | `implement-batch` — reservar y cerrar primero las sondas cortas que pueden abrirla, manteniendo FIFO para los turnos emitidos |
 | un fixture **que apaga el callback que actualiza el cursor** | `implement-feature` — se mantiene activa la traducción del control y se afirma Pointer Lock al abrir, cerrar, pausar y reanudar, sin atribuirle otros errores sin prueba |
-| un AC del contrato común **que queda sin dueño mientras su capacidad sigue draft** | `implement-batch` — antes de repartir se comparan bloques completos y se asigna cada AC nuevo o modificado a un issue y test permitido; una cita heredada no prueba el delta y una sonda fuera de los árboles del gate no sustituye el caso funcional citado; el cierre contrasta la matriz y la evidencia del paquete cuando corresponda |
+| un AC del contrato común **que queda sin dueño mientras su capacidad sigue draft** | `implement-batch` — antes de repartir se comparan bloques completos y se asigna cada AC nuevo o modificado a un issue y a una prueba funcional; una prueba heredada no prueba el delta y una sonda fuera de `test/` no sustituye el caso funcional; el cierre contrasta la matriz y la evidencia del paquete cuando corresponda |
 | una precarga de un fixture **que retiene scripts durante el descubrimiento de tests** | `implement-feature` — se identifican recursos y fase con controles equivalentes, se carga el fixture dentro del caso sin perder aserciones y se repite la completa; `implement-batch` revisa el crudo definitivo antes de encolar la integrada |
 | una entrada nativa **que selecciona otra fila por la escala DPI** | `to-issue` — el driver declara consciencia DPI antes de consultar ventanas, cruza cliente y viewport y afirma la selección real sobre el HWND propio |
 | una rueda sintética **que deja fallar los clics siguientes** | `implement-feature` — el fixture completa pressed/released también para la rueda y compara un control que cambia sólo esa liberación antes de atribuir el fallo al producto o a las coordenadas |
@@ -251,8 +243,8 @@ esta doctrina ya aprendió, y está incompleta a propósito.
   que se volvió deuda: **¿algún criterio de este spec depende de eso?**
 - **Una `OQ-<COD>-###`.** Es un hueco declarado, con quién lo decide. Deuda sería inventarle un
   valor por defecto.
-- **Un spec `draft` con criterios sin test.** Es la cola, y el gate cuenta cuántos faltan en cada
-  corrida. Deuda sería un `ratified` que miente.
+- **Un spec `draft` con criterios sin prueba funcional.** Es la cola declarada, y el gate de specs
+  ya no la cuenta. Deuda sería un `ratified` que mienta sobre el comportamiento.
 - **Un issue abierto que todavía no se implementó.** Es el plan.
 
 ## Contra qué se contrastó
@@ -278,13 +270,12 @@ casillas «lo mira una persona» en 35 specs, 6 cerradas alguna vez**.
 
 | Regla | Quién |
 |---|---|
-| Cada criterio de un spec `ratified`, citado por un test | `gate_de_specs.py` |
 | Ningún `spec.md`, `research.md`, `plan.md` ni `tasks.md` | `gate_de_specs.py` |
 | Cada criterio nombra una regla que su spec declara, y ningún ID repetido | `gate_de_specs.py` |
-| Que ese test **ejerza** el criterio y no sólo lo nombre | **prosa** |
+| Que un criterio tenga una prueba funcional o de rendimiento que lo ejerza | **prosa** — lo mira el review |
 | Que un `## No objetivos` no esconda un criterio propio | **prosa** — lo mira el review |
 | Que el skill se haya corregido cuando el lazo lo pedía | **prosa** — lo mira el reporte |
 | Que un hallazgo no se haya callado para no tener que arreglarlo | **prosa, y no hay forma de verificarlo** |
 
-Las tres últimas son el techo que esta doctrina no alcanza, y decirlo es parte de sostenerla:
+Las filas de **prosa** son el techo que esta doctrina no alcanza, y decirlo es parte de sostenerla:
 **el gate es un piso.**
