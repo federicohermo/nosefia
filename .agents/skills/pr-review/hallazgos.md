@@ -37,9 +37,9 @@ esto:
 > Si una regla del juego termina en `ui/` o en `escenas/`, esa regla **nace sin test** y ningún
 > gate lo va a decir.
 
-`gate_de_tests.py` sólo exige espejo en `src/dominio/` y `src/sistemas/`. Una regla —cuántas
-tareas cuentan, qué pasa a las tres jornadas, cuánto cuesta atender— escrita adentro de un
-`_process` o de un botón pasa los siete nodos en verde y no la ejerce nadie.
+Ningún gate exige test espejo en ninguna capa. Una regla —cuántas tareas cuentan, qué pasa a
+las tres jornadas, cuánto cuesta atender— escrita adentro de un `_process` o de un botón pasa
+los nodos en verde y no la ejerce nadie.
 
 **La prueba es una sola: ¿se puede ejercer sin levantar una escena?** Si sí y está arriba, es
 hallazgo, y el arreglo no es testear la pantalla: es bajar la regla a `dominio/`.
@@ -55,7 +55,7 @@ rompe nada — el `if` simplemente no entra nunca, para siempre, en silencio.
 | Ya lo verifica una herramienta — **no lo reportes** | Nadie lo verifica — **es tuyo** |
 |---|---|
 | la dirección de dependencia entre capas, incluido el `class_name` | que el comentario explique el **porqué**: lo que el código ya dice no se comenta |
-| que todo `.gd` de `dominio/` y `sistemas/` tenga su test espejo | español en comentarios, nombres, commits y specs |
+| que ningún test esté en `test/ui/` | español en comentarios, nombres, commits y specs |
 | el test sin aserción, apagado, o con un nombre que no corre | que un valor fijo no viva en dos lugares |
 | formato, largo de línea, nombres y orden de declaraciones (`gdformat`, `gdlint`) | que no quede ningún `print` |
 | que no se edite `src/` sin un spec detrás de la rama | `get_node("../../…")` en vez de `@export` y señales |
@@ -95,8 +95,8 @@ prosa como parte del contrato, y `CLAUDE.md` se carga en cada sesión.
 éste sostenía el TDD con un umbral del 100 %; acá eso no existe.
 
 O sea que la pregunta que allá contestaba el CI, acá **la contestás vos**: `gate_de_tests.py` sabe
-si el archivo de test existe, si afirma algo y si va a correr. **No sabe si ejerce una rama.** Es
-un piso, no un techo, y el techo es este eje.
+si el test está bajo `test/ui/`, si afirma algo y si va a correr. **No sabe si ejerce una rama.**
+Es un piso, no un techo, y el techo es este eje.
 
 Concretamente: por cada rama que el diff agrega en `dominio/` o `sistemas/`, ¿hay un caso que
 falla si esa rama estuviera mal? Un test que la ejecuta sin afirmar sobre su efecto es cobertura

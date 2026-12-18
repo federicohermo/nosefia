@@ -1,5 +1,5 @@
 ## Correr en la escena del jugador: la acción del proyecto y la traducción de la acción apretada a
-## la velocidad del cuerpo. La regla de cuánto se corre se prueba en `control_del_jugador_test.gd`.
+## la velocidad del cuerpo. La regla de cuánto se corre se prueba en `velocidad_al_correr_test.gd`.
 extends GdUnitTestSuite
 
 const JUGADOR := preload("res://src/escenas/jugador.tscn")

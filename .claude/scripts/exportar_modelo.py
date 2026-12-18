@@ -24,22 +24,21 @@ Una receta escrita es una receta que alguien va a seguir de memoria. Acá es un 
    compresión floja que no deja cambiar, y el mismo flujo, sin tocar un píxel, pesa entre un 10
    y un 25 % menos. Lo hace `recomprimir_las_imagenes()` de `lib/blender.py`.
 4. Escribe al lado del `.glb` la huella del `.blend` del que salió. Va en el mismo commit que el
-   `.glb`. `test_modelo_actualizado.py` la compara con el `.blend` del árbol. Es del `.blend` y
-   no del `.glb`: dos exportaciones del mismo `.blend` no dan los mismos bytes.
-5. **Borra la caché del `.glb` y reimporta con Godot.** Sin esto, los tests comparan contra la
-   malla anterior y pasan. Godot vuelve a extraer al lado del `.glb` cada textura que cambió.
+   `.glb`. La huella tiene que corresponder al `.blend` del árbol. Es del `.blend` y no del
+   `.glb`: dos exportaciones del mismo `.blend` no dan los mismos bytes.
+5. **Borra la caché del `.glb` y reimporta con Godot.** Sin esto, la reimportación sigue con la
+   malla anterior y oculta el cambio. Godot vuelve a extraer al lado del `.glb` cada textura que
+   cambió.
 6. **Le pone su límite a cada textura que nació sin uno.** Godot crea el `.import` de una textura
-   extraída con `process/size_limit=0`, que es «sin límite», y `test_texturas_del_modelo.py` lo
-   exige entre 1 y el tope de su grupo. Antes lo corregía alguien a mano, en un commit aparte; si
-   cambia alguno, se reimporta otra vez para que la caché quede con el límite nuevo. Un límite que
-   alguien ya decidió no se pisa (`lib/limite_de_importacion.py`).
+   extraída con `process/size_limit=0`, que es «sin límite». El paso lo deja entre 1 y el tope de
+   su grupo. Antes lo corregía alguien a mano, en un commit aparte; si cambia alguno, se reimporta
+   otra vez para que la caché quede con el límite nuevo. Un límite que alguien ya decidió no se
+   pisa (`lib/limite_de_importacion.py`).
 
 ## Lo que NO hace
 
-No commitea, y no decide si el resultado está bien. Después de correrlo va
-`python .claude/scripts/verificar.py`: el par `.blend` ↔ `.glb` y los apoyos del modelo los
-verifican sus tests, y un diff binario que nadie mira es exactamente lo que ellos existen para
-no dejar pasar.
+No commitea, y no decide si el resultado está bien. Después de correrlo, revisá el `.glb` en el
+juego y corré `python .claude/scripts/verificar.py`. Un diff binario que nadie mira no debe pasar.
 """
 
 import hashlib

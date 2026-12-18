@@ -14,7 +14,7 @@ reescribe las UV de las que se movieron. Una etiqueta nueva es una línea en `ET
 caja nueva, un PNG en `assets/boxes/`.
 
 Después de armar: `python .claude/scripts/exportar_modelo.py` y `python .claude/scripts/hornear.py`.
-`test_atlas_al_dia.py` frena un atlas que ya no corresponde a sus fuentes.
+`--comprobar` dice si el atlas todavía corresponde a sus fuentes.
 
 ## Qué hace
 

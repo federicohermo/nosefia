@@ -5,8 +5,7 @@
 ## al lado de la lógica que lo usa termina copiado en el segundo lugar que lo necesita.
 ##
 ## Los productos y sus columnas son un **primer valor**: el GDD no los fija. Se ajustan jugando,
-## y ajustarlos no rompe ningún test de `inventario.gd`, que recibe los productos en vez de venir
-## a buscarlos acá.
+## y ajustarlos no rompe a `Inventario`, que recibe los productos en vez de venir a buscarlos acá.
 class_name Catalogo
 extends RefCounted
 
@@ -51,9 +50,9 @@ const PRODUCTOS_DE_PRUEBA: Array[Producto.Id] = [
 ## deja al inventario hablando de otra cosa. Qué malla es cada uno lo dice
 ## `contenido_del_estante.tscn`, donde están en este mismo orden.
 ##
-## Agregar un producto es una línea en el enum de `producto.gd` y una fila acá. Olvidarse de la
-## fila es rojo: `catalogo_test.gd` cuenta las filas de acá contra `Producto.Id.size()`, y las
-## cuenta sobre este diccionario y no sobre `todos()` a propósito —ver `de()`—.
+## Agregar un producto es una línea en el enum de `producto.gd` y una fila acá. Una fila sin
+## `Producto.Id` no participa, y un `Id` sin fila devuelve `null` en `de()`. Las cuentas se hacen
+## sobre este diccionario y no sobre `todos()` a propósito —ver `de()`—.
 ##
 ## **Cuántas unidades pide la góndola de cada producto no está acá**: son los casilleros de su
 ## fila de adelante (BR-STK-008), que mide el modelo y le llegan al inventario desde la escena.
@@ -289,8 +288,8 @@ static func caja_de(id: Producto.Id) -> TamanoDeCaja:
 ## En el orden del enum, que es el orden en que el jugador los va a ver listados.
 ##
 ## Saltea los `id` sin fila para no meter un `null` en la lista que después recorre la pantalla:
-## así la falta de una fila se lee como un producto que no está y la cuenta de `catalogo_test.gd`
-## se pone en rojo afirmando, en vez de romperse al desreferenciar.
+## así la falta de una fila se lee como un producto que no está, en vez de romperse al
+## desreferenciar.
 static func todos() -> Array[Producto]:
 	var productos: Array[Producto] = []
 	for id: Producto.Id in Producto.Id.values():

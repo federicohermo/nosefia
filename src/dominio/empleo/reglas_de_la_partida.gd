@@ -14,7 +14,7 @@ extends RefCounted
 ## Es también lo que vuelve alcanzable la regla más cara del juego: el camino más corto al
 ## despido encadena bandas graves, que suben de a dos, así que una partida más corta que esa
 ## cuenta dejaría al despido escrito y muerto en la build. La desigualdad se afirma contra las
-## constantes del despido en `reglas_de_la_partida_test.gd`, nunca contra este número.
+## constantes del despido en las pruebas, nunca contra este número.
 const JORNADAS_DE_LA_PARTIDA := 7
 
 ## La primera noche se numera desde uno y no desde cero porque es el número que el jugador lee:

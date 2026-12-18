@@ -68,8 +68,8 @@ Una textura nueva es una línea en `ETIQUETAS` de `lib/atlas.py`. Una caja nueva
 `assets/source/boxes/`.
 
 `python .claude/scripts/armar_atlas.py --comprobar` dice si el atlas está al día, sin Blender.
-`test_atlas_al_dia.py` lo exige: un atlas viejo no da ningún error en el juego, y una etiqueta
-sale con el dibujo de otra.
+Correrlo antes de commitear. Un atlas viejo no da ningún error en el juego, y una etiqueta sale
+con el dibujo de otra.
 
 `--sellar` registra los PNG que ya están, para cuando otra herramienta los generó con el reparto
 del manifiesto. `--destino <carpeta>` arma en otra carpeta sin tocar el árbol.
