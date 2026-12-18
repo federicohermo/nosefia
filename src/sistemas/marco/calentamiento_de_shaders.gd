@@ -29,6 +29,9 @@ const PASO_DEL_RADIO := 0.25
 ## Cuántos programas pidió la plantilla web y todavía no puede dibujar. Devuelve −1 si la
 ## plantilla no enlaza en paralelo: ahí cada programa nuevo frena el cuadro que lo pide.
 var programas_en_cola: Callable = _cola_de_la_plantilla
+## La web sin enlace en paralelo destapa de a un programa y reparte la barra por programa. Se
+## inyecta para ejercer esas ramas sin abrir un navegador.
+var en_la_web: Callable = func() -> bool: return OS.has_feature("web")
 ## Si el motor que corre dibuja igual la omni y el foco sin sombra y las sondas faltantes: la
 ## plantilla web y el motor de escritorio de la receta de variantes los unifican. Con otro motor,
 ## esas luces y sondas siguen separando variantes.
@@ -270,7 +273,7 @@ func _progreso_de_la_pasada() -> float:
 	var faltan := _por_preparar_en_la_pasada()
 	if faltan == 0 and (not _con_cola or _cola <= 0):
 		return 1.0
-	if not _con_cola and _programas_totales > 0 and OS.has_feature("web"):
+	if not _con_cola and _programas_totales > 0 and en_la_web.call():
 		return clampf(float(_programas_hechos) / float(_programas_totales), 0.0, 1.0)
 	var destapado := 1.0 - float(faltan) / maxi(_total, 1)
 	if not _con_cola:
@@ -335,7 +338,7 @@ func _process(_delta: float) -> void:
 	# Sin enlace en paralelo en web (Firefox), cada programa nuevo bloquea ~200 ms el hilo
 	# principal: destapar de a uno por huella evita congelamientos de ~1 s por cuadro.
 	var limite := (
-		1 if (_unificadas and OS.has_feature("web") and cola < 0) else MATERIALES_NUEVOS_POR_CUADRO
+		1 if (_unificadas and en_la_web.call() and cola < 0) else MATERIALES_NUEVOS_POR_CUADRO
 	)
 	var nuevos := 0
 	while not _pendientes.is_empty() and nuevos < limite:
@@ -389,7 +392,7 @@ func _preparar_contornos() -> void:
 		_marcos.append(marco)
 	_agregar_muestras()
 	_contar_programas()
-	if _unificadas and OS.has_feature("web") and programas_en_cola.call() < 0:
+	if _unificadas and en_la_web.call() and programas_en_cola.call() < 0:
 		# Un cuadro libre antes del primer 3D deja compilar los shaders 2D y de cielo aparte.
 		_cuadros_de_asentamiento = 1
 	_contornos_listos = true
@@ -398,7 +401,7 @@ func _preparar_contornos() -> void:
 func _ignora_clase(objeto: GeometryInstance3D, material: Variant) -> bool:
 	return (
 		material is String
-		and (_firmas.has(objeto) or (_unificadas and OS.has_feature("web")))
+		and (_firmas.has(objeto) or (_unificadas and en_la_web.call()))
 		and _superficies_con_material(objeto)
 	)
 
@@ -408,7 +411,7 @@ func _clave_de(objeto: GeometryInstance3D, material: Variant) -> Variant:
 		if _unificadas and _sin_luz(material):
 			return [_huella_de(material), objeto.get_class()]
 		return [_huella_de(material), _firmas[objeto]]
-	if _unificadas and OS.has_feature("web"):
+	if _unificadas and en_la_web.call():
 		return [_huella_de(material), objeto.get_class(), objeto.gi_mode]
 	return material
 
@@ -701,7 +704,7 @@ func _lugares_distintos(
 func _sin_area_en_web() -> bool:
 	return (
 		_unificadas
-		and OS.has_feature("web")
+		and en_la_web.call()
 		and programas_en_cola.call() < 0
 		and bool(ProjectSettings.get_setting("rendering/web/area_lights_need_parallel_link", false))
 	)
