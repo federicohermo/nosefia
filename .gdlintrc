@@ -18,9 +18,10 @@ class-name: ([A-Z][a-z0-9]*)+
 class-variable-name: _?[a-z][a-z0-9]*(_[a-z0-9]+)*
 comparison-with-itself: null
 constant-name: _?[A-Z][A-Z0-9]*(_[A-Z0-9]+)*
-# Sin tope de líneas por archivo: era el default de gdlint, no una regla del repo.
+# Sin tope de líneas ni de métodos públicos: evita partir suites de features artificialmente.
 disable:
 - max-file-lines
+- max-public-methods
 duplicated-load: null
 enum-element-name: '[A-Z][A-Z0-9]*(_[A-Z0-9]+)*'
 enum-name: ([A-Z][a-z0-9]*)+

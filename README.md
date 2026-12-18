@@ -9,7 +9,7 @@ Proyecto de la cátedra de Videojuegos (FADU) — **equipo Manada**. Godot 4.7, 
 ## Empezar
 
 ```bash
-pip install "gdtoolkit==4.*"                     # el linter de GDScript
+pip install "gdtoolkit==4.8.*"                   # el linter de GDScript
 # y declarar GODOT_BIN con la ruta al ejecutable de Godot
 python .claude/scripts/verificar.py              # correr todo
 ```

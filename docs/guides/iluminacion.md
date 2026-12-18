@@ -245,7 +245,7 @@ Cajas y demás objetos conservan `RADIO_POR_DEFECTO` e `INTENSIDAD_POR_DEFECTO`.
   Los huecos no llevan mancha y los vencidos sí.
 
 El nodo vive en el grupo `oclusion_de_la_gondola` y expone `base_activa`, `manchas_activas`, `radio`
-e `intensidad` en vivo. Lo verifica `test/escenas/oclusion_de_la_gondola_test.gd`.
+e `intensidad` en vivo. Se revisa jugando.
 
 ## El horneado de la noche del corte de luz
 
@@ -288,25 +288,10 @@ las sondas de los productos.
   entre dos piezas vecinas del atlas pierde la mitad de su margen. Una pieza que toma luz de su
   vecina la mezcla un poco más.
 
-## Qué lo verifica
+## Qué verifica la suite
 
-`test/escenas/apoyo_del_horneado_test.gd` y `test/escenas/mezcla_de_horneados_test.gd`: de qué
-caras salen los obstáculos y cómo se mezclan los dos atlas. `test_horneado.py` y `test_hornear.py`:
-el nivel, el orden de los pasos y que un horneado a medias deje los archivos como estaban.
-`test_reducir_mapa_de_luz.py`: que el atlas se reduzca por bloques, sin mezclar capas.
-`test/escenas/oclusion_del_horneado_test.gd`: que un piso abierto valga 1 y que un rincón valga
-menos que una pared lisa. También que una chapa de dos caras no se tape a sí misma, y que el borde
-de la pieza no deje una costura. `test_horneado.py` y `test_hornear.py` suman el nivel y el lugar
-del paso.
+`test/escenas/corte_de_luz_en_el_almacen_test.gd` cubre la luz durante el corte de luz: el
+`LightmapGI` alternativo, la luz de emergencia y el apagado de las demás luces.
 
-`test/escenas/iluminacion_horneada_test.gd`: que el `LightmapGI` tenga datos, y que ninguna
-malla con GI estático se haya quedado afuera del horneado. También que ninguna hoja que abre
-haya entrado. En headless el `.lmbake` se carga sin sondas. Por eso
-`test/escenas/sondas_del_horneado.gd` las lee del archivo y las muestrea como el motor. Con eso,
-`corte_de_luz_en_el_almacen_test.gd` verifica que la cara del ventanal reciba más luz que la de
-adentro.
-
-`test/escenas/luz_durante_el_corte_test.gd` clasifica cada objeto visible del local por de dónde
-toma la luz (`luz_de_cada_objeto.gd`). Durante el corte, todo toma la luz del horneado, salvo lo
-que la emite. Nada toma de las sondas más luz que las de adentro de su ambiente.
-`test/escenas/listar_la_luz.gd` imprime esa clasificación.
+El resto de la iluminación horneada, las sondas y la oclusión se revisan jugando. La suite de
+gdUnit4 ya no mantiene pruebas sobre esos sistemas.

@@ -177,7 +177,7 @@ func _ajustar_al_viewport() -> void:
 func _encajar_junto_al_celular(ventana: Vector2) -> void:
 	var lienzo := _marco.scale.x
 	var margen := MARGEN_CON_EL_CELULAR * lienzo
-	var celular := _marco.position.x + PantallaDelCelular.borde_izquierdo_en_la_conjunta() * lienzo
+	var celular := _marco.position.x + PantallaDelCelular.BORDE_IZQUIERDO_EN_LA_CONJUNTA * lienzo
 	var segura := LienzoDeManada.area_segura(ventana)
 	var libre := Rect2(
 		segura.position.x + margen,

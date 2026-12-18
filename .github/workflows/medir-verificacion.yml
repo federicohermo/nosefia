@@ -89,7 +89,7 @@ jobs:
           set -euo pipefail
           if [ "$PREPARACION" = compartida ]; then
             python -m venv .ci-tools/python
-            .ci-tools/python/bin/pip install 'gdtoolkit==4.*'
+            .ci-tools/python/bin/pip install 'gdtoolkit==4.8.*'
           else
             mkdir -p .ci-tools
           fi

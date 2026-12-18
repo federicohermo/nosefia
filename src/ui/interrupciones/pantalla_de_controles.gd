@@ -293,10 +293,6 @@ func pestana() -> DibujoDeDispositivo.Dispositivo:
 	return _elegida
 
 
-func pestana_del_joystick() -> bool:
-	return _elegida == DibujoDeDispositivo.Dispositivo.MANDO
-
-
 ## Habilita o apaga la pestaña JOYSTICK y muestra u oculta L1 y R1. La pestaña elegida no cambia,
 ## salvo JOYSTICK cuando se va el joystick: pasa a TECLADO Y MOUSE.
 func poner_joystick_conectado(conectado: bool) -> void:
@@ -304,7 +300,7 @@ func poner_joystick_conectado(conectado: bool) -> void:
 	_aviso_del_joystick.text = TEXTO_DEL_JOYSTICK_CONECTADO if conectado else ""
 	_ajustar_las_columnas(_pagina_del_joystick)
 	_mostrar_las_pildoras()
-	var sin_mando := pestana_del_joystick() and not conectado
+	var sin_mando := _elegida == DibujoDeDispositivo.Dispositivo.MANDO and not conectado
 	if sin_mando and visible:
 		_cambiar_de_pestana(DibujoDeDispositivo.Dispositivo.TECLADO)
 		return
