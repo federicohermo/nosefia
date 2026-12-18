@@ -2,8 +2,7 @@
 ##
 ## La clase se llama `Consecuencias` y el `enum`, `Banda`, y no pueden llamarse igual: en Godot 4
 ## un `class_name X` con un miembro `X` adentro no compila, y el script queda sin cargar con un
-## error que no nombra la causa. El archivo se sigue llamando `consecuencia.gd` en singular
-## porque su espejo en el gate de tests es `test/dominio/consecuencia_test.gd`.
+## error que no nombra la causa. El archivo conserva el nombre `consecuencia.gd` en singular.
 ##
 ## No nombra a `Reglas` ni a `Turno`: lo único que cruza desde el turno son dos enteros, y quien
 ## los pasa es el llamador.

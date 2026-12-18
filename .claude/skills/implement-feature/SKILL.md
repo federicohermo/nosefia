@@ -1,6 +1,6 @@
 ---
 name: implement-feature
-description: "Implementa UN cambio de No se fía — un issue, o un spec recién escrito sin issue — con TDD obligatorio y verificado, y verificar.py como nodo de convergencia. Cierra con el PR abierto, los criterios del issue cumplidos y cada criterio del spec citado por un test. Para dos o más issues de una, implement-batch."
+description: "Implementa UN cambio de No se fía — un issue, o un spec recién escrito sin issue — con pruebas de funcionalidad/rendimiento y verificar.py como nodo de convergencia. Cierra con el PR abierto y los criterios del issue cumplidos. Para dos o más issues de una, implement-batch."
 argument-hint: "[NN del issue | capability con spec sin issue]"
 ---
 
@@ -46,26 +46,22 @@ el issue** y se descarga por la 2 o la 4 de `sin-deuda.md` — no se escribe igu
 Los `.tscn` compartidos son el caso caro: **una escena no se mergea.** Dos issues que tocan la
 misma escena se ordenan, no se paralelizan.
 
-## El test va primero, y el gate lo verifica
+## Pruebas de funcionalidad y rendimiento
 
-Esto es lo que más cambia respecto de un repo cualquiera. En Godot **no hay cobertura**, así que
-la disciplina no se sostiene sola: la sostienen cuatro reglas que
-`python .claude/scripts/gate_de_tests.py` verifica, y que están explicadas con su modo de falla en
-`.claude/scripts/lib/tdd.py`.
+**Sólo se escriben pruebas de funcionalidad/features (flujos observables por el jugador) y de
+rendimiento u optimización.** No se crean tests unitarios espejo 1:1 de archivos de `src/` ni tests
+de arte, modelos, mallas, posiciones, iluminación, audio o UI (`test/ui/` está prohibido por
+`gate_de_tests.py`).
 
-Para cada cosa que toca `src/dominio/` o `src/sistemas/`:
+`python .claude/scripts/gate_de_tests.py` cuida la higiene básica (`.claude/scripts/lib/tdd.py`):
+sin suites en `test/ui/`, sin tests vacíos ni sin aserción, sin `do_skip` y sin archivos mal
+nombrados.
 
-1. **Escribí `test/<capa>/<nombre>_test.gd` primero** y corrélo: tiene que fallar, y fallar por lo
-   que se espera. Un rojo de `nonexistent function` no verifica nada — verifica que el archivo no
-   existe.
+Para cada feature o bug funcional:
+
+1. **Escribí primero la prueba funcional** sobre el flujo esperado y corréla en rojo.
 2. Lo mínimo para que pase.
-3. Limpiar, con el test de testigo.
-
-**El nombre del test cita su criterio**, y se escribe ahí mismo y no al final:
-
-```gdscript
-func test_dos_jornadas_graves_seguidas_despiden() -> void:  # AC-EMP-004
-```
+3. Limpiar, con la prueba en verde de testigo.
 
 **Una prueba de arquitectura no prohíbe toda condición en una cáscara.** En #306 del
 2026-10-09, un test heredado rechazaba cualquier `if`, `elif` o `match` en la raíz: también
@@ -323,16 +319,11 @@ se corrige el código.
 
 ## Al cerrar
 
-- **Cada criterio del spec que el cambio agrega o cambia, nombrado por el test que lo verifica**
-  —`# AC-EMP-004`, con el código de la capacidad—, en `test/` o en `.claude/scripts/tests/`. Es
-  el ancla anti-deuda que cobra el gate.
-- **Cada criterio propio del issue, cumplido y marcado en el issue.** Esos no llevan ID ni se
-  citan: mueren con el issue.
-- **Si la capacidad quedó con todos sus criterios citados, pasala a `ratified`** en el frontmatter
-  del spec, en este PR. Desde ahí el gate la cobra.
+- **Cada criterio propio del issue, cumplido y marcado en el issue.**
+- **Pruebas funcionales o de rendimiento actualizadas cuando corresponda** (sin tests espejo 1:1 ni
+  tests sobre arte/UI).
 - `python .claude/scripts/verificar.py` en verde, sin nodos salteados.
-- **El PR declara, por cada `AC-<COD>-###`, `AC → test → resultado`**, y lleva `Closes #N` si hay
-  issue.
+- El PR lleva `Closes #N` si hay issue.
 - **Si el cambio redefine un gesto, buscá los casos que lo ejercen en el estado nuevo** y corré
   esas suites sueltas antes de `verificar.py`. En el #176, dos clics seguidos sobre la misma caja
   pasaron de «no hace nada» a «devuelve la unidad», y un caso de `reposicion_manual_test.gd` que

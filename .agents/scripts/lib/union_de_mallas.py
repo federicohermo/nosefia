@@ -30,7 +30,7 @@ from dataclasses import dataclass
 SUFIJOS_DEL_IMPORTADOR = ("-col", "-convcol", "-colonly", "-convcolonly", "-noimp", "-occ")
 
 #: Los prefijos que `assets/models/importar_modelo.gd` pasa a luz dinámica. Si cambian allá,
-#: cambian acá: `test_union_de_mallas.py` compara las dos listas.
+#: cambian acá.
 PREFIJOS_DE_LUZ_DINAMICA = (
     "puerta_heladera_",
     "exhibido_",

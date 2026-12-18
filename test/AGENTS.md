@@ -13,25 +13,22 @@ paths:
 
 ## Qué merece una prueba
 
-Probar funcionalidades, flujos completos y rendimiento medible. Una prueba debe detectar una
-falla que afecte al jugador o al funcionamiento del proyecto. Las decisiones visuales se revisan
-jugando: no fijar coordenadas de manchas, distancias decorativas, tamaños de alfombras ni valores
-de materiales. Tampoco escribir tests que inspeccionen la geometría de una malla, como triángulos,
-caras, normales o medidas. Reubicar o modelar un elemento por diseño no debe obligar a cambiar una
-prueba.
+**Sólo valen pruebas de funcionalidad/features (flujos observables por el jugador) y de rendimiento
+u optimización.** Una prueba debe detectar una falla real de comportamiento o una regresión medible
+de rendimiento.
 
-Comprobar colisiones o alcance cuando afectan una función. Por ejemplo: limpiar una mancha,
-abrir una puerta o recoger un producto sin atravesar sólidos. Derivar sus
-puntos de prueba de la escena cuando sea posible; no convertir su ubicación actual en contrato.
+Qué **NO** se testea:
+- **No escribir tests unitarios espejo 1:1** de cada archivo de `src/`. No existe requisito de
+  espejo entre `src/` y `test/`.
+- **No testear arte, modelos, mallas, posiciones, iluminación, audio ni UI.** Las decisiones
+  visuales y de interfaz se revisan jugando. No fijar coordenadas, distancias decorativas, tamaños,
+  triángulos, normales, materiales ni layouts. `test/ui/` está prohibido por `gate_de_tests.py`.
+- Reubicar o ajustar un elemento de arte o interfaz nunca debe romper una prueba.
+
+Comprobar colisiones o alcance sólo cuando afectan una funcionalidad del jugador. Ejemplos:
+limpiar una mancha, abrir una puerta o recoger un producto sin atravesar sólidos. Derivar sus puntos
+de prueba de la escena cuando sea posible; no convertir su ubicación actual en contrato.
 No ajustar reglas de jugabilidad para satisfacer una aproximación geométrica de un test.
-
-`test/` es el **espejo** de `src/`: `src/dominio/jornada/turno.gd` se prueba en
-`test/dominio/jornada/turno_test.gd`. El espejo es lo que permite que un gate conteste «esto no
-tiene test» sin que nadie mantenga una lista.
-
-**El espejo conserva la subcarpeta**, y eso duplica el trabajo de mover un archivo: mover un
-`.gd` sin su test pone `gate_de_tests.py` en rojo. Los dos se mueven en el mismo commit — un rojo
-esperado a mitad de camino no se distingue de uno real.
 
 ## La forma de una suite
 
@@ -42,7 +39,7 @@ const Tarea := preload("res://src/dominio/jornada/tarea.gd")
 const Turno := preload("res://src/dominio/jornada/turno.gd")
 
 
-func test_con_un_segundo_restante_la_obligatoria_cuenta() -> void:  # AC-SHF-007
+func test_con_un_segundo_restante_la_obligatoria_cuenta() -> void:
 	var limpiar := Tarea.new(Tarea.Tipo.LIMPIAR)
 	var turno := Turno.new(1.0, [limpiar])
 	turno.completar(limpiar)
@@ -50,25 +47,15 @@ func test_con_un_segundo_restante_la_obligatoria_cuenta() -> void:  # AC-SHF-007
 ```
 
 - **`extends GdUnitTestSuite`** hace que el archivo se descubra como suite.
-- **El archivo termina en `_test.gd`**, y **cada `func test_…` afirma algo.**
-- **El criterio que verifica va citado al final de la línea**, como `AC-<COD>-###`. Lo cobra
-  `gate_de_specs.py` sobre los specs `ratified`.
-- **Una suite tiene hasta 20 métodos públicos**, y `.gdlintrc` pone `max-public-methods: 20`.
-  Cuentan sus `test_`, y también `before`, `after`, `before_test`, `after_test` y cualquier
-  función que no empiece con `_`. La que se pasa sale roja en el nodo `lint`, no en `tests`, y se
-  parte por lo que prueba. Se cuenta con `rg -c '^func [a-z]'`, no con los `test_`. Le costó una
-  vuelta al carril de #262, y en el #277 `repositor_test.gd` tenía 19 casos y 20 métodos.
-
+- **El archivo termina en `_test.gd`**, y **cada `func test_…` afirma algo** (directamente o a
+  través de un helper `_...` de la misma suite).
 - **Un caso de escena afirma su premisa, además de su resultado**: dónde pegó el rayo que lo
   ubica, hacia qué mira. Cuando el local cambia, la premisa sale roja en vez de pasar por suerte.
-  En el #262, `producto_soltado_test.gd` soltaba desde la tapa de una góndola del depósito. Y
-  los casos de `contorno_de_los_muebles_test.gd` caían al pasillo al angostarse la góndola. Los
-  dos seguían verdes sin probar nada.
 
 ## Lo que el gate rechaza
 
-Sin test espejo, sin aserción, apagado, o con un nombre que hace que no corra. **Es la misma
-cosa: verde sin ejercer nada.** Cada regla, con su modo de falla, está en
+Suites bajo `test/ui/`, tests sin aserción, tests apagados (`do_skip`) o suites con un nombre que
+impide que gdUnit4 las corra. Cada regla, con su modo de falla, está en
 `.claude/scripts/lib/tdd.py`.
 
 En gdUnit4, el parámetro `do_skip` apaga un test en su función, y la suite entera en `before`.
@@ -76,9 +63,9 @@ Saltear un test se decide borrándolo o arreglándolo.
 
 ## El test se escribe primero, y en rojo
 
-Un test escrito después se escribe **mirando el código**, y entonces prueba lo que el código
-hace en vez de lo que tenía que hacer. El ciclo y lo que reemplaza a la cobertura, en
-[TDD sin cobertura](../../docs/guides/tdd.md).
+En una feature o bug funcional, escribir primero la prueba de comportamiento. Evita probar lo que
+el código hace en vez de lo que debía hacer. Detalle en
+[pruebas y TDD](../../docs/guides/tdd.md).
 
 **gdUnit4 no corre un caso solo desde la línea de comandos.** `-a` toma una suite o una
 carpeta, y la forma `suite:caso` la entiende sólo `-i`, que saltea. Para ver fallar un caso se

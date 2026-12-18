@@ -1,7 +1,6 @@
-"""El gate de la disciplina de tests: el espejo, la aserción, y que el test corra.
+"""El gate de higiene de tests: sin tests de UI, sin tests apagados y sin tests sin aserción.
 
-Lo que decide vive en `lib/tdd.py` —y ahí están los tests, y también la explicación de qué
-reemplaza y qué NO cubre—; acá está el disco y el código de salida.
+Lo que decide vive en `lib/tdd.py`; acá está el disco y el código de salida.
 
 Uso:
     python .claude/scripts/gate_de_tests.py
@@ -27,10 +26,9 @@ def main() -> None:
     hallazgos = violaciones(scripts, tests, CAPAS_CON_TEST_OBLIGATORIO, TESTS)
 
     if not hallazgos:
-        capas = ", ".join(f"{c}/" for c in CAPAS_CON_TEST_OBLIGATORIO)
         print(
-            f"tdd: {len(scripts)} scripts y {len(tests)} archivos de test. "
-            f"Todo lo de {capas} tiene test, y ningún test está apagado ni sin aserción."
+            f"tdd: {len(tests)} archivos en `{TESTS}/`. "
+            "Ningún test está en `test/ui/`, apagado ni sin aserción."
         )
         sys.exit(0)
 
@@ -39,10 +37,8 @@ def main() -> None:
 
     print(
         f"\n{len(hallazgos)} {'hallazgo' if len(hallazgos) == 1 else 'hallazgos'}. "
-        "El test se escribe ANTES: en rojo, contra la firma que "
-        "todavía no existe.\nLo que no se puede ejercer sin levantar una escena no va en "
-        "`dominio/` ni en `sistemas/` — va en `ui/` o en `escenas/`, que son cáscara y no "
-        "deciden nada."
+        "Sólo se escriben tests de funcionalidad y rendimiento; ningún test puede estar apagado, "
+        "sin aserción ni bajo `test/ui/`."
     )
     sys.exit(1)
 
