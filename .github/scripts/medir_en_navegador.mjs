@@ -21,7 +21,7 @@
 // ## Qué mide
 //
 // El juego abre en el menú de inicio. El script elige «Nuevo juego», que en la web cae al 56 % del
-// alto del lienzo, y mide el almacén.
+// alto del lienzo, avanza las seis páginas de instrucciones y mide el almacén.
 //
 // Desde donde arranca el jugador, que muestra el local entero: es la vista más cara. Tres
 // gestos por cada velocidad de CPU: quieto, caminando de costado y girando sobre sí mismo.
@@ -57,7 +57,7 @@ const salida = process.argv[4];
 // cámara con el cursor capturado. Un navegador manejado no puede capturarlo, así que se le
 // contesta al motor que ya lo está.
 const GANCHOS_DE_ENTRADA = () => {
-  // El motor pide la captura mientras entra al árbol, antes del aviso del almacén.
+  // Simular la captura al terminar las instrucciones para permitir los clics del tutorial.
   Object.defineProperty(document, 'pointerLockElement', {
     configurable: true,
     get: () => document.querySelector('canvas'),
@@ -170,7 +170,7 @@ const navegador = await chromium.launch({
 const pagina = await navegador.newPage({ viewport: { width: 1536, height: 760 } });
 // Se coloca antes de cargar Godot: moverlo al primer clic podía girar la cámara del juego.
 await pagina.mouse.move(768, 760 * ALTURA_DE_NUEVO_JUEGO);
-await pagina.addInitScript(GANCHOS_DE_ENTRADA);
+
 const filas = [];
 let equipo = {};
 const carga = { cuadrosSinLimite: true };
@@ -205,6 +205,21 @@ try {
   ]);
   carga.almacen = Date.now() - desde;
   etapa('almacén visible');
+  // El aviso de carga precede a las instrucciones del jefe. Mientras se leen, el juego
+  // está detenido. El botón Siguiente está centrado en (1657, 886) del lienzo de 1920×1080.
+  const escala = Math.min(lienzo.width / 1920, lienzo.height / 1080);
+  await pagina.waitForTimeout(800);
+  for (let paso = 0; paso < 6; paso++) {
+    await pagina.mouse.click(
+      lienzo.x + lienzo.width / 2 + (1657 - 960) * escala,
+      lienzo.y + lienzo.height / 2 + (886 - 540) * escala,
+      { delay: 80 }
+    );
+    await pagina.waitForTimeout(250);
+  }
+  // Tras el último clic todavía se levanta la persiana de «Noche 1».
+  await pagina.waitForTimeout(3800);
+  await pagina.evaluate(GANCHOS_DE_ENTRADA);
   equipo = await pagina.evaluate(GANCHOS);
   equipo.host = {
     sistema: platform(),

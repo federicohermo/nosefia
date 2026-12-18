@@ -6,21 +6,20 @@
 [ext_resource type="Script" path="res://src/escenas/puestos/oclusion_de_apoyo_fijo.gd" id="oclusion"]
 
 [sub_resource type="StandardMaterial3D" id="mat_madera"]
+cull_mode = 2
 albedo_texture = ExtResource("madera")
 roughness = 0.36
 uv1_scale = Vector3(0.85, 0.85, 1.0)
 uv1_offset = Vector3(0.08, 0.08, 0.0)
 
 [sub_resource type="StandardMaterial3D" id="mat_metal"]
+cull_mode = 2
 albedo_texture = ExtResource("cromo_color")
 metallic = 1.0
 metallic_texture = ExtResource("cromo_orm")
 metallic_texture_channel = 2
 roughness_texture = ExtResource("cromo_orm")
 roughness_texture_channel = 1
-ao_enabled = true
-ao_texture = ExtResource("cromo_orm")
-uv1_triplanar = true
 
 [sub_resource type="BoxMesh" id="malla_tapa"]
 material = SubResource("mat_madera")
