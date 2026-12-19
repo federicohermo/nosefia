@@ -46,7 +46,7 @@ scale = Vector3(1, 1.414227, 1)
 pixel_size = 0.004
 render_priority = -1
 texture = ExtResource("papel_tareas")
-texture_filter = 1
+texture_filter = 3
 
 [node name="titulo_tareas" type="Sprite3D" parent="Tareas"]
 shaded = true
@@ -56,7 +56,7 @@ rotation = Vector3(-1.5707963, 0, 0)
 pixel_size = 0.004
 render_priority = 1
 texture = ExtResource("titulo_tareas")
-texture_filter = 1
+texture_filter = 3
 
 [node name="subrayado_tareas" type="Sprite3D" parent="Tareas"]
 shaded = true
@@ -66,7 +66,7 @@ rotation = Vector3(-1.5707963, 0, 0)
 pixel_size = 0.004
 render_priority = 1
 texture = ExtResource("subrayado_tareas")
-texture_filter = 1
+texture_filter = 3
 
 [node name="Orden" type="Node3D" parent="."]
 
@@ -79,7 +79,7 @@ scale = Vector3(1, 1.414227, 1)
 pixel_size = 0.004
 render_priority = -1
 texture = ExtResource("papel_tareas")
-texture_filter = 1
+texture_filter = 3
 
 [node name="titulo_mantener" type="Sprite3D" parent="Orden"]
 shaded = true
@@ -89,7 +89,7 @@ rotation = Vector3(-1.5707963, 0, 0)
 pixel_size = 0.004
 render_priority = 1
 texture = ExtResource("titulo_mantener")
-texture_filter = 1
+texture_filter = 3
 
 [node name="titulo_ordenado" type="Sprite3D" parent="Orden"]
 shaded = true
@@ -99,7 +99,7 @@ rotation = Vector3(-1.5707963, 0, 0)
 pixel_size = 0.004
 render_priority = 1
 texture = ExtResource("titulo_ordenado")
-texture_filter = 1
+texture_filter = 3
 
 [node name="subrayado_mantener" type="Sprite3D" parent="Orden"]
 shaded = true
@@ -109,7 +109,7 @@ rotation = Vector3(-1.5707963, 0, 0)
 pixel_size = 0.004
 render_priority = 1
 texture = ExtResource("subrayado_mantener")
-texture_filter = 1
+texture_filter = 3
 
 [node name="subrayado_ordenado" type="Sprite3D" parent="Orden"]
 shaded = true
@@ -119,4 +119,4 @@ rotation = Vector3(-1.5707963, 0, 0)
 pixel_size = 0.004
 render_priority = 1
 texture = ExtResource("subrayado_ordenado")
-texture_filter = 1
+texture_filter = 3

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="112" viewBox="0 0 512 112">
+  <rect width="512" height="112" rx="16" fill="#00d9cb"/>
+  <rect x="4" y="4" width="504" height="104" rx="13" fill="#09254b"/>
+  <g fill="none" stroke="#00d9cb" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <path id="rama" d="M60 20V92M49 27L60 37L71 27M49 85L60 75L71 85"/>
+    <path d="M29 38L91 74M30 51L44 47L40 33M80 79L76 65L90 61M29 74L91 38M30 61L44 65L40 79M80 33L76 47L90 51"/>
+  </g>
+  <g fill="none" stroke="#ffffff" stroke-width="8">
+    <path d="M133 30V82M163 30V82M133 56H163 M217 34H188V78H217M188 56H213 M240 30V78H269 M284 82L301 34H308L325 82M291 66H318 M348 34H361Q380 34 380 56T361 78H348Z M402 49Q402 33 418 33T434 49V63Q434 79 418 79T402 63Z M485 46C485 26 454 29 454 44C454 58 485 52 485 68C485 83 453 84 453 66"/>
+  </g>
+</svg>

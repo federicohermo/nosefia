@@ -2,7 +2,7 @@
 extends MeshInstance3D
 
 const Partes := preload("res://src/escenas/objetos/partes_de_manija.gd")
-const PINTURA := preload("res://src/escenas/objetos/manija_del_balde.gdshader")
+const PINTURA := preload("res://src/escenas/puestos/producto_de_la_gondola.gdshader")
 const CONTORNO_DEL_UTIL := preload("res://src/escenas/objetos/contorno_del_util.gdshader")
 const CONTORNO := preload("res://src/sistemas/marco/contorno.gdshader")
 const REPOSO := PI / 2.0
@@ -45,10 +45,11 @@ func _preparar() -> void:
 		if original.resource_name in ["util_asa_grafito", "util_borde_crema"]:
 			var animada := ShaderMaterial.new()
 			animada.shader = PINTURA
+			animada.set_shader_parameter("deformacion", 2)
 			animada.set_shader_parameter("color", original.albedo_color)
 			animada.set_shader_parameter("textura", original.albedo_texture)
 			animada.set_shader_parameter("rugosidad", original.roughness)
-			animada.set_shader_parameter("metal", original.metallic)
+			animada.set_shader_parameter("metalico", original.metallic)
 			_pinturas.append(animada)
 			pintura = animada
 			borde.shader = CONTORNO_DEL_UTIL
@@ -58,11 +59,11 @@ func _preparar() -> void:
 			# El cuerpo usa el mismo shader sin girar: así también se oscurece cerca del piso.
 			var fija := ShaderMaterial.new()
 			fija.shader = PINTURA
+			fija.set_shader_parameter("deformacion", 0)
 			fija.set_shader_parameter("color", original.albedo_color)
 			fija.set_shader_parameter("textura", original.albedo_texture)
 			fija.set_shader_parameter("rugosidad", original.roughness)
-			fija.set_shader_parameter("metal", original.metallic)
-			fija.set_shader_parameter("gira", 0.0)
+			fija.set_shader_parameter("metalico", original.metallic)
 			pintura = fija
 			borde.shader = CONTORNO
 		_segundos_pases[pintura] = borde
