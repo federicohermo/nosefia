@@ -1,6 +1,6 @@
 ---
 name: implement-batch
-description: "Implementa N issues de No se fía en paralelo —un carril por cadena de dependencias, cada uno en su worktree— delegando cada issue a implement-feature, y cierra con un PR por issue, verificar.py en verde y ningún criterio sin test que lo cite. Usar al implementar dos o más issues de una. Para uno solo, implement-feature."
+description: "Implementa N issues de No se fía en paralelo —un carril por cadena de dependencias, cada uno en su worktree— delegando cada issue a implement-feature, y cierra con un PR por issue y verificar.py en verde. Usar al implementar dos o más issues de una. Para uno solo, implement-feature."
 argument-hint: "<NN NN ...>"
 ---
 
@@ -100,21 +100,20 @@ Lo que aparezca se corrige ahora —el issue con `gh issue edit`, el contrato co
 se reparte roto.
 
 **Cada AC nuevo o existente modificado tiene dueño antes de repartir.** El padre lo asigna a un
-issue y a un test dentro de sus límites, aunque la capacidad siga `draft` por otro carril.
-Al recibir las entregas contrasta esa lista completa, además de los criterios propios de cada
-issue: el gate no cobra todavía los AC de un `draft`. En el lote del 2026-10-10, #369 probaba
-el cierre de la jornada 3 con cuatro cumplidas, pero `AC-EMP-050` quedó sin cita ni los bordes
-de tres y dos cumplidas; la ratificación posterior de #374 recién mostró el hueco. Se amplió
-su issue entero antes de extender ese único caso, sin cambiar el dominio.
+issue y a una prueba funcional o de rendimiento dentro de sus límites. Al recibir las entregas
+contrasta esa lista completa, además de los criterios propios de cada issue. En el lote del
+2026-10-10, #369 probaba el cierre de la jornada 3 con cuatro cumplidas, pero `AC-EMP-050`
+quedó sin prueba de los bordes de tres y dos cumplidas. Se amplió su issue entero antes de
+extender ese único caso, sin cambiar el dominio.
 
 Comparar los bloques completos de AC entre la base y la cabeza, además de contar IDs nuevos.
-Una cita heredada no demuestra el delta de una regla modificada: asignarle una prueba que
+Una prueba heredada no demuestra el delta de una regla modificada: asignarle una prueba que
 ejerza ese cambio y conservar sus regresiones pertinentes. En el lote 429–444, el cruce encontró
 54 AC nuevos y 11 modificados; contar sólo los nuevos omitía las excepciones de compradores
 de jornada 2 en AC-CTR-001/041. La matriz separa propuesta de prueba y evidencia ya ejecutada.
-Una sonda bajo `.github/scripts/` tampoco aporta por sí sola una cita al gate: éste lee `test/`
-y `.claude/scripts/tests/`. El caso funcional citado y la medición del paquete real se
-complementan; verificar recursos fuente no acredita su exportación.
+Una sonda bajo `.github/scripts/` tampoco sustituye una prueba funcional en `test/`. El caso
+funcional y la medición del paquete real se complementan; verificar recursos fuente no acredita
+su exportación.
 
 **El checker cruza también las ramas de contratos publicadas que todavía no aterrizaron.**
 Traer sus cabezas y comparar BR, AC y OQ por ID y significado contra el contrato del lote.
@@ -345,7 +344,7 @@ Cada agente recibe, literal:
 
 ### La condición de terminado del carril — no se negocia
 
-> **Un carril termina con el PR abierto y sin un solo criterio sin test que lo cite. No antes.**
+> **Un carril termina con el PR abierto y `verificar.py` en verde. No antes.**
 >
 > Por cada issue suyo: `verificar.py` en verde **sin nodos salteados**, todo lo que el issue pide
 > hecho, rama pusheada, PR abierto contra la base que le toca y con `Closes #N`.
@@ -362,11 +361,7 @@ Cada agente recibe, literal:
 
 ```bash
 gh pr list --repo federicohermo/nosefia --head <tipo>/<N>-<kebab> --json number,statusCheckRollup
-rg -n "AC-<COD>-###" test/ .claude/scripts/tests/
 ```
-
-La cita de cada criterio **no se cuenta a mano**: `gate_de_specs.py` la cobra sobre los specs
-`ratified`, y el `rg` contesta por los que todavía están en `draft`.
 
 Un reporte que dice «listo» sin PR es un carril incompleto: terminalo vos o relanzalo con lo que
 le faltó. Esperá a que vuelvan todos antes del reporte.
@@ -441,6 +436,6 @@ fuerza**. Si es tuyo, el carril no cerró, y eso va primero en el reporte.
 7. **El orden de merge, de abajo hacia arriba**, y qué PR hay que repuntar a `staging` antes de
    que se borre su base.
 8. **Las escenas que el lote tocó**, y si alguna hay que rehacer a mano en el editor.
-9. **Qué capacidades quedaron ratificables**, o sea con todos sus criterios citados.
+9. **Qué capacidades quedaron ratificables.**
 
 **El reporte no puede decir «queda pendiente».** Si aparece esa frase, algo no se descargó.

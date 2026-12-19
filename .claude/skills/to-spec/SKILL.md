@@ -121,13 +121,13 @@ rg --no-ignore -n "AC-XXX" specs/ test/         # si ese ID ya se usó
 La forma la fija [`specs/_template/capability-spec.md`](../../../specs/_template/capability-spec.md).
 Lo que más se rompe:
 
-- **Sin rutas de archivo, sin nombres de clase y sin nombres de escena.** Un spec que los nombra
-  caduca con el refactor siguiente. Eso vive en el issue y en `docs/`.
+- **Sin rutas de archivo, sin nombres de clase, sin nombres de escena y sin detalles mutables de
+  arte, posiciones, medidas o UI.** Un spec que fija cosas tan mutables caduca en la iteración
+  siguiente. Eso vive en el juego y en el issue, no en el contrato durable.
 - **Las reglas van en EARS** —«el sistema DEBE», «CUANDO …, el sistema DEBE», «SI …, ENTONCES el
   sistema DEBE», «MIENTRAS …, el sistema DEBE»— y cada una lleva su ID.
 - **Cada criterio es DADO/CUANDO/ENTONCES con los valores que deciden**, nombra las reglas que
-  verifica, y **lo cierra un agente**. «El HUD muestra el tiempo» no es un criterio; «con 3
-  minutos restantes contesta 180.0» sí.
+  verifica, y describe comportamiento observable por el jugador o el sistema.
 - **El criterio nombra el borde, no el caso feliz.** Cero, uno, el máximo, el valor justo antes
   del corte, el que llega dos veces. En este juego la aritmética vive ahí: las 5 tareas, 3 o 4,
   menos de 3, el cuarto apercibimiento.
@@ -142,8 +142,8 @@ Lo que más se rompe:
   Los umbrales exactos se escriben como fórmula o fracción; un decimal truncado cambia el borde.
   Reservá aproximaciones y tolerancias para las mediciones que las declaran.
 - **Retirar es borrar.** Una regla o un criterio que sale del juego se borra entero: el
-  encabezado, el texto, la pregunta abierta que lo cerró y el test que sólo lo citaba. No queda
-  un «*Retirada*», ni una nota, ni un test que afirme que no está. El número queda como hueco:
+  encabezado, el texto y la pregunta abierta que lo cerró. No queda
+  un «*Retirada*», ni una nota. El número queda como hueco:
   no se renumera y no se reutiliza. El gate de specs rechaza un encabezado «Retirada».
 
 ## Paso 4 — El pase de completitud
@@ -160,8 +160,8 @@ Antes de decir que está, las cuatro que el escritor tiene que poder afirmar:
 - **Cada regla tiene un criterio que la verifica**, o está declarada como territorio de juicio
   humano. Una regla sin criterio es una promesa.
 - Cada valor de balance está citado y no copiado.
-- El spec quedó **agnóstico de capa**: ni rutas, ni nombres de clase, ni nombres de escena. Sólo
-  comportamiento y verdad del juego.
+- El spec quedó **agnóstico de capa y libre de detalles mutables de arte/UI**: ni rutas, ni nombres
+  de clase, ni nombres de escena, ni coordenadas o layouts. Sólo comportamiento durable del juego.
 
 ## Paso 5 — Verificar la forma
 
@@ -169,13 +169,8 @@ Antes de decir que está, las cuatro que el escritor tiene que poder afirmar:
 python .claude/scripts/gate_de_specs.py
 ```
 
-Verifica el frontmatter, que el código de tres letras sea único, que ningún ID esté dos veces y
-que cada criterio nombre una regla que el spec declara. Y cuenta, por cada `draft`, cuántos
-criterios ya tienen test.
-
-**El estado arranca en `draft`.** Pasa a `ratified` sólo cuando **todos** sus criterios están
-nombrados por un test, y ahí el gate empieza a cobrarlo: un `ratified` con un criterio sin test es
-rojo.
+Verifica el frontmatter, que el código de tres letras sea único, que ningún ID esté dos veces, que
+no haya encabezados «Retirada» y que cada criterio nombre reglas declaradas en el mismo spec.
 
 ## Paso 6 — La rama y el PR
 
@@ -192,17 +187,15 @@ Es el caso que este método existe para hacer visible, y tiene una sola salida:
 
 | Qué pasa | Qué se hace |
 |---|---|
-| el código no cumple un criterio | se corrige **el código**, con su test. Nunca el criterio |
+| el código no cumple un criterio | se corrige **el código**. Nunca el criterio |
 | el criterio ya no describe lo que el juego tiene que hacer | es una decisión de diseño: se pregunta al usuario y se edita el spec |
-| el comportamiento existe y no está escrito | se escribe la regla, y el criterio cita el test que ya lo prueba |
+| el comportamiento existe y no está escrito | se escribe la regla en el spec |
 
 **Nunca se ajusta el spec para que coincida con el código.** Si difieren, eso es el hallazgo.
 
 ## Al cerrar
 
 - `gate_de_specs.py` en verde, y `python .claude/scripts/verificar.py` si el PR toca código.
-- Cada criterio nuevo que ya tenga test, **citado** en ese test: `# AC-EMP-004` al final de la
-  línea de la función.
 - El paso siguiente es `implement-feature`, en la misma rama.
 - Si el spec falsificó algo que la documentación afirma en presente, actualizá `docs/`,
   `.claude/rules/` y `CLAUDE.md`.

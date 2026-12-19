@@ -1,0 +1,58 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/models/placa_helados.svg" id="placa"]
+
+[sub_resource type="StandardMaterial3D" id="Esmalte"]
+cull_mode = 2
+albedo_texture = ExtResource("placa")
+transparency = 2
+roughness = 0.43
+
+[sub_resource type="QuadMesh" id="Placa"]
+material = SubResource("Esmalte")
+size = Vector2(0.365, 0.08)
+
+[sub_resource type="StandardMaterial3D" id="Sombra"]
+cull_mode = 2
+albedo_color = Color(0.11, 0.15, 0.2, 1)
+roughness = 0.68
+
+[sub_resource type="BoxMesh" id="Ranura"]
+material = SubResource("Sombra")
+size = Vector3(0.004, 0.009, 0.285)
+
+[node name="DetallesDelFreezer" type="Node3D"]
+
+[node name="Placa" type="MeshInstance3D" parent="."]
+position = Vector3(0.47, 0.056, -0.3705)
+rotation = Vector3(0, 3.141593, 0)
+cast_shadow = 0
+gi_mode = 2
+mesh = SubResource("Placa")
+
+[node name="Rejilla" type="Node3D" parent="."]
+position = Vector3(0.7445, -0.5, 0.181)
+
+[node name="Ranura1" type="MeshInstance3D" parent="Rejilla"]
+gi_mode = 2
+mesh = SubResource("Ranura")
+
+[node name="Ranura2" type="MeshInstance3D" parent="Rejilla"]
+position = Vector3(0, 0.021, 0)
+gi_mode = 2
+mesh = SubResource("Ranura")
+
+[node name="Ranura3" type="MeshInstance3D" parent="Rejilla"]
+position = Vector3(0, 0.042, 0)
+gi_mode = 2
+mesh = SubResource("Ranura")
+
+[node name="Ranura4" type="MeshInstance3D" parent="Rejilla"]
+position = Vector3(0, 0.063, 0)
+gi_mode = 2
+mesh = SubResource("Ranura")
+
+[node name="Ranura5" type="MeshInstance3D" parent="Rejilla"]
+position = Vector3(0, 0.084, 0)
+gi_mode = 2
+mesh = SubResource("Ranura")

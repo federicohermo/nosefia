@@ -286,7 +286,7 @@ class MedicionTests(unittest.TestCase):
     def test_worker_exige_el_plan_actual_y_un_xml_por_grupo(self):
         raiz = Path.cwd()
         sys.path.insert(0, str(raiz / ".claude/scripts"))
-        fisica = "test/escenas/agarre_fisico_test.gd"
+        fisica = "test/escenas/fisica_test.gd"
         grupos = [
             {"nombre": "normal", "suites": ["test/a_test.gd"], "fps_fijos": None},
             {"nombre": "fisica60", "suites": [fisica], "fps_fijos": 60},
@@ -301,7 +301,7 @@ class MedicionTests(unittest.TestCase):
                     (reportes / "grupos.json").write_text(json.dumps(plan), encoding="utf-8")
                     for grupo, nombre, paquete in (
                         ("normal", "a_test", "test"),
-                        ("fisica60", "agarre_fisico_test", "test/escenas"),
+                        ("fisica60", "fisica_test", "test/escenas"),
                     ):
                         if modo == "ausente" and grupo == "fisica60":
                             continue
@@ -331,6 +331,7 @@ class MedicionTests(unittest.TestCase):
                         patch.object(medir, "captura", return_value="version"),
                         patch.object(medir, "ejecutar_medido", side_effect=ejecutar),
                         patch("lib.archivos.scripts_gd", return_value=dict.fromkeys(["test/a_test.gd", fisica])),
+                        patch("lib.particiones_de_tests.SUITES_FISICA_60", frozenset([fisica])),
                     ):
                         codigo = medir.verificar(0, 1, "independiente", "prueba")
                     self.assertEqual(codigo, 0 if modo == "completo" else 1)

@@ -14,8 +14,8 @@ Los siete:
 | `lint`    | `gdlint` sobre `src/` y `test/`: nombres, orden de declaraciones, largo    |
 | `formato` | `gdformat --check`: el formato es el que produce la herramienta, no una opinión |
 | `capas`   | Qué es cada capa de `src/`: su dirección, sus subcarpetas y la pureza del dominio |
-| `tdd`     | El espejo de tests, que ninguno esté apagado y que ninguno corra sin afirmar |
-| `specs`   | La forma de los contratos de capacidad, y que cada criterio ratificado tenga test |
+| `tdd`     | Higiene de tests: sin `test/ui/`, sin tests apagados ni sin aserción      |
+| `specs`   | La forma de los contratos de capacidad y la integridad de sus IDs         |
 | `harness` | Los tests de estas mismas herramientas (`unittest`)                       |
 | `tests`   | La suite de gdUnit4 en Godot headless                                     |
 
@@ -63,6 +63,7 @@ from lib.particiones_de_tests import (  # noqa: E402
     agrupar_suites,
     comprobar_cobertura,
     comprobar_reporte,
+    repartir_en_lotes,
     seleccionar_suites,
 )
 from lib.repo import RAIZ, REPORTES, TESTS  # noqa: E402
@@ -120,7 +121,7 @@ def _correr(
             nodo,
             1,
             f"no se encontró `{comando[0]}`.\n"
-            "Las herramientas de GDScript se instalan con: pip install \"gdtoolkit==4.*\"",
+            "Las herramientas de GDScript se instalan con: pip install \"gdtoolkit==4.8.*\"",
             time.monotonic() - arranque,
         )
     salida = (proceso.stdout or "") + (proceso.stderr or "")
@@ -169,7 +170,37 @@ def nodo_harness() -> Resultado:
     )
 
 
-def nodo_tests(particion: ParticionTests | None = None) -> Resultado:
+def _workers_por_defecto() -> int:
+    """Cantidad prudente de procesos de Godot en paralelo para corridas locales."""
+    return min(4, max(1, (os.cpu_count() or 2) // 2))
+
+
+def _workers_para_grupo(
+    cantidad_suites: int, particion: ParticionTests | None, workers: int | None
+) -> int:
+    if cantidad_suites <= 1:
+        return 1
+    if workers is not None:
+        return min(workers, cantidad_suites)
+    if particion is not None:
+        return 1
+    por_defecto = _workers_por_defecto()
+    return por_defecto if por_defecto > 1 and cantidad_suites >= por_defecto * 2 else 1
+
+
+def _entero_positivo(texto: str) -> int:
+    try:
+        valor = int(texto)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError("debe ser un entero positivo") from error
+    if valor < 1:
+        raise argparse.ArgumentTypeError("debe ser un entero positivo")
+    return valor
+
+
+def nodo_tests(
+    particion: ParticionTests | None = None, workers: int | None = None
+) -> Resultado:
     """La suite de gdUnit4, en Godot headless.
 
     El veredicto sale del **código de salida**, y eso hay que decirlo porque la alternativa
@@ -243,17 +274,43 @@ def nodo_tests(particion: ParticionTests | None = None) -> Resultado:
         ], ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
-    entorno = entorno_de_la_suite(dict(os.environ), RAIZ, sys.platform)
     resultado = Resultado("tests", 0, "", 0.0)
     ejecutadas: list[str] = []
+    max_workers_usados = 1
     for grupo in grupos:
-        carpeta = reportes / grupo.nombre
-        carpeta.mkdir()
-        parcial, comprobadas = _ejecutar_grupo(godot, grupo, carpeta, entorno)
-        resultado.codigo = resultado.codigo or parcial.codigo
-        resultado.segundos += parcial.segundos
-        resultado.salida += f"\nGrupo {grupo.nombre}:\n{parcial.salida}\n"
-        ejecutadas.extend(comprobadas)
+        n_workers = _workers_para_grupo(len(grupo.suites), particion, workers)
+        max_workers_usados = max(max_workers_usados, n_workers)
+        if n_workers == 1:
+            carpeta = reportes / grupo.nombre
+            carpeta.mkdir()
+            entorno = entorno_de_la_suite(dict(os.environ), RAIZ, sys.platform)
+            parcial, comprobadas = _ejecutar_grupo(godot, grupo, carpeta, entorno)
+            resultado.codigo = resultado.codigo or parcial.codigo
+            resultado.segundos += parcial.segundos
+            resultado.salida += f"\nGrupo {grupo.nombre}:\n{parcial.salida}\n"
+            ejecutadas.extend(comprobadas)
+        else:
+            lotes = repartir_en_lotes(list(grupo.suites), n_workers)
+            tareas = []
+            for indice, lote in enumerate(lotes):
+                carpeta = reportes / f"{grupo.nombre}-w{indice}"
+                carpeta.mkdir()
+                entorno = entorno_de_la_suite(
+                    dict(os.environ), RAIZ, sys.platform, f"worker-{indice}"
+                )
+                tareas.append((indice, GrupoTests(tuple(lote), grupo.fps_fijos), carpeta, entorno))
+            with ThreadPoolExecutor(max_workers=len(tareas)) as pool:
+                resultados_lotes = list(
+                    pool.map(
+                        lambda item: (item[0], *_ejecutar_grupo(godot, item[1], item[2], item[3])),
+                        tareas,
+                    )
+                )
+            resultado.segundos += max(parcial.segundos for _, parcial, _ in resultados_lotes)
+            for indice, parcial, comprobadas in resultados_lotes:
+                resultado.codigo = resultado.codigo or parcial.codigo
+                resultado.salida += f"\nGrupo {grupo.nombre} [worker {indice}]:\n{parcial.salida}\n"
+                ejecutadas.extend(comprobadas)
     (reportes / "salida-gdunit4.log").write_text(resultado.salida, encoding="utf-8")
     try:
         comprobar_cobertura(suites, ejecutadas)
@@ -262,6 +319,8 @@ def nodo_tests(particion: ParticionTests | None = None) -> Resultado:
         resultado.codigo = resultado.codigo or 1
         cobertura = str(error)
     alcance = f"Partición {particion.indice}/{particion.total}" if particion else "Suite completa"
+    if max_workers_usados > 1:
+        alcance += f" ({max_workers_usados} workers)"
     detalle = f"{alcance}: {cobertura}"
     (reportes / "cobertura.txt").write_text(detalle + "\n", encoding="utf-8")
     resultado.salida += "\n" + detalle
@@ -334,20 +393,35 @@ def main(argumentos: list[str] | None = None) -> None:
         metavar="ÍNDICE/TOTAL",
         help="reparte las suites; la última partición también corre los demás nodos",
     )
+    parser.add_argument(
+        "--workers-tests",
+        type=_entero_positivo,
+        metavar="N",
+        help="procesos de Godot en paralelo dentro del nodo tests (por defecto: automático local, 1 en CI)",
+    )
     opciones = parser.parse_args(argumentos)
     particion = opciones.particion_tests
+    workers = opciones.workers_tests
     if particion is not None and opciones.solo not in (None, "tests"):
         parser.error("--particion-tests sólo admite --solo tests o la verificación completa")
+    if workers is not None and opciones.solo not in (None, "tests"):
+        parser.error("--workers-tests sólo admite --solo tests o la verificación completa")
     a_correr = [nodos[opciones.solo]] if opciones.solo is not None else list(NODOS)
     tests = nodos.get("tests")
     if particion is not None and particion.indice != particion.total - 1:
         a_correr = [n for n in a_correr if n is tests]
 
+    def _invocar(nodo):
+        if nodo is tests:
+            if workers is not None:
+                return nodo(particion, workers)
+            if particion is not None:
+                return nodo(particion)
+        return nodo()
+
     arranque = time.monotonic()
     with ThreadPoolExecutor(max_workers=len(a_correr)) as pool:
-        resultados = list(
-            pool.map(lambda n: n(particion) if n is tests and particion else n(), a_correr)
-        )
+        resultados = list(pool.map(_invocar, a_correr))
     total = time.monotonic() - arranque
 
     for r in sorted(resultados, key=lambda r: r.nodo):

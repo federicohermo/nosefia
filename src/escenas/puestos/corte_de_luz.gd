@@ -75,6 +75,7 @@ var _luces: Array[Light3D] = []
 var _reflejos: Dictionary[ReflectionProbe, float] = {}
 var _emision: Dictionary[BaseMaterial3D, float] = {}
 var _emergencia: Dictionary[SpotLight3D, Array] = {}
+var _vidrios: Array[MeshInstance3D] = []
 
 
 ## Las luces del local que el corte apaga: todas las que no son la de emergencia.
@@ -171,6 +172,8 @@ func preparar(raiz: Node, horno: LightmapGI, entorno: Environment) -> void:
 	_densidad_niebla = entorno.fog_density
 	_luces = luces_del_local(raiz)
 	_emision = emision_del_local(raiz)
+	_vidrios = vidrios_a_la_calle(raiz)
+	_despegar_horneado_de_vidrios()
 	for sonda: Node in raiz.find_children("*", "ReflectionProbe", true, false):
 		_reflejos[sonda as ReflectionProbe] = (sonda as ReflectionProbe).intensity
 	for nodo: Node in raiz.find_children("*", "SpotLight3D", true, false):
@@ -230,8 +233,18 @@ func _aplicar() -> void:
 		return
 	_hay_luz = hay
 	_horno.light_data = _con_luz if hay else _sin_luz
+	_despegar_horneado_de_vidrios()
 	_poner_el_local(hay)
 	luz_cambiada.emit(hay)
+
+
+## El horneador vuelve estáticos los vidrios a la calle para que entre luz de afuera, y el
+## archivo conserva su entrada aunque en juego son dinámicos. Soltar esa asignación evita que
+## `vidrio_del_local.gdshader` compile dos variantes (`USE_SH_LIGHTMAP` y `USE_LIGHTMAP_CAPTURE`).
+func _despegar_horneado_de_vidrios() -> void:
+	for vidrio: MeshInstance3D in _vidrios:
+		if is_instance_valid(vidrio) and vidrio.gi_mode != GeometryInstance3D.GI_MODE_STATIC:
+			RenderingServer.instance_geometry_set_lightmap(vidrio.get_instance(), RID(), Rect2(), 0)
 
 
 func _poner_el_local(hay: bool) -> void:

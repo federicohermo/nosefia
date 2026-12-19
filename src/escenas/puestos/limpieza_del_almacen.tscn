@@ -166,7 +166,7 @@ escala_visual = 0.9
 acuosa = true
 
 [node name="ManchaEnElTechoDeLaEntrada" parent="." instance=ExtResource("2_mancha")]
-transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, 5.2, 3.498, 5.3)
+transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, 5.92, 3.498, 5.3)
 editor_description = "Jornada 7. Moho, en el cielorraso pegado a la pared de la puerta de entrada. El disco mira hacia abajo."
 lugar = 25
 

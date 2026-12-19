@@ -38,11 +38,11 @@ cada una. La tabla de abajo la copia, y `test_mcp.py` da rojo si se separan.
 | `impacto_de_tocar` | qué se mueve si lo tocás, incluidas las escenas que lo cuelgan |
 | `contexto_de_escena` | los nodos de un `.tscn`, sus scripts, sus instancias y su `node_paths` |
 | `quien_instancia` | qué escenas instancian a una escena |
-| `criterio` | un `AC-<COD>-###`: su texto, su regla, y qué test lo cita |
+| `criterio` | un `AC-<COD>-###`: su texto, su regla y qué test lo cita, si alguno |
 | `donde_vive_el_numero` | dónde está declarada una constante de balance y quién la lee |
-| `sin_test` | qué script no tiene espejo y qué criterio no tiene cita |
-| `contexto_de_test` | qué prueba una suite: sus casos, qué criterios cita, qué clases ejerce |
-| `tests_de` | qué suites prueban un `.gd`, y si le falta el espejo |
+| `sin_test` | qué script no tiene test espejo y qué criterio no tiene cita; lista informativa |
+| `contexto_de_test` | qué prueba una suite: sus casos, qué criterios cita y qué clases ejerce |
+| `tests_de` | qué suites prueban un `.gd` y su espejo si existe |
 | `contexto_de_asset` | quién referencia un asset, por todas las formas que existen acá |
 | `assets_sin_referencia` | qué asset no alcanza ninguna de esas formas |
 
@@ -52,14 +52,14 @@ cada una. La tabla de abajo la copia, y `test_mcp.py` da rojo si se separan.
   La del medio puede ser código muerto — o algo que sólo se usa desde un `.tscn` por `@export`,
   y eso lo contesta `contexto_de_escena`.
 - **Las que miran símbolos ignoran los comentarios.** Un `class_name` nombrado en prosa no
-  es un uso. La excepción es `criterio`: la cita de un AC **vive en un comentario**, así que ésa
-  busca sobre el texto crudo.
+  es un uso. La excepción es `criterio`: cuando un test cita un AC, la cita **vive en un
+  comentario**, así que ésa busca sobre el texto crudo.
 - **`contexto_de_escena` marca los `@export` de tipo `Node` que no están en el `node_paths`.** Es
   el modo de falla que carga la escena sin un solo error y mata el juego en el primer cuadro. No
   todos son un bug: uno que se asigna por código no va en la lista.
 - **`quien_instancia` es la consulta de paralelizar.** Un `.tscn` no se mergea, así que dos
   issues que tocan la misma escena se ordenan.
-- **`sin_test` lista, no juzga.** El veredicto lo dan `gate_de_tests.py` y `gate_de_specs.py`.
+- **`sin_test` es informativo.** Ningún gate exige test espejo ni cita de AC.
 - **Las dos de assets miran también las texturas embebidas en un `.glb`.** El nombre vive en su
   chunk JSON, y Godot las extrae a `<stem>_<name>`. No hay `res://` ni `uid://`. Sin esa forma,
   salen huérfanas texturas que no lo son, y borrarlas rompe la reimportación.
