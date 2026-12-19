@@ -131,6 +131,7 @@ func test_agarrar_avanza_el_dialogo_hasta_cerrar() -> void:  # AC-CTR-189
 		get_window().size = tamano
 		await _con_un_comprador_hablando()
 		var boton := _control(ControlesTactiles.AGARRAR)
+		_asentar_los_fundidos()
 		assert_bool(boton.is_visible_in_tree()).is_true()
 		assert_float(boton.modulate.a).is_equal(1.0)
 		assert_bool(_control(ControlesTactiles.JOYSTICK).visible).is_false()

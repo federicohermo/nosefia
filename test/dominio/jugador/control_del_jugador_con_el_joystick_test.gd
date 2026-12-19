@@ -76,3 +76,13 @@ func test_suspendido_el_joystick_no_gira() -> void:  # AC-PLY-175
 	control.reanudar()
 	control.girar_con_el_joystick(A_LA_DERECHA, 0.5)
 	assert_float(control.yaw()).is_not_equal(0.0)
+
+
+func test_suspendido_la_vista_no_sigue_al_paso() -> void:  # AC-PLY-263
+	var control := _control()
+	control.suspender()
+	control.girar_al_paso(A_LA_DERECHA, 1.0)
+	assert_float(control.yaw()).is_equal(0.0)
+	control.reanudar()
+	control.girar_al_paso(A_LA_DERECHA, 0.5)
+	assert_float(control.yaw()).is_equal_approx(-ReglasDelJugador.GIRO_AL_PASO * 0.5, 1e-5)

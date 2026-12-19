@@ -62,6 +62,13 @@ func _agregar_papel_para_calentar() -> void:
 	add_child(cuerpo)
 
 
+## Imprime los tickets, así que se abre como lo que da y no como una puerta.
+func contexto_de_interaccion(_sostenido: ObjetoDelAlmacen) -> ReferenciaDeControles.Contexto:
+	var contexto := ReferenciaDeControles.contexto_de_lo_fijo()
+	contexto.familia = ReferenciaDeControles.Familia.PAPEL
+	return contexto
+
+
 func accionar() -> void:
 	if con_luz:
 		abrir()

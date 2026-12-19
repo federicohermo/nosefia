@@ -67,6 +67,12 @@ func _tocar(jugador: Node3D) -> void:
 	_entregar(jugador, toque)
 
 
+## Con un dedo apoyado, mover el puntero no deja el modo táctil: el mouse llega con la mano libre.
+func _levantar(jugador: Node3D) -> void:
+	var toque := InputEventScreenTouch.new()
+	_entregar(jugador, toque)
+
+
 func _movimiento(device: int, con_el_clic: bool = false) -> InputEventMouseMotion:
 	var movimiento := InputEventMouseMotion.new()
 	movimiento.relative = Vector2(80, 50)
@@ -131,6 +137,7 @@ func test_el_modo_tactil_suelta_el_cursor_y_el_mouse_lo_vuelve_a_tomar() -> void
 	jugador.call("tomar_el_cursor_desde_entrada")
 	jugador.call("_aplicar_el_modo_del_cursor")
 	assert_int(_modo[0]).is_equal(Input.MOUSE_MODE_VISIBLE)
+	_levantar(jugador)
 	_entregar(jugador, _movimiento(InputEvent.DEVICE_ID_MOUSE))
 	jugador.call("_aplicar_el_modo_del_cursor")
 	assert_int(_modo[0]).is_equal(Input.MOUSE_MODE_CAPTURED)
@@ -143,6 +150,7 @@ func test_perder_el_cursor_pausa_solo_fuera_del_modo_tactil() -> void:  # AC-PLY
 	pausa.set("_cursor_antes", true)
 	pausa.call("_mirar_el_cursor")
 	assert_bool(get_tree().paused).is_false()
+	_levantar(almacen.get("_jugador"))
 	_entregar(almacen.get("_jugador"), _movimiento(InputEvent.DEVICE_ID_MOUSE))
 	pausa.set("_cursor_antes", true)
 	pausa.call("_mirar_el_cursor")

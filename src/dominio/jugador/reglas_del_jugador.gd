@@ -41,6 +41,34 @@ const INCLINACION_PARA_CORRER := 0.9
 ## en proporción a la inclinación.
 const GIRO_DEL_JOYSTICK := deg_to_rad(180.0)
 
+## Radianes por segundo que gira la vista con el joystick de la pantalla a fondo y de costado. Lo
+## bastante rápido para doblar un pasillo sin deslizar: la perilla lleva al jugador, y el dedo que
+## desliza sólo asiste.
+const GIRO_AL_PASO := deg_to_rad(180.0)
+
+## Radianes. Con la perilla dentro de este ángulo desde adelante se camina derecho y sin girar: un
+## pulgar que apunta «adelante» nunca queda justo en el eje.
+const ZONA_MUERTA_DEL_GIRO := deg_to_rad(15.0)
+
+## Proporción del paso que se conserva al doblar con la perilla de costado: doblar es caminar en
+## curva y no girar en el lugar.
+const AVANCE_AL_GIRAR := 0.5
+
+## Segundos que tarda un control táctil en entrar o salir. Corto: la pantalla responde al gesto y
+## no hace esperar.
+const DURACION_DEL_FUNDIDO := 0.15
+
+## Segundos que tarda en apagarse el brillo de un botón soltado. Más largo que el fundido: es lo
+## que el dedo, ya levantado, todavía alcanza a ver.
+const DURACION_DEL_BRILLO := 0.4
+
+## Milisegundos de la vibración al apretar un botón, donde el navegador la soporta.
+const VIBRACION_AL_APRETAR_MS := 12
+
+## Desde qué ángulo con adelante la perilla del joystick de la pantalla retrocede: más allá, la
+## vista no sigue al paso.
+const ANGULO_DE_RETROCESO := deg_to_rad(120.0)
+
 ## Metros, medidos desde el origen del `CharacterBody3D` que está apoyado en el piso.
 const ALTURA_DE_LA_CAMARA := 1.7
 
@@ -137,6 +165,29 @@ static func multiplicador_de_correr(
 ## puede dejar de correr.
 static func correr_por_inclinacion(inclinacion: float, umbral: float) -> bool:
 	return inclinacion >= umbral or is_equal_approx(inclinacion, umbral)
+
+
+## Cuánto gira la vista hacia el paso en `segundos`, en radianes y positivo a la derecha. `paso` es
+## la perilla del joystick de la pantalla: `x` a la derecha e `y` adelante. Desde el borde de la
+## zona muerta crece con el ángulo hasta los 90 grados, y con la inclinación.
+static func giro_al_paso(paso: Vector2, segundos: float) -> float:
+	var angulo := atan2(paso.x, paso.y)
+	if absf(angulo) > ANGULO_DE_RETROCESO:
+		return 0.0
+	var de_costado := clampf(
+		(absf(angulo) - ZONA_MUERTA_DEL_GIRO) / (PI / 2.0 - ZONA_MUERTA_DEL_GIRO), 0.0, 1.0
+	)
+	return signf(angulo) * de_costado * minf(paso.length(), 1.0) * GIRO_AL_PASO * segundos
+
+
+## El paso que se le pide al cuerpo con la perilla del joystick de la pantalla. Mientras la vista
+## gira hacia el paso, éste va siempre hacia adelante de ella: la parte lateral de la perilla gira y
+## no desplaza. Más allá del ángulo de retroceso la vista no gira, y el paso es el de la perilla.
+static func paso_en_curva(paso: Vector2) -> Vector2:
+	var angulo := atan2(paso.x, paso.y)
+	if absf(angulo) > ANGULO_DE_RETROCESO:
+		return paso
+	return Vector2(0.0, minf(paso.length(), 1.0) * maxf(cos(angulo), AVANCE_AL_GIRAR))
 
 
 ## Lo que cuenta para el alcance: la distancia sobre el piso, sin la altura.
