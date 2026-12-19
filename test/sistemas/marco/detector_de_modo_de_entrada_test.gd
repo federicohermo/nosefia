@@ -159,6 +159,7 @@ func test_con_puntero_fino_el_mouse_apaga_como_siempre() -> void:  # AC-CFG-049
 	var detector := _detector()
 	detector.hay_puntero_fino = func() -> bool: return true
 	detector.atender(_toque())
+	detector.atender(_levantado())
 	detector.atender(_movimiento())
 	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_false()
 

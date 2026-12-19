@@ -289,3 +289,7 @@ func test_al_irse_las_instrucciones_todos_los_controles_entran_con_fundido() -> 
 	(_almacen.get_node("Interfaz/PersianaDeLaNoche") as PersianaDeLaNoche).terminar()
 	_pasar(0.0)
 	_afirmar_que_entran_con_fundido()
+	# Al liberar el local con las instrucciones recién cerradas, quedan nodos con `queue_free`
+	# pendiente: un cuadro más los libera antes de que gdUnit4 cuente los huérfanos.
+	_almacen.free()
+	await _cuadros()

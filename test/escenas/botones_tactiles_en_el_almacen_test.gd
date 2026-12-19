@@ -135,6 +135,8 @@ func test_con_el_celular_abierto_quedan_la_x_y_el_boton_del_celular() -> void:  
 	assert_bool(_se_ve(ControlesTactiles.AGARRAR)).is_true()
 	assert_bool(_se_ve(ControlesTactiles.AGACHARSE)).is_true()
 	await _tocar(ControlesTactiles.CELULAR)
+	assert_bool(_celular_abierto()).is_true()
+	_asentar_los_fundidos()
 	for nombre: StringName in [
 		ControlesTactiles.AGARRAR,
 		ControlesTactiles.INTERACTUAR,
