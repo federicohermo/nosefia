@@ -16,6 +16,7 @@ no es obvia.
 | El veredicto del export | `.claude/scripts/verificar_export.py` |
 | El veredicto de la URL | `.claude/scripts/verificar_despliegue.py` |
 | El humo en un navegador | `.github/scripts/humo_en_navegador.mjs` |
+| Las capturas en teléfono y tablet | [`.github/scripts/capturar_pantallas.mjs`](../../.github/scripts/capturar_pantallas.mjs) |
 
 ## Qué lo dispara
 
@@ -65,6 +66,24 @@ del juego a la URL publicada. Falla si alguno da 404, si falta un header de aisl
 Falla si `crossOriginIsolated` es `false`, si el overlay de carga sigue en la página o si hubo
 un error de consola. Es el único paso que mira lo que ve una persona: los dos de arriba
 pueden estar en verde con la pantalla en negro.
+
+## Las pantallas en teléfono y tablet
+
+`capturar_pantallas.mjs <URL> <carpeta>` abre una build web en un Chromium que emula un teléfono
+(390×844 y 844×390) y una tablet (820×1180 y 1180×820), con toque. Guarda una captura por
+pantalla y orientación, y sale con 1 ante un error de consola o una pantalla a la que no llega.
+
+El despliegue lo corre antes de publicar, sobre el export recién hecho y por software. Las
+capturas quedan en el artefacto `pantallas` de la corrida. Para correrlo a mano:
+
+```bash
+npm install --no-save playwright && npx playwright install chromium
+python .github/scripts/servir_export.py export/web 8060     # en otra terminal
+node .github/scripts/capturar_pantallas.mjs http://localhost:8060 reports/pantallas
+```
+
+`--dispositivo=telefono-vertical` corre uno solo. `--parametros=…` suma parámetros a la búsqueda
+de la URL. Cada pantalla nueva se declara en `RECORRIDOS`, adentro del script.
 
 ## El par preset↔headers
 
@@ -220,13 +239,15 @@ de prueba. **Sin parámetros se juega igual que siempre.** Fuera de la web no ha
 | `completas` | `1` o `0` | Con `1`, las obligatorias de esa jornada arrancan cumplidas y siguen cumplidas hasta el cierre. |
 | `logros` | `1` | La pantalla de logros, la del menú y la de la pausa, muestra todos los logros, finales y pistas como ganados. Otro valor se ignora. |
 | `joystick` | `1`, `xbox`, `ps` o `nintendo` | La pestaña JOYSTICK de Controles se ve como con un joystick conectado. Con un nombre, además fija la familia de los glifos. Otro valor se ignora. |
+| `tactil` | `1` | El juego queda en modo táctil hasta recargar, también con mouse. Otro valor se ignora. |
 
 El guardado se escribe una sola vez por carga de la página: «Volver al menú» no lo repite. `cierre`
 y `completas` valen sólo en la jornada configurada.
 
-`logros` y `joystick` cambian sólo lo que se ve en esa sesión. **No escriben el archivo de logros ni
-las asignaciones guardadas**: al recargar sin el parámetro, el jugador ve sus logros y sus controles
-reales. No necesitan `jornada`.
+`logros`, `joystick` y `tactil` valen sólo en esa sesión. **No escriben el archivo de logros ni las
+preferencias guardadas.** Al recargar sin el parámetro, el jugador tiene sus logros, sus controles y
+su modo de entrada. No necesitan `jornada`. Con cualquiera de estos parámetros la cuenta no
+sincroniza: para probar el campo del email en un teléfono, abrir sin parámetros y tocar la pantalla.
 
 El camino se nombra por su última hipótesis. Las anteriores salen de los datos del caso. La
 anterior es la de la jornada previa cuyo camino contiene las pistas que la siguiente exige. Una

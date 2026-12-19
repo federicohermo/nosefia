@@ -26,6 +26,8 @@ const TITULOS: Dictionary[FinalConPantalla.Cual, String] = {
 const TEXTO_DE_NUEVA_PARTIDA := "COMENZAR NUEVA PARTIDA"
 const TEXTO_DE_VOLVER := MenuDePausa.TEXTO_DE_VOLVER_AL_MENU
 
+@export var _barra_superior: Control
+@export var _barra_inferior: Control
 @export var _marco: Control
 @export var _encabezado: Label
 @export var _titulo: Label
@@ -35,6 +37,8 @@ const TEXTO_DE_VOLVER := MenuDePausa.TEXTO_DE_VOLVER_AL_MENU
 
 var _pedido := false
 var _azar := RandomNumberGenerator.new()
+## La letra de cada control en apaisado, que es la que trae la escena.
+var _letras_apaisadas: Dictionary[Control, int] = {}
 
 
 func _ready() -> void:
@@ -44,6 +48,9 @@ func _ready() -> void:
 	_boton_de_volver.text = TEXTO_DE_VOLVER
 	_boton_de_nueva_partida.pressed.connect(_pedir.bind(nueva_partida_pedida))
 	_boton_de_volver.pressed.connect(_pedir.bind(volver_al_menu_pedido))
+	for control: Control in [_encabezado, _mensaje, _boton_de_nueva_partida, _boton_de_volver]:
+		_letras_apaisadas[control] = control.get_theme_font_size("font_size")
+	LienzoDeManada.admitir_diseno_tactil(_marco)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
 	_ajustar_al_viewport()
 
@@ -90,4 +97,54 @@ func _pedir(salida: Signal) -> void:
 
 
 func _ajustar_al_viewport() -> void:
-	LienzoDeManada.ajustar(_marco, get_viewport().get_visible_rect().size)
+	var disponible := get_viewport().get_visible_rect().size
+	LienzoDeManada.ajustar(_marco, disponible)
+	var vertical := LienzoDelTelefono.con_diseno_tactil(disponible)
+	var contenido := _encabezado.get_parent() as Control
+	contenido.anchor_top = 0.0 if vertical else 0.5
+	contenido.anchor_bottom = 1.0 if vertical else 0.5
+	var medio := 496.0 if vertical else 520.0
+	if LienzoDelTelefono.es_apaisada_tactil(disponible):
+		medio = LienzoDelTelefono.carril_de_lectura(_marco.size.x).y / 2.0
+	contenido.offset_left = -medio
+	contenido.offset_right = medio
+	contenido.offset_top = -272.0
+	if vertical:
+		# Con 320 puntos de lado corto el bloque, bajo la barra, no entra con los 412 del vertical.
+		var bajo_la_barra := 264.0 + 70.3 + LienzoDelTelefono.SEPARACION
+		var desde := bajo_la_barra if LienzoDelTelefono.es_apaisada_tactil(disponible) else 412.0
+		contenido.offset_top = maxf(desde, LienzoDelTelefono.libre(_marco, disponible).position.y)
+	contenido.offset_bottom = -LienzoDelTelefono.AIRE if vertical else 296.0
+	# En vertical el aire se reparte arriba y abajo del bloque: el título queda en el medio de lo
+	# que dejan libre la barra y los botones.
+	for etiqueta: Label in [_encabezado, _mensaje]:
+		etiqueta.size_flags_vertical = (Control.SIZE_EXPAND_FILL if vertical else Control.SIZE_FILL)
+	_encabezado.vertical_alignment = (
+		VERTICAL_ALIGNMENT_BOTTOM if vertical else VERTICAL_ALIGNMENT_CENTER
+	)
+	_mensaje.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	for etiqueta: Label in [_encabezado, _titulo, _mensaje]:
+		etiqueta.horizontal_alignment = (
+			HORIZONTAL_ALIGNMENT_LEFT if vertical else HORIZONTAL_ALIGNMENT_CENTER
+		)
+	_barra_superior.offset_top = 264.0 if vertical else 46.0
+	_barra_superior.offset_bottom = _barra_superior.offset_top + 70.3
+	_barra_inferior.visible = not vertical
+	contenido.grow_vertical = (
+		Control.GROW_DIRECTION_BOTH if vertical else Control.GROW_DIRECTION_END
+	)
+	# En apaisado táctil el alto no alcanza para los dos botones apilados.
+	var acciones := _boton_de_volver.get_parent() as BoxContainer
+	acciones.vertical = not LienzoDelTelefono.es_apaisada_tactil(disponible)
+	for boton: Button in [_boton_de_nueva_partida, _boton_de_volver]:
+		LienzoDeManada.agrandar_al_tacto(
+			boton,
+			disponible,
+			Vector2(0, LienzoDelTelefono.LADO_TOCABLE),
+			LienzoDelTelefono.LETRA_DE_LECTURA
+		)
+	for control: Control in _letras_apaisadas:
+		var letra := _letras_apaisadas[control]
+		if vertical:
+			letra = LienzoDelTelefono.LETRA_DE_LECTURA
+		control.add_theme_font_size_override("font_size", letra)

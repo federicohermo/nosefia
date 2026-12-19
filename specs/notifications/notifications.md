@@ -3,7 +3,7 @@ schema_version: 1
 capability_id: CAP-NTF
 status: ratified
 owner: por definir
-provenance: GDD «Notificaciones»; ficha «Logros» y decisiones de #381; ficha «Sistema de investigación (pistas e hipótesis)»; GJ-43; decisiones de los issues 309, 385 y 435; ocho jornadas de #526; salida voluntaria de #573; siete jornadas de #693; salida con productos de #734
+provenance: GDD «Notificaciones»; ficha «Logros» y decisiones de #381; ficha «Sistema de investigación (pistas e hipótesis)»; GJ-43; decisiones de los issues 309, 385 y 435; ocho jornadas de #526; salida voluntaria de #573; siete jornadas de #693; salida con productos de #734; lectura en vertical de #991, Backlog GJ-107 y decisiones del 2026-12-11
 ---
 
 # Capacidad: los avisos durante la noche
@@ -80,7 +80,8 @@ MIENTRAS computadora, ventanilla u otra interfaz de la jornada están abiertas, 
 DEBE verse encima y DEBE dejar pasar el clic. El menú
 de pausa DEBE dibujarse por encima del cartel.
 
-TODOS los tipos sin título DEBEN presentar su texto en una sola línea, con el tamaño de letra
+TODOS los tipos sin título DEBEN presentar su texto en una sola línea, salvo en
+vertical o junto al botón del celular táctil (BR-NTF-018), con el tamaño de letra
 principal del tema. Un tipo con título DEBE presentar el título en una línea de letra chica y su
 cuerpo debajo, con el tamaño de letra principal del tema y en los renglones que fija su diseño. El contenedor DEBE ajustar su ancho al símbolo, la separación, el texto y sus
 márgenes, sin una franja vacía de ancho fijo. Los carteles DEBEN compartir el borde derecho
@@ -182,6 +183,18 @@ entero.
 
 Un logro ganado al cerrar la noche DEBE avisarse después de que BR-NTF-006 vacíe los avisos de esa
 noche, y su aviso DEBE verse encima de la pantalla del cierre.
+
+### BR-NTF-018 — En un teléfono los carteles entran y no tapan los botones
+
+MIENTRAS la pantalla está en vertical, cada cartel DEBE verse entero dentro de la pantalla, a la
+escala del diseño vertical, y en una pantalla de 390×844 cada renglón, título incluido, DEBE
+medir al menos 16 píxeles. SI su texto no entra a lo ancho, ENTONCES el sistema DEBE partirlo en
+renglones, como excepción al renglón único de BR-NTF-007. MIENTRAS la pantalla está en vertical,
+la pila DEBE quedar debajo de los botones de las esquinas superiores y terminar a la derecha donde
+termina el botón del celular. Sin carteles, la pila NO DEBE reservar lugar debajo de los botones. MIENTRAS está en apaisado
+y el juego en modo táctil, la pila DEBE empezar a la altura del botón del celular, a su izquierda,
+dentro del área segura y sin tapar ningún botón. SI un texto no entra en ese ancho, ENTONCES el
+sistema DEBE partirlo en renglones.
 
 ## Criterios de aceptación
 
@@ -441,6 +454,25 @@ y 1280 × 720 el aviso queda dentro de la esquina superior derecha, comparte el 
 y deja pasar el clic. Los nombres con «¿», «¡» y «…» se ven enteros con la fuente del tema.
 DADO un logro que se gana al cerrar la noche, con avisos visibles CUANDO cierra el turno ENTONCES los
 avisos de la noche se retiran y el del logro queda visible, encima de la pantalla del cierre.
+
+### AC-NTF-047 — En vertical cada cartel entra entero *(verifica BR-NTF-018)*
+
+DADO una pantalla de 390×844 CUANDO hay un aviso de cada tipo ENTONCES cada cartel queda dentro de
+la pantalla, con todo su texto, cada renglón mide al menos 16 píxeles, y queda debajo de los
+botones de las esquinas superiores y sin pasar el borde derecho del botón del celular.
+
+### AC-NTF-048 — En modo táctil apaisado la pila va junto al celular *(verifica BR-NTF-018)*
+
+DADO una pantalla de 844×390 con un aviso CUANDO el juego está en modo táctil ENTONCES el cartel
+empieza a la altura del botón del celular, a su izquierda, dentro del área segura y sin tapar
+ningún botón. CUANDO el texto no entra en ese ancho ENTONCES se parte en renglones. CUANDO no está
+en modo táctil ENTONCES queda en la esquina superior derecha de siempre.
+
+### AC-NTF-049 — Sin carteles no hay franja *(verifica BR-NTF-018)*
+
+DADO una pantalla de 390×844 sin carteles ENTONCES lo que los puestos dejan libre arriba llega sólo
+hasta los botones de las esquinas. CUANDO llega un aviso ENTONCES baja hasta su pie, y CUANDO se
+vacía ENTONCES vuelve a los botones.
 
 ## No objetivos
 

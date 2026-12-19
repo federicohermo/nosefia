@@ -8,7 +8,7 @@
 ## Cada caso arranca también sin guardado, sin preferencias y sin logros: un caso que cierra la
 ## noche escribe, y el siguiente que levanta el almacén arrancaría en otra jornada; uno que mueve
 ## una barra dejaría al siguiente con otro volumen; uno que desbloquea un logro dejaría al siguiente
-## sin poder ganarlo.
+## sin poder ganarlo; uno que entrega un toque dejaría al siguiente en modo táctil.
 extends GdUnitTestSessionHook
 
 ## Una carpeta por proceso: `user://` es uno solo por proyecto, y lo comparten todas las
@@ -46,6 +46,7 @@ func _al_llegar_un_evento(evento: GdUnitEvent) -> void:
 		ArchivoDePreferencias.new().borrar()
 		ArchivoDeLogros.new().borrar()
 		ArchivoDeSesion.new().borrar()
+		DetectorDeModoDeEntrada.olvidar()
 
 
 func _borrar_la_carpeta() -> void:

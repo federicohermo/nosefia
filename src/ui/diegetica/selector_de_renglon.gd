@@ -40,6 +40,7 @@ var _nombre: Label
 var _equis: TextureRect
 var _lista: Panel
 var _limite_inferior := INF
+var _arriba_de_la_lista := NAN
 var _alto_final := ALTO_DE_LA_LISTA
 var _progreso := 0.0
 var _animando := false
@@ -80,9 +81,11 @@ func mostrar_producto(producto: Producto) -> void:
 	_pintar()
 
 
-## El borde, en las coordenadas del padre, que la lista abierta no pasa.
-func limitar_hasta(limite: float) -> void:
+## El borde, en las coordenadas del padre, que la lista abierta no pasa. Con `arriba` la lista abre
+## desde ahí y no desde el renglón: cuando debajo del renglón no queda alto para ella.
+func limitar_hasta(limite: float, arriba: float = NAN) -> void:
 	_limite_inferior = limite
+	_arriba_de_la_lista = arriba
 
 
 func elegido() -> Producto:
@@ -154,7 +157,9 @@ func _devolver_el_foco_a_la_cabecera() -> void:
 
 
 func _ajustar_el_alto_de_la_lista() -> void:
-	_alto_final = minf(ALTO_DE_LA_LISTA, _limite_inferior - MARGEN_INFERIOR - position.y)
+	var arriba := position.y if is_nan(_arriba_de_la_lista) else _arriba_de_la_lista
+	_lista.position.y = arriba - position.y
+	_alto_final = minf(ALTO_DE_LA_LISTA, _limite_inferior - MARGEN_INFERIOR - arriba)
 	var desplazamiento := _lista.get_node("Desplazamiento") as Control
 	desplazamiento.size.y = _alto_final - ALTO_DE_LA_CABECERA - 1.0
 
@@ -224,6 +229,7 @@ func _armar_la_lista(catalogo: Array[Producto]) -> Panel:
 	desplazamiento.size = Vector2(ANCHO - 2.0, ALTO_DE_LA_LISTA - ALTO_DE_LA_CABECERA - 1.0)
 	desplazamiento.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	lista.add_child(desplazamiento)
+	ArrastreDeLista.en(desplazamiento)
 	var items := VBoxContainer.new()
 	items.name = "Items"
 	items.add_theme_constant_override("separation", 0)
