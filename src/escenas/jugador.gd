@@ -154,6 +154,12 @@ var _vista_de_salida := false
 ## Lo que pisa el jugador: las unidades del piso entran acá sin chocar con él, y se patean.
 @onready var _pies: Area3D = $Pies
 
+## La capa transparente que dibuja lo examinado por encima del mundo y debajo del HUD.
+@onready var _contenedor_de_examen: SubViewportContainer = $CapaDeExamen/ContenedorDeExamen
+@onready var _vista_de_examen: SubViewport = $CapaDeExamen/ContenedorDeExamen/VistaDeExamen
+@onready
+var _camara_de_examen: Camera3D = $CapaDeExamen/ContenedorDeExamen/VistaDeExamen/CamaraDeExamen
+
 
 func _ready() -> void:
 	_aplicar_el_modo_del_cursor()
@@ -179,7 +185,7 @@ func _ready() -> void:
 	# `sistemas/` no puede nombrar un nodo de `escenas/`: allá se emite lo que pasó, acá se
 	# traduce a lo que hay que hacer.
 	examen.examen_iniciado.connect(_al_empezar_a_examinar)
-	examen.examen_terminado.connect(reanudar)
+	examen.examen_terminado.connect(_al_terminar_de_examinar)
 	agarre.objeto_soltado.connect(_devolver_al_mundo)
 	if _controles_tactiles != null:
 		referencia_cambiada.connect(_controles_tactiles.pintar_referencia)
@@ -412,6 +418,8 @@ func _process(delta: float) -> void:
 	_retomando_la_vista = _retomando_la_vista and atrasado
 	if _asomado:
 		_camara.global_transform = _vista_asomada
+	if examen.esta_examinando():
+		_sincronizar_camara_de_examen()
 
 
 ## El dedo en la mitad derecha gira como el mouse: con la sensibilidad vigente y sumándose a él.
@@ -994,10 +1002,33 @@ func texto_al_examinar_de(nodo: Node3D) -> String:
 	return datos.texto_al_examinar() if datos != null else ""
 
 
-## Traduce «empezó un examen» a «el jugador no controla». El argumento se descarta: quién es el
-## nodo ya lo sabe `Examen`, que es el que lo está moviendo.
+## Traduce «empezó un examen» a «el jugador no controla» y enciende la capa visual del examen.
 func _al_empezar_a_examinar(_nodo: Node3D) -> void:
+	if _contenedor_de_examen != null and _vista_de_examen != null:
+		_sincronizar_camara_de_examen()
+		_contenedor_de_examen.visible = true
+		_vista_de_examen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	suspender()
+
+
+func _al_terminar_de_examinar() -> void:
+	if _contenedor_de_examen != null:
+		_contenedor_de_examen.visible = false
+	if _vista_de_examen != null:
+		_vista_de_examen.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	reanudar()
+
+
+func _sincronizar_camara_de_examen() -> void:
+	if _camara_de_examen == null or _camara == null:
+		return
+	_camara_de_examen.global_transform = _camara.global_transform
+	_camara_de_examen.fov = _camara.fov
+	_camara_de_examen.near = _camara.near
+	_camara_de_examen.far = _camara.far
+	_camara_de_examen.projection = _camara.projection
+	_camara_de_examen.size = _camara.size
+	_camara_de_examen.keep_aspect = _camara.keep_aspect
 
 
 ## Lo soltado vuelve a colgar del mundo y no del punto de soltado, que se mueve con la cámara.
