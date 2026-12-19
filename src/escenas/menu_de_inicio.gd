@@ -83,6 +83,13 @@ var _ahora: Callable = Time.get_ticks_usec
 func _notification(que: int) -> void:
 	if que == NOTIFICATION_RESIZED:
 		_acomodar()
+	elif que == NOTIFICATION_APPLICATION_FOCUS_IN and _nube != null:
+		_nube.revisar_vencimiento()
+
+
+func _input(evento: InputEvent) -> void:
+	if _nube != null and TraductorDeLaNube.es_gesto_de_entrada(evento):
+		_nube.registrar_actividad()
 
 
 ## Las preferencias se aplican antes que nada: el menú no suena ni se dibuja con las de fábrica.
@@ -463,6 +470,8 @@ func _abrir_las_configuraciones() -> void:
 
 ## Nuevo juego conserva el borrado y la confirmación de PedidosDelMenu antes de llegar acá.
 func empezar_partida_nueva() -> void:
+	if _nube != null:
+		_nube.registrar_actividad(true)
 	_nuevo_juego = true
 	_fundiendo = true
 	_inicio_del_fundido = _ahora.call()
@@ -472,6 +481,8 @@ func empezar_partida_nueva() -> void:
 
 ## Continuar conserva la entrada directa a la jornada del archivo.
 func entrar_al_almacen() -> void:
+	if _nube != null:
+		_nube.registrar_actividad(true)
 	_nuevo_juego = false
 	_preparar_la_entrada()
 
