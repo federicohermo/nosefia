@@ -7,6 +7,8 @@ signal boton_pulsado
 signal conjunta_pedida
 
 const TEXTO_DEL_TITULO := "TERMINAL DE VENTAS  /  REGISTRO DE PRODUCTOS"
+## En vertical el título entra en un renglón.
+const TEXTO_DEL_TITULO_EN_VERTICAL := "REGISTRO DE PRODUCTOS"
 const TEXTO_DE_MOSTRAR_EL_CELULAR := "MOSTRAR CELULAR"
 const TEXTO_DE_OCULTAR_EL_CELULAR := "OCULTAR CELULAR"
 ## El margen, en el lienzo, entre el registro y el borde de la ventana y entre el registro y el
@@ -39,6 +41,7 @@ func _ready() -> void:
 	_caja.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
 	get_viewport().size_changed.connect(_acomodar)
+	add_to_group(PilaDeNotificaciones.GRUPO_DE_ABAJO)
 	_ajustar_al_viewport()
 	_acomodar()
 	for boton in find_children("*", "BaseButton", true, false):
@@ -77,20 +80,26 @@ func mostrar_conjunta(activa: bool) -> void:
 
 func mostrar() -> void:
 	visible = true
+	_correr_del_celular_tactil()
 
 
 func ocultar() -> void:
 	visible = false
 
 
+func _al_cambiar_los_avisos() -> void:
+	_acomodar()
+
+
 ## Reparte el registro según la orientación. Lo que mide el lienzo lo decide `_ajustar_al_viewport`.
 ## En vertical el registro va de la franja de arriba al pie, y el botón del celular, abajo de todo.
 func _acomodar() -> void:
 	var ventana := get_viewport().get_visible_rect().size
-	var vertical := LienzoDelTelefono.es_vertical(ventana)
+	var vertical := LienzoDelTelefono.con_diseno_tactil(ventana)
 	# Antes que los márgenes: su alto mínimo no los deja achicarse.
 	_caja.custom_minimum_size.y = 0.0 if vertical else _alto_de_la_caja
 	_caja.acomodar(vertical)
+	_titulo.text = TEXTO_DEL_TITULO_EN_VERTICAL if vertical else TEXTO_DEL_TITULO
 	LienzoDelTelefono.letra(_titulo, LienzoDelTelefono.LETRA_DE_LECTURA, vertical)
 	LienzoDelTelefono.letra(_boton_del_celular, LienzoDelTelefono.LETRA_DE_LECTURA, vertical)
 	var libre := LienzoDelTelefono.libre(_marco, ventana)
@@ -104,6 +113,24 @@ func _acomodar() -> void:
 		libre.size.y -= boton.size.y + LienzoDelTelefono.SEPARACION
 	LienzoDelTelefono.colocar(_margenes, ventana, libre)
 	LienzoDelTelefono.colocar(_boton_del_celular, ventana, boton)
+	_correr_del_celular_tactil()
+
+
+## En apaisado con los botones táctiles, el del celular y los avisos van arriba a la derecha,
+## sobre el lugar de este botón: se corre a su izquierda lo justo para no quedar debajo.
+func _correr_del_celular_tactil() -> void:
+	var ventana := get_viewport().get_visible_rect().size
+	if LienzoDelTelefono.con_diseno_tactil(ventana):
+		return
+	var corrimiento := 0.0
+	if DetectorDeModoDeEntrada.tactil_activo():
+		var tactil := ControlesTactiles.zona_de_los_avisos(ventana)
+		var escala := _marco.scale.x
+		var fin := _marco.position.x + (POSICION_DEL_BOTON.x + TAMANO_DEL_BOTON.x) * escala
+		var borde := tactil.position.x - LienzoDelTelefono.SEPARACION * escala
+		corrimiento = maxf(0.0, fin - borde) / escala
+	_boton_del_celular.offset_left = POSICION_DEL_BOTON.x - corrimiento
+	_boton_del_celular.offset_right = POSICION_DEL_BOTON.x + TAMANO_DEL_BOTON.x - corrimiento
 
 
 func _armar_el_boton_del_celular() -> void:
@@ -141,12 +168,21 @@ func _ajustar_al_viewport() -> void:
 	var ventana := get_viewport().get_visible_rect().size
 	LienzoDelTelefono.ajustar(_marco, ventana)
 	# En vertical no entran lado a lado: el celular se abre encima del registro.
-	var vertical := LienzoDeManada.tamano_del_diseno(ventana) == LienzoDeManada.TAMANO_VERTICAL
-	if not _conjunta or vertical:
-		return
+	var vertical := LienzoDelTelefono.con_diseno_tactil(ventana)
+	if _conjunta and not vertical:
+		_encajar_junto_al_celular(ventana)
+	_correr_del_celular_tactil()
+
+
+func _encajar_junto_al_celular(ventana: Vector2) -> void:
 	var lienzo := _marco.scale.x
 	var margen := MARGEN_CON_EL_CELULAR * lienzo
 	var celular := _marco.position.x + PantallaDelCelular.BORDE_IZQUIERDO_EN_LA_CONJUNTA * lienzo
-	var libre := Rect2(margen, margen, celular - 2.0 * margen, ventana.y - 2.0 * margen)
-	LienzoDeManada.ajustar(_marco, libre.size)
-	_marco.position += libre.position
+	var segura := LienzoDeManada.area_segura(ventana)
+	var libre := Rect2(
+		segura.position.x + margen,
+		segura.position.y + margen,
+		celular - segura.position.x - 2.0 * margen,
+		segura.size.y - 2.0 * margen
+	)
+	LienzoDeManada.encajar(_marco, libre)

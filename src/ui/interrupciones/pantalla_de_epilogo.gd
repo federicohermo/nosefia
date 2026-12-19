@@ -13,10 +13,6 @@ signal terminado
 
 const TEXTO_DEL_BOTON := "SIGUIENTE"
 
-## Las medidas del diseño vertical, en píxeles de su lienzo.
-const TAMANO_DEL_BOTON_VERTICAL := Vector2(992, 144)
-const LETRA_DEL_BOTON_VERTICAL := 48
-const LETRA_DEL_TEXTO_VERTICAL := 50
 const MARGEN_DEL_TEXTO_VERTICAL := 44.0
 
 @export var _placa: Control
@@ -42,7 +38,7 @@ func _ready() -> void:
 	_boton.pressed.connect(_pasar_a_la_siguiente)
 	_letra_apaisada = _texto.get_theme_font_size("font_size")
 	_margen_apaisado = _contenido.offset_left
-	LienzoDeManada.admitir_vertical(_marco)
+	LienzoDeManada.admitir_diseno_tactil(_marco)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
 	_ajustar_al_viewport()
 
@@ -112,13 +108,18 @@ func _pintar() -> void:
 ## Acomoda el marco en `disponible`. La franja de lectura sale del marco hasta los dos bordes: con
 ## una ventana más ancha que el diseño, la sombra no se corta a los costados.
 func ajustar_a(disponible: Vector2) -> void:
-	LienzoDeManada.ajustar_lectura(_marco, disponible)
-	var diseno := LienzoDeManada.tamano_del_diseno(disponible)
-	var vertical := diseno == LienzoDeManada.TAMANO_VERTICAL
+	LienzoDeManada.ajustar(_marco, disponible)
+	var vertical := LienzoDelTelefono.con_diseno_tactil(disponible)
+	var apaisado := LienzoDelTelefono.es_apaisada_tactil(disponible)
 	_contenido.anchor_top = 0 if vertical else 0.5
 	_contenido.anchor_bottom = 1 if vertical else 0.5
-	_contenido.offset_top = maxf(254.0, _marco.size.y * 0.42) if vertical else -240.0
-	_contenido.offset_bottom = -44.0 if vertical else 300.0
+	var arriba_tactil := (
+		LienzoDelTelefono.libre(_marco, disponible).position.y
+		if apaisado
+		else maxf(254.0, _marco.size.y * 0.42)
+	)
+	_contenido.offset_top = arriba_tactil if vertical else -240.0
+	_contenido.offset_bottom = -LienzoDelTelefono.AIRE if vertical else 300.0
 	_texto.size_flags_vertical = Control.SIZE_EXPAND_FILL if vertical else Control.SIZE_FILL
 	_texto.horizontal_alignment = (
 		HORIZONTAL_ALIGNMENT_LEFT if vertical else HORIZONTAL_ALIGNMENT_CENTER
@@ -129,13 +130,18 @@ func ajustar_a(disponible: Vector2) -> void:
 	_lectura.offset_top = 0.0 if vertical else -350.0
 	_lectura.offset_bottom = 380.0 if vertical else 410.0
 	var margen := MARGEN_DEL_TEXTO_VERTICAL if vertical else _margen_apaisado
+	if LienzoDelTelefono.es_apaisada_tactil(disponible):
+		margen = LienzoDelTelefono.carril_de_lectura(_marco.size.x, margen).x
 	_contenido.offset_left = margen
 	_contenido.offset_right = -margen
 	_texto.add_theme_font_size_override(
-		"font_size", LETRA_DEL_TEXTO_VERTICAL if vertical else _letra_apaisada
+		"font_size", LienzoDelTelefono.LETRA_DE_LECTURA if vertical else _letra_apaisada
 	)
-	LienzoDeManada.agrandar_en_vertical(
-		_boton, disponible, TAMANO_DEL_BOTON_VERTICAL, LETRA_DEL_BOTON_VERTICAL
+	LienzoDeManada.agrandar_al_tacto(
+		_boton,
+		disponible,
+		Vector2(0, LienzoDelTelefono.LADO_TOCABLE),
+		LienzoDelTelefono.LETRA_DE_LECTURA
 	)
 	_lectura.offset_left = -_marco.position.x / _marco.scale.x
 	_lectura.offset_right = (disponible.x - _marco.position.x) / _marco.scale.x

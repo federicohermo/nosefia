@@ -53,7 +53,7 @@ offset_right = -104.0
 offset_bottom = 116.3
 mouse_filter = 2
 script = ExtResource("5")
-metadata/margenes_verticales = Vector4(44, 264, -44, 336)
+metadata/margenes_verticales = Vector4(44, 0, -44, 72)
 
 [node name="BarraInferior" type="Control" parent="Marco"]
 layout_mode = 1
@@ -67,7 +67,8 @@ offset_bottom = -46.0
 mouse_filter = 2
 script = ExtResource("5")
 volteada = true
-metadata/margenes_verticales = Vector4(44, -52, -44, -14)
+metadata/margenes_verticales = Vector4(44, 0, -44, 38)
+metadata/anclas_verticales = Vector4(0, 0, 1, 0)
 
 [node name="Titulo" type="TextureRect" parent="Marco"]
 layout_mode = 1
@@ -80,8 +81,9 @@ offset_bottom = 420.0
 mouse_filter = 2
 texture = ExtResource("6")
 expand_mode = 1
-metadata/margenes_verticales = Vector4(48, -128, -48, 128)
-metadata/anclas_verticales = Vector4(0, 0.30, 1, 0.30)
+stretch_mode = 5
+metadata/margenes_verticales = Vector4(120, 120, -120, 341)
+metadata/anclas_verticales = Vector4(0, 0, 1, 0)
 
 [node name="Opciones" type="VBoxContainer" parent="Marco"]
 layout_mode = 1

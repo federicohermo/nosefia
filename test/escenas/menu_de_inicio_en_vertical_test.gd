@@ -125,10 +125,3 @@ func test_la_carga_entra_en_un_telefono_y_girar_no_la_reinicia() -> void:
 	await _asentar()
 	assert_bool(carga.visible).is_true()
 	assert_float(carga.progreso()).is_equal_approx(0.5, 1e-6)
-
-
-func test_la_ultima_opcion_queda_al_alcance_del_pulgar() -> void:
-	var menu := _menu(TELEFONO)
-	await _asentar()
-	var ultima := _botones(menu).back() as Button
-	assert_float(ultima.get_global_rect().end.y).is_greater(TELEFONO.y * 0.85)

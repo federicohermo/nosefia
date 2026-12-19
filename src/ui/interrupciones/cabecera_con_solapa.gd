@@ -2,7 +2,8 @@
 ## solapa fija para un título corto, y uno largo se le salía por el costado.
 ##
 ## Dada vuelta es el pie: la solapa cuelga abajo a la derecha y se ensancha hacia la izquierda.
-## No se hace más honda: lo que lleva adentro puede sobresalir por abajo.
+## No se hace más honda: lo que lleva adentro puede sobresalir por abajo. Lo que queda entero fuera
+## de la línea, como VOLVER arriba del pie en vertical, no la ensancha.
 ##
 ## Al aparecer, la solapa crece o se achica desde la última que se ocultó en ese mismo lugar:
 ## pasar de una pantalla a la otra, de ida y de vuelta, no la hace saltar. Las pantallas que se
@@ -32,6 +33,8 @@ static var _ultimos_cierres: Dictionary[bool, float] = {}
 @export var contenido: Control
 @export var volteada := false
 
+## El ancho con que `_draw` trazó la línea, en las unidades de la cabecera.
+var ancho_trazado := NAN
 ## De 0, el cierre de la solapa anterior, a 1, el que pide el ancho de lo que lleva adentro.
 var avance := 1.0:
 	set(valor):
@@ -81,6 +84,14 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 
+## El ancho de la línea, en las unidades de la cabecera. Nunca menos de un píxel de la pantalla:
+## más fina, en un teléfono se pierde a tramos y de la solapa queda sólo la diagonal.
+func _grosor() -> float:
+	var escala := get_global_transform_with_canvas().get_scale().abs()
+	var menor := minf(escala.x, escala.y)
+	return maxf(GROSOR, 1.0 / menor) if menor > 0.0 else GROSOR
+
+
 ## Los mismos puntos que el SVG. El cierre de la solapa sale de lo que lleva adentro: la de la
 ## imagen, si no lleva nada, o lo que haga falta para que entre. Se dibuja
 ## derecha y, si va dada vuelta, se espeja entera.
@@ -88,6 +99,7 @@ func _process(delta: float) -> void:
 ## Lo que sobresale tapa el borde de la solapa: ese tramo no se dibuja, porque el relleno del botón
 ## es translúcido y la línea se vería cruzándolo.
 func _draw() -> void:
+	ancho_trazado = _grosor()
 	var escala := Vector2(size.x / ANCHO, size.y / ALTO)
 	var cierre := 282.61 * escala.x
 	var desde := cierre if is_nan(_desde) else _desde
@@ -99,7 +111,8 @@ func _draw() -> void:
 			caja = Rect2(size - caja.end, caja.size)
 		else:
 			caja.size.x = contenido.get_minimum_size().x
-		cierre = maxf(cierre, caja.end.x + AIRE)
+		if caja.end.y > 0.0 and caja.position.y < size.y:
+			cierre = maxf(cierre, caja.end.x + AIRE)
 		if caja.position.y < borde and caja.end.y > borde:
 			tapado = Vector2(caja.position.x, caja.end.x)
 	cierre = lerpf(desde, cierre, avance)
@@ -120,8 +133,8 @@ func _draw() -> void:
 	if tapado.x < cierre:
 		antes.append(Vector2(tapado.x, borde))
 		despues.insert(0, Vector2(minf(tapado.y, cierre), borde))
-		draw_polyline(antes, COLOR, GROSOR)
-		draw_polyline(despues, COLOR, GROSOR)
+		draw_polyline(antes, COLOR, ancho_trazado)
+		draw_polyline(despues, COLOR, ancho_trazado)
 		return
 	antes.append_array(despues)
-	draw_polyline(antes, COLOR, GROSOR)
+	draw_polyline(antes, COLOR, ancho_trazado)

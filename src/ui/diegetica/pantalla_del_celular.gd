@@ -4,8 +4,9 @@
 ## nodos reales; lo que se desliza es el chat, y lo que queda quieto debajo es la lista. Una copia
 ## congelada de la vista que se va ocupa el lugar que los nodos reales ya no pueden tener.
 ##
-## En vertical el teléfono es una app: ocupa la pantalla entera, con la barra de estado en la franja
-## de los botones táctiles y el resto debajo.
+## Con el diseño táctil el teléfono es una app: ocupa la pantalla entera, con la barra de estado en
+## la franja de los botones táctiles y el resto debajo. En vertical muestra una vista a la vez. En
+## apaisado táctil muestra dos columnas: la lista a la izquierda y el chat a la derecha.
 class_name PantallaDelCelular
 extends CanvasLayer
 
@@ -42,20 +43,34 @@ const RADIO_DEL_MARCO := 26
 const MARGEN_DEL_MARCO := 12
 const SOMBRA_DEL_MARCO := 24
 const RADIO_DE_LA_FOTO := 23
-## En vertical, lo que separa a la app de los costados, en puntos de una pantalla del ancho de
-## referencia.
-const MARGEN_LATERAL_EN_VERTICAL := 16.0
-const ANCHO_DE_REFERENCIA_EN_VERTICAL := 390.0
+## En vertical, lo que separa a la app de los costados, en puntos: el margen del lienzo vertical.
+const MARGEN_LATERAL_EN_VERTICAL := LienzoDelTelefono.MARGEN / LienzoDelTelefono.UNIDADES_POR_PUNTO
 const LATERAL_DEL_CHAT_EN_VERTICAL := 6
-## Lo que mide por lado, como mínimo, lo que se aprieta en vertical, en las unidades del teléfono:
-## en una pantalla de 390×844 son más de 44 puntos.
-const LADO_PARA_UN_DEDO := 66.0
+## En dos columnas la lista ocupa una parte de cada tres del ancho; el chat, el resto.
+const PARTES_DEL_ANCHO := 3.0
+## La fila del chat abierto, en la lista de dos columnas.
+const FILA_MARCADA := BURBUJA_RECIBIDA
+const RADIO_DE_LA_LISTA := 12
+## Lo que separa a las dos columnas, en las unidades del teléfono.
+const SEPARACION_DE_LAS_COLUMNAS := 24.0
+## Lo que una foto deja libre en el historial de la columna del chat: el aire de la burbuja y la
+## barra de desplazamiento.
+const AIRE_DE_LA_FOTO_EN_COLUMNA := 48.0
+const MARGEN_DE_LA_CABECERA_EN_COLUMNAS := 8
+## Lo que separa a la X de salida y al botón del celular de lo que tienen al lado, en unidades del
+## diseño de los controles táctiles.
+const AIRE_DE_LOS_BOTONES := 8.0
+## En vertical una unidad del teléfono son dos del lienzo vertical: su letra y su lado tocable salen
+## de los de `LienzoDelTelefono`.
+const LIENZO_POR_UNIDAD := 2.0
+## Lo que mide por lado, como mínimo, lo que se aprieta en vertical, en las unidades del teléfono.
+const LADO_PARA_UN_DEDO := LienzoDelTelefono.LADO_TOCABLE / LIENZO_POR_UNIDAD
 const MINIMO_DE_DISENO := &"minimo_de_diseno"
 const LETRA_DE_DISENO := &"letra_de_diseno"
-## La letra más chica en vertical, en las unidades del teléfono: 16 puntos en el teléfono más
-## angosto, de 360 de ancho, donde el teléfono ocupa el ancho entero (16 × 522 / 360).
-const LETRA_MINIMA_EN_VERTICAL := 24
-## Una foto del chat en vertical llena el historial: su ancho y la proporción de su imagen.
+## La letra más chica en vertical, en las unidades del teléfono.
+const LETRA_MINIMA_EN_VERTICAL := int(LienzoDelTelefono.LETRA_DE_LECTURA / LIENZO_POR_UNIDAD)
+## Una foto del chat en vertical llena el historial: su ancho en un teléfono del ancho de diseño, y
+## la proporción de su imagen.
 const ANCHO_DE_LA_FOTO_EN_VERTICAL := 420.0
 const PROPORCION_DE_LA_FOTO := &"proporcion_de_la_foto"
 const TEXTO_DE_DAR_LA_RAZON := "DARLE LA RAZÓN"
@@ -87,6 +102,8 @@ const TAMANO_DEL_TEXTO := 28
 const TAMANO_DE_LA_HORA := 20
 const INTERLINEADO := 6
 const ANCHO_MAXIMO_DEL_TEXTO := 336.0
+## Guarda en el texto de una burbuja lo que dice, para medirlo otra vez cuando cambia la letra.
+const TEXTO_DE_LA_BURBUJA := &"texto_de_la_burbuja"
 const MASCARA_DEL_AVATAR := preload("res://assets/ui/manada/celular/avatar.tres")
 const AVATAR_ENRIQUE := preload("res://assets/ui/manada/celular/enrique.png")
 const AVATAR_ENRIQUE_MENU := preload("res://assets/ui/manada/celular/enrique_menu.png")
@@ -205,6 +222,9 @@ var _lista_del_pedido: ListaDelPedido
 var _hacer_pedido: Button
 var _enviar_pedido: Button
 var _barra_de_estado: BarraDeEstadoDelCelular
+## Debajo de la barra de estado, en vertical, lo que ocupan los avisos: la barra queda entre los
+## botones táctiles y el resto empieza al pie de la pila.
+var _hueco_de_los_avisos: Control
 var _arrastrando: bool = false
 var _posicion_del_arrastre: float = 0.0
 var _desplazamiento_del_arrastre: float = 0.0
@@ -213,7 +233,10 @@ var _inercia := InerciaDelArrastre.new()
 ## El último toque fue un arrastre: no vale como pulsación de un tramo de pista.
 var _se_deslizo: bool = false
 var _con_velo: bool = true
-var _respuestas: VBoxContainer = null
+var _respuestas: BoxContainer = null
+var _carril_de_respuestas: ScrollContainer = null
+## El alto con el que la escena declara la cabecera, para devolvérselo al salir de dos columnas.
+var _alto_de_la_cabecera: float = 0.0
 var _capturas: Dictionary[String, Texture2D] = {}
 var _vista: Vista = Vista.NINGUNA
 ## Con la misma curva y duración que sube el celular. Su avance es cuánto del chat se ve:
@@ -221,24 +244,68 @@ var _vista: Vista = Vista.NINGUNA
 var _deslizamiento := RecorridoDelCelular.new()
 var _lista_quieta: Control
 var _chat_saliente: Control
+## Las dos columnas del apaisado táctil. Las arma `_ready` y las usa sólo ese diseño: en los demás
+## la lista izquierda queda oculta y el chat llena la derecha.
+var _columnas: HBoxContainer
+var _izquierda: PanelContainer
+var _cuerpo_izquierdo: VBoxContainer
+var _derecha: VBoxContainer
+var _titulo_de_la_lista: Label
+## La fila de arriba de la lista: el lugar de la X de salida, el título y la hora. Con el chat fijo
+## no hay lista y el lugar de la X y la hora pasan a la cabecera. Al final de la cabecera queda el
+## lugar del botón del celular.
+var _fila_de_la_lista: HBoxContainer
+var _hueco_de_la_salida: Control
+var _hueco_del_celular: Control
+var _scroll_de_la_lista: ScrollContainer
+var _filas: VBoxContainer
+var _flecha: Line2D
+var _cruz: Node2D
+var _con_columnas: bool = false
+## El chat que se ve en la columna derecha, o -1 sin chat.
+var _abierto: int = -1
+## Llegó un cambio a la lista con el dedo apoyado: se pinta al soltarlo.
+var _lista_pendiente: bool = false
+## El historial que sigue el dedo: el del chat o el de la lista.
+var _scroll_arrastrado: ScrollContainer
 
 
 func _ready() -> void:
+	_alto_de_la_cabecera = _cabecera.custom_minimum_size.y
 	# El respaldo pertenece a este celular; el FontFile del tema compartido no se modifica.
 	_fuente_del_chat = FontVariation.new()
 	_fuente_del_chat.base_font = _adjunto.get_theme_font("normal_font")
 	_fuente_del_chat.fallbacks = [SIMBOLOS_DE_CHAT]
 	_volver.text = ""
 	_volver.tooltip_text = "Volver al menú"
-	var flecha := Line2D.new()
-	flecha.name = "Flecha"
-	flecha.points = PackedVector2Array([Vector2(6, -12), Vector2(-6, 0), Vector2(6, 12)])
-	flecha.width = 3.0
-	flecha.default_color = TINTA
-	flecha.antialiased = true
-	flecha.position = _volver.size / 2.0
-	_volver.add_child(flecha)
-	_volver.resized.connect(func() -> void: flecha.position = _volver.size / 2.0)
+	_flecha = Line2D.new()
+	_flecha.name = "Flecha"
+	_flecha.points = PackedVector2Array([Vector2(6, -12), Vector2(-6, 0), Vector2(6, 12)])
+	_flecha.width = 3.0
+	_flecha.default_color = TINTA
+	_flecha.antialiased = true
+	_flecha.position = _volver.size / 2.0
+	_volver.add_child(_flecha)
+	_cruz = Node2D.new()
+	_cruz.name = "Cruz"
+	_cruz.position = _volver.size / 2.0
+	_cruz.hide()
+	for extremos: PackedVector2Array in [
+		PackedVector2Array([Vector2(-9, -9), Vector2(9, 9)]),
+		PackedVector2Array([Vector2(-9, 9), Vector2(9, -9)]),
+	]:
+		var trazo := Line2D.new()
+		trazo.points = extremos
+		trazo.width = 3.0
+		trazo.default_color = TINTA
+		trazo.antialiased = true
+		_cruz.add_child(trazo)
+	_volver.add_child(_cruz)
+	_volver.resized.connect(
+		func() -> void:
+			_flecha.position = _volver.size / 2.0
+			_cruz.position = _volver.size / 2.0
+	)
 	_volver.pressed.connect(func() -> void: volver_pedido.emit())
 	_busqueda.placeholder_text = BUSCAR
 	_busqueda.text_changed.connect(_filtrar)
@@ -248,15 +315,22 @@ func _ready() -> void:
 	_agregar_los_botones_del_pedido()
 	_agregar_la_funda()
 	_agregar_la_barra_de_estado()
+	_armar_las_columnas()
 	LienzoDeManada.admitir_vertical(_lienzo)
 	_mensajes.child_entered_tree.connect(_acomodar_a_la_orientacion)
 	_mensajes.child_entered_tree.connect(_escuchar_el_dedo)
+	_filas.child_entered_tree.connect(_acomodar_a_la_orientacion)
+	_filas.child_entered_tree.connect(
+		func(hijo: Node) -> void: _escuchar_el_dedo(hijo, _scroll_de_la_lista)
+	)
 	_pie.child_entered_tree.connect(_acomodar_a_la_orientacion)
 	for panel: Control in [_telefono, _foto_ampliada]:
 		panel.add_theme_stylebox_override(&"panel", panel.get_theme_stylebox(&"panel").duplicate())
 	_pintar_la_ayuda()
-	_scroll.gui_input.connect(_al_tocar_el_historial)
+	_scroll.gui_input.connect(_al_tocar_el_historial.bind(_scroll))
+	_scroll_de_la_lista.gui_input.connect(_al_tocar_el_historial.bind(_scroll_de_la_lista))
 	_scroll.get_v_scroll_bar().changed.connect(_actualizar_desplazamiento)
+	_scroll_arrastrado = _scroll
 	_telefono.visibility_changed.connect(
 		func() -> void:
 			if _telefono.is_visible_in_tree():
@@ -272,7 +346,12 @@ func _ready() -> void:
 	_velo.hide()
 	set_process(false)
 	get_viewport().size_changed.connect(_ajustar)
+	add_to_group(PilaDeNotificaciones.GRUPO_DE_ABAJO)
 	_ajustar()
+
+
+func _al_cambiar_los_avisos() -> void:
+	_pintar_posicion()
 
 
 func _notification(que: int) -> void:
@@ -292,6 +371,7 @@ func _process(_delta: float) -> void:
 	_deslizamiento.avanzar(segundos)
 	if _inercia.en_curso() and not _correr_el_historial(_inercia.avanzar(segundos)):
 		_inercia.detener()
+	_pintar_la_lista_pendiente()
 	if puede_correrse:
 		_lateral = move_toward(_lateral, _destino_lateral, segundos / RECORRIDO_COMPLETO)
 	_pintar_posicion()
@@ -322,6 +402,8 @@ func bajar() -> void:
 	_inercia.detener()
 	# Con el buscador sin foco se cierra también el teclado en pantalla.
 	_busqueda.release_focus()
+	if _en_dos_columnas() and not _busqueda.text.is_empty():
+		_busqueda.text = ""
 	if _desliza():
 		_asentar(_hay_chat())
 	_mover_hacia(0.0)
@@ -352,6 +434,7 @@ func mostrar_menu(bandeja: Bandeja) -> void:
 	elif _vista != Vista.MENU:
 		_asentar(false)
 	_vista = Vista.MENU
+	_abierto = -1
 	_bandeja = bandeja
 	_foto_ampliada.hide()
 	_volver.hide()
@@ -361,10 +444,13 @@ func mostrar_menu(bandeja: Bandeja) -> void:
 	_subtitulo.hide()
 	_opciones.show()
 	_busqueda.show()
-	_busqueda.text = ""
+	# En dos columnas el buscador sigue a la vista al cambiar de chat: se vacía al cerrar.
+	if not _en_dos_columnas():
+		_busqueda.text = ""
 	_pie.hide()
+	_acomodar_las_columnas()
 	_componer(true)
-	_filtrar("")
+	_filtrar(_busqueda.text)
 	_enfocar_el_primero.call_deferred()
 
 
@@ -382,6 +468,7 @@ func mostrar_chat(
 	else:
 		_asentar(true)
 	_vista = Vista.CHAT_FIJO if fijo else Vista.CHAT
+	_abierto = conversacion.interlocutor
 	_jornada_de_referencia = jornada
 	_foto_ampliada.hide()
 	_volver.visible = not fijo
@@ -401,12 +488,15 @@ func mostrar_chat(
 		lisa.gradient = gradiente
 		_avatar_del_chat.texture = lisa
 	_opciones.hide()
-	_busqueda.hide()
-	_busqueda.release_focus()
+	_busqueda.visible = _en_dos_columnas()
+	if not _en_dos_columnas():
+		_busqueda.release_focus()
 	_pie.show()
 	_chat_de_notas = conversacion.interlocutor == Conversacion.Interlocutor.NOTAS
 	_chat_del_pedido = conversacion.ofrece_pedido and pedido != null
+	_acomodar_las_columnas()
 	_componer(false, _chat_de_notas)
+	_pintar_la_lista(_busqueda.text, true)
 	_limpiar()
 	_ancla = primer_nuevo
 	_historial = mensajes.duplicate()
@@ -429,7 +519,8 @@ func _enfocar_el_primero() -> void:
 		return
 	if is_instance_valid(_respuestas) and FocoDeLaInterfaz.en_el_primero(_respuestas) != null:
 		return
-	FocoDeLaInterfaz.en_el_primero(_telefono)
+	var raiz: Control = _derecha if _en_dos_columnas() and _hay_chat() else _telefono
+	FocoDeLaInterfaz.en_el_primero(raiz)
 
 
 ## Ofrece una opción debajo del último mensaje. Sobrevive a que el chat se vuelva a dibujar.
@@ -465,6 +556,7 @@ func quitar_opcion() -> void:
 	if is_instance_valid(_opcion):
 		_opcion.queue_free()
 	_opcion = null
+	_pintar_la_entrada()
 	_actualizar_desplazamiento.call_deferred()
 
 
@@ -484,17 +576,19 @@ func _agregar_la_opcion() -> void:
 	_opcion.pressed.connect(func() -> void: opcion_elegida.emit())
 	_escuchar_el_dedo(_opcion)
 	_ubicar_la_opcion()
+	_pintar_la_entrada()
 	_actualizar_desplazamiento.call_deferred()
 	if not _foto_ampliada.visible:
 		_opcion.grab_focus(true)
 
 
-## En vertical la opción queda fija abajo, en la zona del pulgar, sobre el campo del mensaje. En
-## apaisado es lo último del historial.
+## Con el diseño táctil la opción queda fija abajo, en la zona del pulgar, sobre el campo del
+## mensaje; en dos columnas, al pie de la derecha. En apaisado de escritorio es lo último del
+## historial.
 func _ubicar_la_opcion() -> void:
 	if opcion() == null:
 		return
-	var destino := _pie if _en_vertical() else _mensajes
+	var destino := _pie if _con_diseno_tactil() else _mensajes
 	if _opcion.get_parent() == null:
 		destino.add_child(_opcion)
 	elif _opcion.get_parent() != destino:
@@ -600,6 +694,8 @@ func _ubicar_el_recordatorio() -> void:
 func mostrar_no_leidos(cuantos: int) -> void:
 	var vibra := _estado_del_aviso.cambiar(cuantos)
 	_pintar_el_aviso()
+	# Un mensaje nuevo, de cualquier contacto, cambia una fila de la lista de dos columnas.
+	_actualizar_la_lista()
 	if vibra and _recordatorio.is_visible_in_tree():
 		_vibrar()
 
@@ -703,28 +799,29 @@ func _input(evento: InputEvent) -> void:
 		cierre_de_foto_pedido.emit()
 
 
-func _al_tocar_el_historial(evento: InputEvent) -> void:
+func _al_tocar_el_historial(evento: InputEvent, historial: ScrollContainer) -> void:
 	# Aceptar también impide que el motor desplace el historial por su cuenta.
-	if _es_un_clic(evento) and _empezar_arrastre():
-		_scroll.accept_event()
+	if _es_un_clic(evento) and _empezar_arrastre(historial):
+		historial.accept_event()
 
 
 ## Lo que se queda con el toque no se lo pasa al historial: con el dedo se arrastra igual desde
 ## una fila, una foto, una casilla o un tramo, así que se escucha en cada uno.
-func _escuchar_el_dedo(raiz: Node) -> void:
+func _escuchar_el_dedo(raiz: Node, historial: ScrollContainer = null) -> void:
 	var controles := raiz.find_children("*", "Control", true, false)
 	controles.append(raiz)
+	var destino := _al_tocar_lo_apretable.bind(historial if historial != null else _scroll)
 	for control: Control in controles:
 		var apretable := control.mouse_filter == Control.MOUSE_FILTER_STOP
-		if apretable and not control.gui_input.is_connected(_al_tocar_lo_apretable):
-			control.gui_input.connect(_al_tocar_lo_apretable)
+		if apretable and not control.gui_input.is_connected(destino):
+			control.gui_input.connect(destino)
 
 
 ## No acepta el toque: quien lo tiene debajo lo recibe entero y recién deja de apretarse si el
 ## dedo se mueve.
-func _al_tocar_lo_apretable(evento: InputEvent) -> void:
+func _al_tocar_lo_apretable(evento: InputEvent, historial: ScrollContainer) -> void:
 	if DetectorDeModoDeEntrada.tactil_activo() and _es_un_clic(evento):
-		_empezar_arrastre()
+		_empezar_arrastre(historial)
 
 
 static func _es_un_clic(evento: InputEvent) -> bool:
@@ -733,14 +830,15 @@ static func _es_un_clic(evento: InputEvent) -> bool:
 
 
 ## Con el dedo empieza aunque no haya qué desplazar: un arrastre tampoco aprieta nada ahí.
-func _empezar_arrastre() -> bool:
+func _empezar_arrastre(historial: ScrollContainer) -> bool:
 	if not _telefono.is_visible_in_tree() or _foto_ampliada.visible:
 		return false
 	if not _hay_historial_desplazable() and not DetectorDeModoDeEntrada.tactil_activo():
 		return false
 	_arrastrando = true
+	_scroll_arrastrado = historial
 	_umbral_de_arrastre_superado = false
-	_posicion_del_arrastre = _scroll.scroll_vertical
+	_posicion_del_arrastre = historial.scroll_vertical
 	_desplazamiento_del_arrastre = 0.0
 	_pintar_cursor(Control.CURSOR_DRAG)
 	return true
@@ -759,7 +857,7 @@ func _arrastrar(evento: InputEvent) -> void:
 					get_viewport().set_input_as_handled()
 			_terminar_arrastre()
 	elif evento is InputEventMouseMotion:
-		var escala := _scroll.get_global_transform_with_canvas().get_scale().y
+		var escala := _scroll_arrastrado.get_global_transform_with_canvas().get_scale().y
 		var desplazamiento: float = evento.relative.y / escala
 		if not _umbral_de_arrastre_superado:
 			_desplazamiento_del_arrastre += desplazamiento
@@ -778,12 +876,12 @@ func _arrastrar(evento: InputEvent) -> void:
 
 ## Contesta `false` si no entraba entero: llegó a un extremo.
 func _correr_el_historial(cuanto: float) -> bool:
-	var barra := _scroll.get_v_scroll_bar()
+	var barra := _scroll_arrastrado.get_v_scroll_bar()
 	var destino := _posicion_del_arrastre + cuanto
 	_posicion_del_arrastre = clampf(
 		destino, barra.min_value, maxf(barra.min_value, barra.max_value - barra.page)
 	)
-	_scroll.scroll_vertical = roundi(_posicion_del_arrastre)
+	_scroll_arrastrado.scroll_vertical = roundi(_posicion_del_arrastre)
 	return is_equal_approx(destino, _posicion_del_arrastre)
 
 
@@ -806,6 +904,7 @@ func _terminar_arrastre() -> void:
 	_umbral_de_arrastre_superado = false
 	_desplazamiento_del_arrastre = 0.0
 	_actualizar_desplazamiento()
+	_pintar_la_lista_pendiente()
 
 
 ## Con el dedo se desplaza también la lista de conversaciones, que no tiene pie.
@@ -863,9 +962,15 @@ func _mover_hacia(destino: float) -> void:
 	_pintar_posicion()
 
 
-## Con el celular arriba y quieto, cambiar de vista se desliza. Si sube o baja, es inmediato.
+## Con el celular arriba y quieto, cambiar de vista se desliza. Si sube o baja, es inmediato. En
+## dos columnas el chat aparece en su columna y no se desliza.
 func _puede_deslizar() -> bool:
-	return _recorrido.destino() == 1.0 and _recorrido.llego() and _telefono.is_visible_in_tree()
+	return (
+		_recorrido.destino() == 1.0
+		and _recorrido.llego()
+		and _telefono.is_visible_in_tree()
+		and not _en_dos_columnas()
+	)
 
 
 func _desliza() -> bool:
@@ -951,21 +1056,58 @@ func _copiar_contenido() -> Control:
 func _ajustar() -> void:
 	var encuadre := get_viewport().get_visible_rect().size
 	LienzoDeManada.ajustar(_lienzo, encuadre)
+	_acomodar_las_columnas()
 	_acomodar_a_la_orientacion(_telefono)
 	_ubicar_la_opcion()
 	_ubicar_el_recordatorio()
 	_pintar_posicion()
 
 
-func _en_vertical() -> bool:
+## El ancho del teléfono con el diseño táctil, en sus unidades: el de la pantalla a la escala del
+## lienzo.
+func _ancho_del_telefono() -> float:
 	var encuadre := get_viewport().get_visible_rect().size
-	return LienzoDeManada.tamano_del_diseno(encuadre) == LienzoDeManada.TAMANO_VERTICAL
+	return encuadre.x / (LIENZO_POR_UNIDAD * LienzoDelTelefono.escala_en(encuadre))
 
 
-## En vertical lo apretable de `raiz` crece hasta donde un dedo acierta, la letra hasta donde se
-## lee y las fotos del chat hasta el ancho del historial. En apaisado todo vuelve al diseño.
+## Lo que mide el historial del chat, en las unidades del teléfono. En dos columnas es el de la
+## columna derecha: lo que deja la lista, que en una pantalla chica es más que su parte.
+func _ancho_del_historial_en_dos_columnas() -> float:
+	var aire := _aire_de_los_costados()
+	var ancho := _ancho_del_telefono() - aire.x - aire.y
+	if _vista != Vista.CHAT_FIJO:
+		ancho -= SEPARACION_DE_LAS_COLUMNAS
+		ancho -= maxf(ancho / PARTES_DEL_ANCHO, _izquierda.get_combined_minimum_size().x)
+	return ancho - 2.0 * LATERAL_DEL_CHAT_EN_VERTICAL
+
+
+## Lo que separa al teléfono de cada costado de la pantalla: el aire de siempre más lo que tapa el
+## hardware.
+func _aire_de_los_costados() -> Vector2:
+	var encuadre := get_viewport().get_visible_rect().size
+	var escala := LIENZO_POR_UNIDAD * LienzoDelTelefono.escala_en(encuadre)
+	var segura := LienzoDeManada.area_segura(encuadre)
+	var lateral := LienzoDelTelefono.MARGEN / LIENZO_POR_UNIDAD
+	return Vector2(
+		segura.position.x / escala + lateral, (encuadre.x - segura.end.x) / escala + lateral
+	)
+
+
+## Si la pantalla usa el diseño táctil: el vertical, o el apaisado con el modo táctil.
+func _con_diseno_tactil() -> bool:
+	return LienzoDelTelefono.con_diseno_tactil(get_viewport().get_visible_rect().size)
+
+
+## Si la pantalla es apaisada y está en modo táctil: la lista y el chat van lado a lado.
+func _en_dos_columnas() -> bool:
+	return LienzoDelTelefono.es_apaisada_tactil(get_viewport().get_visible_rect().size)
+
+
+## Con el diseño táctil lo apretable de `raiz` crece hasta donde un dedo acierta, la letra hasta
+## donde se lee y las fotos del chat hasta el ancho del historial. En apaisado de escritorio todo
+## vuelve al diseño.
 func _acomodar_a_la_orientacion(raiz: Node) -> void:
-	var vertical := _en_vertical()
+	var tactil := _con_diseno_tactil()
 	var controles := raiz.find_children("*", "Control", true, false)
 	if raiz is Control:
 		controles.append(raiz)
@@ -975,16 +1117,30 @@ func _acomodar_a_la_orientacion(raiz: Node) -> void:
 			if not control.has_meta(MINIMO_DE_DISENO):
 				control.set_meta(MINIMO_DE_DISENO, control.custom_minimum_size)
 			var minimo: Vector2 = control.get_meta(MINIMO_DE_DISENO)
-			var en_vertical := minimo.max(Vector2.ONE * LADO_PARA_UN_DEDO)
+			var al_tacto := minimo.max(Vector2.ONE * LADO_PARA_UN_DEDO)
 			if control.has_meta(PROPORCION_DE_LA_FOTO):
 				var proporcion: float = control.get_meta(PROPORCION_DE_LA_FOTO)
-				en_vertical = Vector2(ANCHO_DE_LA_FOTO_EN_VERTICAL, ANCHO_DE_LA_FOTO_EN_VERTICAL)
-				en_vertical.y *= proporcion
-			control.custom_minimum_size = en_vertical if vertical else minimo
+				var ancho := _ancho_de_la_foto()
+				al_tacto = Vector2(ancho, ancho)
+				al_tacto.y *= proporcion
+			control.custom_minimum_size = al_tacto if tactil else minimo
 		if control is Label or control is Button or control is LineEdit:
-			_letra_legible(control, [&"font_size"], vertical)
+			_letra_legible(control, [&"font_size"], tactil)
 		elif control is RichTextLabel:
-			_letra_legible(control, [&"normal_font_size", &"bold_font_size"], vertical)
+			_letra_legible(control, [&"normal_font_size", &"bold_font_size"], tactil)
+			if control.has_meta(TEXTO_DE_LA_BURBUJA):
+				var dicho: String = control.get_meta(TEXTO_DE_LA_BURBUJA)
+				var tamano := control.get_theme_font_size(&"normal_font_size")
+				control.custom_minimum_size.x = _ancho_del_texto(dicho, tamano)
+
+
+## El ancho de una foto del chat con el diseño táctil. En vertical, el de un teléfono del ancho de
+## diseño a la escala de la pantalla; en dos columnas, el historial de la columna derecha, menos el
+## aire de la burbuja.
+func _ancho_de_la_foto() -> float:
+	if _en_dos_columnas():
+		return maxf(0.0, _ancho_del_historial_en_dos_columnas() - AIRE_DE_LA_FOTO_EN_COLUMNA)
+	return ANCHO_DE_LA_FOTO_EN_VERTICAL * _ancho_del_telefono() / TAMANO.x
 
 
 func _letra_legible(control: Control, letras: Array[StringName], vertical: bool) -> void:
@@ -992,6 +1148,8 @@ func _letra_legible(control: Control, letras: Array[StringName], vertical: bool)
 		control.set_meta(LETRA_DE_DISENO, control.get_theme_font_size(letras[0]))
 	var de_diseno: int = control.get_meta(LETRA_DE_DISENO)
 	if de_diseno >= LETRA_MINIMA_EN_VERTICAL:
+		for letra: StringName in letras:
+			control.add_theme_font_size_override(letra, de_diseno)
 		return
 	for letra: StringName in letras:
 		control.add_theme_font_size_override(
@@ -999,38 +1157,115 @@ func _letra_legible(control: Control, letras: Array[StringName], vertical: bool)
 		)
 
 
-## La app ocupa la pantalla entera y entra y sale por abajo. Su ancho de diseño llena el ancho de la
-## pantalla, y su alto, todo el alto. La barra de estado baja hasta el borde de los botones
-## táctiles, así que lo demás empieza debajo de ellos.
-func _posar_en_vertical() -> void:
+## La app ocupa la pantalla entera y entra y sale por abajo, a la escala del lienzo táctil: su
+## ancho llena el ancho de la pantalla, y su alto, todo el alto; lo que muestra queda dentro del
+## área segura. La barra de estado baja hasta el borde de los botones táctiles, y lo demás empieza
+## debajo de los avisos.
+func _posar_con_diseno_tactil() -> void:
 	var encuadre := get_viewport().get_visible_rect().size
-	var escala := encuadre.x / TAMANO.x
-	_telefono.size = Vector2(TAMANO.x, encuadre.y / escala)
+	var escala := LIENZO_POR_UNIDAD * LienzoDelTelefono.escala_en(encuadre)
+	_telefono.size = encuadre / escala
 	_telefono.scale = Vector2.ONE * escala / _lienzo.scale
 	var y := lerpf(encuadre.y, 0.0, _recorrido.posicion())
 	_telefono.position = (Vector2(0.0, y) - _lienzo.position) / _lienzo.scale
-	var franja := zona_del_boton.end.y / escala
+	var segura := LienzoDeManada.area_segura(encuadre)
 	var marco := _telefono.get_theme_stylebox(&"panel") as StyleBoxFlat
-	# Abajo va el mismo aire que a los costados, sumado al margen que el marco ya tenga.
-	marco.content_margin_bottom += marco.content_margin_left
-	var arriba := marco.get_margin(SIDE_TOP)
-	_barra_de_estado.custom_minimum_size.y = maxf(
-		BarraDeEstadoDelCelular.TAMANO_DEL_ICONO.y, franja - arriba
+	var aire := _aire_de_los_costados()
+	marco.content_margin_left = aire.x
+	marco.content_margin_right = aire.y
+	marco.content_margin_top = segura.position.y / escala
+	# Abajo va el mismo aire que a los costados, además del área segura.
+	marco.content_margin_bottom = (
+		(encuadre.y - segura.end.y) / escala + LienzoDelTelefono.MARGEN / LIENZO_POR_UNIDAD
 	)
+	var botones := 0.0
+	var franja := 0.0
+	if zona_del_boton.has_area():
+		botones = ControlesTactiles.franja_de_arriba(encuadre).end.y / escala
+		franja = ControlesTactiles.franja_con_los_avisos(encuadre).end.y / escala
+	var dos := _en_dos_columnas()
+	if dos:
+		# En dos columnas no hay franja: la X y el botón del celular tienen su lugar en el
+		# renglón de arriba, y la foto ampliada los deja libres.
+		botones = 0.0
+		franja = _fondo_de_los_botones(encuadre) / escala
+		_medir_los_huecos_de_los_botones(encuadre, escala)
+	var arriba := marco.content_margin_top
+	_barra_de_estado.custom_minimum_size.y = maxf(
+		BarraDeEstadoDelCelular.TAMANO_DEL_ICONO.y, botones - arriba
+	)
+	var hueco := franja - arriba - _barra_de_estado.custom_minimum_size.y
+	_hueco_de_los_avisos.custom_minimum_size.y = maxf(0.0, hueco)
+	_hueco_de_los_avisos.visible = hueco > 0.0 and not dos
 	var foto := _foto_ampliada.get_theme_stylebox(&"panel") as StyleBoxFlat
 	foto.content_margin_top = foto.content_margin_bottom + franja
+	foto.expand_margin_left = marco.content_margin_left
+	foto.expand_margin_right = marco.content_margin_right
 	foto.expand_margin_bottom = marco.content_margin_bottom
+	_columnas.add_theme_constant_override(
+		&"separation", roundi(SEPARACION_DE_LAS_COLUMNAS) if _izquierda.visible else 0
+	)
+
+
+## Hasta dónde llega, desde arriba de la pantalla, el más bajo de los botones táctiles que quedan
+## con el celular abierto: la X de salida y el botón del celular.
+func _fondo_de_los_botones(encuadre: Vector2) -> float:
+	if not zona_del_boton.has_area():
+		return 0.0
+	var salida := ControlesTactiles.zona_de_la_salida(encuadre)
+	return maxf(salida.end.y, zona_del_boton.end.y) + _aire_de_los_botones(encuadre)
+
+
+func _aire_de_los_botones(encuadre: Vector2) -> float:
+	return AIRE_DE_LOS_BOTONES * ControlesTactiles.unidad_de(encuadre)
+
+
+## Cada hueco ocupa, en el renglón de arriba, lo que su botón ocupa en la pantalla: así ni el
+## título ni el nombre ni la hora quedan debajo de un botón, ni el historial debajo del botón del
+## celular.
+func _medir_los_huecos_de_los_botones(encuadre: Vector2, escala: float) -> void:
+	var aire := _aire_de_los_botones(encuadre)
+	var salida := ControlesTactiles.zona_de_la_salida(encuadre)
+	var izquierdo := Vector2(salida.end.x + aire, salida.end.y + aire)
+	var derecho := Vector2(zona_del_boton.position.x - aire, zona_del_boton.end.y + aire)
+	_hueco_de_la_salida.custom_minimum_size = _lo_que_falta_hasta(
+		_hueco_de_la_salida, izquierdo, escala, true
+	)
+	_hueco_del_celular.custom_minimum_size = _lo_que_falta_hasta(
+		_hueco_del_celular, derecho, escala, false
+	)
+
+
+## Lo que mide `hueco` para llegar a `punto`, en las unidades del teléfono: desde el borde izquierdo
+## de su fila, o hasta el derecho. Sin botones, nada.
+func _lo_que_falta_hasta(
+	hueco: Control, punto: Vector2, escala: float, desde_la_izquierda: bool
+) -> Vector2:
+	var fila := hueco.get_parent() as Control
+	if fila == null or not zona_del_boton.has_area():
+		return Vector2.ZERO
+	var origen := (
+		fila.get_global_transform_with_canvas().origin
+		- _telefono.get_global_transform_with_canvas().origin
+	)
+	var ancho := punto.x - origen.x
+	if not desde_la_izquierda:
+		ancho = origen.x + fila.size.x * escala - punto.x
+	return Vector2(maxf(ancho, 0.0), maxf(punto.y - origen.y, 0.0)) / escala
 
 
 func _pintar_posicion() -> void:
 	_pintar_el_marco()
-	if _en_vertical():
-		_posar_en_vertical()
+	if _con_diseno_tactil():
+		_posar_con_diseno_tactil()
 		return
 	_telefono.size = TAMANO
 	_barra_de_estado.custom_minimum_size.y = BarraDeEstadoDelCelular.TAMANO_DEL_ICONO.y
+	_hueco_de_los_avisos.hide()
 	var foto := _foto_ampliada.get_theme_stylebox(&"panel") as StyleBoxFlat
 	foto.content_margin_top = foto.content_margin_bottom
+	foto.expand_margin_left = 0.0
+	foto.expand_margin_right = 0.0
 	_telefono.scale = Vector2.ONE
 	var arriba := CENTRO.y - TAMANO.y / 2.0
 	var centro := (
@@ -1043,38 +1278,42 @@ func _pintar_posicion() -> void:
 	)
 
 
-## En vertical el teléfono no es un aparato: sin funda, sin esquinas, sin sombra y sin marco a los
-## costados. La barra de estado se centra entre los botones táctiles.
+## Con el diseño táctil el teléfono no es un aparato: sin funda, sin esquinas, sin sombra y sin
+## marco a los costados. La barra de estado se centra entre los botones táctiles.
 func _pintar_el_marco() -> void:
-	var vertical := _en_vertical()
-	(_telefono.get_node("Funda") as Control).visible = not vertical
+	var tactil := _con_diseno_tactil()
+	(_telefono.get_node("Funda") as Control).visible = not tactil
 	_barra_de_estado.alignment = (
-		BoxContainer.ALIGNMENT_CENTER if vertical else BoxContainer.ALIGNMENT_END
+		BoxContainer.ALIGNMENT_CENTER if tactil else BoxContainer.ALIGNMENT_END
 	)
+	# El teléfono táctil es más ancho que el diseño: la búsqueda llena su ancho.
+	_busqueda.size_flags_horizontal = Control.SIZE_FILL if tactil else Control.SIZE_SHRINK_CENTER
 	var marco := _telefono.get_theme_stylebox(&"panel") as StyleBoxFlat
-	marco.set_corner_radius_all(0 if vertical else RADIO_DEL_MARCO)
-	marco.shadow_size = 0 if vertical else SOMBRA_DEL_MARCO
-	marco.set_content_margin_all(0.0 if vertical else MARGEN_DEL_MARCO)
-	var lateral := MARGEN_LATERAL_EN_VERTICAL * TAMANO.x / ANCHO_DE_REFERENCIA_EN_VERTICAL
-	marco.content_margin_left = lateral if vertical else float(MARGEN_DEL_MARCO)
-	marco.content_margin_right = marco.content_margin_left
+	# La lista sola va sobre papel; con el chat a la vista, la pantalla es la del chat.
+	marco.bg_color = (
+		PAPEL if _vista == Vista.MENU and not _en_dos_columnas() else FONDO_DE_LA_PANTALLA
+	)
+	marco.set_corner_radius_all(0 if tactil else RADIO_DEL_MARCO)
+	marco.shadow_size = 0 if tactil else SOMBRA_DEL_MARCO
+	marco.set_content_margin_all(0.0 if tactil else MARGEN_DEL_MARCO)
 	# Antes de la primera vista el historial lleva el panel del tema, que no es de este celular.
 	if _scroll.has_theme_stylebox_override(&"panel"):
 		var historial := _scroll.get_theme_stylebox(&"panel") as StyleBoxFlat
 		historial.content_margin_left = _lateral_del_historial()
 		historial.content_margin_right = historial.content_margin_left
 	var foto := _foto_ampliada.get_theme_stylebox(&"panel") as StyleBoxFlat
-	foto.set_corner_radius_all(0 if vertical else RADIO_DE_LA_FOTO)
-	foto.expand_margin_left = marco.content_margin_left if vertical else 0.0
-	foto.expand_margin_right = foto.expand_margin_left
+	foto.set_corner_radius_all(0 if tactil else RADIO_DE_LA_FOTO)
 	foto.expand_margin_bottom = 0.0
+	_flecha.visible = not _en_dos_columnas()
+	_cruz.visible = _en_dos_columnas()
 	_vestir_la_opcion()
 
 
-## En vertical el marco ya deja el aire de los costados: el historial casi no suma.
+## Con el diseño táctil el marco ya deja el aire de los costados: el historial casi no suma.
 func _lateral_del_historial() -> int:
-	if _en_vertical():
-		return 0 if _vista == Vista.MENU else LATERAL_DEL_CHAT_EN_VERTICAL
+	if _con_diseno_tactil():
+		var lista_sola := _vista == Vista.MENU and not _en_dos_columnas()
+		return 0 if lista_sola else LATERAL_DEL_CHAT_EN_VERTICAL
 	return 12 if _vista == Vista.MENU else 22
 
 
@@ -1082,18 +1321,18 @@ func _lateral_del_historial() -> int:
 func _vestir_la_opcion() -> void:
 	if opcion() == null:
 		return
-	var vertical := _en_vertical()
-	_opcion.size_flags_horizontal = (Control.SIZE_FILL if vertical else Control.SIZE_SHRINK_CENTER)
+	var tactil := _con_diseno_tactil()
+	_opcion.size_flags_horizontal = Control.SIZE_FILL if tactil else Control.SIZE_SHRINK_CENTER
 	for estado: StringName in [&"normal", &"hover", &"pressed", &"focus"]:
 		var fondo := BURBUJA.darkened(0.12) if estado == &"focus" else BURBUJA
-		if vertical:
+		if tactil:
 			_opcion.add_theme_stylebox_override(estado, _estilo(fondo, 12, 16))
 		else:
 			_opcion.remove_theme_stylebox_override(estado)
 	for color: StringName in [
 		&"font_color", &"font_hover_color", &"font_pressed_color", &"font_focus_color"
 	]:
-		if vertical:
+		if tactil:
 			_opcion.add_theme_color_override(color, PAPEL)
 		else:
 			_opcion.remove_theme_color_override(color)
@@ -1108,14 +1347,16 @@ func _componer(menu: bool, notas: bool = false) -> void:
 	_telefono.add_theme_stylebox_override("panel", marco)
 	_pintar_posicion()
 	_cabecera.add_theme_stylebox_override(
-		"panel", _estilo(FONDO_DE_NOTAS if notas else PAPEL, 16, 16)
+		"panel", _estilo(FONDO_DE_NOTAS if notas else PAPEL, 16, _margen_de_la_cabecera())
 	)
 	var historial := _estilo(FONDO_DE_NOTAS if notas else PAPEL, 12, _lateral_del_historial())
-	if menu:
+	if menu and not _en_dos_columnas():
 		historial.content_margin_top = 4
 		historial.content_margin_bottom = 4
 	_scroll.add_theme_stylebox_override("panel", historial)
-	_mensajes.add_theme_constant_override("separation", 0 if menu else 16)
+	_mensajes.add_theme_constant_override(
+		"separation", 0 if menu and not _en_dos_columnas() else 16
+	)
 	var buscar := _estilo(Color("ebebeb"), 8, 18)
 	buscar.content_margin_top = 0
 	buscar.content_margin_bottom = 0
@@ -1130,10 +1371,190 @@ func _componer(menu: bool, notas: bool = false) -> void:
 	_actualizar_desplazamiento.call_deferred()
 
 
+## Las dos columnas del apaisado táctil. El chat conserva sus nodos, que pasan a la derecha; la
+## lista izquierda tiene los suyos. Con otro diseño la izquierda queda oculta y la derecha llena el
+## teléfono, como antes.
+func _armar_las_columnas() -> void:
+	_columnas = HBoxContainer.new()
+	_columnas.name = "Columnas"
+	_columnas.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_columnas.add_theme_constant_override(&"separation", 0)
+	_contenido.add_child(_columnas)
+	_izquierda = PanelContainer.new()
+	_izquierda.name = "Izquierda"
+	_izquierda.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_izquierda.size_flags_stretch_ratio = 1.0
+	_izquierda.add_theme_stylebox_override(&"panel", _estilo(PAPEL, RADIO_DE_LA_LISTA, 12))
+	_izquierda.hide()
+	_columnas.add_child(_izquierda)
+	_cuerpo_izquierdo = VBoxContainer.new()
+	_cuerpo_izquierdo.name = "Cuerpo"
+	_cuerpo_izquierdo.add_theme_constant_override(&"separation", 10)
+	_izquierda.add_child(_cuerpo_izquierdo)
+	_fila_de_la_lista = HBoxContainer.new()
+	_fila_de_la_lista.name = "FilaDelTitulo"
+	_cuerpo_izquierdo.add_child(_fila_de_la_lista)
+	_hueco_de_la_salida = Control.new()
+	_hueco_de_la_salida.name = "HuecoDeLaSalida"
+	_hueco_de_la_salida.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fila_de_la_lista.add_child(_hueco_de_la_salida)
+	_hueco_del_celular = Control.new()
+	_hueco_del_celular.name = "HuecoDelCelular"
+	_hueco_del_celular.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_titulo_de_la_lista = _etiqueta(TEXTO_DEL_MENU, TINTA, 38)
+	_titulo_de_la_lista.name = "Titulo"
+	_titulo_de_la_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_titulo_de_la_lista.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_fila_de_la_lista.add_child(_titulo_de_la_lista)
+	_scroll_de_la_lista = ScrollContainer.new()
+	_scroll_de_la_lista.name = "ScrollDeLaLista"
+	_scroll_de_la_lista.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll_de_la_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_cuerpo_izquierdo.add_child(_scroll_de_la_lista)
+	_filas = VBoxContainer.new()
+	_filas.name = "Filas"
+	_filas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_filas.add_theme_constant_override(&"separation", 0)
+	_scroll_de_la_lista.add_child(_filas)
+	var barra := _scroll_de_la_lista.get_v_scroll_bar()
+	barra.add_theme_stylebox_override(&"scroll", _estilo(PAPEL, 0, 5))
+	for estado: String in ["grabber", "grabber_highlight", "grabber_pressed"]:
+		barra.add_theme_stylebox_override(estado, _estilo(Color("7d8280"), 9, 5))
+	_derecha = VBoxContainer.new()
+	_derecha.name = "Derecha"
+	_derecha.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_derecha.size_flags_stretch_ratio = PARTES_DEL_ANCHO - 1.0
+	_derecha.add_theme_constant_override(&"separation", 10)
+	_columnas.add_child(_derecha)
+	for nodo: Control in [_cabecera, _busqueda, _scroll, _pie]:
+		nodo.reparent(_derecha, false)
+	_cabecera.get_node("Fila").add_child(_hueco_del_celular)
+
+
+## Pone cada cosa en su columna según el diseño. Al cambiar de diseño, la lista pasa de un historial
+## al otro y el chat abierto se queda donde estaba.
+func _acomodar_las_columnas() -> void:
+	var dos := _en_dos_columnas()
+	var cambio := dos != _con_columnas
+	_con_columnas = dos
+	if dos and _desliza():
+		_asentar(_hay_chat())
+	_izquierda.visible = dos and _vista != Vista.CHAT_FIJO
+	var del_buscador: Control = _cuerpo_izquierdo if dos else _derecha
+	if _busqueda.get_parent() != del_buscador:
+		_busqueda.reparent(del_buscador, false)
+		del_buscador.move_child(_busqueda, 1)
+	if dos:
+		_busqueda.show()
+		_cabecera.visible = _hay_chat()
+		_scroll.visible = _hay_chat()
+	else:
+		_busqueda.visible = not _hay_chat()
+		_cabecera.show()
+		_scroll.show()
+	_poner_la_cabecera_en_un_renglon(dos)
+	_ubicar_la_hora_y_los_huecos_de_los_botones(dos)
+	# Los huecos se miden sobre el ancho de su fila, que recién queda al armarse el cuadro.
+	_pintar_posicion.call_deferred()
+	_ayuda.visible = not dos
+	_pintar_la_entrada()
+	_pintar_las_respuestas()
+	if not cambio or _bandeja == null:
+		return
+	if dos:
+		if _vista == Vista.MENU:
+			_limpiar()
+		_pintar_la_lista(_busqueda.text, true)
+	else:
+		_vaciar(_filas)
+		if _vista == Vista.MENU:
+			_filtrar(_busqueda.text)
+
+
+func _margen_de_la_cabecera() -> int:
+	return MARGEN_DE_LA_CABECERA_EN_COLUMNAS if _en_dos_columnas() else 16
+
+
+## En dos columnas la cabecera de un chat es un renglón: la foto y el nombre, sin el rol.
+func _poner_la_cabecera_en_un_renglon(dos: bool) -> void:
+	_cabecera.custom_minimum_size.y = 0.0 if dos else _alto_de_la_cabecera
+	if _cabecera.has_theme_stylebox_override(&"panel"):
+		var estilo := _cabecera.get_theme_stylebox(&"panel") as StyleBoxFlat
+		estilo.set_content_margin_all(_margen_de_la_cabecera())
+	var con_rol := not _subtitulo.text.is_empty() and _vista != Vista.MENU
+	_subtitulo.visible = con_rol and not dos
+
+
+## En dos columnas el celular no reserva una franja arriba para los botones táctiles: la X de salida
+## queda sobre la esquina de arriba de la lista y el botón del celular, sobre la de la cabecera. Sus
+## lugares y la hora van en el renglón de arriba de cada columna: la hora, en el de la lista o, con
+## el chat fijo, en el de la cabecera. Con otro diseño todo vuelve a la barra de estado de arriba.
+func _ubicar_la_hora_y_los_huecos_de_los_botones(dos: bool) -> void:
+	_hueco_de_la_salida.visible = dos
+	_hueco_del_celular.visible = dos
+	if not dos:
+		if _barra_de_estado.get_parent() != _contenido:
+			_barra_de_estado.reparent(_contenido, false)
+			_contenido.move_child(_barra_de_estado, 0)
+		return
+	var cabecera: Control = _cabecera.get_node("Fila")
+	var fila: Control = _fila_de_la_lista if _izquierda.visible else cabecera
+	if _hueco_de_la_salida.get_parent() != fila:
+		_hueco_de_la_salida.reparent(fila, false)
+		fila.move_child(_hueco_de_la_salida, 0)
+	if _barra_de_estado.get_parent() != fila:
+		_barra_de_estado.reparent(fila, false)
+	_hueco_del_celular.get_parent().move_child(_hueco_del_celular, -1)
+	_barra_de_estado.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+
 func _filtrar(busqueda: String) -> void:
 	if _bandeja == null:
 		return
+	if _en_dos_columnas():
+		_pintar_la_lista(busqueda, false)
+		return
 	_limpiar()
+	_agregar_las_filas(_mensajes, busqueda)
+	_scroll.scroll_vertical = 0
+
+
+## En dos columnas la lista tiene su propio historial: pintarla no toca el chat. Con
+## `conservar_lugar` sigue donde estaba, como al llegar un mensaje.
+func _pintar_la_lista(busqueda: String, conservar_lugar: bool) -> void:
+	if _bandeja == null or not _en_dos_columnas() or _vista == Vista.CHAT_FIJO:
+		return
+	var lugar := _scroll_de_la_lista.scroll_vertical
+	_vaciar(_filas)
+	_agregar_las_filas(_filas, busqueda)
+	_scroll_de_la_lista.scroll_vertical = 0
+	if conservar_lugar:
+		_conservar_el_lugar_de_la_lista.call_deferred(lugar)
+
+
+func _conservar_el_lugar_de_la_lista(lugar: int) -> void:
+	await get_tree().process_frame
+	_scroll_de_la_lista.scroll_vertical = lugar
+
+
+## Repinta las filas de la lista de dos columnas: llegó un mensaje, o cambió el chat abierto. Con el
+## dedo apoyado o con inercia espera a que termine. Con una sola columna no hace nada.
+func _actualizar_la_lista() -> void:
+	if not _en_dos_columnas() or _bandeja == null or not _telefono.is_visible_in_tree():
+		return
+	if _arrastrando or _inercia.en_curso():
+		_lista_pendiente = true
+		return
+	_pintar_la_lista(_busqueda.text, true)
+
+
+func _pintar_la_lista_pendiente() -> void:
+	if _lista_pendiente and not _arrastrando and not _inercia.en_curso():
+		_lista_pendiente = false
+		_actualizar_la_lista()
+
+
+func _agregar_las_filas(destino: Control, busqueda: String) -> void:
 	for conversacion in _bandeja.conversaciones():
 		if (
 			not busqueda.is_empty()
@@ -1146,10 +1567,9 @@ func _filtrar(busqueda: String) -> void:
 			resumen = (
 				_sin_etiquetas(mensajes[-1].texto) if not mensajes[-1].texto.is_empty() else FOTO
 			)
-		_mensajes.add_child(
-			_boton_de(conversacion, _bandeja.no_leidos(conversacion.interlocutor), resumen)
-		)
-	_scroll.scroll_vertical = 0
+		var marcada := conversacion.interlocutor == _abierto
+		var sin_leer := 0 if marcada else _bandeja.no_leidos(conversacion.interlocutor)
+		destino.add_child(_boton_de(conversacion, sin_leer, resumen, marcada))
 
 
 ## La vista previa es un `Label` y no interpreta BBCode: se quitan las etiquetas y queda el texto.
@@ -1168,14 +1588,20 @@ static func _sin_etiquetas(texto: String) -> String:
 	return limpio
 
 
-func _boton_de(conversacion: Conversacion, sin_leer: int, resumen: String) -> Button:
+func _boton_de(
+	conversacion: Conversacion, sin_leer: int, resumen: String, marcada: bool = false
+) -> Button:
 	var boton := Button.new()
 	boton.custom_minimum_size = Vector2(0, 132)
 	boton.tooltip_text = conversacion.nombre
-	boton.add_theme_stylebox_override("normal", _estilo(PAPEL, 8))
-	boton.add_theme_stylebox_override("hover", _estilo(Color("ebebeb"), 8))
+	boton.add_theme_stylebox_override("normal", _estilo(FILA_MARCADA if marcada else PAPEL, 8))
+	boton.add_theme_stylebox_override(
+		"hover", _estilo(FILA_MARCADA if marcada else Color("ebebeb"), 8)
+	)
 	boton.add_theme_stylebox_override("pressed", _estilo(Color("c8c8c8"), 8))
-	boton.add_theme_stylebox_override("focus", _estilo(Color("ebebeb"), 8))
+	boton.add_theme_stylebox_override(
+		"focus", _estilo(FILA_MARCADA if marcada else Color("ebebeb"), 8)
+	)
 	var fila := HBoxContainer.new()
 	fila.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fila.offset_left = 12
@@ -1213,8 +1639,18 @@ func _boton_de(conversacion: Conversacion, sin_leer: int, resumen: String) -> Bu
 		fila.add_child(badge)
 	var quien := conversacion.interlocutor
 	boton.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	boton.pressed.connect(func() -> void: chat_pedido.emit(quien))
+	boton.pressed.connect(func() -> void: _al_pedir_el_chat(quien))
 	return boton
+
+
+## En dos columnas la lista sigue a la vista con un chat abierto: tocar otra fila vuelve al menú y
+## abre el otro, como en vertical. Tocar la del chat abierto no hace nada.
+func _al_pedir_el_chat(quien: Conversacion.Interlocutor) -> void:
+	if _en_dos_columnas() and _vista == Vista.CHAT:
+		if quien == _abierto:
+			return
+		volver_pedido.emit()
+	chat_pedido.emit(quien)
 
 
 func _imagen_del_contacto(conversacion: Conversacion, menu: bool) -> Texture2D:
@@ -1277,7 +1713,7 @@ func _burbuja_de(mensaje: Mensaje, indice: int) -> PanelContainer:
 	if not mensaje.texto.is_empty():
 		var texto := _texto(mensaje.texto, TINTA, TAMANO_DEL_TEXTO)
 		texto.add_theme_constant_override("line_separation", INTERLINEADO)
-		texto.custom_minimum_size.x = _ancho_del_texto(mensaje.texto)
+		texto.set_meta(TEXTO_DE_LA_BURBUJA, mensaje.texto)
 		texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		if not mensaje.pista_del_tramo(mensaje.tramo_de_pista).is_empty():
 			texto.clear()
@@ -1364,20 +1800,50 @@ func _texto_de_la_captura(texto: String, zona: Rect2, tamano: int) -> Label:
 
 ## Los dos botones de una queja sin responder toman el lugar del campo del mensaje.
 func _ofrecer_las_respuestas(se_ofrecen: bool) -> void:
-	if is_instance_valid(_respuestas):
-		_pie.remove_child(_respuestas)
-		_respuestas.queue_free()
+	if is_instance_valid(_carril_de_respuestas):
+		_pie.remove_child(_carril_de_respuestas)
+		_carril_de_respuestas.queue_free()
 	_respuestas = null
-	_entrada.visible = not se_ofrecen
-	if not se_ofrecen:
+	_carril_de_respuestas = null
+	if se_ofrecen:
+		_carril_de_respuestas = ScrollContainer.new()
+		_carril_de_respuestas.name = "CarrilDeRespuestas"
+		ArrastreDeLista.en(_carril_de_respuestas, true)
+		_respuestas = BoxContainer.new()
+		_respuestas.name = "Respuestas"
+		_respuestas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_respuestas.add_theme_constant_override("separation", 10)
+		_respuestas.add_child(_boton_de_respuesta(TEXTO_DE_DAR_LA_RAZON, true, BURBUJA, PAPEL))
+		_respuestas.add_child(_boton_de_respuesta(TEXTO_DE_RECHAZAR, false, PAPEL, BURBUJA))
+		_carril_de_respuestas.add_child(_respuestas)
+		_pie.add_child(_carril_de_respuestas)
+		_pie.move_child(_carril_de_respuestas, 0)
+	_pintar_las_respuestas()
+	_pintar_la_entrada()
+
+
+## En dos columnas las respuestas van en un renglón, una al lado de la otra; si no entran, el
+## renglón se desplaza en horizontal y no crece en alto. Con otro diseño van una sobre otra.
+func _pintar_las_respuestas() -> void:
+	if not is_instance_valid(_respuestas):
 		return
-	_respuestas = VBoxContainer.new()
-	_respuestas.name = "Respuestas"
-	_respuestas.add_theme_constant_override("separation", 10)
-	_respuestas.add_child(_boton_de_respuesta(TEXTO_DE_DAR_LA_RAZON, true, BURBUJA, PAPEL))
-	_respuestas.add_child(_boton_de_respuesta(TEXTO_DE_RECHAZAR, false, PAPEL, BURBUJA))
-	_pie.add_child(_respuestas)
-	_pie.move_child(_respuestas, 0)
+	var en_fila := _en_dos_columnas()
+	_respuestas.vertical = not en_fila
+	_carril_de_respuestas.horizontal_scroll_mode = (
+		ScrollContainer.SCROLL_MODE_SHOW_NEVER if en_fila else ScrollContainer.SCROLL_MODE_DISABLED
+	)
+	_carril_de_respuestas.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	for boton: Node in _respuestas.get_children():
+		(boton as Button).size_flags_horizontal = (
+			Control.SIZE_EXPAND_FILL if en_fila else Control.SIZE_FILL
+		)
+
+
+## El campo del mensaje se ve cuando el pie no ofrece otra cosa. En dos columnas, donde el alto es
+## poco, una opción también lo reemplaza: el pie es un renglón.
+func _pintar_la_entrada() -> void:
+	var ocupado := is_instance_valid(_respuestas) or _chat_del_pedido
+	_entrada.visible = not ocupado and not (_en_dos_columnas() and opcion() != null)
 
 
 func _boton_de_respuesta(texto: String, da_la_razon: bool, fondo: Color, letra: Color) -> Button:
@@ -1400,15 +1866,15 @@ func _boton_de_respuesta(texto: String, da_la_razon: bool, fondo: Color, letra: 
 	return boton
 
 
-## El ancho que pide el texto en una línea, sin pasar del máximo: la burbuja se ajusta al texto.
-func _ancho_del_texto(texto: String) -> float:
+## El ancho que pide el texto en una línea con su letra, sin pasar del máximo: la burbuja se ajusta
+## al texto. En dos columnas el máximo es el ancho de las fotos, el de la columna del chat.
+func _ancho_del_texto(texto: String, tamano: int) -> float:
 	var ancho := 0.0
 	for linea: String in texto.replace("[b]", "").replace("[/b]", "").split("\n"):
-		var medida := _fuente_del_chat.get_string_size(
-			linea, HORIZONTAL_ALIGNMENT_LEFT, -1, TAMANO_DEL_TEXTO
-		)
+		var medida := _fuente_del_chat.get_string_size(linea, HORIZONTAL_ALIGNMENT_LEFT, -1, tamano)
 		ancho = maxf(ancho, medida.x)
-	return minf(ceilf(ancho) + 2.0, ANCHO_MAXIMO_DEL_TEXTO)
+	var maximo := _ancho_de_la_foto() if _en_dos_columnas() else ANCHO_MAXIMO_DEL_TEXTO
+	return minf(ceilf(ancho) + 2.0, maximo)
 
 
 func _agregar_la_flecha_del_campo() -> void:
@@ -1446,9 +1912,14 @@ func _agregar_la_funda() -> void:
 ## La barra de estado ocupa la fila de arriba del teléfono, sobre la cabecera.
 func _agregar_la_barra_de_estado() -> void:
 	_barra_de_estado = BarraDeEstadoDelCelular.new(_fuente_del_chat)
-	var contenido := _cabecera.get_parent()
-	contenido.add_child(_barra_de_estado)
-	contenido.move_child(_barra_de_estado, 0)
+	_contenido.add_child(_barra_de_estado)
+	_contenido.move_child(_barra_de_estado, 0)
+	_hueco_de_los_avisos = Control.new()
+	_hueco_de_los_avisos.name = "HuecoDeLosAvisos"
+	_hueco_de_los_avisos.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hueco_de_los_avisos.hide()
+	_contenido.add_child(_hueco_de_los_avisos)
+	_contenido.move_child(_hueco_de_los_avisos, 1)
 
 
 func _ordenar_el_historial() -> void:
@@ -1527,13 +1998,17 @@ func _limpiar() -> void:
 	_relleno = null
 	_historial.clear()
 	_burbujas.clear()
-	# Lo viejo espera su liberación dentro del árbol, en un nodo oculto: sacado del árbol y
-	# liberado al final del cuadro, cada mensaje que llega dejaba huérfano todo el chat anterior.
+	_vaciar(_mensajes)
+
+
+## Lo viejo espera su liberación dentro del árbol, en un nodo oculto: sacado del árbol y liberado
+## al final del cuadro, cada mensaje que llega dejaba huérfano todo el chat anterior.
+func _vaciar(contenedor: Node) -> void:
 	if _basurero == null:
 		_basurero = Control.new()
 		_basurero.visible = false
 		add_child(_basurero)
-	for viejo in _mensajes.get_children():
+	for viejo in contenedor.get_children():
 		viejo.reparent(_basurero, false)
 		viejo.queue_free()
 
@@ -1629,7 +2104,7 @@ func _pintar_el_pedido() -> void:
 	if _hacer_pedido == null:
 		return
 	var abierta := _chat_del_pedido and pedido != null and pedido.lista_abierta()
-	_entrada.visible = not _chat_del_pedido
+	_pintar_la_entrada()
 	_hacer_pedido.visible = _chat_del_pedido and not abierta
 	_enviar_pedido.visible = abierta
 	if abierta:
@@ -1639,6 +2114,7 @@ func _pintar_el_pedido() -> void:
 			_lista_del_pedido.armar(pedido, BURBUJA_PROPIA, TINTA, _fuente_del_chat)
 			_lista_del_pedido.seleccion_cambiada.connect(_pintar_el_pedido)
 			_mensajes.add_child(_lista_del_pedido)
+			_acomodar_a_la_orientacion(_lista_del_pedido)
 			_acomodar_la_lectura.call_deferred(true)
 		else:
 			_mensajes.move_child(_lista_del_pedido, _mensajes.get_child_count() - 1)

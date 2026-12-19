@@ -190,6 +190,11 @@ el sistema DEBE completarlo y arrancar el del gesto nuevo, sin saltear pantallas
 contenidos al terminar. «OK» NO DEBE mover ninguna pantalla: DEBE iniciar de inmediato la salida
 de BR-EMP-024.
 
+En vertical, deslizar el dedo sobre el recuadro del contenido hacia la izquierda DEBE hacer lo
+de «Siguiente», y hacia la derecha lo de «Volver». Sólo cuenta un gesto más horizontal que vertical
+que recorre al menos 44 puntos: el arrastre vertical sigue desplazando el texto. En la última
+pantalla, deslizar hacia la izquierda NO DEBE hacer nada: para terminar hay que elegir «OK».
+
 La navegación y el contador DEBEN permanecer fijos abajo, separados del contenido. «Volver»
 DEBE estar visible y deshabilitado en la primera pantalla. El contador DEBE indicar la pantalla
 actual sobre el total de esa jornada. En la última, «Siguiente» DEBE decir «OK»; retroceder DEBE
@@ -824,6 +829,16 @@ sólo queda la 1. DADO un movimiento a mitad de recorrido CUANDO se pausa 120 se
 reanuda ENTONCES las pantallas conservan su posición durante la pausa y continúan sin saltar al
 final. DADO la última pantalla CUANDO se elige «OK» ENTONCES no hay movimiento de pantallas y
 arranca la salida de BR-EMP-024.
+
+### AC-EMP-120 — Deslizar sobre el texto cambia de pantalla *(verifica BR-EMP-023)*
+
+DADO las instrucciones de la jornada 1 en la pantalla 1, en vertical, CUANDO se desliza sobre el
+recuadro hacia arriba ENTONCES sigue la 1. CUANDO se desliza hacia la izquierda ENTONCES la 2 entra
+desde la derecha, como con «Siguiente». CUANDO se desliza hacia la derecha ENTONCES la 1 entra
+desde la izquierda, como con «Volver», y en la 1 ese gesto no hace nada. DADO un gesto que no llega
+a 44 puntos a lo ancho, o que recorre tanto o más a lo alto, ENTONCES la pantalla no cambia. DADO la
+última pantalla CUANDO se desliza hacia la izquierda ENTONCES sigue la última y las instrucciones
+no terminan.
 
 ### AC-EMP-050 — Todas depende de lo declarado *(verifica BR-EMP-001)*
 

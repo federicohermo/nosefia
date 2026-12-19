@@ -48,6 +48,10 @@ const MARGEN := 24.0
 ## Lo que ocupan arriba los botones táctiles de las esquinas, como parte del lado corto de la
 ## pantalla: el más alto termina a 88 puntos de 430, más el aire.
 const FRANJA_DE_LAS_ESQUINAS := 96.0 / 430.0
+const GRUPO := &"pila_de_notificaciones"
+## Lo que en vertical empieza debajo de la pila: cuando la pila cambia de alto, se acomoda de nuevo.
+const GRUPO_DE_ABAJO := &"debajo_de_los_avisos"
+const METODO_DE_ABAJO := &"_al_cambiar_los_avisos"
 
 
 class AvisoEnPantalla:
@@ -78,14 +82,18 @@ var _entro := false
 var _salio := false
 var _avisando := false
 var _tactil := false
-## El margen de arriba que trae la escena.
+## Los márgenes de arriba y de los costados que trae la escena.
 var _arriba := 0.0
+var _costados := Vector2.ZERO
 ## El margen de arriba que piden los controles táctiles.
 var _pedido := 0.0
+var _pie_avisado := NAN
 
 
 func _ready() -> void:
+	add_to_group(GRUPO)
 	_arriba = _marco.offset_top
+	_costados = Vector2(_marco.offset_left, _marco.offset_right)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
 	_pila.sort_children.connect(_desplazar_carteles)
 	_ajustar_al_viewport()
@@ -97,6 +105,40 @@ func _process(delta: float) -> void:
 	_animar(delta)
 	_estado.avanzar(delta)
 	_pintar()
+	_avisar_el_pie()
+
+
+## Hasta dónde baja la pila en `pantalla`, en sus píxeles. Sin una pila en esa pantalla, cero.
+static func pie_en(pantalla: Vector2) -> float:
+	var hasta := 0.0
+	var arbol := Engine.get_main_loop() as SceneTree
+	for pila: PilaDeNotificaciones in arbol.get_nodes_in_group(GRUPO):
+		if pila.get_viewport().get_visible_rect().size == pantalla:
+			hasta = maxf(hasta, pila.pie())
+	return hasta
+
+
+## Hasta dónde baja lo que la pila ocupa, en píxeles de la pantalla: los carteles a la vista y los
+## que salen. Sin carteles no ocupa nada.
+func pie() -> float:
+	var hasta := 0.0
+	if not _activos.is_empty():
+		hasta = _pila.get_global_rect().end.y
+	for aviso: AvisoEnPantalla in _saliendo:
+		hasta = maxf(hasta, aviso.cartel.get_global_rect().end.y)
+	return hasta
+
+
+## En vertical lo de abajo empieza al pie de la pila: si cambió, se acomoda.
+func _avisar_el_pie() -> void:
+	var pantalla := get_viewport().get_visible_rect().size
+	if pantalla.x >= pantalla.y:
+		return
+	var hasta := pie()
+	if is_equal_approx(hasta, _pie_avisado):
+		return
+	_pie_avisado = hasta
+	get_tree().call_group(GRUPO_DE_ABAJO, METODO_DE_ABAJO)
 
 
 ## La pila empieza a `margen` píxeles del borde de arriba, o más abajo si la escena o las
@@ -312,6 +354,8 @@ func _ajustar_al_viewport() -> void:
 	var disponible := get_viewport().get_visible_rect().size
 	var referencia := LienzoDeManada.tamano_del_diseno(disponible)
 	var factor := minf(disponible.x / referencia.x, disponible.y / referencia.y)
+	if referencia == LienzoDeManada.TAMANO_VERTICAL:
+		factor = LienzoDelTelefono.escala_en(disponible)
 	_marco.scale = Vector2.ONE * factor
 	_tactil = DetectorDeModoDeEntrada.tactil_activo()
 	_ubicar()
@@ -319,29 +363,54 @@ func _ajustar_al_viewport() -> void:
 		_partir_el_texto(aviso.cartel)
 
 
-## El único que escribe dónde empieza la pila. En vertical o con los botones táctiles baja por
-## debajo de las esquinas.
+## El único que escribe dónde empieza la pila. Va adentro del área segura y, en vertical o con
+## los botones táctiles, baja por debajo de las esquinas y termina donde termina el celular. En
+## apaisado con los botones táctiles sube a la franja de arriba, a la izquierda del celular:
+## debajo está el contenido de los puestos.
 func _ubicar() -> void:
 	var disponible := get_viewport().get_visible_rect().size
 	var vertical := LienzoDeManada.tamano_del_diseno(disponible) == LienzoDeManada.TAMANO_VERTICAL
+	if _en_la_franja():
+		var zona := ControlesTactiles.zona_de_los_avisos(disponible)
+		_marco.offset_right = zona.end.x - disponible.x
+		_marco.offset_left = _marco.offset_right - (_costados.y - _costados.x)
+		_marco.position.y = zona.position.y
+		return
+	var segura := LienzoDeManada.area_segura(disponible)
 	var esquinas := 0.0
 	if _tactil or vertical:
 		esquinas = FRANJA_DE_LAS_ESQUINAS * minf(disponible.x, disponible.y)
-	_marco.position.y = maxf(_arriba, maxf(_pedido, esquinas))
+	var corrido := disponible.x - segura.end.x
+	if _tactil or vertical:
+		corrido = disponible.x - ControlesTactiles.zona_del_celular(disponible).end.x + _costados.y
+	_marco.offset_left = _costados.x - corrido
+	_marco.offset_right = _costados.y - corrido
+	_marco.position.y = maxf(
+		segura.position.y + _arriba, maxf(_pedido, segura.position.y + esquinas)
+	)
 
 
-## En vertical, el texto que no entra a lo ancho sigue en otro renglón.
+func _en_la_franja() -> bool:
+	var disponible := get_viewport().get_visible_rect().size
+	return _tactil and disponible.x >= disponible.y
+
+
+## En vertical o en la franja, el texto que no entra a lo ancho sigue en otro renglón.
 func _partir_el_texto(cartel: PanelContainer) -> void:
 	var disponible := get_viewport().get_visible_rect().size
 	var vertical := LienzoDeManada.tamano_del_diseno(disponible) == LienzoDeManada.TAMANO_VERTICAL
 	var simbolo := cartel.get_child(0).get_child(0) as Control
-	var libre := (disponible.x - 2.0 * MARGEN) / _marco.scale.x - _estilo.get_minimum_size().x
+	var segura := LienzoDeManada.area_segura(disponible)
+	var ancho := segura.size.x - 2.0 * MARGEN
+	if vertical:
+		ancho = ControlesTactiles.zona_del_celular(disponible).end.x - segura.position.x - MARGEN
+	if _en_la_franja():
+		ancho = ControlesTactiles.zona_de_los_avisos(disponible).size.x
+	var libre := ancho / _marco.scale.x - _estilo.get_minimum_size().x
 	libre -= simbolo.custom_minimum_size.x + SEPARACION_DEL_SIMBOLO
 	for etiqueta: Label in cartel.find_children("*", "Label", true, false):
 		if vertical:
-			etiqueta.add_theme_font_size_override(
-				"font_size", 50 if etiqueta.name == &"Titulo" else 48
-			)
+			etiqueta.add_theme_font_size_override("font_size", LienzoDelTelefono.LETRA_DE_LECTURA)
 		elif etiqueta.name == &"Titulo":
 			etiqueta.add_theme_font_size_override(
 				"font_size", roundi(_marco.get_theme_default_font_size() * PROPORCION_DEL_TITULO)
@@ -350,6 +419,6 @@ func _partir_el_texto(cartel: PanelContainer) -> void:
 			etiqueta.remove_theme_font_size_override("font_size")
 		etiqueta.autowrap_mode = TextServer.AUTOWRAP_OFF
 		etiqueta.custom_minimum_size.x = 0.0
-		if vertical and etiqueta.get_minimum_size().x > libre:
+		if (vertical or _en_la_franja()) and etiqueta.get_minimum_size().x > libre:
 			etiqueta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			etiqueta.custom_minimum_size.x = libre

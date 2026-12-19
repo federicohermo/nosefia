@@ -2,8 +2,12 @@
 ## acción, la pausa o la salida, el botón del celular y el deslizar que gira la vista.
 ##
 ## **No decide ninguna regla**: cada botón entrega la misma acción que el mouse, y quien ya la
-## atiende contesta. Van a las esquinas de la pantalla y no a las del lienzo centrado, así que no
+## atiende contesta. Van a las esquinas del área segura y no a las del lienzo centrado, así que no
 ## usan el marco de Manada: una unidad de este marco es un punto de una pantalla de 430 de alto.
+##
+## Siguen la guía de Apple para controles táctiles: la pausa y el celular arriba, los botones de
+## acción al alcance del pulgar derecho en su esquina, y el resto de la pantalla libre para mover
+## con el pulgar izquierdo y mirar con el derecho.
 class_name ControlesTactiles
 extends CanvasLayer
 
@@ -23,6 +27,9 @@ const ESQUINA_DE_LA_SALIDA := Vector2(22, 18)
 const ESQUINA_DEL_CELULAR := Vector2(22, 16)
 ## Lo que separa a los avisos del botón del celular.
 const AIRE_BAJO_EL_CELULAR := 8.0
+## En apaisado, lo más ancho que va un aviso a la izquierda del celular. El que no entra se corta
+## en renglones.
+const ANCHO_DE_LOS_AVISOS := 200.0
 const ESQUINA_DE_AGARRAR := Vector2(40, 146)
 const ESQUINA_DE_AGACHARSE := Vector2(154, 134)
 const ESQUINA_DE_EXAMINAR := Vector2(162, 16)
@@ -108,28 +115,91 @@ func _ready() -> void:
 ## Dónde queda la salida en una pantalla de `pantalla` píxeles.
 static func zona_de_la_salida(pantalla: Vector2) -> Rect2:
 	var unidad := unidad_de(pantalla)
-	return Rect2(ESQUINA_DE_LA_SALIDA * unidad, Vector2.ONE * LADO_DE_LA_SALIDA * unidad)
+	var esquina := LienzoDeManada.area_segura(pantalla).position + ESQUINA_DE_LA_SALIDA * unidad
+	return Rect2(esquina, Vector2.ONE * LADO_DE_LA_SALIDA * unidad)
+
+
+## El botón del celular, en píxeles de `pantalla`.
+static func zona_del_celular(pantalla: Vector2) -> Rect2:
+	var unidad := unidad_de(pantalla)
+	var lado := PantallaDelCelular.LADO_DEL_BOTON * unidad
+	var segura := LienzoDeManada.area_segura(pantalla)
+	return Rect2(
+		segura.end.x - ESQUINA_DEL_CELULAR.x * unidad - lado,
+		segura.position.y + ESQUINA_DEL_CELULAR.y * unidad,
+		lado,
+		lado
+	)
 
 
 ## La franja de arriba en una pantalla de `pantalla` píxeles: de borde a borde, hasta el pie de la
 ## salida y del celular apretados. Ningún texto ni puesto va debajo.
 static func franja_de_arriba(pantalla: Vector2) -> Rect2:
-	var pie := (
+	var segura := LienzoDeManada.area_segura(pantalla)
+	var pie := segura.position.y + _alto_de_la_franja() * unidad_de(pantalla)
+	return Rect2(0.0, 0.0, pantalla.x, pie)
+
+
+## La franja de arriba de los puestos y del celular. En vertical llega también al pie de la pila de
+## avisos, que baja desde el celular: ningún aviso tapa su encabezado.
+static func franja_con_los_avisos(pantalla: Vector2) -> Rect2:
+	var franja := franja_de_arriba(pantalla)
+	if pantalla.x < pantalla.y:
+		franja.end.y = maxf(franja.end.y, PilaDeNotificaciones.pie_en(pantalla))
+	return franja
+
+
+## Dónde van los avisos en apaisado, en píxeles de `pantalla`: en la franja de arriba, a la
+## izquierda del celular y sin llegar a la salida.
+static func zona_de_los_avisos(pantalla: Vector2) -> Rect2:
+	var unidad := unidad_de(pantalla)
+	var celular := zona_del_celular(pantalla)
+	var derecha := celular.position.x - AIRE_BAJO_EL_CELULAR * unidad
+	var izquierda := maxf(
+		zona_de_la_salida(pantalla).end.x + AIRE_BAJO_EL_CELULAR * unidad,
+		derecha - ANCHO_DE_LOS_AVISOS * unidad
+	)
+	return Rect2(izquierda, celular.position.y, derecha - izquierda, celular.size.y)
+
+
+## Dónde va el centro de DESLIZAR en un área segura `segura`, medida en puntos del diseño. Del
+## lado de mirar y fuera del alcance de los avisos, que bajan desde el celular, y de los diálogos,
+## que suben desde el pie de la zona libre. En vertical, por encima del abanico; en apaisado, en la
+## mitad derecha de la zona libre, entre el pie de los avisos y el techo del diálogo más largo.
+static func centro_de_la_indicacion(segura: Rect2, vertical: bool) -> Vector2:
+	if vertical:
+		return Vector2(segura.end.x - segura.size.x * 0.25, segura.end.y - 274.0)
+	var libre := LIBRE_EN_APAISADO
+	var arriba := segura.position.y + _alto_de_la_franja()
+	var zona := Rect2(
+		segura.position.x + libre.x,
+		arriba,
+		segura.size.x - libre.x - libre.y,
+		segura.end.y - libre.z - arriba
+	)
+	return zona.position + zona.size * Vector2(0.7, 0.35)
+
+
+static func _alto_de_la_franja() -> float:
+	return (
 		maxf(
 			ESQUINA_DE_LA_SALIDA.y + LADO_DE_LA_SALIDA,
 			ESQUINA_DEL_CELULAR.y + PantallaDelCelular.LADO_DEL_BOTON
 		)
 		+ REALCE
 	)
-	return Rect2(0.0, 0.0, pantalla.x, pie * unidad_de(pantalla))
 
 
-## Lo que dejan libre la franja de arriba y los botones de acción, en píxeles de `pantalla`.
+## Lo que dejan libre la franja de arriba y los botones de acción, adentro del área segura, en
+## píxeles de `pantalla`.
 static func zona_libre(pantalla: Vector2) -> Rect2:
 	var libre := LIBRE_EN_VERTICAL if pantalla.x < pantalla.y else LIBRE_EN_APAISADO
 	libre *= unidad_de(pantalla)
+	var segura := LienzoDeManada.area_segura(pantalla)
 	var arriba := franja_de_arriba(pantalla).end.y
-	return Rect2(libre.x, arriba, pantalla.x - libre.x - libre.y, pantalla.y - libre.z - arriba)
+	var izquierda := segura.position.x + libre.x
+	var derecha := segura.end.x - libre.y
+	return Rect2(izquierda, arriba, derecha - izquierda, segura.end.y - libre.z - arriba)
 
 
 ## Los píxeles de un punto del diseño de los controles en una pantalla de `pantalla` píxeles.
@@ -409,17 +479,21 @@ func _ofrecido(metodo: StringName) -> bool:
 	return false
 
 
+## El marco cubre la pantalla entera, para que el dedo apoye en cualquier lado; los botones van
+## a las esquinas de `segura`, el área segura en unidades del marco.
 func _acomodar(pantalla: Vector2) -> void:
 	_pantalla = pantalla
 	var unidad := unidad_de(pantalla)
 	_marco.scale = Vector2.ONE * unidad
 	_marco.size = pantalla / unidad
-	var lienzo := _marco.size
-	var vertical := lienzo.x < lienzo.y
-	_controles[SALIDA].position = ESQUINA_DE_LA_SALIDA
+	var area := LienzoDeManada.area_segura(pantalla)
+	var segura := Rect2(area.position / unidad, area.size / unidad)
+	var vertical := pantalla.x < pantalla.y
+	_controles[SALIDA].position = segura.position + ESQUINA_DE_LA_SALIDA
 	var celular := _controles[CELULAR]
 	celular.position = Vector2(
-		lienzo.x - ESQUINA_DEL_CELULAR.x - celular.size.x, ESQUINA_DEL_CELULAR.y
+		segura.end.x - ESQUINA_DEL_CELULAR.x - celular.size.x,
+		segura.position.y + ESQUINA_DEL_CELULAR.y
 	)
 	var esquinas := {
 		AGARRAR: ESQUINA_DE_AGARRAR,
@@ -429,23 +503,16 @@ func _acomodar(pantalla: Vector2) -> void:
 	}
 	for nombre: StringName in esquinas:
 		var control := _controles[nombre]
-		control.position = lienzo - (esquinas[nombre] as Vector2) - control.size
-	_acomodar_la_indicacion(vertical)
+		control.position = segura.end - (esquinas[nombre] as Vector2) - control.size
+	_acomodar_la_indicacion(vertical, segura)
 	_celular.zona_del_boton = Rect2(celular.position * unidad, celular.size * unidad)
 	_avisos.bajar((celular.position.y + celular.size.y + AIRE_BAJO_EL_CELULAR) * unidad)
 	_hud.dejar_libres_los_controles(zona_libre(pantalla), pantalla, unidad)
 
 
-## En vertical, por encima del abanico.
-func _acomodar_la_indicacion(vertical: bool) -> void:
-	var lienzo := _marco.size
+func _acomodar_la_indicacion(vertical: bool, segura: Rect2) -> void:
 	_deslizar.reset_size()
-	var centro := (
-		Vector2(lienzo.x * 0.75, lienzo.y - 274.0)
-		if vertical
-		else Vector2(lienzo.x / 2.0 + 206.0, lienzo.y / 2.0 - 81.0)
-	)
-	_deslizar.position = centro - _deslizar.size / 2.0
+	_deslizar.position = centro_de_la_indicacion(segura, vertical) - _deslizar.size / 2.0
 
 
 func _armar() -> void:

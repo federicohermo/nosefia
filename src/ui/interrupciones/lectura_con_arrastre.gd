@@ -4,6 +4,9 @@
 ## sigue. Con la hoja ya subida, el borde de arriba se funde igual, y no corta un renglón seco.
 extends Control
 
+## El dedo se levantó, a `recorrido` de donde se apoyó.
+signal soltado(recorrido: Vector2)
+
 const Inercia := preload("res://src/dominio/investigacion/inercia_del_arrastre.gd")
 const ALTO_DEL_FUNDIDO := 160.0
 
@@ -16,7 +19,14 @@ var fondo := Color.BLACK:
 		fondo = nuevo
 		_degrade.set_color(0, Color(fondo, 0.0))
 		_degrade.set_color(1, fondo)
+## Lo que miden los fundidos de arriba y de abajo. Una ventana baja los achica para no tapar lo que
+## se lee.
+var alto_del_fundido := ALTO_DEL_FUNDIDO:
+	set(nuevo):
+		alto_del_fundido = nuevo
+		_sombrear()
 var _dedo := -1
+var _apoyo := Vector2.ZERO
 var _inercia := Inercia.new()
 var _degrade := Gradient.new()
 var _arriba: TextureRect
@@ -63,18 +73,21 @@ func sigue_abajo() -> bool:
 
 
 func _gui_input(evento: InputEvent) -> void:
-	if hoja == null or hoja.size.y <= size.y:
+	if hoja == null:
 		return
 	var ahora := Time.get_ticks_usec() / 1000000.0
 	if evento is InputEventScreenTouch:
 		var toque := evento as InputEventScreenTouch
 		if toque.pressed and _dedo == -1:
 			_dedo = toque.index
+			_apoyo = toque.position
 			_inercia.detener()
 		elif not toque.pressed and toque.index == _dedo:
 			_dedo = -1
 			_inercia.soltar(ahora)
 			set_process(not toque.canceled and _inercia.en_curso())
+			if not toque.canceled:
+				soltado.emit(toque.position - _apoyo)
 		accept_event()
 	elif evento is InputEventScreenDrag and evento.index == _dedo:
 		var paso := (evento as InputEventScreenDrag).relative.y
@@ -101,8 +114,8 @@ func _sombrear() -> void:
 	if hoja == null:
 		return
 	_abajo.visible = sigue_abajo()
-	_abajo.position = Vector2(0, size.y - ALTO_DEL_FUNDIDO)
+	_abajo.position = Vector2(0, size.y - alto_del_fundido)
 	_arriba.visible = hoja.position.y < -1.0
 	for fundido: TextureRect in [_arriba, _abajo]:
-		fundido.size = Vector2(size.x, ALTO_DEL_FUNDIDO)
+		fundido.size = Vector2(size.x, alto_del_fundido)
 		move_child(fundido, -1)
