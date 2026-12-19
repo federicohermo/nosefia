@@ -708,7 +708,7 @@ func _devolver_objeto_cancelado(nodo: Node3D) -> void:
 	var ubicacion_valida := (
 		(tiene_pose_previa and _pose_de_cancelacion_valida(cuerpo, pose_previa, mascara))
 		or _pose_de_cancelacion_valida(cuerpo, origen, mascara)
-		or _buscar_pose_libre_para_cancelar(cuerpo, origen, mascara)
+		or _buscar_pose_libre_para_cancelar(cuerpo, origen, mascara, tiene_pose_previa, pose_previa)
 	)
 	if ubicacion_valida:
 		cuerpo.collision_layer = capa
@@ -719,6 +719,9 @@ func _devolver_objeto_cancelado(nodo: Node3D) -> void:
 		else:
 			cuerpo.freeze = congelado_origen
 	else:
+		push_error(
+			"No se encontró apoyo libre para devolver %s tras cancelar el agarre" % cuerpo.name
+		)
 		cuerpo.collision_layer = 0
 		cuerpo.collision_mask = 0
 		cuerpo.freeze = true
@@ -726,11 +729,11 @@ func _devolver_objeto_cancelado(nodo: Node3D) -> void:
 
 
 func _pose_de_cancelacion_valida(cuerpo: RigidBody3D, pose: Transform3D, mascara: int) -> bool:
+	var antes := cuerpo.global_transform
 	cuerpo.global_transform = pose
 	var formas := _formas_de(cuerpo)
 	if formas.is_empty():
-		return false
-	if not _volumen_libre_para_cancelar(cuerpo, formas, mascara, ReglasDeLosObjetos.ROCE):
+		cuerpo.global_transform = antes
 		return false
 	var limites := _limites_de(cuerpo, formas)
 	var base_centro := (
@@ -739,20 +742,27 @@ func _pose_de_cancelacion_valida(cuerpo: RigidBody3D, pose: Transform3D, mascara
 	)
 	var espacio := get_world_3d().direct_space_state
 	var rayo := PhysicsRayQueryParameters3D.create(
-		base_centro + Vector3.UP * (ReglasDeLosObjetos.ROCE + 0.05),
+		base_centro + Vector3.UP * (ReglasDeLosObjetos.ROCE + 0.01),
 		base_centro + Vector3.DOWN * (ReglasDeLosObjetos.ROCE + 0.05),
 		mascara,
 		[cuerpo.get_rid(), get_rid()]
 	)
 	var apoyo := espacio.intersect_ray(rayo)
-	return (
-		not apoyo.is_empty()
-		and ReglasDeLosObjetos.admite_lo_soltado(apoyo["normal"].y, _datos_de(apoyo["collider"]))
-	)
+	if (
+		apoyo.is_empty()
+		or not ReglasDeLosObjetos.admite_lo_soltado(apoyo["normal"].y, _datos_de(apoyo["collider"]))
+	):
+		cuerpo.global_transform = antes
+		return false
+	cuerpo.global_position.y += (apoyo["position"].y + ReglasDeLosObjetos.ROCE) - base_centro.y
+	if not _volumen_libre_para_cancelar(cuerpo, formas, mascara):
+		cuerpo.global_transform = antes
+		return false
+	return true
 
 
 func _volumen_libre_para_cancelar(
-	cuerpo: RigidBody3D, formas: Array[CollisionShape3D], mascara: int, elevacion: float
+	cuerpo: RigidBody3D, formas: Array[CollisionShape3D], mascara: int
 ) -> bool:
 	var espacio := get_world_3d().direct_space_state
 	var excluidos: Array[RID] = [cuerpo.get_rid()]
@@ -761,7 +771,6 @@ func _volumen_libre_para_cancelar(
 		var consulta := PhysicsShapeQueryParameters3D.new()
 		consulta.shape = forma.shape
 		consulta.transform = forma.global_transform
-		consulta.transform.origin.y += elevacion
 		consulta.collision_mask = mascara_consulta
 		consulta.exclude = excluidos
 		if not espacio.intersect_shape(consulta, 1).is_empty() or _ocupa_una_reserva(forma):
@@ -770,7 +779,11 @@ func _volumen_libre_para_cancelar(
 
 
 func _buscar_pose_libre_para_cancelar(
-	cuerpo: RigidBody3D, origen: Transform3D, mascara: int
+	cuerpo: RigidBody3D,
+	origen: Transform3D,
+	mascara: int,
+	tiene_pose_previa: bool,
+	pose_previa: Transform3D
 ) -> bool:
 	var formas := _formas_de(cuerpo)
 	if formas.is_empty():
@@ -778,6 +791,33 @@ func _buscar_pose_libre_para_cancelar(
 	var antes := cuerpo.global_transform
 	cuerpo.global_basis = _derecho(origen.basis)
 	var limites := _limites_de(cuerpo, formas)
+	var centros: Array[Vector3] = []
+	if tiene_pose_previa:
+		centros.append(pose_previa.origin)
+	if centros.is_empty() or not centros[0].is_equal_approx(origen.origin):
+		centros.append(origen.origin)
+	centros.append(global_position)
+	var lados := maxi(ReglasDeLosObjetos.LADOS_ALREDEDOR, 12)
+	if _probar_anillos_de_cancelacion(cuerpo, formas, limites, centros, lados, 8, mascara, false):
+		return true
+	if _probar_anillos_de_cancelacion(
+		cuerpo, formas, limites, centros, maxi(lados, 16), 24, mascara, true
+	):
+		return true
+	cuerpo.global_transform = antes
+	return false
+
+
+func _probar_anillos_de_cancelacion(
+	cuerpo: RigidBody3D,
+	formas: Array[CollisionShape3D],
+	limites: AABB,
+	centros: Array[Vector3],
+	lados: int,
+	anillos: int,
+	mascara: int,
+	ignorar_muros: bool
+) -> bool:
 	var espacio := get_world_3d().direct_space_state
 	var radio_base := (
 		Vector2(limites.size.x, limites.size.z).length() * 0.5 + ReglasDeLosObjetos.ROCE
@@ -785,41 +825,90 @@ func _buscar_pose_libre_para_cancelar(
 	var paso_radio := maxf(maxf(limites.size.x, limites.size.z) * 0.5, 0.25)
 	var centro_limites := limites.get_center()
 	var excluidos: Array[RID] = [cuerpo.get_rid(), get_rid()]
-	var lados := maxi(ReglasDeLosObjetos.LADOS_ALREDEDOR, 12)
-	for centro: Vector3 in [origen.origin, global_position]:
-		for anillo in range(1, 9):
+	var alto := maxf(limites.size.y, 0.5)
+	for centro: Vector3 in centros:
+		for anillo in range(1, anillos + 1):
 			var radio := radio_base + paso_radio * (anillo - 1)
-			var lugares := LugaresDelPiso.alrededor(
-				espacio,
-				centro,
-				frente(),
-				radio,
-				limites.size.y,
-				ReglasDeLosObjetos.CAIDA_HASTA_EL_PISO,
-				lados,
-				mascara,
-				excluidos
+			var lugares := (
+				_lugares_de_apoyo_sin_muro(
+					espacio,
+					centro,
+					frente(),
+					radio,
+					alto,
+					ReglasDeLosObjetos.CAIDA_HASTA_EL_PISO,
+					lados,
+					mascara,
+					excluidos
+				)
+				if ignorar_muros
+				else LugaresDelPiso.alrededor(
+					espacio,
+					centro,
+					frente(),
+					radio,
+					limites.size.y,
+					ReglasDeLosObjetos.CAIDA_HASTA_EL_PISO,
+					lados,
+					mascara,
+					excluidos
+				)
 			)
 			for punto: Vector3 in lugares:
-				if not _apoyo_admite_en(espacio, punto, mascara, excluidos):
+				var golpe := _apoyo_en(espacio, punto, mascara, excluidos)
+				if golpe.is_empty():
 					continue
 				cuerpo.global_position = (
 					punto
 					+ Vector3(
 						-centro_limites.x,
-						ReglasDeLosObjetos.ROCE - limites.position.y,
+						(
+							golpe["position"].y
+							- punto.y
+							+ ReglasDeLosObjetos.ROCE
+							- limites.position.y
+						),
 						-centro_limites.z
 					)
 				)
-				if _volumen_libre_para_cancelar(cuerpo, formas, mascara, 0.0):
+				if _volumen_libre_para_cancelar(cuerpo, formas, mascara):
 					return true
-	cuerpo.global_transform = antes
 	return false
 
 
-func _apoyo_admite_en(
+func _lugares_de_apoyo_sin_muro(
+	espacio: PhysicsDirectSpaceState3D,
+	centro: Vector3,
+	adelante: Vector3,
+	radio: float,
+	alto: float,
+	caida: float,
+	lados: int,
+	mascara: int,
+	excluidos: Array[RID]
+) -> Array[Vector3]:
+	var lugares: Array[Vector3] = []
+	for lado in lados:
+		var vuelta := Basis(Vector3.UP, TAU * lado / lados)
+		var costado := centro + vuelta * (adelante * radio)
+		var consulta := PhysicsRayQueryParameters3D.create(
+			costado + Vector3.UP * alto, costado + Vector3.DOWN * caida, mascara
+		)
+		consulta.exclude = excluidos
+		var golpe := espacio.intersect_ray(consulta)
+		if golpe.is_empty() or not ReglasDeLosObjetos.se_puede_apoyar_en(golpe["normal"].y):
+			continue
+		if not ReglasDeLosObjetos.admite_lo_soltado(
+			golpe["normal"].y, _datos_de(golpe["collider"])
+		):
+			continue
+		lugares.append(golpe["position"])
+	return lugares
+
+
+func _apoyo_en(
 	espacio: PhysicsDirectSpaceState3D, punto: Vector3, mascara: int, excluidos: Array[RID]
-) -> bool:
+) -> Dictionary:
 	var consulta := PhysicsRayQueryParameters3D.create(
 		punto + Vector3.UP * (ReglasDeLosObjetos.ROCE + 0.02),
 		punto - Vector3.UP * (ReglasDeLosObjetos.ROCE + 0.02),
@@ -827,10 +916,12 @@ func _apoyo_admite_en(
 		excluidos
 	)
 	var apoyo := espacio.intersect_ray(consulta)
-	return (
-		not apoyo.is_empty()
-		and ReglasDeLosObjetos.admite_lo_soltado(apoyo["normal"].y, _datos_de(apoyo["collider"]))
-	)
+	if (
+		apoyo.is_empty()
+		or not ReglasDeLosObjetos.admite_lo_soltado(apoyo["normal"].y, _datos_de(apoyo["collider"]))
+	):
+		return {}
+	return apoyo
 
 
 func _acomodar_util_en_vista_actual(delta: float = -1.0) -> bool:
