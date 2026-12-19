@@ -6,6 +6,7 @@ signal encogida
 const Gotas := preload("res://src/escenas/objetos/gotas_del_balde.gd")
 const Ondas := preload("res://src/escenas/objetos/ondas_del_balde.gd")
 const ASPECTO_VISIBLE := preload("res://src/escenas/objetos/agua_y_manchas.gdshader")
+const CHARCO_DE_AGUA := preload("res://src/escenas/objetos/charcos_temporales.gdshader")
 const GUIA_DE_MANCHAS := preload(
 	"res://assets/models/SEPT_JUEGOS_PROTOTIPO_Guía de jabones y manchas copy.png"
 )
@@ -122,9 +123,13 @@ func pintar(color: Color) -> void:
 	if color == color_de_la_superficie():
 		return
 	if material_override is ShaderMaterial:
+		var mat := material_override as ShaderMaterial
+		if mat.shader == CHARCO_DE_AGUA:
+			mat.set_shader_parameter("color", color)
+			return
 		var densidad := _densidad_visual(color)
-		(material_override as ShaderMaterial).set_shader_parameter("color_del_agua", color)
-		(material_override as ShaderMaterial).set_shader_parameter("densidad_de_solucion", densidad)
+		mat.set_shader_parameter("color_del_agua", color)
+		mat.set_shader_parameter("densidad_de_solucion", densidad)
 		if _pintura_de_gotas != null:
 			_pintura_de_gotas.albedo_color = color
 	else:
@@ -251,9 +256,26 @@ func configurar_mancha(tipo: ReglasDeLaLimpieza.TipoDeMancha, acuosa: bool) -> v
 	pintura.set_shader_parameter("transparencia", 0.55 if acuosa else 1.0)
 
 
+## Usa exactamente el mismo shader orgánico de los charcos de agua, teñido del líquido derramado.
+func configurar_derrame(color: Color, fase: float) -> void:
+	var pintura := material_override as ShaderMaterial
+	if pintura == null or pintura.shader != CHARCO_DE_AGUA:
+		pintura = ShaderMaterial.new()
+		pintura.shader = CHARCO_DE_AGUA
+		material_override = pintura
+	pintura.set_shader_parameter("color", color)
+	pintura.set_shader_parameter("opacidad", 1.0)
+	pintura.set_shader_parameter("expansion", 1.0)
+	pintura.set_shader_parameter("fase", fase)
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 func color_de_la_superficie() -> Color:
 	if material_override is ShaderMaterial:
-		return (material_override as ShaderMaterial).get_shader_parameter("color_del_agua")
+		var mat := material_override as ShaderMaterial
+		if mat.shader == CHARCO_DE_AGUA:
+			return mat.get_shader_parameter("color")
+		return mat.get_shader_parameter("color_del_agua")
 	return (material_override as StandardMaterial3D).albedo_color
 
 

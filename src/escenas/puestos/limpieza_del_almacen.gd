@@ -164,7 +164,7 @@ func crear_derrame_en(
 		mancha_nodo = ESCENA_DE_MANCHA.instantiate() as ManchaQueSeVe
 		mancha_nodo.lugar = lugar
 		mancha_nodo.acuosa = true
-		mancha_nodo.escala_visual = 1.0
+		mancha_nodo.escala_visual = 1.25
 		add_child(mancha_nodo)
 		_derrames_dinamicos[lugar] = mancha_nodo
 	mancha_nodo.global_position = origen_piso
@@ -261,27 +261,31 @@ func _lanzar_salpicadura_y_restos(
 	var cant_restos: int = 9 if es_vidrio else 5
 	for i: int in range(cant_restos):
 		var fragmento := MeshInstance3D.new()
-		var caja := BoxMesh.new()
-		caja.size = (
-			Vector3(
-				rng.randf_range(0.022, 0.058),
-				rng.randf_range(0.004, 0.009),
-				rng.randf_range(0.018, 0.048)
+		if es_vidrio:
+			var prisma := PrismMesh.new()
+			prisma.left_to_right = rng.randf_range(0.2, 0.8)
+			prisma.size = Vector3(
+				rng.randf_range(0.024, 0.062),
+				rng.randf_range(0.020, 0.052),
+				rng.randf_range(0.004, 0.008)
 			)
-			if es_vidrio
-			else Vector3(
+			fragmento.mesh = prisma
+		else:
+			var caja := BoxMesh.new()
+			caja.size = Vector3(
 				rng.randf_range(0.04, 0.08),
 				rng.randf_range(0.006, 0.015),
 				rng.randf_range(0.03, 0.06)
 			)
-		)
-		fragmento.mesh = caja
+			fragmento.mesh = caja
 		fragmento.material_override = mat_resto
 		fragmento.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		grupo_restos.add_child(fragmento)
 		fragmento.global_position = origen_impacto
 		fragmento.rotation = Vector3(
-			rng.randf_range(-0.4, 0.4), rng.randf_range(0.0, TAU), rng.randf_range(-0.4, 0.4)
+			PI * 0.5 if es_vidrio else rng.randf_range(-0.4, 0.4),
+			rng.randf_range(0.0, TAU),
+			rng.randf_range(-0.2, 0.2)
 		)
 		var ang: float = rng.randf_range(0.0, TAU)
 		var vel_h: float = rng.randf_range(0.6, 1.9)
@@ -296,6 +300,7 @@ func _lanzar_salpicadura_y_restos(
 					"vida": 1.2,
 					"persistir": true,
 					"rebotado": false,
+					"plano_x": PI * 0.5 if es_vidrio else 0.0,
 				}
 			)
 		)
@@ -324,7 +329,7 @@ func _avanzar_salpicaduras(delta: float) -> void:
 				vel = Vector3.ZERO
 				if persistir:
 					nodo.global_position = pos
-					nodo.rotation.x = 0.0
+					nodo.rotation.x = float(item.get("plano_x", 0.0))
 					nodo.rotation.z = 0.0
 					continue
 				else:
