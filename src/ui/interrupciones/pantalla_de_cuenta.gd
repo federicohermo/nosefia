@@ -60,21 +60,12 @@ const LARGO_MAXIMO_DEL_CODIGO := 12
 ## En segundos: cuánto tarda la columna en aparecer al cambiar de paso, y la pantalla en irse.
 const DURACION_DE_LA_TRANSICION := 0.2
 
-## Dónde va la columna, en píxeles del lienzo. Alta, el teclado del sistema no la tapa.
+## Dónde va la columna en apaisado, en píxeles del lienzo. Alta, el teclado del sistema no la
+## tapa. En vertical la declara la escena, debajo del título, y el bloque entero va centrado.
 const COSTADO_DE_LA_COLUMNA := 560.0
-const COSTADO_DE_LA_COLUMNA_VERTICAL := 40.0
 const TECHO_DE_LA_COLUMNA := 300.0
 const TECHO_CON_TECLADO := 140.0
-const TECHO_DE_LA_COLUMNA_VERTICAL := 164.0
 const ALTO_DE_LA_COLUMNA := 460.0
-## Sin campo, la columna va centrada entre el título y «Volver»: es lo que ocupa el pie del
-## vertical.
-const PIE_DE_LA_COLUMNA_VERTICAL := 270.0
-## Las medidas del diseño vertical, en píxeles de su lienzo.
-const TAMANO_DEL_CONTROL_VERTICAL := Vector2(0, 140)
-const TAMANO_DE_VOLVER_VERTICAL := Vector2(0, 144)
-const LETRA_VERTICAL := 52
-const LETRA_DEL_TITULO_VERTICAL := 68
 
 @export var _marco: Control
 @export var _titulo: Label
@@ -134,7 +125,8 @@ func _ready() -> void:
 	_local.pressed.connect(_al_elegir.bind(_local, true))
 	_nube.pressed.connect(_al_elegir.bind(_nube, false))
 	set_process(false)
-	LienzoDeManada.admitir_vertical(_marco)
+	_columna.minimum_size_changed.connect(_centrar_el_bloque)
+	LienzoDeManada.admitir_diseno_tactil(_marco)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
 	_ajustar_al_viewport()
 
@@ -444,51 +436,53 @@ func _al_elegir(boton: Button, conservar_la_local: bool) -> void:
 
 func _ajustar_al_viewport() -> void:
 	var disponible := get_viewport().get_visible_rect().size
-	MarcoDeMenu.ajustar(_marco, disponible)
+	var letra := LienzoDelTelefono.LETRA_DE_LECTURA
+	var tocable := Vector2(0, LienzoDelTelefono.LADO_TOCABLE)
 	for control: Control in _columna.get_children():
-		var alto := Vector2.ZERO if control is Label else TAMANO_DEL_CONTROL_VERTICAL
-		LienzoDeManada.agrandar_en_vertical(control, disponible, alto, LETRA_VERTICAL)
-	LienzoDeManada.agrandar_en_vertical(
-		_volver, disponible, TAMANO_DE_VOLVER_VERTICAL, LETRA_DEL_TITULO_VERTICAL
-	)
-	LienzoDeManada.agrandar_en_vertical(
-		_titulo, disponible, Vector2.ZERO, LETRA_DEL_TITULO_VERTICAL
+		var alto := Vector2.ZERO if control is Label else tocable
+		LienzoDeManada.agrandar_al_tacto(control, disponible, alto, letra)
+	LienzoDeManada.agrandar_al_tacto(_volver, disponible, tocable, letra)
+	LienzoDeManada.agrandar_al_tacto(
+		_titulo, disponible, Vector2.ZERO, LienzoDelTelefono.LETRA_DE_TITULO
 	)
 	_acomodar_la_columna()
 
 
-## Mientras se pide el email o el código, la columna sube en vertical y al jugar con el dedo: el
-## teclado del sistema ocupa la parte de abajo. No depende del foco: apretar el botón se lo quita
-## al campo, y la columna se movería bajo el dedo.
+## Mientras se pide el email o el código, la columna sube al jugar con el dedo: el teclado del
+## sistema ocupa la parte de abajo. No depende del foco: apretar el botón se lo quita al campo, y
+## la columna se movería bajo el dedo.
 func _acomodar_la_columna() -> void:
 	var disponible := get_viewport().get_visible_rect().size
-	var vertical := LienzoDeManada.tamano_del_diseno(disponible) == LienzoDeManada.TAMANO_VERTICAL
+	var vertical := LienzoDelTelefono.con_diseno_tactil(disponible)
 	_mensaje.horizontal_alignment = (
 		HORIZONTAL_ALIGNMENT_LEFT if vertical else HORIZONTAL_ALIGNMENT_CENTER
 	)
 	_cuenta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if vertical else TextServer.AUTOWRAP_OFF
-	var costado := COSTADO_DE_LA_COLUMNA_VERTICAL if vertical else COSTADO_DE_LA_COLUMNA
-	var techo := TECHO_DE_LA_COLUMNA
+	MarcoDeMenu.ajustar(_marco, disponible, false)
+	if LienzoDelTelefono.es_apaisada_tactil(disponible):
+		MarcoDeMenu.alojar_volver_en_el_pie(_marco, _volver)
+		_columna.offset_top = MarcoDeMenu.ARRIBA_CON_SOLAPA
+		_columna.offset_bottom = MarcoDeMenu.ARRIBA_CON_SOLAPA
 	if vertical:
-		techo = (
-			TECHO_DE_LA_COLUMNA_VERTICAL
-			if _campo.visible
-			else maxf(
-				TECHO_DE_LA_COLUMNA_VERTICAL,
-				(
-					(
-						TECHO_DE_LA_COLUMNA_VERTICAL
-						+ _marco.size.y
-						- PIE_DE_LA_COLUMNA_VERTICAL
-						- _columna.get_combined_minimum_size().y
-					)
-					/ 2.0
-				)
-			)
-		)
-	elif _campo.visible and DetectorDeModoDeEntrada.tactil_activo():
+		_centrar_el_bloque()
+		return
+	var techo := TECHO_DE_LA_COLUMNA
+	if _campo.visible and DetectorDeModoDeEntrada.tactil_activo():
 		techo = TECHO_CON_TECLADO
-	_columna.offset_left = costado
-	_columna.offset_right = -costado
+	_columna.offset_left = COSTADO_DE_LA_COLUMNA
+	_columna.offset_right = -COSTADO_DE_LA_COLUMNA
 	_columna.offset_top = techo
 	_columna.offset_bottom = techo + ALTO_DE_LA_COLUMNA
+
+
+## En vertical, la cuenta es un bloque centrado. Pidiendo el email o el código, sube lo que haga
+## falta para que el campo y el botón principal queden en la mitad de arriba, sobre el teclado.
+func _centrar_el_bloque() -> void:
+	var sobre_el_teclado := 0.0
+	if _campo.visible:
+		sobre_el_teclado = _columna.offset_top + _columna.get_combined_minimum_size().y
+		if _pedir_otro.visible:
+			var separacion := _columna.get_theme_constant(&"separation")
+			sobre_el_teclado -= _pedir_otro.get_combined_minimum_size().y + separacion
+	var disponible := get_viewport().get_visible_rect().size
+	MarcoDeMenu.compactar(_marco, disponible, sobre_el_teclado)

@@ -27,7 +27,7 @@ const FOTO_DEL_LECTOR := "J1_Foto04"
 const ALTO_DEL_BLOQUE_EN_PAR := 233.0
 const ANCHO_DE_LA_LEYENDA := 350.0
 const Lectura := preload("res://src/ui/interrupciones/lectura_con_arrastre.gd")
-## El diseño vertical, sobre el lienzo de 1080 de ancho. Arriba queda libre la franja de los
+## El diseño vertical, sobre el lienzo táctil. Arriba queda libre la franja de los
 ## botones táctiles.
 const MARGEN := 44.0
 const ALTO_DEL_BOTON := 144.0
@@ -36,9 +36,9 @@ const ARRIBA_DEL_RETRATO := 250.0
 ## En vertical el retrato muestra el busto: el escritorio queda abajo, fuera del recorte.
 const ALTO_DEL_BUSTO := 640.0
 const ESCALA_DEL_RETRATO_EN_VERTICAL := 0.42
-const LETRA_DE_BOTON_EN_VERTICAL := 54
-const LETRA_DEL_NOMBRE_EN_VERTICAL := 60
 const ALTO_DEL_PROGRESO := 14.0
+## Lo menos que ocupan las fotos del paso, a lo ancho de la zona de lectura, junto al texto.
+const FRACCION_MINIMA_DE_LAS_FOTOS := 0.25
 const SEPARACION_DEL_PROGRESO := 12.0
 const COLOR_DEL_BORDE := Color("c8c8c8")
 const COLOR_DEL_GLOBO := Color("1f1e1e")
@@ -48,7 +48,6 @@ const RELLENO_DEL_GLOBO := 36.0
 const ESCALA_DE_LA_CAJA_EN_VERTICAL := 1.6
 const LETRA_DEL_TEXTO := 40
 const LETRA_DE_LA_LEYENDA := 30
-const LETRA_EN_VERTICAL := 48
 ## Lo que miden el borde de una foto, de los dos lados.
 const BORDE_DE_LA_FOTO := 12.0
 ## Cada foto lleva su leyenda; la pantalla en que cae depende de la jornada.
@@ -113,6 +112,9 @@ var _sentido: int = 1
 var _transcurrido_del_deslizamiento: int = 0
 var _numeracion: String = ""
 var _vertical: bool = false
+## Si el diseño táctil es el apaisado: el retrato, el nombre y el avance quedan en una columna
+## angosta a la izquierda, y el texto y los botones ocupan el resto.
+var _apaisado: bool = false
 var _nota_del_celular: String
 ## Dónde va cada control en apaisado y con qué letra, que es como lo trae la escena.
 var _lugares_apaisados: Dictionary[Control, Rect2] = {}
@@ -134,7 +136,7 @@ func _ready() -> void:
 	_progreso.visible = false
 	_marco.add_child(_progreso)
 	_recordar_el_apaisado()
-	LienzoDeManada.admitir_vertical(_marco)
+	LienzoDeManada.admitir_diseno_tactil(_marco)
 	get_viewport().size_changed.connect(_ajustar)
 	_ajustar()
 
@@ -208,6 +210,17 @@ func _al_avanzar() -> void:
 func _al_volver() -> void:
 	if _instrucciones != null and _instrucciones.volver():
 		_pintar(-1)
+
+
+## Deslizar sobre el texto en vertical hace lo mismo que los botones.
+func _al_deslizar(recorrido: Vector2) -> void:
+	if _instrucciones == null:
+		return
+	match _instrucciones.sentido_del_gesto(recorrido, LienzoDelTelefono.LADO_TOCABLE):
+		1:
+			_al_avanzar()
+		-1:
+			_al_volver()
 
 
 ## El sentido es hacia dónde avanza la lectura: 0 pinta sin movimiento.
@@ -287,9 +300,13 @@ func _caja_y_ticket(
 	_imagen(TICKET, Rect2(del_ticket, TAMANO_DEL_TICKET * escala))
 
 
-## Cada foto al ancho de la columna, con su leyenda en un globo pegado debajo.
-func _fotos_en_columna(fotos: Array[Mensaje], altura: float) -> float:
-	var ancho := _contenido.size.x
+## Cada foto al ancho de la columna, con su leyenda en un globo pegado debajo. La columna es toda la
+## ventana de lectura, o la que empieza en `izquierda` y mide `ancho`.
+func _fotos_en_columna(
+	fotos: Array[Mensaje], altura: float, izquierda: float = 0.0, ancho: float = -1.0
+) -> float:
+	if ancho < 0.0:
+		ancho = _contenido.size.x
 	var relleno := RELLENO_DEL_GLOBO
 	for mensaje in fotos:
 		var textura := mensaje.foto
@@ -297,24 +314,24 @@ func _fotos_en_columna(fotos: Array[Mensaje], altura: float) -> float:
 			BORDE_DE_LA_FOTO
 			+ (ancho - BORDE_DE_LA_FOTO) * textura.get_height() / textura.get_width()
 		)
-		_marco_de_foto(textura, Rect2(0, altura, ancho, alto))
+		_marco_de_foto(textura, Rect2(izquierda, altura, ancho, alto))
 		altura += alto
 		var arriba := altura
 		altura += relleno * 0.75
 		var ficha: Dictionary = FOTOS[mensaje.identidad]
 		var titulo := _texto(
 			ficha["titulo"],
-			Vector2(relleno, altura),
+			Vector2(izquierda + relleno, altura),
 			ancho - 2.0 * relleno,
-			LETRA_EN_VERTICAL,
+			LienzoDelTelefono.LETRA_DE_LECTURA,
 			COLOR_DE_RESALTE
 		)
 		altura += titulo.get_content_height()
 		var sector := _texto(
 			ficha["sector"],
-			Vector2(relleno, altura),
+			Vector2(izquierda + relleno, altura),
 			ancho - 2.0 * relleno,
-			LETRA_EN_VERTICAL,
+			LienzoDelTelefono.LETRA_DE_LECTURA,
 			COLOR_DE_SECTOR
 		)
 		altura += sector.get_content_height()
@@ -322,14 +339,14 @@ func _fotos_en_columna(fotos: Array[Mensaje], altura: float) -> float:
 			altura += SEPARACION_VERTICAL
 			var escala := ESCALA_DE_LA_CAJA_EN_VERTICAL
 			_caja_y_ticket(
-				Vector2(relleno, altura),
-				relleno + TAMANO_DE_LA_CAJA.x * escala + SEPARACION_HORIZONTAL,
-				LETRA_EN_VERTICAL,
+				Vector2(izquierda + relleno, altura),
+				izquierda + relleno + TAMANO_DE_LA_CAJA.x * escala + SEPARACION_HORIZONTAL,
+				LienzoDelTelefono.LETRA_DE_LECTURA,
 				escala
 			)
 			altura += TAMANO_DE_LA_CAJA.y * escala
 		altura += relleno
-		_globo(Rect2(0, arriba, ancho, altura - arriba), titulo, false)
+		_globo(Rect2(izquierda, arriba, ancho, altura - arriba), titulo, false)
 		altura += SEPARACION_VERTICAL
 	return altura
 
@@ -338,26 +355,76 @@ func _fotos_en_columna(fotos: Array[Mensaje], altura: float) -> float:
 ## después quedan en el celular.
 func _componer_en_globos(paso: InstruccionesDelJefe.Paso) -> void:
 	var ancho := _contenido.size.x
+	var con_fotos_al_costado := _apaisado and not paso.fotos.is_empty()
+	var ancho_de_las_fotos := _ancho_de_las_fotos(paso) if con_fotos_al_costado else 0.0
+	if con_fotos_al_costado:
+		ancho -= ancho_de_las_fotos + SEPARACION_HORIZONTAL
 	var altura := 0.0
 	for mensaje in paso.textos:
 		var texto := _texto(
 			_resaltar(mensaje.texto),
 			Vector2(RELLENO_DEL_GLOBO, altura + RELLENO_DEL_GLOBO),
 			ancho - 2.0 * RELLENO_DEL_GLOBO,
-			LETRA_EN_VERTICAL
+			LienzoDelTelefono.LETRA_DE_LECTURA
 		)
 		var fin := texto.position.y + texto.get_content_height() + RELLENO_DEL_GLOBO
 		_globo(Rect2(0, altura, ancho, fin - altura), texto)
 		altura = fin + SEPARACION_VERTICAL
-	altura = _fotos_en_columna(paso.fotos, altura)
+	var fin_de_las_fotos := 0.0
+	if con_fotos_al_costado:
+		fin_de_las_fotos = _fotos_en_columna(
+			paso.fotos, 0.0, ancho + SEPARACION_HORIZONTAL, ancho_de_las_fotos
+		)
+	else:
+		altura = _fotos_en_columna(paso.fotos, altura)
 	var nota := _texto(
 		"[center]%s[/center]" % _nota_del_celular,
 		Vector2(0, altura),
 		ancho,
-		LETRA_EN_VERTICAL,
+		LienzoDelTelefono.LETRA_DE_LECTURA,
 		COLOR_DE_SECTOR
 	)
-	_contenido.size.y = nota.position.y + nota.get_content_height()
+	_contenido.size.y = maxf(nota.position.y + nota.get_content_height(), fin_de_las_fotos)
+
+
+## En apaisado táctil las fotos van a la derecha del texto, todas del mismo ancho. Empieza por el
+## que deja a la más alta entera en la ventana junto a su leyenda, sin pasar de la mitad de la
+## zona, y lo achica hasta que el texto y su nota entren sin desplazar, sin bajar de su mínimo.
+func _ancho_de_las_fotos(paso: InstruccionesDelJefe.Paso) -> float:
+	var alto_de_la_leyenda := 4.0 * LienzoDelTelefono.LETRA_DE_LECTURA
+	var alto_maximo := _recuadro.size.y - alto_de_la_leyenda - BORDE_DE_LA_FOTO
+	var ancho_maximo := _contenido.size.x / 2.0
+	for mensaje in paso.fotos:
+		var proporcion := float(mensaje.foto.get_width()) / mensaje.foto.get_height()
+		ancho_maximo = minf(ancho_maximo, BORDE_DE_LA_FOTO + alto_maximo * proporcion)
+	var ancho := ancho_maximo
+	var minimo := _contenido.size.x * FRACCION_MINIMA_DE_LAS_FOTOS
+	var alto_libre := _recuadro.size.y - _recuadro.alto_del_fundido
+	while ancho > minimo:
+		if _alto_del_texto(paso, _contenido.size.x - ancho - SEPARACION_HORIZONTAL) <= alto_libre:
+			break
+		ancho = maxf(minimo, ancho - _contenido.size.x / 20.0)
+	return ancho
+
+
+## Lo que mide, a `ancho`, el texto de un paso con su nota: los globos y lo que va debajo.
+func _alto_del_texto(paso: InstruccionesDelJefe.Paso, ancho: float) -> float:
+	var alto := 0.0
+	for mensaje in paso.textos:
+		alto += (
+			_alto_de(_resaltar(mensaje.texto), ancho - 2.0 * RELLENO_DEL_GLOBO)
+			+ 2.0 * RELLENO_DEL_GLOBO
+			+ SEPARACION_VERTICAL
+		)
+	return alto + _alto_de("[center]%s[/center]" % _nota_del_celular, ancho)
+
+
+func _alto_de(cuerpo: String, ancho: float) -> float:
+	var medida := _texto(cuerpo, Vector2.ZERO, ancho, LienzoDelTelefono.LETRA_DE_LECTURA)
+	var alto := medida.get_content_height()
+	_contenido.remove_child(medida)
+	medida.queue_free()
+	return alto
 
 
 ## Un globo detrás de `primera`, la pieza que abre lo que envuelve.
@@ -398,6 +465,7 @@ func _dibujar_el_progreso() -> void:
 func _recortar_el_contenido() -> void:
 	_recuadro = Lectura.new()
 	_recuadro.hoja = _contenido
+	_recuadro.soltado.connect(_al_deslizar)
 	_recuadro.fondo = COLOR_DE_LA_PERSIANA
 	_recuadro.clip_contents = true
 	_recuadro.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -570,19 +638,43 @@ func _recordar_el_apaisado() -> void:
 ## Pone cada control en el lugar de la orientación. El contenido va adentro del recuadro.
 func _disponer() -> void:
 	var lugares := _lugares_apaisados
+	var escala_del_retrato := ESCALA_DEL_RETRATO_EN_VERTICAL if _vertical else 1.0
+	_pie.text = _nombre_del_jefe.text if _vertical else _nota_del_celular
+	for control: Control in _letras_apaisadas:
+		var letra := _letras_apaisadas[control]
+		if _vertical:
+			letra = LienzoDelTelefono.LETRA_DE_LECTURA
+		if _vertical and control == _pie:
+			letra = LienzoDelTelefono.LETRA_DE_TITULO
+		control.add_theme_font_size_override("font_size", letra)
 	if _vertical:
-		var pie := _marco.size.y - MARGEN - ALTO_DEL_BOTON
-		var ancho := _marco.size.x - 2 * MARGEN
+		var pantalla := get_viewport().get_visible_rect().size
+		var franja := ControlesTactiles.franja_de_arriba(pantalla).end.y - _marco.position.y
+		var arriba := maxf(
+			ARRIBA_DEL_RETRATO, franja / _marco.scale.y + LienzoDelTelefono.SEPARACION
+		)
+		var pie := _marco.size.y - LienzoDelTelefono.AIRE - ALTO_DEL_BOTON
+		var carril := LienzoDelTelefono.carril_de_lectura(_marco.size.x, MARGEN)
+		var izquierda := carril.x
+		var ancho := carril.y
+		var de_la_columna := Vector2(izquierda, ancho)
+		if _apaisado:
+			arriba = LienzoDelTelefono.AIRE
+			de_la_columna = Vector2(MARGEN, LienzoDelTelefono.ANCHO_DE_LA_BARRA_LATERAL)
+			var desde := de_la_columna.x + de_la_columna.y + MARGEN
+			var libre := _marco.size.x - desde - MARGEN
+			ancho = minf(libre, LienzoDelTelefono.ANCHO_DE_LECTURA)
+			izquierda = desde + (libre - ancho) / 2.0
 		var busto := Vector2(_lugares_apaisados[_retrato].size.x, ALTO_DEL_BUSTO)
-		var abajo_del_busto := ARRIBA_DEL_RETRATO + ALTO_DEL_BUSTO * ESCALA_DEL_RETRATO_EN_VERTICAL
-		var x_del_nombre := MARGEN + busto.x * ESCALA_DEL_RETRATO_EN_VERTICAL + 40.0
-		var ancho_del_nombre := _marco.size.x - MARGEN - x_del_nombre
-		var inicio := abajo_del_busto + 40.0
+		var abajo_del_busto := arriba + ALTO_DEL_BUSTO * ESCALA_DEL_RETRATO_EN_VERTICAL
+		var x_del_nombre := de_la_columna.x + busto.x * ESCALA_DEL_RETRATO_EN_VERTICAL + 40.0
+		var ancho_del_nombre := de_la_columna.x + de_la_columna.y - x_del_nombre
+		var inicio := arriba if _apaisado else abajo_del_busto + 40.0
 		var oficina := _enrique.get_parent() as Control
 		lugares = {
-			_recuadro: Rect2(MARGEN, inicio, ancho, pie - inicio - 32),
-			_pie: Rect2(x_del_nombre, ARRIBA_DEL_RETRATO + 8, ancho_del_nombre, 80),
-			_contador: Rect2(x_del_nombre, ARRIBA_DEL_RETRATO + 100, ancho_del_nombre, 64),
+			_recuadro: Rect2(izquierda, inicio, ancho, pie - inicio - 32),
+			_pie: Rect2(x_del_nombre, arriba + 8, ancho_del_nombre, 80.0),
+			_contador: Rect2(x_del_nombre, arriba + 100.0, ancho_del_nombre, 64),
 			_progreso:
 			Rect2(
 				x_del_nombre,
@@ -590,28 +682,23 @@ func _disponer() -> void:
 				ancho_del_nombre,
 				ALTO_DEL_PROGRESO
 			),
-			_botones: Rect2(MARGEN, pie, ancho, ALTO_DEL_BOTON),
+			_botones: Rect2(izquierda, pie, ancho, ALTO_DEL_BOTON),
 			_volver: Rect2(0, 0, ANCHO_DE_VOLVER, ALTO_DEL_BOTON),
 			_siguiente:
 			Rect2(ANCHO_DE_VOLVER + 24, 0, ancho - ANCHO_DE_VOLVER - 24, ALTO_DEL_BOTON),
-			_retrato: Rect2(Vector2(MARGEN, ARRIBA_DEL_RETRATO), busto),
+			_retrato: Rect2(Vector2(de_la_columna.x, arriba), busto),
 			oficina: Rect2(_lugares_apaisados[oficina].position, busto - Vector2(4, 0)),
 		}
-	_pie.text = _nombre_del_jefe.text if _vertical else _nota_del_celular
+		if _apaisado:
+			escala_del_retrato = _columna_apaisada(lugares, busto, de_la_columna, arriba, pie)
 	_contador.horizontal_alignment = (
 		HORIZONTAL_ALIGNMENT_LEFT if _vertical else HORIZONTAL_ALIGNMENT_RIGHT
 	)
 	_panel_de_mensajes.visible = not _vertical
 	_progreso.visible = _vertical
 	_recuadro.mouse_filter = Control.MOUSE_FILTER_STOP if _vertical else Control.MOUSE_FILTER_IGNORE
+	_recuadro.alto_del_fundido = LienzoDelTelefono.AIRE if _apaisado else Lectura.ALTO_DEL_FUNDIDO
 	_recuadro.volver_al_inicio()
-	for control: Control in _letras_apaisadas:
-		var letra := _letras_apaisadas[control]
-		if _vertical:
-			letra = LETRA_DE_BOTON_EN_VERTICAL if control is Button else LETRA_EN_VERTICAL
-		if _vertical and control == _pie:
-			letra = LETRA_DEL_NOMBRE_EN_VERTICAL
-		control.add_theme_font_size_override("font_size", letra)
 	for control: Control in lugares:
 		control.position = lugares[control].position
 		# El ancho va primero: el alto mínimo de un texto partido sale de su ancho.
@@ -619,7 +706,44 @@ func _disponer() -> void:
 		control.update_minimum_size()
 		control.size = lugares[control].size
 	_contenido.size = _recuadro.size
-	_retrato.scale = Vector2.ONE * (ESCALA_DEL_RETRATO_EN_VERTICAL if _vertical else 1.0)
+	_retrato.scale = Vector2.ONE * escala_del_retrato
+
+
+## En apaisado táctil la columna de la izquierda va de arriba a abajo: el retrato, el nombre, el
+## contador y el avance, al pie. El retrato crece hasta usar el ancho de la columna o el alto que
+## dejan los demás, y queda centrado en ella, debajo del botón de pausa, que sigue a la vista.
+## Devuelve su escala.
+func _columna_apaisada(
+	lugares: Dictionary, busto: Vector2, columna: Vector2, arriba: float, pie: float
+) -> float:
+	var fondo := pie + ALTO_DEL_BOTON
+	var avance := Rect2(columna.x, fondo - ALTO_DEL_PROGRESO, columna.y, ALTO_DEL_PROGRESO)
+	var numero := Rect2(
+		columna.x, avance.position.y - SEPARACION_DEL_PROGRESO - 64.0, columna.y, 64.0
+	)
+	_pie.size = Vector2(columna.y, 0.0)
+	_pie.update_minimum_size()
+	var alto_del_nombre := _pie.get_minimum_size().y
+	var nombre := Rect2(
+		columna.x,
+		numero.position.y - SEPARACION_DEL_PROGRESO - alto_del_nombre,
+		columna.y,
+		alto_del_nombre
+	)
+	var pausa := ControlesTactiles.zona_de_la_salida(get_viewport().get_visible_rect().size)
+	arriba = maxf(
+		arriba, (pausa.end.y - _marco.position.y) / _marco.scale.y + LienzoDelTelefono.SEPARACION
+	)
+	var libre := nombre.position.y - LienzoDelTelefono.SEPARACION - arriba
+	var escala := minf(columna.y / busto.x, libre / busto.y)
+	var ancho_del_retrato := busto.x * escala
+	lugares[_pie] = nombre
+	lugares[_contador] = numero
+	lugares[_progreso] = avance
+	lugares[_retrato] = Rect2(
+		Vector2(columna.x + (columna.y - ancho_del_retrato) / 2.0, arriba), busto
+	)
+	return escala
 
 
 ## Vuelve a componer lo que está a la vista, sin tocar en qué paso ni en qué punto de su
@@ -641,14 +765,13 @@ func _recomponer() -> void:
 
 func _ajustar() -> void:
 	var disponible := get_viewport().get_visible_rect().size
-	var diseno := LienzoDeManada.tamano_del_diseno(disponible)
+	var tactil := LienzoDelTelefono.con_diseno_tactil(disponible)
+	var apaisado := LienzoDelTelefono.es_apaisada_tactil(disponible)
 	var anterior := _marco.size
-	LienzoDeManada.ajustar_lectura(_marco, disponible)
-	if (
-		(diseno == LienzoDeManada.TAMANO_VERTICAL) != _vertical
-		or (_vertical and anterior != _marco.size)
-	):
-		_vertical = diseno == LienzoDeManada.TAMANO_VERTICAL
+	LienzoDeManada.ajustar(_marco, disponible)
+	if tactil != _vertical or apaisado != _apaisado or (_vertical and anterior != _marco.size):
+		_vertical = tactil
+		_apaisado = apaisado
 		_disponer()
 		if _etapa != Etapa.OCULTA and _instrucciones != null:
 			_recomponer()

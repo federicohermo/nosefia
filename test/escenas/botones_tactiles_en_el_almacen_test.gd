@@ -129,6 +129,24 @@ func test_con_la_computadora_o_examinando_se_ocultan() -> void:  # AC-PLY-230
 	assert_bool(balde.global_basis.is_equal_approx(giro_del_objeto)).is_false()
 
 
+func test_con_el_celular_abierto_quedan_la_x_y_el_boton_del_celular() -> void:  # AC-INV-277
+	await _abrir()
+	await _balde_en_la_mano()
+	assert_bool(_se_ve(ControlesTactiles.AGARRAR)).is_true()
+	assert_bool(_se_ve(ControlesTactiles.AGACHARSE)).is_true()
+	await _tocar(ControlesTactiles.CELULAR)
+	for nombre: StringName in [
+		ControlesTactiles.AGARRAR,
+		ControlesTactiles.INTERACTUAR,
+		ControlesTactiles.EXAMINAR,
+		ControlesTactiles.AGACHARSE,
+		ControlesTactiles.JOYSTICK,
+	]:
+		assert_bool(_se_ve(nombre)).is_false()
+	assert_bool(_se_ve(ControlesTactiles.SALIDA)).is_true()
+	assert_bool(_se_ve(ControlesTactiles.CELULAR)).is_true()
+
+
 func test_el_boton_es_la_pausa_o_la_salida_segun_esc() -> void:  # AC-PLY-232
 	await _abrir()
 	var pausa: ControlDePausa = _almacen.get_node("Interfaz/ControlDePausa")

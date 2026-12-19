@@ -6,12 +6,14 @@
 [ext_resource type="PackedScene" path="res://src/ui/interrupciones/pantalla_de_configuraciones.tscn" id="4_configuraciones"]
 [ext_resource type="PackedScene" path="res://src/ui/interrupciones/pantalla_de_logros.tscn" id="5_logros"]
 
-[node name="MenuDePausa" type="CanvasLayer" node_paths=PackedStringArray("_marco", "_titulo", "_reanudar", "_configuraciones", "_logros", "_volver_al_menu", "_pantalla", "_pantalla_de_logros")]
+[node name="MenuDePausa" type="CanvasLayer" node_paths=PackedStringArray("_marco", "_titulo", "_opciones", "_pie", "_reanudar", "_configuraciones", "_logros", "_volver_al_menu", "_pantalla", "_pantalla_de_logros")]
 process_mode = 2
 layer = 3
 script = ExtResource("1_menu")
 _marco = NodePath("Fondo/Panel")
 _titulo = NodePath("Fondo/Panel/Titulo")
+_opciones = NodePath("Fondo/Panel/Opciones")
+_pie = NodePath("Fondo/Panel/Pie")
 _reanudar = NodePath("Fondo/Panel/Opciones/Reanudar")
 _configuraciones = NodePath("Fondo/Panel/Opciones/Configuraciones")
 _logros = NodePath("Fondo/Panel/Opciones/Logros")
@@ -72,18 +74,21 @@ vertical_alignment = 1
 metadata/margenes_verticales = Vector4(62, 7, -52, 91)
 metadata/anclas_verticales = Vector4(0, 0, 1, 0)
 
-[node name="Opciones" type="VBoxContainer" parent="Fondo/Panel"]
+[node name="Opciones" type="GridContainer" parent="Fondo/Panel"]
 layout_mode = 1
 anchor_left = 0.5
+anchor_top = 0.5
 anchor_right = 0.5
-anchor_bottom = 1.0
+anchor_bottom = 0.5
 offset_left = -214.0
+offset_top = -154.0
 offset_right = 213.0
+offset_bottom = 154.0
 grow_horizontal = 2
-theme_type_variation = &"Placa"
-alignment = 1
-metadata/margenes_verticales = Vector4(44, 140, -44, 834)
+grow_vertical = 2
+metadata/margenes_verticales = Vector4(44, 187, -44, 787)
 metadata/anclas_verticales = Vector4(0, 0, 1, 0)
+metadata/ancho_de_lectura = true
 
 [node name="Reanudar" type="Button" parent="Fondo/Panel/Opciones"]
 custom_minimum_size = Vector2(427, 59)

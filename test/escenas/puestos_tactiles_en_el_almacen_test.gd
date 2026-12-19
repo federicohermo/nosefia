@@ -6,7 +6,10 @@ const VERTICAL := Vector2i(390, 844)
 const ANGOSTO := Vector2i(360, 800)
 const ALTO := Vector2i(430, 932)
 const TABLET := Vector2i(820, 1180)
-const VERTICALES: Array[Vector2i] = [VERTICAL, ANGOSTO, ALTO, TABLET]
+## El diseño táctil también vale apaisado: el teléfono y la tablet de lado.
+const CON_EL_DISENO_TACTIL: Array[Vector2i] = [
+	MINIMO, VERTICAL, ANGOSTO, ALTO, TABLET, APAISADO, TABLET_APAISADA
+]
 const RESTAR := "Restar"
 const UNIDADES := "Unidades"
 const SUMAR := "Sumar"
@@ -138,29 +141,24 @@ func _afirmar_adentro(raiz: Node, donde: String) -> void:
 
 
 ## En vertical: el lienzo del teléfono, todo dentro de la pantalla y nada bajo la franja de
-## arriba. En el teléfono, además, se lee sin zoom y se acierta con el dedo.
+## arriba. En el teléfono, además, se lee sin zoom y se acierta con el dedo. Una nota es sólo su
+## imagen: en modo táctil no tiene textos que leer.
 func _afirmar_vertical(pantalla: Node, marco: Control, tocables: Array, donde: String) -> void:
 	var tamano := get_window().size
 	_afirmar_lienzo_del_telefono(marco)
 	_afirmar_adentro(pantalla, "%s %s" % [donde, tamano])
 	_afirmar_libre_la_franja(_a_la_vista(pantalla), "%s %s" % [donde, tamano])
-	if tamano == VERTICAL:
-		_afirmar_legible(pantalla, donde)
+	if tamano in [VERTICAL, APAISADO]:
+		if not _textos_visibles(pantalla).is_empty():
+			_afirmar_legible(pantalla, donde)
 		if not tocables.is_empty():
 			_afirmar_tocables(tocables, donde)
 
 
-func _textos(raiz: Node) -> Array:
-	return _a_la_vista(raiz).filter(func(c: Control) -> bool: return c is Label or c is BaseButton)
-
-
-func _afirmar_salida_sin_mouse(salida: Label, raiz: Node) -> void:
-	for control: Control in _textos(raiz):
-		assert_str(control.get("text")).not_contains("CLIC")
-	assert_str(salida.text).is_equal(RotuloDeSalida.TEXTO_TACTIL)
-	var icono: TextureRect = salida.get_node("Icono")
-	assert_bool(icono.is_visible_in_tree()).is_true()
-	assert_object(icono.texture).is_same(ControlesTactiles.ICONO_CERRAR)
+func _afirmar_salida_es_la_x(salida: Label, raiz: Node) -> void:
+	assert_bool(salida.is_visible_in_tree()).is_false()
+	assert_bool(_a_la_vista(raiz).has(salida)).is_false()
+	assert_bool(_control(ControlesTactiles.SALIDA).is_visible_in_tree()).is_true()
 
 
 func test_la_x_cierra_la_computadora_la_caja_y_las_notas() -> void:  # AC-PLY-239
@@ -185,21 +183,21 @@ func test_la_x_cierra_la_computadora_la_caja_y_las_notas() -> void:  # AC-PLY-23
 		assert_bool(puesto[1].call("esta_abierta")).is_false()
 
 
-func test_las_salidas_no_nombran_el_mouse() -> void:  # AC-PLY-240
+func test_en_modo_tactil_la_salida_es_solo_la_x() -> void:  # AC-PLY-240
 	await _abrir()
 	_computadora().call("abrir")
 	await _cuadros()
 	var app := _pantalla_de_la_computadora().caja()
-	_afirmar_salida_sin_mouse(app.get("_salida"), _pantalla_de_la_computadora())
+	_afirmar_salida_es_la_x(app.get("_salida"), _pantalla_de_la_computadora())
 	assert_bool((app.get("_atajo_de_salida") as Label).visible).is_false()
 	_computadora().call("cerrar")
 	_caja().call("abrir")
 	await _cuadros()
-	_afirmar_salida_sin_mouse(_programa().salida, _programa())
+	_afirmar_salida_es_la_x(_programa().salida, _programa())
 	_caja().call("cerrar")
 	_abrir_una_nota(false)
 	await _cuadros()
-	_afirmar_salida_sin_mouse(_vista_de_la_nota().get("_salida"), _vista_de_la_nota())
+	_afirmar_salida_es_la_x(_vista_de_la_nota().get("_salida"), _vista_de_la_nota())
 
 
 func test_al_dejar_el_modo_tactil_vuelven_los_textos() -> void:  # AC-PLY-240
@@ -213,12 +211,13 @@ func test_al_dejar_el_modo_tactil_vuelven_los_textos() -> void:  # AC-PLY-240
 	_dedo(0, _punto_de_la_mirada(), true)
 	_dedo(0, _punto_de_la_mirada(), false)
 	await _cuadros()
-	assert_str(salida.text).is_equal(RotuloDeSalida.TEXTO_TACTIL)
+	assert_bool(salida.visible).is_false()
+	assert_bool(atajo.visible).is_false()
 	_mover_el_mouse()
 	await _cuadros()
 	assert_str(salida.text).is_equal(AppCaja.TEXTO_DE_SALIDA)
+	assert_bool(salida.visible).is_true()
 	assert_bool(atajo.visible).is_true()
-	assert_bool((salida.get_node("Icono") as CanvasItem).visible).is_false()
 
 
 func test_arrastrar_el_registro_desplaza_sin_anotar() -> void:  # AC-PLY-241, AC-PLY-243
@@ -296,11 +295,11 @@ func test_el_selector_se_usa_a_toques() -> void:  # AC-PLY-242
 	assert_object(selector.elegido()).is_null()
 
 
-func test_la_computadora_entra_en_vertical() -> void:  # AC-PLY-243
+func test_la_computadora_entra_con_el_diseno_tactil() -> void:  # AC-PLY-243, AC-PLY-305
 	var jornada := ReglasDeLaPartida.PRIMERA_JORNADA
 	while not Apertura.pide(jornada, Tarea.Tipo.RESPONDER_QUEJAS):
 		jornada += 1
-	for tamano: Vector2i in VERTICALES:
+	for tamano: Vector2i in CON_EL_DISENO_TACTIL:
 		get_window().size = tamano
 		await _abrir(M.TACTIL, Partida.desde({"jornada": jornada}))
 		_computadora().call("abrir")
@@ -320,8 +319,8 @@ func test_la_computadora_entra_en_vertical() -> void:  # AC-PLY-243
 		_almacen.free()
 
 
-func test_el_programa_de_tickets_entra_en_vertical() -> void:  # AC-PLY-243
-	for tamano: Vector2i in VERTICALES:
+func test_el_programa_de_tickets_entra_con_el_diseno_tactil() -> void:  # AC-PLY-243, AC-PLY-305
+	for tamano: Vector2i in CON_EL_DISENO_TACTIL:
 		get_window().size = tamano
 		await _abrir(M.TACTIL, Partida.desde({"jornada": GeneradorDeTickets.JORNADA_SIN_LECTOR}))
 		_caja().call("abrir")
@@ -334,14 +333,14 @@ func test_el_programa_de_tickets_entra_en_vertical() -> void:  # AC-PLY-243
 		var lista: Control = selector.get_node("Lista")
 		var pantalla := Rect2(Vector2.ZERO, Vector2(tamano)).grow(0.5)
 		assert_bool(pantalla.encloses(_rect(lista))).is_true()
-		if tamano == VERTICAL:
+		if tamano in [VERTICAL, APAISADO]:
 			_afirmar_legible(lista, "lista de tickets")
 			_afirmar_tocables(_botones(lista), "lista de tickets")
 		_almacen.free()
 
 
-func test_las_notas_entran_en_vertical() -> void:  # AC-PLY-243
-	for tamano: Vector2i in VERTICALES:
+func test_las_notas_entran_con_el_diseno_tactil() -> void:  # AC-PLY-243, AC-PLY-305
+	for tamano: Vector2i in CON_EL_DISENO_TACTIL:
 		get_window().size = tamano
 		await _abrir()
 		for con_imagen: bool in [false, true]:
@@ -428,3 +427,44 @@ func test_rotar_los_tickets_y_la_nota_no_cierra_ni_borra() -> void:  # AC-PLY-24
 	assert_bool(_notas().call("esta_abierta")).is_true()
 	await _girar(APAISADO)
 	assert_array(_rectangulos(_vista_de_la_nota())).is_equal(antes)
+
+
+## Cambiar el modo de entrada con un puesto abierto lo reacomoda sin cerrarlo ni borrar lo cargado.
+func _cambiar_el_modo(modo: M) -> void:
+	var detector: DetectorDeModoDeEntrada = auto_free(DetectorDeModoDeEntrada.new())
+	add_child(detector)
+	detector.preferir(modo)
+	get_window().size_changed.emit()
+	await _cuadros(4)
+
+
+func test_cambiar_el_modo_conserva_las_cantidades_del_registro() -> void:  # AC-PLY-305
+	await _abrir()
+	_computadora().call("abrir")
+	await _cuadros(4)
+	await _toque_en(_medio(_de_la_fila(1, SUMAR)))
+	var unidades := _unidades(1)
+	await _cambiar_el_modo(M.TECLADO_Y_MOUSE)
+	assert_bool(_computadora().call("esta_abierta")).is_true()
+	await _cambiar_el_modo(M.TACTIL)
+	assert_bool(_computadora().call("esta_abierta")).is_true()
+	assert_str(_unidades(1)).is_equal(unidades)
+
+
+func test_cambiar_el_modo_conserva_el_producto_del_renglon_del_ticket() -> void:  # AC-PLY-305
+	await _abrir(M.TACTIL, Partida.desde({"jornada": GeneradorDeTickets.JORNADA_SIN_LECTOR}))
+	_caja().call("abrir")
+	await _cuadros(4)
+	var selector := _programa().selectores[0]
+	await _toque_en(_medio(selector.get_node("Cabecera")))
+	await get_tree().create_timer(SelectorDeRenglon.DURACION_DE_LA_ANIMACION * 2.0).timeout
+	var items := selector.get_node("Lista/Desplazamiento/Items")
+	await _toque_en(_medio(items.get_child(SelectorDeRenglon.PRIMER_PRODUCTO)))
+	await get_tree().create_timer(SelectorDeRenglon.DURACION_DE_LA_ANIMACION * 2.0).timeout
+	var elegido := selector.elegido()
+	assert_object(elegido).is_not_null()
+	await _cambiar_el_modo(M.TECLADO_Y_MOUSE)
+	assert_bool(_caja().call("esta_abierta")).is_true()
+	await _cambiar_el_modo(M.TACTIL)
+	assert_bool(_caja().call("esta_abierta")).is_true()
+	assert_object(selector.elegido()).is_same(elegido)

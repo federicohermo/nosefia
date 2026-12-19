@@ -97,8 +97,8 @@ func pedir_el_codigo(correo: String) -> void:
 		sesion_rechazada.emit()
 
 
-## Con el código bueno hay sesión y se decide qué lado vale. Con uno equivocado o vencido el
-## jugador queda sin sesión y lo local no cambia.
+## Con el código bueno hay sesión y se decide qué lado vale. Con uno equivocado o vencido, o con
+## una pestaña que no deja guardar la sesión, el jugador queda sin sesión y lo local no cambia.
 func iniciar_sesion(correo: String, codigo: String) -> void:
 	if not _activa:
 		return
@@ -110,7 +110,9 @@ func iniciar_sesion(correo: String, codigo: String) -> void:
 		return
 	datos[ArchivoDeSesion.CLAVE_DEL_EMAIL] = correo
 	datos[ArchivoDeSesion.CLAVE_DE_LO_SIN_RESOLVER] = true
-	_sesion.escribir(datos)
+	if not _sesion.escribir(datos):
+		sesion_rechazada.emit()
+		return
 	sesion_iniciada.emit(correo)
 	await _decidir_al_iniciar_sesion()
 
@@ -200,8 +202,12 @@ func _decidir_al_iniciar_sesion() -> void:
 	var lectura := await _leer_y_unir()
 	if lectura == null:
 		return
+	var local := _guardado.cargar()
+	# Sin una partida legible de la nube, sus datos vienen vacíos y no son la misma.
+	var iguales := SincronizacionDeLaNube.misma_partida(local, lectura.datos_de_la_partida)
 	var accion := _permitida(
-		SincronizacionDeLaNube.al_iniciar_sesion(_hay_partida_local(), lectura.estado), lectura
+		SincronizacionDeLaNube.al_iniciar_sesion(not local.is_empty(), lectura.estado, iguales),
+		lectura
 	)
 	await _terminar(accion, lectura)
 

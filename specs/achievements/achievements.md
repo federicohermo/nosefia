@@ -115,7 +115,7 @@ La pantalla de logros DEBE mostrar tres columnas, en este orden: **pistas, final
 pistas DEBE listar las pistas del caso que dejan una nota, con foto y texto: una pista de acción,
 sin foto ni texto, NO DEBE aparecer, porque nunca se descubre como las demás. La de finales DEBE
 listar todos los finales de la partida, entre ellos «Locura paranoica», con su nombre. La de logros DEBE listar los nueve. Las tres columnas van una al lado de la otra en apaisado; en
-vertical las acomoda `BR-ACH-016`.
+vertical las muestra `BR-ACH-016`.
 
 ### BR-ACH-014 — Una entrada desbloqueada muestra, una bloqueada pregunta
 
@@ -129,16 +129,36 @@ CUANDO el jugador elige «logros» en el menú de inicio o en el menú de pausa,
 la pantalla de logros. La pantalla DEBE correr también con la partida en pausa, y NO DEBE cambiar
 nada de la partida. El cierre y el regreso a cada menú los fija BR-SAV-016.
 
-### BR-ACH-016 — En vertical las tres columnas se apilan
+### BR-ACH-016 — Con el diseño táctil se ve una sección por vez
 
-MIENTRAS la pantalla está en vertical, el sistema DEBE apilar las tres columnas, una debajo de
-otra y en el mismo orden, en una sola lista. SI la lista no entra, ENTONCES arrastrar el dedo DEBE
-desplazarla, y al soltar DEBE seguir con el envión del dedo. La foto de una pista descubierta
-DEBE ocupar el ancho de la lista y conservar sus proporciones. En un teléfono de 390×844 puntos,
-«Volver» DEBE medir al menos 44×44 puntos y quedar al pie, quieto mientras la lista se desplaza.
-El texto DEBE medir al menos 16 puntos. Nada DEBE salirse a lo ancho, ni quedar fuera del área segura
-del teléfono. CUANDO la pantalla gira, DEBE reacomodarse sin cerrarse y sin perder el
-lugar de la lista.
+MIENTRAS la pantalla usa el diseño táctil ([`player-actions`](../player-actions/player-actions.md),
+BR-PLY-100), el sistema DEBE mostrar una sola de las tres secciones, y abrir en pistas. En vertical
+la sección va a lo ancho. SI la sección no entra, ENTONCES arrastrar el dedo hacia arriba o hacia
+abajo DEBE desplazarla, y al soltar DEBE seguir con el envión del dedo. CUANDO el dedo se desliza
+hacia la izquierda sobre la sección, el sistema DEBE pasar a la siguiente, y hacia la derecha, a la
+anterior. Sólo cuenta un gesto más horizontal que vertical que llega al lado mínimo de lo que se
+toca. El orden es pistas, finales y logros, y es circular: después de logros vuelve pistas, y antes
+de pistas está logros. Arriba de la sección DEBE haber una fila con el título de la actual al centro
+y una flecha a cada lado; cada flecha DEBE llevar el nombre de la sección vecina, y tocarla DEBE
+hacer lo mismo que deslizar. Debajo, un punto por sección DEBE marcar la que se ve. En apaisado
+táctil no hay flechas ni puntos: las tres secciones DEBEN ser una lista vertical a la izquierda,
+con «Volver» abajo a la derecha (BR-PLY-101), y tocar una DEBE mostrarla a la derecha, en una grilla
+de dos o tres columnas según el ancho. En esa grilla cada pista, esté o no descubierta, DEBE
+ocupar una celda del mismo tamaño que las demás, con su imagen —o el signo de pregunta— y su
+nombre debajo, y las filas DEBEN alinearse arriba. Ninguna imagen DEBE pasar de lo que se ve de la
+lista: cada imagen de una pista, de un final o de un logro, con su nombre debajo, DEBE entrar entera
+en el alto visible de la lista, sin desplazarla, y DEBE dibujarse con su proporción; si el lugar de
+la foto no lo permite, la foto se achica. La sección que llega
+DEBE entrar deslizándose, con la misma curva y duración que las instrucciones del jefe, ya sea por
+un gesto, por una flecha o por tocarla en la lista. Con
+teclado o mando, derecha DEBE pasar a la siguiente e izquierda a la anterior. La foto de una pista
+descubierta DEBE ocupar el ancho de la sección y conservar sus proporciones. En un teléfono de
+390×844 puntos, y en apaisado táctil de 844×390 y de 1180×820, «Volver», cada flecha y cada sección
+de la lista DEBEN medir al menos 44×44 puntos, y «Volver» DEBE quedar fijo al pie (en apaisado
+táctil, abajo a la derecha), quieto mientras la sección se desplaza. El texto DEBE medir al menos 16 puntos. Nada DEBE
+salirse a lo ancho, ni quedar fuera del área segura del teléfono. CUANDO la pantalla gira, o el modo de entrada cambia, DEBE
+reacomodarse sin cerrarse y sin perder el lugar de la lista. En apaisado de escritorio, las tres
+columnas siguen una al lado de la otra.
 
 ## Criterios de aceptación
 
@@ -233,13 +253,44 @@ jornada, el reloj ni el guardado.
 
 ### AC-ACH-015 — La pantalla en vertical *(verifica BR-ACH-016, BR-ACH-013)*
 
-DADO la pantalla de logros en 390×844 ENTONCES pistas, finales y logros quedan una debajo de otra,
-nada se sale a lo ancho y «Volver» mide al menos 44×44 puntos. DADO la pantalla táctil CUANDO se
-arrastra la lista hasta el final ENTONCES se ve el último logro, y un arrastre rápido sigue
-después de soltar. DADO todo descubierto ENTONCES la foto de cada pista ocupa el ancho de la
-lista, el texto mide al menos 16 puntos y nada queda fuera del área segura. DADO la lista desplazada CUANDO la
-pantalla pasa a 844×390 ENTONCES las tres columnas quedan una al lado de la otra, y CUANDO vuelve a
-390×844 ENTONCES la lista está en el mismo lugar.
+DADO la pantalla de logros en 390×844 ENTONCES se ve sólo la sección de pistas, nada se sale a lo
+ancho y «Volver» mide al menos 44×44 puntos. DADO todo descubierto en la pantalla táctil CUANDO
+se arrastra la sección de pistas hasta el final ENTONCES se ve la última pista, y un arrastre
+rápido sigue después de soltar. DADO todo descubierto ENTONCES la foto de cada pista ocupa el ancho de la
+sección, el texto mide al menos 16 puntos y nada queda fuera del área segura. DADO la lista
+desplazada CUANDO la pantalla pasa a 844×390 sin modo táctil ENTONCES las tres columnas quedan una al lado de la
+otra, y CUANDO vuelve a 390×844 ENTONCES la sección y su lugar son los mismos.
+
+### AC-ACH-016 — Se pasa de sección *(verifica BR-ACH-016)*
+
+DADO la pantalla táctil en vertical, abierta en pistas, CUANDO se desliza el dedo hacia la
+izquierda ENTONCES se ve finales; y desde logros, pistas. CUANDO se desliza hacia la derecha desde
+pistas ENTONCES se ve logros. Un gesto corto, o más vertical que horizontal, no cambia de sección.
+La flecha izquierda lleva a la anterior y la derecha a la siguiente, cada una con el nombre de esa
+sección, y miden al menos 44×44 puntos. Con el teclado, derecha e izquierda hacen lo mismo. La sección que llega
+entra desde el costado de donde viene y queda quieta. El orden de las secciones es circular: la siguiente de cada
+una es la anterior de la que le sigue. Debajo de la fila hay un punto por sección; el de la que se
+ve se distingue de los demás y pasa a la nueva al cambiar de sección. En apaisado de escritorio los puntos no se ven.
+
+### AC-ACH-020 — La pantalla en apaisado táctil *(verifica BR-ACH-016)*
+
+DADO la pantalla de logros con el modo táctil en 844×390 y en 1180×820 ENTONCES se ve sólo la
+sección de pistas, con las tres secciones como lista a la izquierda y «Volver» abajo a la
+derecha, nada se sale a lo ancho, todas las pistas, descubiertas o no, ocupan celdas del mismo
+tamaño con su imagen y sus filas alineadas arriba, «Volver» y cada sección de la lista miden al menos 44×44 puntos, el texto mide al menos
+16 puntos y nada queda fuera del área segura. CUANDO se toca finales ENTONCES se ve finales, entrando deslizándose desde la derecha, y al tocar
+pistas desde la izquierda. CUANDO se desliza el dedo hacia
+la izquierda ENTONCES se ve finales, y hacia la derecha desde pistas, logros. DADO todo descubierto
+CUANDO se arrastra la sección de pistas hasta el final ENTONCES se ve la última pista, con
+«Volver» quieto abajo a la derecha. DADO la lista desplazada CUANDO el modo de entrada pasa a Teclado y mouse en
+844×390 ENTONCES las tres columnas quedan una al lado de la otra, y al volver al modo táctil la
+sección y su lugar son los mismos.
+
+### AC-ACH-021 — Cada imagen entra entera *(verifica BR-ACH-016)*
+
+DADO la pantalla de logros con todo descubierto y el modo táctil en 915×340 y en 915×412 CUANDO se
+ve cada sección ENTONCES ninguna imagen es más alta ni más ancha que lo que se ve de la lista, no
+se deforma, y la primera entrada de la sección, con su nombre, se ve entera sin desplazar.
 
 ## No objetivos
 

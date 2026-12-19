@@ -141,6 +141,28 @@ func test_escribir_en_un_campo_de_texto_no_apaga() -> void:  # AC-CFG-049
 		assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_true()
 
 
+## En un teléfono sin mouse, el navegador entrega el dedo que se arrastra también como
+## `pointermove`, y el motor lo convierte en un movimiento de mouse que no es una copia.
+func test_sin_puntero_fino_un_movimiento_o_un_clic_de_mouse_no_apagan() -> void:  # AC-CFG-049
+	var detector := _detector()
+	detector.hay_puntero_fino = func() -> bool: return false
+	detector.atender(_toque())
+	for entrada: InputEvent in [_movimiento(), _clic()]:
+		detector.atender(entrada)
+		assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_true()
+	detector.atender(_tecla())
+	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_false()
+	assert_array(_avisos).is_equal([true, false])
+
+
+func test_con_puntero_fino_el_mouse_apaga_como_siempre() -> void:  # AC-CFG-049
+	var detector := _detector()
+	detector.hay_puntero_fino = func() -> bool: return true
+	detector.atender(_toque())
+	detector.atender(_movimiento())
+	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_false()
+
+
 func test_en_los_modos_fijos_no_cambia_nada() -> void:  # AC-CFG-048
 	var detector := _detector(M.TACTIL)
 	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_true()
@@ -160,6 +182,25 @@ func test_escucha_en_la_ventana() -> void:
 	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_true()
 
 
+## El mouse que emula el motor se queda donde se levantó el dedo: sin esto, el botón tocado sigue
+## dibujado con su estilo de hover.
+func test_al_levantar_el_dedo_no_queda_nada_bajo_el_puntero() -> void:
+	var detector := _detector()
+	var boton: Button = auto_free(Button.new())
+	boton.size = Vector2(40, 40)
+	add_child(boton)
+	var encima := _movimiento()
+	encima.position = boton.size / 2.0
+	get_window().push_input(encima, true)
+	assert_bool(boton.is_hovered()).is_true()
+	var suelto := _toque()
+	suelto.pressed = false
+	detector.atender(suelto)
+	assert_bool(boton.is_hovered()).is_false()
+	get_window().push_input(encima, true)
+	assert_bool(boton.is_hovered()).is_true()
+
+
 func test_la_url_fija_el_modo_tactil_por_la_sesion() -> void:
 	var detector := _detector(M.TECLADO_Y_MOUSE)
 	detector.aplicar_la_prueba(PartidaDePrueba.desde_busqueda("?tactil=1"))
@@ -174,3 +215,51 @@ func test_sin_partida_de_prueba_la_url_no_cambia_nada() -> void:
 	detector.aplicar_la_prueba(null)
 	detector.aplicar_la_prueba(PartidaDePrueba.desde_busqueda("?joystick=1"))
 	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_false()
+
+
+func _dedo(apoyado: bool) -> InputEventScreenTouch:
+	var toque := _toque()
+	toque.pressed = apoyado
+	return toque
+
+
+func _cambios_de_diseno() -> Array[int]:
+	var cuenta: Array[int] = [0]
+	get_viewport().size_changed.connect(func() -> void: cuenta[0] += 1)
+	return cuenta
+
+
+func test_el_cambio_de_modo_reacomoda_las_pantallas_al_levantar_el_dedo() -> void:  # AC-PLY-303
+	var detector := _detector()
+	var cambios := _cambios_de_diseno()
+	detector.atender(_dedo(true))
+	await await_idle_frame()
+	assert_int(cambios[0]).is_equal(0)
+	detector.atender(_dedo(false))
+	await await_idle_frame()
+	assert_int(cambios[0]).is_equal(1)
+
+
+func test_el_cambio_de_modo_con_el_mouse_apoyado_espera_a_soltarlo() -> void:  # AC-PLY-303
+	var detector := _detector(M.TECLADO_Y_MOUSE)
+	var cambios := _cambios_de_diseno()
+	detector.atender(_clic())
+	detector.preferir(M.TACTIL)
+	await await_idle_frame()
+	assert_int(cambios[0]).is_equal(0)
+	var suelto := _clic()
+	suelto.pressed = false
+	detector.atender(suelto)
+	await await_idle_frame()
+	assert_int(cambios[0]).is_equal(1)
+
+
+func test_el_cambio_sin_dedos_apoyados_reacomoda_en_el_cuadro() -> void:  # AC-PLY-303
+	var detector := _detector()
+	var cambios := _cambios_de_diseno()
+	detector.preferir(M.TACTIL)
+	await await_idle_frame()
+	assert_int(cambios[0]).is_equal(1)
+	detector.preferir(M.TACTIL)
+	await await_idle_frame()
+	assert_int(cambios[0]).is_equal(1)

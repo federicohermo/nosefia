@@ -190,7 +190,8 @@ MIENTRAS la pantalla está en vertical, cada cartel DEBE verse entero dentro de 
 escala del diseño vertical, y en una pantalla de 390×844 cada renglón, título incluido, DEBE
 medir al menos 16 píxeles. SI su texto no entra a lo ancho, ENTONCES el sistema DEBE partirlo en
 renglones, como excepción al renglón único de BR-NTF-007. MIENTRAS la pantalla está en vertical,
-la pila DEBE quedar debajo de los botones de las esquinas superiores. MIENTRAS está en apaisado
+la pila DEBE quedar debajo de los botones de las esquinas superiores y terminar a la derecha donde
+termina el botón del celular. Sin carteles, la pila NO DEBE reservar lugar debajo de los botones. MIENTRAS está en apaisado
 y el juego en modo táctil, la pila DEBE empezar a la altura del botón del celular, a su izquierda,
 dentro del área segura y sin tapar ningún botón. SI un texto no entra en ese ancho, ENTONCES el
 sistema DEBE partirlo en renglones.
@@ -458,7 +459,7 @@ avisos de la noche se retiran y el del logro queda visible, encima de la pantall
 
 DADO una pantalla de 390×844 CUANDO hay un aviso de cada tipo ENTONCES cada cartel queda dentro de
 la pantalla, con todo su texto, cada renglón mide al menos 16 píxeles, y queda debajo de los
-botones de las esquinas superiores.
+botones de las esquinas superiores y sin pasar el borde derecho del botón del celular.
 
 ### AC-NTF-048 — En modo táctil apaisado la pila va junto al celular *(verifica BR-NTF-018)*
 
@@ -466,6 +467,12 @@ DADO una pantalla de 844×390 con un aviso CUANDO el juego está en modo táctil
 empieza a la altura del botón del celular, a su izquierda, dentro del área segura y sin tapar
 ningún botón. CUANDO el texto no entra en ese ancho ENTONCES se parte en renglones. CUANDO no está
 en modo táctil ENTONCES queda en la esquina superior derecha de siempre.
+
+### AC-NTF-049 — Sin carteles no hay franja *(verifica BR-NTF-018)*
+
+DADO una pantalla de 390×844 sin carteles ENTONCES lo que los puestos dejan libre arriba llega sólo
+hasta los botones de las esquinas. CUANDO llega un aviso ENTONCES baja hasta su pie, y CUANDO se
+vacía ENTONCES vuelve a los botones.
 
 ## No objetivos
 

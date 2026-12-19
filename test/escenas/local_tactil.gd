@@ -5,6 +5,8 @@ extends GdUnitTestSuite
 
 const ALMACEN := preload("res://src/escenas/almacen.tscn")
 const M := ModoDeEntrada.Modo
+## El teléfono más angosto que no achica el lienzo.
+const MINIMO := Vector2i(320, 568)
 const APAISADO := Vector2i(844, 390)
 const TABLET_APAISADA := Vector2i(1180, 820)
 const LADO_MINIMO := 44.0
@@ -174,7 +176,7 @@ func _afirmar_tocables(controles: Array, donde: String) -> void:
 		(
 			assert_float(minf(lado.x, lado.y))
 			. override_failure_message("%s: %s mide %s" % [donde, control.name, lado])
-			. is_greater_equal(LADO_MINIMO)
+			. is_greater_equal(LADO_MINIMO - 1e-3)
 		)
 
 
@@ -239,9 +241,9 @@ func _afirmar_libre_la_franja(controles: Array, donde: String) -> void:
 		)
 
 
-## El lienzo vertical mide 1080 de ancho y ocupa la pantalla entera.
+## El lienzo vertical mide al menos su ancho mínimo y ocupa la pantalla entera.
 func _afirmar_lienzo_del_telefono(marco: Control) -> void:
-	assert_float(marco.size.x).is_equal_approx(LienzoDelTelefono.ANCHO, 0.5)
+	assert_float(marco.size.x).is_greater_equal(LienzoDelTelefono.ANCHO - 0.5)
 	var pantalla := Rect2(Vector2.ZERO, Vector2(get_window().size))
 	assert_bool(_rect(marco).grow(0.5).encloses(pantalla)).is_true()
 	assert_bool(pantalla.grow(0.5).encloses(_rect(marco))).is_true()

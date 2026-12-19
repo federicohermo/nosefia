@@ -30,10 +30,13 @@ static var _vertical := Vector4.ZERO
 static var _apaisada := Vector4.ZERO
 static var _simulando := false
 static var _url_leida := false
+## Cero: sin simular, la informa la plataforma.
+static var _densidad_simulada := 0.0
 ## La última pantalla medida en la página, y sus márgenes en píxeles. Leer la página cuesta: se
 ## lee de nuevo sólo cuando la pantalla cambia, como al girar el teléfono.
 static var _pantalla_medida := Vector2.ZERO
 static var _margenes_medidos := Vector4.ZERO
+static var _pixeles_medidos := 1.0
 
 
 ## El rectángulo de una pantalla de `pantalla` píxeles que no tapa el hardware, en esos píxeles.
@@ -42,7 +45,7 @@ static func en(pantalla: Vector2) -> Rect2:
 	var margenes := Vector4.ZERO
 	if _simulando:
 		var puntos := _vertical if pantalla.x < pantalla.y else _apaisada
-		margenes = puntos * _pixeles_por_punto(pantalla)
+		margenes = puntos * pixeles_por_punto(pantalla)
 	elif OS.has_feature("web"):
 		margenes = _de_la_pagina(pantalla)
 	elif OS.has_feature("mobile"):
@@ -78,10 +81,16 @@ static func simular_la_prueba(prueba: PartidaDePrueba) -> void:
 		_apaisada = prueba.zona_segura_apaisada
 
 
+## Simula la densidad de un teléfono: cuántos píxeles ocupa un punto.
+static func simular_densidad(pixeles: float) -> void:
+	_densidad_simulada = pixeles
+
+
 ## Vuelve al estado de un juego recién abierto.
 static func olvidar() -> void:
 	_simulando = false
 	_url_leida = false
+	_densidad_simulada = 0.0
 	_pantalla_medida = Vector2.ZERO
 
 
@@ -91,13 +100,17 @@ static func _leer_la_url() -> void:
 	simular_la_prueba(PartidaDePrueba.desde_busqueda(ArranqueDePrueba.busqueda_de_la_pagina()))
 
 
-## Un punto de CSS ocupa varios píxeles del lienzo en una pantalla densa. Fuera de la web, la
-## simulación cuenta un punto por píxel.
-static func _pixeles_por_punto(pantalla: Vector2) -> float:
-	if not OS.has_feature("web"):
-		return 1.0
-	var ancho := float(str(JavaScriptBridge.eval("innerWidth")))
-	return pantalla.x / ancho if ancho > 0.0 else 1.0
+## Cuántos píxeles de `pantalla` ocupa un punto: el de CSS en la web, y el del sistema en un
+## teléfono. En una pantalla densa son varios. En el escritorio, uno.
+static func pixeles_por_punto(pantalla: Vector2) -> float:
+	if _densidad_simulada > 0.0:
+		return _densidad_simulada
+	if OS.has_feature("web"):
+		_de_la_pagina(pantalla)
+		return _pixeles_medidos
+	if OS.has_feature("mobile"):
+		return DisplayServer.screen_get_scale()
+	return 1.0
 
 
 static func _de_la_pagina(pantalla: Vector2) -> Vector4:
@@ -105,12 +118,14 @@ static func _de_la_pagina(pantalla: Vector2) -> Vector4:
 		return _margenes_medidos
 	var leido := str(JavaScriptBridge.eval(_CONSULTA)).split(",")
 	var margenes := Vector4.ZERO
+	var escala := 1.0
 	if leido.size() == 5 and leido[4].to_float() > 0.0:
-		var escala := pantalla.x / leido[4].to_float()
+		escala = pantalla.x / leido[4].to_float()
 		for i in 4:
 			margenes[i] = leido[i].to_float() * escala
 	_pantalla_medida = pantalla
 	_margenes_medidos = margenes
+	_pixeles_medidos = escala
 	return margenes
 
 

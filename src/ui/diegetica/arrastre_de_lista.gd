@@ -1,5 +1,5 @@
 ## Desplaza una lista con el dedo, también si el arrastre empieza sobre un botón. Al soltar sigue
-## con la inercia del celular.
+## con la inercia del celular. Una lista de un renglón se desplaza de costado.
 ##
 ## Sólo atiende la copia de mouse de un toque: el mouse de verdad conserva lo que haga cada
 ## pantalla. Va en `_input` porque un botón se queda con el toque y la lista no se entera.
@@ -10,6 +10,7 @@ extends Node
 const ZONA_MUERTA := 10.0
 
 var _lista: ScrollContainer
+var _horizontal: bool = false
 var _apoyado: bool = false
 var _arrastrando: bool = false
 var _desde := Vector2.ZERO
@@ -17,9 +18,10 @@ var _posicion: float = 0.0
 var _inercia := InerciaDelArrastre.new()
 
 
-static func en(lista: ScrollContainer) -> void:
+static func en(lista: ScrollContainer, horizontal: bool = false) -> void:
 	var arrastre := ArrastreDeLista.new()
 	arrastre._lista = lista
+	arrastre._horizontal = horizontal
 	lista.add_child(arrastre)
 	lista.gui_input.connect(arrastre._quedarse_con_el_toque)
 	lista.visibility_changed.connect(arrastre._al_cambiar_la_visibilidad)
@@ -57,18 +59,18 @@ func _al_tocar(toque: InputEventMouseButton) -> void:
 	if zona.has_point(toque.position):
 		_apoyado = true
 		_desde = toque.position
-		_posicion = _lista.scroll_vertical
+		_posicion = _lista.scroll_horizontal if _horizontal else _lista.scroll_vertical
 
 
 func _al_mover(movimiento: InputEventMouseMotion) -> void:
 	if not _arrastrando:
-		if absf(movimiento.position.y - _desde.y) < ZONA_MUERTA:
+		if absf(_sobre_el_eje(movimiento.position - _desde)) < ZONA_MUERTA:
 			return
 		_arrastrando = true
 		# Cancela la pulsación del botón en el que empezó el dedo.
 		_lista.propagate_notification(Control.NOTIFICATION_SCROLL_BEGIN)
-	var escala := _lista.get_global_transform_with_canvas().get_scale().y
-	var recorrido := -movimiento.relative.y / escala
+	var escala := _sobre_el_eje(_lista.get_global_transform_with_canvas().get_scale())
+	var recorrido := -_sobre_el_eje(movimiento.relative) / escala
 	_inercia.anotar(recorrido, _segundos())
 	_correr(recorrido)
 	get_viewport().set_input_as_handled()
@@ -82,11 +84,18 @@ func _process(delta: float) -> void:
 
 ## Corre la lista sin pasarse de sus bordes, y dice si pudo correrla.
 func _correr(recorrido: float) -> bool:
-	var barra := _lista.get_v_scroll_bar()
+	var barra: ScrollBar = _lista.get_h_scroll_bar() if _horizontal else _lista.get_v_scroll_bar()
 	var antes := _posicion
 	_posicion = clampf(_posicion + recorrido, 0.0, maxf(0.0, barra.max_value - barra.page))
-	_lista.scroll_vertical = roundi(_posicion)
+	if _horizontal:
+		_lista.scroll_horizontal = roundi(_posicion)
+	else:
+		_lista.scroll_vertical = roundi(_posicion)
 	return not is_equal_approx(antes, _posicion)
+
+
+func _sobre_el_eje(vector: Vector2) -> float:
+	return vector.x if _horizontal else vector.y
 
 
 func _segundos() -> float:

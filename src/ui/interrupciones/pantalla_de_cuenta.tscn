@@ -94,6 +94,8 @@ offset_top = 300.0
 offset_right = -560.0
 offset_bottom = 760.0
 theme_override_constants/separation = 24
+metadata/margenes_verticales = Vector4(44, 164, -44, 164)
+metadata/ancho_de_lectura = true
 
 [node name="Mensaje" type="Label" parent="Fondo/Panel/Columna"]
 layout_mode = 2
@@ -154,5 +156,6 @@ offset_bottom = -62.0
 grow_horizontal = 0
 grow_vertical = 0
 theme_type_variation = &"BotonDelMenu"
-metadata/margenes_verticales = Vector4(44, -192, -44, -48)
+metadata/margenes_verticales = Vector4(44, -216, -44, -84)
 metadata/anclas_verticales = Vector4(0, 1, 1, 1)
+metadata/ancho_de_lectura = true
