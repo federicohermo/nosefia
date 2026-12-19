@@ -44,6 +44,16 @@ func pendientes(producto: Producto) -> int:
 	return faltan
 
 
+## Si hay algún producto pendiente del pedido que sea del mismo rubro sustituible que `candidato`.
+func buscar_pendiente_sustituible(candidato: Producto) -> Producto:
+	if candidato == null:
+		return null
+	for prod: Producto in _pedido.productos():
+		if pendientes(prod) > 0 and Catalogo.mismo_rubro_sustituible(prod.id, candidato.id):
+			return prod
+	return null
+
+
 func unidades() -> Array[UnidadDeProducto]:
 	return _unidades.duplicate()
 

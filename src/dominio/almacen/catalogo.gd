@@ -338,6 +338,81 @@ static func categoria_de(id: Producto.Id) -> Categoria:
 	return CATEGORIAS.get(id, Categoria.ALMACEN_COCINA)
 
 
+## Familias de productos del mismo rubro que un cliente puede aceptar como sustituto si falta stock.
+const FAMILIAS_SUSTITUIBLES: Array = [
+	[Producto.Id.DUREXTRA, Producto.Id.DURONGA],
+	[Producto.Id.MAROLINI, Producto.Id.UAKALAS],
+	[Producto.Id.ZUCARACHAS, Producto.Id.FROT_LUPS],
+	[Producto.Id.LAYSNNT, Producto.Id.PROGRES, Producto.Id.CHISITOS, Producto.Id.SALADICK],
+	[
+		Producto.Id.OREMOS,
+		Producto.Id.PEPITO,
+		Producto.Id.DON_SATURADOS,
+		Producto.Id.PETISAS,
+		Producto.Id.MACUMBAS,
+	],
+	[Producto.Id.PURA_COLA, Producto.Id.CINDOLOR, Producto.Id.OAAAA],
+	[Producto.Id.FERNET_GOD, Producto.Id.TERMINATOR],
+]
+
+const YAPAS_CHICAS: Array[Producto.Id] = [
+	Producto.Id.FLIM_POF,
+	Producto.Id.BURBALOO,
+	Producto.Id.JORGILLO,
+	Producto.Id.COSA_DE_MANI,
+]
+
+const CONSUMIBLES_DEL_TURNO: Array[Producto.Id] = [
+	Producto.Id.PURA_COLA,
+	Producto.Id.OAAAA,
+	Producto.Id.CINDOLOR,
+	Producto.Id.ACTRONCITO,
+	Producto.Id.AMARGADITO,
+	Producto.Id.FEEL_RICKY_FORT,
+	Producto.Id.FLIM_POF,
+	Producto.Id.BURBALOO,
+	Producto.Id.JORGILLO,
+	Producto.Id.COSA_DE_MANI,
+	Producto.Id.FERNET_GOD,
+	Producto.Id.TERMINATOR,
+]
+
+const LIQUIDOS_DERRAMABLES: Array[Producto.Id] = [
+	Producto.Id.FERNET_GOD,
+	Producto.Id.TERMINATOR,
+	Producto.Id.PURA_COLA,
+	Producto.Id.OAAAA,
+	Producto.Id.CINDOLOR,
+	Producto.Id.MAYONCHIS,
+	Producto.Id.POETICO,
+]
+
+
+static func mismo_rubro_sustituible(a: Producto.Id, b: Producto.Id) -> bool:
+	if a == b:
+		return false
+	for familia: Array in FAMILIAS_SUSTITUIBLES:
+		if familia.has(a) and familia.has(b):
+			return true
+	return false
+
+
+static func es_yapa_chica(id: Producto.Id) -> bool:
+	return YAPAS_CHICAS.has(id)
+
+
+static func es_consumible(id: Producto.Id) -> bool:
+	return CONSUMIBLES_DEL_TURNO.has(id)
+
+
+static func es_fragil_vidrio(id: Producto.Id) -> bool:
+	return id == Producto.Id.FERNET_GOD
+
+
+static func es_liquido_derramable(id: Producto.Id) -> bool:
+	return LIQUIDOS_DERRAMABLES.has(id)
+
+
 ## En el orden del enum, que es el orden en que el jugador los va a ver listados.
 ##
 ## Saltea los `id` sin fila para no meter un `null` en la lista que después recorre la pantalla:

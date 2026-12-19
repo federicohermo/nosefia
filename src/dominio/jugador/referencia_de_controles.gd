@@ -22,6 +22,7 @@ enum Linea {
 	LIMPIAR,
 	INTERACTUAR_PRIMARIO,
 	VOLVER,
+	CONSUMIR,
 	NINGUNA,
 }
 enum Mira { NADA, LEVANTABLE, FIJO, CAJA }
@@ -57,6 +58,7 @@ const TEXTOS: Dictionary[Linea, String] = {
 	Linea.LIMPIAR: "Limpiar",
 	Linea.INTERACTUAR_PRIMARIO: "Interactuar",
 	Linea.VOLVER: "Volver",
+	Linea.CONSUMIR: "Consumir",
 }
 
 
@@ -81,7 +83,10 @@ static func lineas(
 			valen.append(Linea.AGARRAR)
 	elif contexto.primario != Linea.NINGUNA and mira != Mira.NADA:
 		valen.append(contexto.primario)
-	if contexto.secundario != Linea.NINGUNA and mira != Mira.NADA:
+	if (
+		contexto.secundario != Linea.NINGUNA
+		and (mira != Mira.NADA or contexto.secundario == Linea.CONSUMIR)
+	):
 		valen.append(contexto.secundario)
 	return valen
 
@@ -99,7 +104,7 @@ static func texto(linea: Linea, control: String) -> String:
 static func accion(linea: Linea) -> StringName:
 	if linea in [Linea.EXAMINAR_LA_MANO, Linea.EXAMINAR, Linea.VOLVER]:
 		return ReglasDeLosObjetos.ACCION_EXAMINAR
-	if linea in [Linea.SACAR_PRODUCTO, Linea.INTERACTUAR, Linea.LIMPIAR]:
+	if linea in [Linea.SACAR_PRODUCTO, Linea.INTERACTUAR, Linea.LIMPIAR, Linea.CONSUMIR]:
 		return ReglasDelJugador.ACCION_USAR
 	return ReglasDeLosObjetos.ACCION_AGARRAR
 

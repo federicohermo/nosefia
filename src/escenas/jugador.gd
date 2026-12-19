@@ -7,6 +7,7 @@ signal objetivo_enfocado(objetivo: Node3D, distancia: float)
 signal objetivo_perdido
 signal uso_pedido(objetivo: Node3D)
 signal uso_sobre_superficie_pedido(punto: Vector3, normal: Vector3, cuerpo: PhysicsBody3D)
+signal consumo_pedido
 
 ## Las líneas de la referencia de controles, cuando cambian. Se arman una vez por paso de física
 ## con la mano y la mira de ese momento: un cambio de los dos en el mismo cuadro no publica una
@@ -185,6 +186,10 @@ func ajustar_sensibilidad(radianes_por_pixel: float) -> void:
 	examen.sensibilidad = radianes_por_pixel
 
 
+func ajustar_energia(multiplicador: float) -> void:
+	_control.multiplicador_de_energia = multiplicador
+
+
 func ignorar_el_detalle(cuerpo: PhysicsBody3D) -> void:
 	add_collision_exception_with(cuerpo)
 	_excluidos.append(cuerpo.get_rid())
@@ -269,6 +274,14 @@ func uso_es_primario() -> bool:
 
 func _pedir_uso() -> void:
 	if _enfocado == null:
+		var sostenido: ObjetoDelAlmacen = null if agarre == null else agarre.manos().sostenido()
+		if (
+			sostenido is UnidadDeProducto
+			and (sostenido as UnidadDeProducto).producto != null
+			and Catalogo.es_consumible((sostenido as UnidadDeProducto).producto.id)
+		):
+			consumo_pedido.emit()
+			return
 		_usar_la_superficie_mirada()
 	else:
 		uso_pedido.emit(_enfocado)
@@ -732,7 +745,14 @@ func _mira_sobre(cuerpo: Node3D) -> ReferenciaDeControles.Mira:
 ## Cada puesto traduce sólo sus objetivos; lo fijo conserva su acción directa.
 func _contexto_sobre(cuerpo: Node3D, sostenido: ObjetoDelAlmacen) -> ReferenciaDeControles.Contexto:
 	if cuerpo == null:
-		return ReferenciaDeControles.Contexto.new()
+		var vacio := ReferenciaDeControles.Contexto.new()
+		if (
+			sostenido is UnidadDeProducto
+			and (sostenido as UnidadDeProducto).producto != null
+			and Catalogo.es_consumible((sostenido as UnidadDeProducto).producto.id)
+		):
+			vacio.secundario = ReferenciaDeControles.Linea.CONSUMIR
+		return vacio
 	if cuerpo.has_method(METODO_CONTEXTO):
 		return cuerpo.call(METODO_CONTEXTO, sostenido)
 	for consulta in _consultas_de_interaccion:

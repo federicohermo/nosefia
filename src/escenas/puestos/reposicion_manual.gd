@@ -1,6 +1,8 @@
 ## Agrupa los productos colocados y conserva cuerpos independientes al soltarlos.
 extends Node3D
 
+signal unidad_golpeada(nodo: Node3D, rapidez: float)
+
 const ZonaDeReposicion := preload("res://src/escenas/puestos/zona_de_reposicion.gd")
 const OclusionDeLaGondola := preload("res://src/escenas/puestos/oclusion_de_la_gondola.gd")
 const GrupoDelPiso := preload("res://src/escenas/objetos/grupo_del_piso.gd")
@@ -1747,6 +1749,9 @@ func _cuerpo_para(id: Producto.Id) -> ObjetoAgarrable:
 		_unidades.append(unidad)
 		unidad.add_collision_exception_with(jugador)
 		unidad.material_de_foco = _aristas
+		unidad.contacto_recibido.connect(
+			func(n: Node3D, r: float) -> void: unidad_golpeada.emit(n, r)
+		)
 	# El frente de cada modelo se alinea antes de darle la inclinación de la mano, y antes de eso
 	# se endereza lo que en su estante va echado: la inclinación de la rampa es del estante.
 	unidad.orientacion_en_mano = (
@@ -1797,7 +1802,20 @@ func depositar(unidad: Node3D, producto: Producto, _unidades: int) -> void:
 	_guardar_cuerpo(unidad)
 
 
+## Retira de escena un cuerpo de producto suelto o entregado (consumido, roto o vertido).
+func retirar_cuerpo_suelto(nodo: Node3D) -> void:
+	if nodo == null or not is_instance_valid(nodo):
+		return
+	_retirar_del_grupo(nodo)
+	if nodo is ObjetoAgarrable:
+		_guardar_cuerpo(nodo as ObjetoAgarrable)
+
+
 func _guardar_cuerpo(unidad: ObjetoAgarrable) -> void:
+	if unidad.has_meta(&"temp_inicializada"):
+		unidad.remove_meta(&"temp_inicializada")
+	if unidad.has_meta(&"rota"):
+		unidad.remove_meta(&"rota")
 	unidad.hide()
 	unidad.reparent(self)
 	unidad.freeze = true

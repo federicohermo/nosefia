@@ -10,6 +10,7 @@ extends Node3D
 ## `class_name`.
 const JugadorDelLocal := preload("res://src/escenas/jugador.gd")
 const ManchaQueSeVe := preload("res://src/escenas/objetos/mancha_en_el_piso.gd")
+const ESCENA_DE_MANCHA := preload("res://src/escenas/objetos/mancha_en_el_piso.tscn")
 const UtilDeLimpieza := preload("res://src/escenas/objetos/util_de_limpieza.gd")
 const ArtefactoDelBano := preload("res://src/escenas/puestos/artefacto_del_bano.gd")
 const CharcosTemporales := preload("res://src/escenas/objetos/charcos_temporales.gd")
@@ -34,6 +35,7 @@ var _recipiente_de_la_mojada: Node3D
 
 ## Los pares declarados permiten consultar el gesto sin usar ni revelar el estado de la mezcla.
 var _pares := Uso.para_el_almacen()
+var _derrames_dinamicos: Dictionary[PisoDelLocal.Lugar, Node3D] = {}
 
 
 func _init() -> void:
@@ -119,12 +121,37 @@ func _al_usar_la_superficie(punto: Vector3, normal: Vector3, cuerpo: PhysicsBody
 
 
 func reiniciar() -> void:
+	for nodo: Node3D in _derrames_dinamicos.values():
+		if is_instance_valid(nodo):
+			nodo.queue_free()
+	_derrames_dinamicos.clear()
 	_pares = Uso.para_el_almacen(limpiador.piso().jornada())
 	_charcos.limpiar()
 	_muestreada = false
 	_cantidad_mostrada = -1.0
 	(balde.carga as SuperficieLiquida).reiniciar()
 	repintar()
+
+
+## Crea una mancha limpiable real en el piso donde se rompió o derramó un producto.
+func crear_derrame_en(posicion: Vector3, tipo: ReglasDeLaLimpieza.TipoDeMancha) -> bool:
+	var piso := limpiador.piso()
+	if piso == null:
+		return false
+	var lugar := piso.registrar_derrame(tipo)
+	var mancha_nodo: ManchaQueSeVe = _derrames_dinamicos.get(lugar, null)
+	if mancha_nodo == null or not is_instance_valid(mancha_nodo):
+		mancha_nodo = ESCENA_DE_MANCHA.instantiate() as ManchaQueSeVe
+		mancha_nodo.lugar = lugar
+		mancha_nodo.acuosa = true
+		mancha_nodo.escala_visual = 0.72
+		add_child(mancha_nodo)
+		_derrames_dinamicos[lugar] = mancha_nodo
+	mancha_nodo.global_position = Vector3(posicion.x, 0.008, posicion.z)
+	repintar()
+	if limpiador.reloj != null:
+		limpiador.reloj.descumplir(limpiador.reloj.obligatoria(Tarea.Tipo.LIMPIAR))
+	return true
 
 
 func _al_dar_pasada(lugar: PisoDelLocal.Lugar) -> void:

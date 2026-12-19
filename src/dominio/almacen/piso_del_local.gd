@@ -52,6 +52,11 @@ enum Lugar {
 	TECHO_ARRIBA_DE_UN_CUBICULO,
 	TECHO_ARRIBA_DE_OTRO_CUBICULO,
 	OTRA_PARED_DEL_MISMO_INODORO,
+	DERRAME_1,
+	DERRAME_2,
+	DERRAME_3,
+	DERRAME_4,
+	DERRAME_5,
 }
 
 ## Sobre qué está la mancha. El paso del jugador toca sólo las del piso.
@@ -98,6 +103,11 @@ const LUGARES: Dictionary[Lugar, Array] = {
 	Lugar.TECHO_ARRIBA_DE_UN_CUBICULO: [ReglasDelCierre.Habitacion.BANO, Superficie.TECHO],
 	Lugar.TECHO_ARRIBA_DE_OTRO_CUBICULO: [ReglasDelCierre.Habitacion.BANO, Superficie.TECHO],
 	Lugar.OTRA_PARED_DEL_MISMO_INODORO: [ReglasDelCierre.Habitacion.BANO, Superficie.PARED],
+	Lugar.DERRAME_1: [ReglasDelCierre.Habitacion.LOCAL, Superficie.PISO],
+	Lugar.DERRAME_2: [ReglasDelCierre.Habitacion.LOCAL, Superficie.PISO],
+	Lugar.DERRAME_3: [ReglasDelCierre.Habitacion.LOCAL, Superficie.PISO],
+	Lugar.DERRAME_4: [ReglasDelCierre.Habitacion.LOCAL, Superficie.PISO],
+	Lugar.DERRAME_5: [ReglasDelCierre.Habitacion.LOCAL, Superficie.PISO],
 }
 
 ## Qué mancha pone cada jornada en cada lugar, según la ficha: `jornada → {Lugar: TipoDeMancha}`.
@@ -237,6 +247,24 @@ func jornada() -> int:
 
 func mopa() -> Mopa:
 	return _mopa
+
+
+## Registra una mancha nueva por rotura o derrame de producto en el local. Devuelve el `Lugar`
+## asignado (o `Lugar.DERRAME_5` reutilizado si se llenaron los 5 cupos).
+func registrar_derrame(tipo: ReglasDeLaLimpieza.TipoDeMancha) -> Lugar:
+	var cupos: Array[Lugar] = [
+		Lugar.DERRAME_1,
+		Lugar.DERRAME_2,
+		Lugar.DERRAME_3,
+		Lugar.DERRAME_4,
+		Lugar.DERRAME_5,
+	]
+	for lugar: Lugar in cupos:
+		if not _manchas.has(lugar) or _manchas[lugar].esta_limpia():
+			_manchas[lugar] = Mancha.new(tipo)
+			return lugar
+	_manchas[Lugar.DERRAME_5] = Mancha.new(tipo)
+	return Lugar.DERRAME_5
 
 
 ## Si no queda una sola mancha.

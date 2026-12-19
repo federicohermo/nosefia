@@ -29,8 +29,8 @@ static func util_disponible(identidad: StringName, jornada: int) -> bool:
 	return jornada != JORNADA_SIN_AZUL or identidad != &"jabon_azul"
 
 
-static func sustituye_azul(identidad: StringName, jornada: int) -> bool:
-	return jornada == JORNADA_SIN_AZUL and identidad == id_de_poetico()
+static func sustituye_azul(identidad: StringName, _jornada: int = 0) -> bool:
+	return identidad == id_de_poetico()
 
 
 ## Qué producto trae la caja con esa etiqueta. Fuera de la última jornada, el de su etiqueta.

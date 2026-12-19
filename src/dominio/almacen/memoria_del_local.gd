@@ -49,6 +49,12 @@ var fiado_de_la_noche: int = 0
 var quejas_temp_de_la_noche: int = 0
 var regalos_de_la_noche: int = 0
 var rumor_vencidos_de_la_noche: bool = false
+var consumos_propios_de_la_noche: int = 0
+var roturas_de_la_noche: int = 0
+var vencidos_expuestos: bool = false
+var tiempo_real_de_noche: float = 0.0
+## `Producto.Id -> tiempo_real_de_noche` hasta el cual la última unidad repuesta tibia aún se está enfriando.
+var enfriando_en_heladera: Dictionary = {}
 var vencido_colado_a: Dictionary = {}
 var regalos_dados: Dictionary = {}
 var fiados_por_personaje: Dictionary = {}
@@ -67,6 +73,9 @@ func abrir_nueva_noche() -> void:
 	wifi_cortado = false
 	puerta_deposito_abierta = false
 	local_sucio = false
+	vencidos_expuestos = false
+	tiempo_real_de_noche = 0.0
+	enfriando_en_heladera.clear()
 
 
 func registrar_heladera(abierta: bool) -> void:
@@ -78,10 +87,54 @@ func registrar_heladera(abierta: bool) -> void:
 func avanzar_temperatura(segundos_reales: float) -> void:
 	if segundos_reales <= 0.0:
 		return
+	tiempo_real_de_noche += segundos_reales
 	var pierde_frio: bool = heladera_abierta or luz_cortada
 	var objetivo: float = TEMPERATURA_AMBIENTE if pierde_frio else TEMPERATURA_FRIA
 	var ritmo: float = 0.36 if pierde_frio else 0.75
 	temperatura_heladera = move_toward(temperatura_heladera, objetivo, ritmo * segundos_reales)
+
+
+## Registra una unidad tibia recién repuesta en un estante de heladera: tarda ~12s reales en enfriar.
+func registrar_reposicion_fria(producto_id: Producto.Id, temp_unidad: float) -> void:
+	if not PRODUCTOS_FRIOS.has(producto_id):
+		return
+	if temp_unidad >= UMBRAL_TIBIO:
+		enfriando_en_heladera[producto_id] = tiempo_real_de_noche + 12.0
+
+
+## Temperatura real que tiene una unidad al agarrarla del estante de la heladera.
+func temperatura_al_agarrar(producto_id: Producto.Id) -> float:
+	if not PRODUCTOS_FRIOS.has(producto_id):
+		return TEMPERATURA_AMBIENTE
+	var hasta: float = float(enfriando_en_heladera.get(producto_id, 0.0))
+	if tiempo_real_de_noche < hasta:
+		var progreso: float = clampf((hasta - tiempo_real_de_noche) / 12.0, 0.0, 1.0)
+		return maxf(temperatura_heladera, lerpf(TEMPERATURA_FRIA, TEMPERATURA_AMBIENTE, progreso))
+	return temperatura_heladera
+
+
+func registrar_vencidos_expuestos(hay_vencidos: bool) -> void:
+	vencidos_expuestos = hay_vencidos
+
+
+func registrar_consumo_propio(producto_id: Producto.Id) -> void:
+	consumos_propios_de_la_noche += 1
+	var prod: Producto = Catalogo.de(producto_id)
+	var nombre_p: String = prod.nombre if prod != null else "mercadería"
+	_anotar_indicio(
+		"consumo_propio_%d" % producto_id,
+		"Te consumiste un %s del stock durante el turno para aguantar la noche." % nombre_p
+	)
+
+
+func registrar_rotura(producto_id: Producto.Id) -> void:
+	roturas_de_la_noche += 1
+	var prod: Producto = Catalogo.de(producto_id)
+	var nombre_p: String = prod.nombre if prod != null else "un envase"
+	_anotar_indicio(
+		"rotura_%d" % roturas_de_la_noche,
+		"Se te rompió %s en el local y quedó el derrame en el piso." % nombre_p
+	)
 
 
 func esta_tibio(producto_id: Producto.Id) -> bool:
@@ -169,13 +222,13 @@ func ajuste_de_paciencia(personaje: int) -> float:
 	return 0.0
 
 
-## Un producto frío llega caliente si salió directo de una caja del depósito o si la heladera perdió frío.
+## Un producto frío llega caliente según su propia temperatura física (de depósito, mostrador o heladera tibia).
 func esta_caliente(unidad: UnidadDeProducto) -> bool:
 	if unidad == null or unidad.producto == null:
 		return false
 	if not PRODUCTOS_FRIOS.has(unidad.producto.id):
 		return false
-	return unidad.del_deposito or temperatura_heladera >= UMBRAL_TIBIO
+	return unidad.temperatura >= UMBRAL_TIBIO
 
 
 ## Reacción cuando un cliente recibe un producto frío que está caliente: lo rechaza en su voz.
@@ -187,7 +240,7 @@ func reaccion_por_temperatura(personaje: int, unidad: UnidadDeProducto) -> Strin
 	confianza[personaje] = maxf(0.0, float(confianza.get(personaje, 0.35)) - 0.15)
 	var nombre_p: String = unidad.producto.nombre
 	var del_dep: bool = unidad.del_deposito
-	var temp_ent: int = int(roundf(TEMPERATURA_AMBIENTE if del_dep else temperatura_heladera))
+	var temp_ent: int = int(roundf(unidad.temperatura))
 	match personaje:
 		DialogosDeCompradores.Personaje.TIN:
 			ultima_queja_temperatura = "Tin rechazó %s porque estaba caliente." % nombre_p
@@ -361,12 +414,20 @@ func evaluar_ticket_incompleto(personaje: int) -> Dictionary:
 	return {"aceptar": false, "texto": "Este ticket no coincide."}
 
 
-## Si este personaje acepta este producto como regalo fuera de pedido.
+## Si este personaje acepta este producto como regalo o yapa fuera de pedido.
 func acepta_como_regalo(personaje: int, producto_id: Producto.Id) -> bool:
+	if Catalogo.es_yapa_chica(producto_id):
+		return true
 	match personaje:
 		DialogosDeCompradores.Personaje.TIN:
 			return (
-				producto_id in [Producto.Id.MALBARDO, Producto.Id.PURA_COLA, Producto.Id.FERNET_GOD]
+				producto_id
+				in [
+					Producto.Id.MALBARDO,
+					Producto.Id.PURA_COLA,
+					Producto.Id.FERNET_GOD,
+					Producto.Id.TERMINATOR,
+				]
 			)
 		DialogosDeCompradores.Personaje.CAMI:
 			return (
@@ -376,20 +437,143 @@ func acepta_como_regalo(personaje: int, producto_id: Producto.Id) -> bool:
 					Producto.Id.CINDOLOR,
 					Producto.Id.PEPITO,
 					Producto.Id.OREMOS,
-					Producto.Id.FLIM_POF,
+					Producto.Id.PETISAS,
+					Producto.Id.MACUMBAS,
 				]
 			)
 		DialogosDeCompradores.Personaje.FEDE:
 			return (
-				producto_id in [Producto.Id.FERNET_GOD, Producto.Id.DURONGA, Producto.Id.DUREXTRA]
+				producto_id
+				in [
+					Producto.Id.MALBARDO,
+					Producto.Id.FERNET_GOD,
+					Producto.Id.TERMINATOR,
+					Producto.Id.DURONGA,
+					Producto.Id.DUREXTRA,
+				]
 			)
 		DialogosDeCompradores.Personaje.MIA:
 			return (
-				producto_id in [Producto.Id.ACTRONCITO, Producto.Id.TERMINATOR, Producto.Id.POETICO]
+				producto_id
+				in [
+					Producto.Id.MALBARDO,
+					Producto.Id.ACTRONCITO,
+					Producto.Id.TERMINATOR,
+					Producto.Id.FERNET_GOD,
+					Producto.Id.POETICO,
+				]
 			)
 		DialogosDeCompradores.Personaje.TIA:
-			return producto_id == Producto.Id.POETICO
+			return producto_id in [Producto.Id.POETICO, Producto.Id.MALBARDO]
 	return false
+
+
+## Evalúa si el cliente acepta cambiar un producto pedido por otra marca del mismo rubro.
+func evaluar_sustitucion(personaje: int, pedido_prod: Producto, ofrecido: Producto) -> Dictionary:
+	var n_ped: String = pedido_prod.nombre
+	var n_ofr: String = ofrecido.nombre
+	var conf: float = float(confianza.get(personaje, 0.35))
+	match personaje:
+		DialogosDeCompradores.Personaje.TIN:
+			confianza[personaje] = clampf(conf + 0.05, 0.0, 1.0)
+			return {
+				"aceptar": true,
+				"texto":
+				(
+					"Bueno dale, %s en vez de %s es casi lo mismo, wacho. Cobrame ese nomás."
+					% [n_ofr, n_ped]
+				),
+			}
+		DialogosDeCompradores.Personaje.MIA:
+			if pedido_prod.id == Producto.Id.POETICO:
+				return {
+					"aceptar": false,
+					"texto": "no… tiene que ser Poético sí o sí… otro no me sirve…",
+				}
+			return {
+				"aceptar": true,
+				"texto": "mm… %s en vez de %s… ya fue, dame ese… zzzzz…" % [n_ofr, n_ped],
+			}
+		DialogosDeCompradores.Personaje.CAMI:
+			if pedido_prod.id == Producto.Id.OAAAA:
+				return {
+					"aceptar": false,
+					"texto": "¡Nooo bebé, el Oaaaa no me lo cambies por nada! Traeme Oaaaa, porfa.",
+				}
+			if (
+				Catalogo.categoria_de(ofrecido.id)
+				in [Catalogo.Categoria.DULCE, Catalogo.Categoria.CEREAL]
+			):
+				return {
+					"aceptar": true,
+					"texto":
+					(
+						"Bueno amor, si no te queda %s me llevo %s… total es dulce igual jajajaj."
+						% [n_ped, n_ofr]
+					),
+				}
+			return {
+				"aceptar": false,
+				"texto": "¡Ay no, bebé! Yo te pedí %s, no %s jajajaj." % [n_ped, n_ofr],
+			}
+		DialogosDeCompradores.Personaje.FEDE:
+			if conf >= 0.4 or ofrecido.precio >= pedido_prod.precio:
+				return {
+					"aceptar": true,
+					"texto":
+					(
+						"No es %s, compañero, pero este %s también acompaña el placer. Me lo llevo."
+						% [n_ped, n_ofr]
+					),
+				}
+			return {
+				"aceptar": false,
+				"texto":
+				(
+					"No, compañero… pedí %s, no %s. Busco calidad y tranquilidad, ¿vos entendés?"
+					% [n_ped, n_ofr]
+				),
+			}
+		DialogosDeCompradores.Personaje.TIA:
+			if (
+				Catalogo.categoria_de(ofrecido.id)
+				in [
+					Catalogo.Categoria.ALMACEN_COCINA,
+					Catalogo.Categoria.DULCE,
+					Catalogo.Categoria.SNACK_SALADO,
+				]
+			):
+				return {"aceptar": true, "texto": "…… Bueno. Da igual."}
+			return {"aceptar": false, "texto": "…… No es lo que pedí."}
+	return {"aceptar": false, "texto": "No te pedí %s." % n_ofr}
+
+
+## Reacción del cliente en ventanilla cuando escucha romperse una botella o envase adentro.
+func reaccion_a_ruido_rotura(personaje: int, es_vidrio: bool) -> String:
+	match personaje:
+		DialogosDeCompradores.Personaje.TIN:
+			return (
+				"¡Eee wacho! ¿Se rompió una botella ahí adentro?! Qué quilombo loco."
+				if es_vidrio
+				else "Eee… ¿qué se cayó ahí atrás, wacho?"
+			)
+		DialogosDeCompradores.Personaje.CAMI:
+			return (
+				"¡Ay, qué ruido a vidrio! ¿Estás bien, bebé?! ¡Mirá si te cortás!"
+				if es_vidrio
+				else "¡Ay! ¿Qué tiraste ahí adentro, amor?!"
+			)
+		DialogosDeCompradores.Personaje.FEDE:
+			return (
+				"Compañero… decime que ese ruido a vidrio no fue el Fernet God."
+				if es_vidrio
+				else "Tranquilo, compañero, no te apures que se te caen las cosas."
+			)
+		DialogosDeCompradores.Personaje.MIA:
+			return "uh… qué ruido… me despertaste… zzzzz…"
+		DialogosDeCompradores.Personaje.TIA:
+			return "…… ¿Rompiste algo?"
+	return ""
 
 
 ## Construye el diálogo de apertura preservando las voces reales y los guiones dinámicos del equipo.
@@ -523,6 +707,66 @@ func dialogo_fiado(comprador: Comprador) -> Dialogo:
 	return Dialogo.new(lineas)
 
 
+## Evalúa un producto entregado fuera de pedido (yapa chica, puchos, alcohol, vencido o regalo).
+## Devuelve `{"aceptar": bool, "texto": String, "paciencia": float}`.
+func evaluar_producto_extra(personaje: int, unidad: UnidadDeProducto) -> Dictionary:
+	var producto_id: Producto.Id = unidad.producto.id
+	var nombre_p: String = unidad.producto.nombre
+	if unidad.vencido:
+		if personaje == DialogosDeCompradores.Personaje.TIA:
+			_sumar_confianza(personaje, 0.1, producto_id)
+			_anotar_indicio(
+				"tia_vencido_regalo",
+				"Le diste un %s vencido de yapa a Tía y se lo guardó igual." % nombre_p
+			)
+			return {
+				"aceptar": true,
+				"texto": "…… Está vencido. Me sirve igual.",
+				"paciencia": 25.0,
+			}
+		confianza[personaje] = maxf(0.0, float(confianza.get(personaje, 0.35)) - 0.2)
+		rumor_vencidos = true
+		rumor_vencidos_de_la_noche = true
+		return {
+			"aceptar": false,
+			"texto": "¿Me estás queriendo regalar un %s vencido?! Tiralo a la basura." % nombre_p,
+			"paciencia": 0.0,
+		}
+	if personaje == DialogosDeCompradores.Personaje.CAMI and producto_id == Producto.Id.MALBARDO:
+		return {
+			"aceptar": false,
+			"texto": "¡Puaj bebé, yo no fumo! Guardate el Malbardo que me deja olor en el pelo.",
+			"paciencia": 0.0,
+		}
+	var texto_especial: String = reaccion_a_producto_extra(personaje, producto_id)
+	if texto_especial != "":
+		var bonus_pac: float = 90.0 if producto_id == Producto.Id.MALBARDO else 65.0
+		return {"aceptar": true, "texto": texto_especial, "paciencia": bonus_pac}
+	if Catalogo.es_yapa_chica(producto_id):
+		_sumar_confianza(personaje, 0.12, producto_id)
+		var linea_yapa: String = "Gracias por la yapa, te espero."
+		match personaje:
+			DialogosDeCompradores.Personaje.TIN:
+				linea_yapa = (
+					"Eee, un %s de yapa! Qué genio sos wacho, te espero tranquilo." % nombre_p
+				)
+			DialogosDeCompradores.Personaje.CAMI:
+				linea_yapa = (
+					"¡Ay qué tierno bebé, un %s por la espera! Tranqui, te re banco jajajaj."
+					% nombre_p
+				)
+			DialogosDeCompradores.Personaje.FEDE:
+				linea_yapa = (
+					"Qué buen gesto, compañero… un %s de cortesía. Tomate tu tiempo." % nombre_p
+				)
+			DialogosDeCompradores.Personaje.MIA:
+				linea_yapa = "uhhh… %s de yapa… gracias… me quedo un toque más… zzzzz…" % nombre_p
+			DialogosDeCompradores.Personaje.TIA:
+				linea_yapa = "…… Gracias."
+		return {"aceptar": true, "texto": linea_yapa, "paciencia": 45.0}
+	return {"aceptar": false, "texto": "", "paciencia": 0.0}
+
+
 func reaccion_a_producto_extra(personaje: int, producto_id: Producto.Id) -> String:
 	match personaje:
 		DialogosDeCompradores.Personaje.TIN:
@@ -539,9 +783,18 @@ func reaccion_a_producto_extra(personaje: int, producto_id: Producto.Id) -> Stri
 						% _enlace_pista("MEM_TICKET", "Peldaño revisa cada ticket")
 					)
 				)
-			if producto_id in [Producto.Id.PURA_COLA, Producto.Id.FERNET_GOD]:
-				_sumar_confianza(personaje, 0.2, producto_id)
-				return "Jaja, me lo escondo porque si lo ve mi vieja me mata… ¡gracias amigou!"
+			if (
+				producto_id
+				in [Producto.Id.PURA_COLA, Producto.Id.FERNET_GOD, Producto.Id.TERMINATOR]
+			):
+				_sumar_confianza(personaje, 0.25, producto_id)
+				return (
+					"Jaja, me lo escondo porque si lo ve mi vieja me mata… ¡gracias amigou! "
+					+ (
+						"Igual ojo: %s."
+						% _enlace_pista("MEM_TICKET", "Peldaño controla hasta el último peso")
+					)
+				)
 		DialogosDeCompradores.Personaje.CAMI:
 			if (
 				producto_id
@@ -550,7 +803,8 @@ func reaccion_a_producto_extra(personaje: int, producto_id: Producto.Id) -> Stri
 					Producto.Id.CINDOLOR,
 					Producto.Id.PEPITO,
 					Producto.Id.OREMOS,
-					Producto.Id.FLIM_POF,
+					Producto.Id.PETISAS,
+					Producto.Id.MACUMBAS,
 				]
 			):
 				_sumar_confianza(personaje, 0.4, producto_id)
@@ -566,7 +820,25 @@ func reaccion_a_producto_extra(personaje: int, producto_id: Producto.Id) -> Stri
 					)
 				)
 		DialogosDeCompradores.Personaje.FEDE:
-			if producto_id in [Producto.Id.FERNET_GOD, Producto.Id.DURONGA, Producto.Id.DUREXTRA]:
+			if producto_id == Producto.Id.MALBARDO:
+				_sumar_confianza(personaje, 0.3, producto_id)
+				_anotar_indicio(
+					"fede_malbardo",
+					"Fede aceptó un Malbardo y soltó que las cajas del depósito siempre vienen cambiadas."
+				)
+				return (
+					"Un pucho de cortesía… vos entendés de hospitalidad, compañero. Entre nos: %s."
+					% _enlace_pista("MEM_CAJAS", "las cajas del fondo siempre vienen cambiadas")
+				)
+			if (
+				producto_id
+				in [
+					Producto.Id.FERNET_GOD,
+					Producto.Id.TERMINATOR,
+					Producto.Id.DURONGA,
+					Producto.Id.DUREXTRA,
+				]
+			):
 				_sumar_confianza(personaje, 0.35, producto_id)
 				_anotar_indicio(
 					"fede_cajas",
@@ -580,7 +852,18 @@ func reaccion_a_producto_extra(personaje: int, producto_id: Producto.Id) -> Stri
 					)
 				)
 		DialogosDeCompradores.Personaje.MIA:
-			if producto_id in [Producto.Id.ACTRONCITO, Producto.Id.TERMINATOR, Producto.Id.POETICO]:
+			if producto_id == Producto.Id.MALBARDO:
+				_sumar_confianza(personaje, 0.25, producto_id)
+				return "uh… un pucho… gracias… te espero acá tranquila… zzzzz…"
+			if (
+				producto_id
+				in [
+					Producto.Id.ACTRONCITO,
+					Producto.Id.TERMINATOR,
+					Producto.Id.FERNET_GOD,
+					Producto.Id.POETICO,
+				]
+			):
 				_sumar_confianza(personaje, 0.35, producto_id)
 				_anotar_indicio(
 					"mia_brebaje",
@@ -593,6 +876,16 @@ func reaccion_a_producto_extra(personaje: int, producto_id: Producto.Id) -> Stri
 					)
 				)
 		DialogosDeCompradores.Personaje.TIA:
+			if producto_id == Producto.Id.MALBARDO:
+				_sumar_confianza(personaje, 0.25, producto_id)
+				_anotar_indicio(
+					"tia_malbardo",
+					"Tía aceptó un Malbardo y mencionó que el empleado anterior fumaba en el depósito."
+				)
+				return (
+					"…… Gracias. %s también dejaba colillas atrás."
+					% _enlace_pista("MEM_TIA", "El de antes")
+				)
 			if producto_id == Producto.Id.POETICO:
 				_sumar_confianza(personaje, 0.3, producto_id)
 				_anotar_indicio(
@@ -768,6 +1061,11 @@ func _linea_por_estado_del_local(personaje: int) -> String:
 			return "mmm… ese olor dulce a Poético… qué tranquilo está acá… zzzz…"
 		if personaje == DialogosDeCompradores.Personaje.CAMI:
 			return "¡Qué perfume fuerte a Poético! ¿Otra vez sin jabón? Yasmín siempre se queja de eso."
+	if vencidos_expuestos:
+		if personaje == DialogosDeCompradores.Personaje.CAMI:
+			return "¡Che, amor! Desde acá veo paquetes re viejos en la góndola… revisá los vencidos."
+		if personaje == DialogosDeCompradores.Personaje.FEDE:
+			return "Compañero, vi mercadería medio vencida en la góndola… sacala antes de que alguien se queje."
 	return ""
 
 
@@ -970,10 +1268,32 @@ func consumir_reproches_del_jefe() -> Array[String]:
 				+ "Si eso se corre por el pueblo me arruinás el negocio."
 			)
 		)
+	if consumos_propios_de_la_noche > 0:
+		reproches.append(
+			(
+				(
+					"Vi envases vacíos detrás del mostrador (%d unidad/es menos en el inventario). "
+					+ "Si tenés hambre o sueño traete vianda de tu casa, no te comas mi mercadería."
+				)
+				% consumos_propios_de_la_noche
+			)
+		)
+	if roturas_de_la_noche > 0:
+		reproches.append(
+			(
+				(
+					"Además me dejaste mercadería rota (%d rotura/s). "
+					+ "Las botellas y envases salen plata, tratalos con cuidado."
+				)
+				% roturas_de_la_noche
+			)
+		)
 	fiado_de_la_noche = 0
 	quejas_temp_de_la_noche = 0
 	regalos_de_la_noche = 0
 	rumor_vencidos_de_la_noche = false
+	consumos_propios_de_la_noche = 0
+	roturas_de_la_noche = 0
 	return reproches
 
 

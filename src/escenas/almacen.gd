@@ -166,6 +166,11 @@ var _salida_preparada := false
 var _salida: SalidaDelAlmacen
 var _hojas_de_entrada: Array[PuertaDelLocal] = []
 var _seq_memoria: int = 0
+var _tiempo_energia_restante: float = 0.0
+var _multiplicador_energia: float = 1.0
+var _acumulador_termico: float = 0.0
+var _aviso_heladera_rota_dado: bool = false
+var _ultima_temp_en_mano: float = MemoriaDelLocal.TEMPERATURA_AMBIENTE
 
 @onready var _instrucciones: PantallaDeInstrucciones = $Interfaz/PantallaDeInstrucciones
 @onready var _celular: CelularDelEmpleado = $Interfaz/CelularDelEmpleado
@@ -515,6 +520,11 @@ func _cablear_los_logros(pausa: ControlDePausa) -> void:
 ## es una regla del juego, y `Apertura` es donde tiene test.
 func _al_abrir_la_jornada(jornada: int) -> void:
 	_partida.memoria.abrir_nueva_noche()
+	_tiempo_energia_restante = 0.0
+	_multiplicador_energia = 1.0
+	_acumulador_termico = 0.0
+	_aviso_heladera_rota_dado = false
+	_jugador.ajustar_energia(1.0)
 	_salida.reiniciar()
 	_salida_preparada = false
 	(get_node("Interfaz/PilaDeNotificaciones") as PilaDeNotificaciones).vaciar()
@@ -1248,6 +1258,8 @@ func _process(delta: float) -> void:
 		_hud.alejarse(distancia - _distancia_al_pensar)
 	if not get_tree().paused and _reloj != null and _reloj.corriendo():
 		_partida.memoria.avanzar_temperatura(delta)
+		_avanzar_energia_jugador(delta)
+		_avanzar_temperaturas_de_unidades(delta)
 
 
 ## Lo soltado que queda quieto afuera de las tres habitaciones piensa en la ventana. Se mira
@@ -1653,6 +1665,10 @@ func _cablear_memoria_del_local() -> void:
 	var ventanilla: PuestoDeVentanilla = $Estructura/Ventanilla
 	if ventanilla != null:
 		ventanilla.pista_pedida.connect(_al_rescatar_pista_memoria)
+	_jugador.consumo_pedido.connect(_al_consumir_producto_en_mano)
+	_reposicion_manual.unidad_golpeada.connect(_al_golpear_unidad_3d)
+	_agarre.objeto_agarrado.connect(_al_agarrar_unidad_memoria)
+	_repositor.unidad_colocada.connect(_al_colocar_unidad_memoria)
 
 
 func _al_cambiar_heladera_3d() -> void:
@@ -1691,6 +1707,8 @@ func _al_limpiar_mancha_memoria() -> void:
 func _al_llegar_comprador_memoria(comprador: Comprador) -> void:
 	if _limpiador != null and _limpiador.piso() != null:
 		_partida.memoria.registrar_local_sucio(not _limpiador.piso().esta_limpio())
+	if _repositor != null and _repositor.estante() != null:
+		_partida.memoria.registrar_vencidos_expuestos(_repositor.estante().vencidos.cuantos() > 0)
 	var delta_paciencia: float = _partida.memoria.ajuste_de_paciencia(comprador.personaje)
 	if delta_paciencia != 0.0:
 		comprador.horario.y = maxf(
@@ -1701,9 +1719,214 @@ func _al_llegar_comprador_memoria(comprador: Comprador) -> void:
 
 
 func _al_tenir_balde_memoria(identidad: StringName, _agua: ReglasDeLaLimpieza.Agua) -> void:
-	if String(identidad).to_lower().find("poetico") != -1:
+	if identidad == AnomaliasDeLaJornada.id_de_poetico():
 		_partida.memoria.registrar_poetico_usado()
+		var sostenido := _agarre.manos().sostenido() as UnidadDeProducto
+		if (
+			sostenido != null
+			and sostenido.producto != null
+			and sostenido.producto.id == Producto.Id.POETICO
+		):
+			if _repositor != null and _repositor.estante() != null:
+				_repositor.estante().desechar(sostenido)
+			var cuerpo := _agarre.entregar()
+			_reposicion_manual.retirar_cuerpo_suelto(cuerpo)
+			_hud.pensar("Vaciaste una botella de Poético en el balde. Olor a lavanda barata…")
 		_volcar_indicios_al_celular()
+
+
+func _al_agarrar_unidad_memoria(nodo: Node3D) -> void:
+	if nodo == null or not (nodo is ObjetoAgarrable):
+		return
+	var unidad := (nodo as ObjetoAgarrable).datos as UnidadDeProducto
+	if unidad == null or unidad.producto == null:
+		return
+	if not unidad.del_deposito and not nodo.has_meta(&"temp_inicializada"):
+		unidad.temperatura = _partida.memoria.temperatura_al_agarrar(unidad.producto.id)
+		nodo.set_meta(&"temp_inicializada", true)
+	_ultima_temp_en_mano = unidad.temperatura
+
+
+func _al_colocar_unidad_memoria(_nodo: Node3D, producto: Producto, _unidades: int) -> void:
+	if producto != null:
+		_partida.memoria.registrar_reposicion_fria(producto.id, _ultima_temp_en_mano)
+
+
+func _avanzar_energia_jugador(delta: float) -> void:
+	if _tiempo_energia_restante <= 0.0:
+		return
+	_tiempo_energia_restante = maxf(0.0, _tiempo_energia_restante - delta)
+	if _tiempo_energia_restante <= 0.0:
+		_multiplicador_energia = 1.0
+		_jugador.ajustar_energia(1.0)
+
+
+func _avanzar_temperaturas_de_unidades(delta: float) -> void:
+	var sostenido_cuerpo := _agarre.cuerpo_sostenido()
+	if sostenido_cuerpo is ObjetoAgarrable:
+		var u_mano := (sostenido_cuerpo as ObjetoAgarrable).datos as UnidadDeProducto
+		if u_mano != null:
+			_ultima_temp_en_mano = u_mano.temperatura
+	_acumulador_termico += delta
+	if _acumulador_termico < 0.25:
+		return
+	var paso: float = _acumulador_termico
+	_acumulador_termico = 0.0
+	var nodos: Array[Node3D] = _reposicion_manual.unidades_sueltas()
+	if sostenido_cuerpo != null and not nodos.has(sostenido_cuerpo):
+		nodos.append(sostenido_cuerpo)
+	var hay_luz: bool = _corte == null or _corte.hay_luz()
+	for nodo: Node3D in nodos:
+		if not is_instance_valid(nodo) or not (nodo is ObjetoAgarrable):
+			continue
+		var unidad := (nodo as ObjetoAgarrable).datos as UnidadDeProducto
+		if unidad == null or not unidad.es_de_heladera():
+			continue
+		var pos: Vector3 = nodo.global_position
+		var en_heladera_activa: bool = (
+			pos.x >= -2.05
+			and pos.x <= 0.15
+			and pos.z >= -7.65
+			and pos.z <= -6.75
+			and pos.y >= 0.3
+			and pos.y <= 2.6
+		)
+		var en_heladera_rota: bool = (
+			pos.x > 0.15
+			and pos.x <= 1.35
+			and pos.z >= -7.65
+			and pos.z <= -6.75
+			and pos.y >= 0.3
+			and pos.y <= 2.6
+		)
+		if en_heladera_rota and not _aviso_heladera_rota_dado and nodo != sostenido_cuerpo:
+			_aviso_heladera_rota_dado = true
+			_hud.pensar("Esta heladera está fuera de servicio, acá no se va a enfriar nada.")
+		var objetivo: float = MemoriaDelLocal.TEMPERATURA_AMBIENTE
+		var ritmo: float = 0.22
+		if en_heladera_activa and hay_luz:
+			objetivo = _partida.memoria.temperatura_heladera
+			ritmo = 0.95
+		elif en_heladera_rota:
+			ritmo = 0.30
+		if unidad.avanzar_temperatura(paso, objetivo, ritmo):
+			_hud.pensar("La Mayonchis pasó demasiado tiempo caliente… se cortó.")
+
+
+func _al_consumir_producto_en_mano() -> void:
+	if _reloj == null or not _reloj.corriendo() or get_tree().paused:
+		return
+	var unidad := _agarre.manos().sostenido() as UnidadDeProducto
+	if unidad == null or unidad.producto == null or not Catalogo.es_consumible(unidad.producto.id):
+		return
+	var id_prod: Producto.Id = unidad.producto.id
+	var mult: float = 1.25
+	var duracion: float = 25.0
+	var pensamiento: String = "Te tomaste algo del local para aguantar el turno."
+	if unidad.vencido:
+		mult = 0.75
+		duracion = 20.0
+		pensamiento = (
+			"Puaj… ese %s estaba vencido. Te revolvió el estómago." % unidad.producto.nombre
+		)
+	elif id_prod in [Producto.Id.PURA_COLA, Producto.Id.OAAAA, Producto.Id.CINDOLOR]:
+		if unidad.temperatura < MemoriaDelLocal.UMBRAL_TIBIO:
+			mult = 1.35
+			duracion = 30.0
+			pensamiento = (
+				"Qué fría estaba la %s… te despabilaste al toque." % unidad.producto.nombre
+			)
+		else:
+			mult = 1.10
+			duracion = 10.0
+			pensamiento = (
+				"Estaba tibia la %s, un asco… pero algo te despierta." % unidad.producto.nombre
+			)
+	elif id_prod == Producto.Id.ACTRONCITO:
+		mult = 1.30
+		duracion = 40.0
+		pensamiento = "Te clavaste un Actroncito. Se te despejó la cabeza."
+	elif id_prod in [Producto.Id.AMARGADITO, Producto.Id.FEEL_RICKY_FORT]:
+		mult = 1.25
+		duracion = 35.0
+		pensamiento = "Un poco de %s para aguantar hasta las ocho." % unidad.producto.nombre
+	elif id_prod in [Producto.Id.FERNET_GOD, Producto.Id.TERMINATOR]:
+		mult = 0.90
+		duracion = 15.0
+		pensamiento = (
+			"Te tomaste un trago de %s en el turno… medio mareado." % unidad.producto.nombre
+		)
+	elif Catalogo.es_yapa_chica(id_prod):
+		mult = 1.20
+		duracion = 18.0
+		pensamiento = "Azúcar rápido con %s. Te dio un empujón." % unidad.producto.nombre
+	if _repositor != null and _repositor.estante() != null:
+		_repositor.estante().desechar(unidad)
+	var cuerpo := _agarre.entregar()
+	_reposicion_manual.retirar_cuerpo_suelto(cuerpo)
+	_multiplicador_energia = mult
+	_tiempo_energia_restante = duracion
+	_jugador.ajustar_energia(mult)
+	_partida.memoria.registrar_consumo_propio(id_prod)
+	_hud.pensar(pensamiento)
+	_volcar_indicios_al_celular()
+
+
+func _al_golpear_unidad_3d(nodo: Node3D, rapidez: float) -> void:
+	if _reloj == null or not _reloj.corriendo() or not is_instance_valid(nodo):
+		return
+	if (
+		nodo == _agarre.cuerpo_sostenido()
+		or nodo.has_meta(&"recibido_por_comprador")
+		or nodo.has_meta(&"rota")
+	):
+		return
+	var agarrable := nodo as ObjetoAgarrable
+	if agarrable == null or agarrable.freeze:
+		return
+	var unidad := agarrable.datos as UnidadDeProducto
+	if unidad == null or unidad.producto == null:
+		return
+	var id_prod: Producto.Id = unidad.producto.id
+	var es_vidrio: bool = Catalogo.es_fragil_vidrio(id_prod)
+	var es_liquido: bool = Catalogo.es_liquido_derramable(id_prod)
+	if not es_vidrio and not es_liquido:
+		return
+	var umbral: float = 2.2 if es_vidrio else 3.6
+	if rapidez < umbral:
+		return
+	nodo.set_meta(&"rota", true)
+	var pos: Vector3 = nodo.global_position
+	var nombre_p: String = unidad.producto.nombre
+	if _repositor != null and _repositor.estante() != null:
+		_repositor.estante().desechar(unidad)
+	_reposicion_manual.retirar_cuerpo_suelto.call_deferred(nodo)
+	var tipo_mancha: ReglasDeLaLimpieza.TipoDeMancha = (
+		ReglasDeLaLimpieza.TipoDeMancha.CACA if es_vidrio else ReglasDeLaLimpieza.TipoDeMancha.MOHO
+	)
+	if _limpieza != null:
+		_limpieza.crear_derrame_en.call_deferred(pos, tipo_mancha)
+	_partida.memoria.registrar_local_sucio(true)
+	_partida.memoria.registrar_rotura(id_prod)
+	_hud.pensar(
+		(
+			(
+				"¡Se rompió la botella de %s! Ahora hay que limpiar el piso…"
+				if es_vidrio
+				else "¡Reventó el %s contra el piso! Quedó todo manchado…"
+			)
+			% nombre_p
+		)
+	)
+	if _atenciones != null and _atenciones.atencion() != null:
+		var aten := _atenciones.atencion()
+		if not aten.despachada():
+			var reaccion_ruido: String = _partida.memoria.reaccion_a_ruido_rotura(
+				aten.comprador().personaje, es_vidrio
+			)
+			if reaccion_ruido != "":
+				_decir_entrega(reaccion_ruido)
+	_volcar_indicios_al_celular()
 
 
 func _al_rescatar_pista_memoria(identidad: String) -> void:

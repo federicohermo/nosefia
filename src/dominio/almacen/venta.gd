@@ -49,3 +49,22 @@ func total() -> int:
 	for producto in _productos:
 		suma += producto.precio * unidades_de(producto)
 	return suma
+
+
+## Reemplaza una unidad de `original` por una de `reemplazo` (sustitución acordada en ventanilla).
+func sustituir(original: Producto, reemplazo: Producto) -> bool:
+	if original == null or reemplazo == null or original.id == reemplazo.id:
+		return false
+	var actuales: int = _unidades_por_id.get(original.id, 0)
+	if actuales <= 0:
+		return false
+	if actuales == 1:
+		_unidades_por_id.erase(original.id)
+		for i: int in range(_productos.size()):
+			if _productos[i].id == original.id:
+				_productos.remove_at(i)
+				break
+	else:
+		_unidades_por_id[original.id] = actuales - 1
+	agregar(reemplazo, 1)
+	return true

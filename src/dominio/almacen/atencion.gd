@@ -93,36 +93,53 @@ func interactuar(objeto: ObjetoDelAlmacen) -> RecepcionDeCompra.Resultado:
 			return RecepcionDeCompra.Resultado.COMPLETA
 		_decir(_recordatorio(), true)
 		return RecepcionDeCompra.Resultado.DIALOGO
-	if (
-		objeto is UnidadDeProducto
-		and _comprador.memoria != null
-		and _comprador.memoria.esta_caliente(objeto as UnidadDeProducto)
-		and (
-			_recepcion.pendientes((objeto as UnidadDeProducto).producto) > 0
-			or _comprador.memoria.acepta_como_regalo(
-				_comprador.personaje, (objeto as UnidadDeProducto).producto.id
+	if objeto is UnidadDeProducto and _comprador.memoria != null:
+		var unidad_ent := objeto as UnidadDeProducto
+		var sust_cand: Producto = (
+			null
+			if _recepcion.pendientes(unidad_ent.producto) > 0
+			else _recepcion.buscar_pendiente_sustituible(unidad_ent.producto)
+		)
+		var es_relevante: bool = (
+			_recepcion.pendientes(unidad_ent.producto) > 0
+			or sust_cand != null
+			or _comprador.memoria.acepta_como_regalo(_comprador.personaje, unidad_ent.producto.id)
+		)
+		if es_relevante and _comprador.memoria.esta_caliente(unidad_ent):
+			var rechazo_temp: String = _comprador.memoria.reaccion_por_temperatura(
+				_comprador.personaje, unidad_ent
 			)
-		)
-	):
-		var rechazo_temp: String = _comprador.memoria.reaccion_por_temperatura(
-			_comprador.personaje, objeto as UnidadDeProducto
-		)
-		_decir(DialogosDeCompradores.una(rechazo_temp), true)
-		return RecepcionDeCompra.Resultado.RECHAZADA
+			_decir(DialogosDeCompradores.una(rechazo_temp), true)
+			return RecepcionDeCompra.Resultado.RECHAZADA
 	var nota_vencido: String = ""
+	var nota_sustitucion: String = ""
 	if (
 		objeto is UnidadDeProducto
-		and (objeto as UnidadDeProducto).vencido
 		and _comprador.memoria != null
-		and _recepcion.pendientes((objeto as UnidadDeProducto).producto) > 0
+		and _inventario.esta_afuera(objeto as UnidadDeProducto)
 	):
-		var eval_v: Dictionary = _comprador.memoria.evaluar_producto_vencido(
-			_comprador.personaje, (objeto as UnidadDeProducto).producto
+		var unidad_u := objeto as UnidadDeProducto
+		var es_directo: bool = _recepcion.pendientes(unidad_u.producto) > 0
+		var original_sust: Producto = (
+			null if es_directo else _recepcion.buscar_pendiente_sustituible(unidad_u.producto)
 		)
-		if not bool(eval_v.get("aceptar", false)):
-			_decir(DialogosDeCompradores.una(String(eval_v["texto"])), true)
-			return RecepcionDeCompra.Resultado.RECHAZADA
-		nota_vencido = String(eval_v["texto"])
+		if unidad_u.vencido and (es_directo or original_sust != null):
+			var eval_v: Dictionary = _comprador.memoria.evaluar_producto_vencido(
+				_comprador.personaje, unidad_u.producto
+			)
+			if not bool(eval_v.get("aceptar", false)):
+				_decir(DialogosDeCompradores.una(String(eval_v["texto"])), true)
+				return RecepcionDeCompra.Resultado.RECHAZADA
+			nota_vencido = String(eval_v["texto"])
+		if original_sust != null:
+			var eval_s: Dictionary = _comprador.memoria.evaluar_sustitucion(
+				_comprador.personaje, original_sust, unidad_u.producto
+			)
+			if not bool(eval_s.get("aceptar", false)):
+				_decir(DialogosDeCompradores.una(String(eval_s["texto"])), true)
+				return RecepcionDeCompra.Resultado.RECHAZADA
+			_comprador.pedido().sustituir(original_sust, unidad_u.producto)
+			nota_sustitucion = String(eval_s["texto"])
 	var resultado := RecepcionDeCompra.Resultado.RECHAZADA
 	if not objeto is UnidadDeProducto or _inventario.esta_afuera(objeto as UnidadDeProducto):
 		resultado = _recepcion.recibir(objeto, _inicial_terminada)
@@ -138,15 +155,24 @@ func interactuar(objeto: ObjetoDelAlmacen) -> RecepcionDeCompra.Resultado:
 				return RecepcionDeCompra.Resultado.COMPLETA
 			_decir(DialogosDeCompradores.una(String(eval_t["texto"])), true)
 			return RecepcionDeCompra.Resultado.RECHAZADA
-		var reaccion_extra: String = ""
 		if objeto is UnidadDeProducto and not _ya_entregado(objeto) and _comprador.memoria != null:
-			reaccion_extra = _comprador.memoria.reaccion_a_producto_extra(
-				_comprador.personaje, (objeto as UnidadDeProducto).producto.id
+			var unidad_reg := objeto as UnidadDeProducto
+			var res_extra: Dictionary = _comprador.memoria.evaluar_producto_extra(
+				_comprador.personaje, unidad_reg
 			)
-		if reaccion_extra != "":
-			_inventario.desechar(objeto as UnidadDeProducto)
-			_decir(DialogosDeCompradores.una(reaccion_extra), true)
-			return RecepcionDeCompra.Resultado.ACEPTADA
+			var texto_extra: String = String(res_extra.get("texto", ""))
+			if bool(res_extra.get("aceptar", false)):
+				_inventario.desechar(unidad_reg)
+				var extra_pac: float = float(res_extra.get("paciencia", 0.0))
+				if extra_pac > 0.0:
+					_comprador.horario.y += extra_pac
+					if _comprador.permanencia > 0.0:
+						_comprador.permanencia += extra_pac
+				_decir(DialogosDeCompradores.una(texto_extra), true)
+				return RecepcionDeCompra.Resultado.ACEPTADA
+			if texto_extra != "":
+				_decir(DialogosDeCompradores.una(texto_extra), true)
+				return RecepcionDeCompra.Resultado.RECHAZADA
 		_decir(
 			(
 				DialogosDeCompradores.una(DialogosDeCompradores.YA_ENTREGADO)
@@ -158,6 +184,8 @@ func interactuar(objeto: ObjetoDelAlmacen) -> RecepcionDeCompra.Resultado:
 	elif resultado == RecepcionDeCompra.Resultado.ACEPTADA:
 		if nota_vencido != "":
 			_decir(DialogosDeCompradores.una(nota_vencido), true)
+		elif nota_sustitucion != "":
+			_decir(DialogosDeCompradores.una(nota_sustitucion), true)
 		else:
 			_decir(
 				DialogosDeCompradores.agradecimiento(

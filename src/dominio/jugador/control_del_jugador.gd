@@ -12,6 +12,7 @@ extends RefCounted
 var _mirada: Mirada
 var _foco := Foco.new()
 var _velocidad_maxima: float
+var multiplicador_de_energia: float = 1.0
 var _suspendido: bool = false
 var _agachado: bool = false
 var _agache_apretado: bool = false
@@ -84,7 +85,10 @@ func velocidad(
 ) -> Vector3:
 	if _suspendido:
 		return Vector3.ZERO
-	var maxima := ReglasDelJugador.VELOCIDAD_AGACHADO if _agachado else _velocidad_maxima
+	var maxima := (
+		(ReglasDelJugador.VELOCIDAD_AGACHADO if _agachado else _velocidad_maxima)
+		* multiplicador_de_energia
+	)
 	if corriendo:
 		maxima *= (
 			ReglasDelJugador.MULTIPLICADOR_DE_CORRER_CON_PESO
