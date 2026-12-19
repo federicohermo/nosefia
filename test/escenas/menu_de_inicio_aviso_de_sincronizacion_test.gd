@@ -292,3 +292,82 @@ func test_fallo_de_sincronizacion_no_interrumpe_el_fundido_de_nuevo_juego() -> v
 	reloj[0] += 150000
 	menu._process(0.15)
 	assert_float(fundido.modulate.a).is_greater(0.0)
+
+
+func test_aviso_esta_centrado_debajo_de_la_fila_y_encima_de_la_barra_inferior() -> void:
+	var menu := await _abrir_el_menu(true)
+	var nube := _conectar_la_nube_falsa(menu, true)
+	var aviso: Label = menu.get("_aviso")
+	var fila: Control = menu.get("_fila")
+	var barra_inferior: Control = menu.get("_marco").get_node("BarraInferior")
+
+	nube.sesion_iniciada.emit("jugador@correo.com")
+	await get_tree().process_frame
+
+	assert_int(aviso.horizontal_alignment).is_equal(HORIZONTAL_ALIGNMENT_CENTER)
+	assert_int(aviso.vertical_alignment).is_equal(VERTICAL_ALIGNMENT_CENTER)
+	assert_float(aviso.anchor_left).is_equal_approx(0.0, 0.01)
+	assert_float(aviso.anchor_right).is_equal_approx(1.0, 0.01)
+	assert_float(aviso.anchor_top).is_equal_approx(1.0, 0.01)
+	assert_float(aviso.anchor_bottom).is_equal_approx(1.0, 0.01)
+
+	var centro_aviso := aviso.position.x + aviso.size.x / 2.0
+	var centro_fila := fila.position.x + fila.size.x / 2.0
+	assert_float(centro_aviso).is_equal_approx(centro_fila, 1.0)
+	assert_float(aviso.position.y).is_greater_equal(fila.position.y + fila.size.y)
+	assert_float(aviso.position.y + aviso.size.y).is_less_equal(barra_inferior.position.y)
+
+	var posicion_sincronizando := aviso.position
+	var tamano_sincronizando := aviso.size
+	nube.sincronizacion_fallida.emit()
+	await get_tree().process_frame
+
+	assert_str(aviso.text).is_equal(TEXTO_PENDIENTES)
+	assert_vector(aviso.position).is_equal_approx(posicion_sincronizando, Vector2.ONE * 0.5)
+	assert_vector(aviso.size).is_equal_approx(tamano_sincronizando, Vector2.ONE * 0.5)
+
+
+func test_en_una_linea_los_tres_puntos_quedan_a_la_derecha_del_centro_dentro_del_aviso() -> void:
+	var menu := await _abrir_el_menu(true)
+	var nube := _conectar_la_nube_falsa(menu, false)
+	var aviso: Label = menu.get("_aviso")
+	var puntos := _puntos_del_aviso(aviso)
+
+	nube.sesion_iniciada.emit("jugador@correo.com")
+	await get_tree().process_frame
+	menu._process(0.016)
+
+	var centro := aviso.size.x / 2.0
+	var fuente := aviso.get_theme_font("font")
+	var letra := aviso.get_theme_font_size("font_size")
+	var ancho_texto := fuente.get_string_size(aviso.text, HORIZONTAL_ALIGNMENT_LEFT, -1, letra).x
+	var fin_del_texto := (aviso.size.x + ancho_texto) / 2.0
+
+	for punto: ColorRect in puntos:
+		assert_float(punto.position.x).is_greater(centro)
+		assert_float(punto.position.x).is_greater_equal(fin_del_texto)
+		assert_float(punto.position.x + punto.size.x).is_less_equal(aviso.size.x)
+		assert_float(punto.position.y).is_greater_equal(0.0)
+		assert_float(punto.position.y + punto.size.y).is_less_equal(aviso.size.y)
+
+
+func test_con_autowrap_angosto_los_tres_puntos_no_se_salen_del_ancho_del_aviso() -> void:
+	var menu := await _abrir_el_menu(true)
+	var nube := _conectar_la_nube_falsa(menu, false)
+	var aviso: Label = menu.get("_aviso")
+	var puntos := _puntos_del_aviso(aviso)
+
+	nube.sesion_iniciada.emit("jugador@correo.com")
+	aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	aviso.anchor_left = 0.0
+	aviso.anchor_right = 0.0
+	for ancho: float in [360.0, 290.0]:
+		aviso.offset_left = 0.0
+		aviso.offset_right = ancho
+		aviso.size = Vector2(ancho, 150.0)
+		await get_tree().process_frame
+		menu._process(0.016)
+
+		for punto: ColorRect in puntos:
+			assert_float(punto.position.x).is_greater_equal(0.0)
+			assert_float(punto.position.x + punto.size.x).is_less_equal(aviso.size.x)

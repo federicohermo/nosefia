@@ -185,9 +185,15 @@ func _aviso_de_pendientes() -> Label:
 	var aviso := Label.new()
 	aviso.text = TEXTO_DEL_AVISO
 	aviso.theme_type_variation = &"TextoDelMenu"
-	aviso.position = Vector2(104.0, 900.0)
+	aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	aviso.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	aviso.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_marco.add_child(aviso)
+	aviso.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	aviso.offset_left = 104.0
+	aviso.offset_right = -104.0
+	aviso.offset_top = -180.0
+	aviso.offset_bottom = -130.0
 	var color := aviso.get_theme_color("font_color")
 	for indice: int in range(3):
 		var punto := ColorRect.new()
@@ -221,17 +227,79 @@ func _pintar_los_botones() -> void:
 		_latir()
 
 
-## Los puntos van al final del texto del aviso, en coordenadas locales del mismo Label.
+## Los puntos van al final del último renglón del aviso centrado; si no caben a la derecha en esa
+## línea (por ejemplo con texto envuelto en un ancho angosto), quedan centrados debajo del texto.
 func _latir() -> void:
 	var letra := _aviso.get_theme_font_size("font_size")
 	var fuente := _aviso.get_theme_font("font")
-	var ancho := fuente.get_string_size(_aviso.text, HORIZONTAL_ALIGNMENT_LEFT, -1, letra).x
 	var lado := letra * PantallaDeCarga.LADO_DEL_PUNTO
-	var alto := maxf(_aviso.size.y, fuente.get_height(letra))
-	var renglon := (alto - fuente.get_height(letra)) / 2.0
-	var base := renglon + fuente.get_ascent(letra) - lado
-	var inicio := Vector2(ancho + lado * 0.6, base - lado / 2.0)
+	var ancho_puntos := (maxi(_puntos.size(), 1) - 1) * lado * 1.6 + lado
+	var parrafo := TextParagraph.new()
+	parrafo.alignment = _aviso.horizontal_alignment
+	parrafo.break_flags = _banderas_de_corte(_aviso.autowrap_mode)
+	var con_envoltura := _aviso.autowrap_mode != TextServer.AUTOWRAP_OFF and _aviso.size.x > 0.0
+	parrafo.width = _aviso.size.x if con_envoltura else -1.0
+	parrafo.add_string(_aviso.text, fuente, letra)
+	var renglones := parrafo.get_line_count()
+	if renglones == 0:
+		return
+	var ultimo := renglones - 1
+	var separacion := _aviso.get_theme_constant("line_spacing")
+	var alto_texto := 0.0
+	for indice: int in renglones:
+		if indice > 0:
+			alto_texto += separacion
+		alto_texto += parrafo.get_line_size(indice).y
+	var y_ultimo := _inicio_vertical(_aviso.vertical_alignment, _aviso.size.y, alto_texto)
+	for indice: int in ultimo:
+		y_ultimo += parrafo.get_line_size(indice).y + separacion
+	var tamano_ultimo := parrafo.get_line_size(ultimo)
+	var fin_del_ultimo := _fin_del_renglon(
+		_aviso.horizontal_alignment, _aviso.size.x, tamano_ultimo.x
+	)
+	var base := y_ultimo + parrafo.get_line_ascent(ultimo) - lado
+	var inicio := Vector2(fin_del_ultimo + lado * 0.6, base - lado / 2.0)
+	if inicio.x + ancho_puntos > _aviso.size.x:
+		inicio = Vector2(
+			maxf(0.0, (_aviso.size.x - ancho_puntos) / 2.0), y_ultimo + tamano_ultimo.y + lado * 0.4
+		)
 	PantallaDeCarga.hacer_latir(_puntos, inicio, lado, _tiempo_del_latido)
+
+
+func _banderas_de_corte(envoltura: TextServer.AutowrapMode) -> int:
+	match envoltura:
+		TextServer.AUTOWRAP_ARBITRARY:
+			return TextServer.BREAK_MANDATORY | TextServer.BREAK_GRAPHEME_BOUND
+		TextServer.AUTOWRAP_WORD:
+			return TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND
+		TextServer.AUTOWRAP_WORD_SMART:
+			return (
+				TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+			)
+		_:
+			return TextServer.BREAK_MANDATORY
+
+
+func _fin_del_renglon(
+	alineacion: HorizontalAlignment, ancho_total: float, ancho_linea: float
+) -> float:
+	match alineacion:
+		HORIZONTAL_ALIGNMENT_CENTER:
+			return (ancho_total + ancho_linea) / 2.0
+		HORIZONTAL_ALIGNMENT_RIGHT:
+			return ancho_total
+		_:
+			return ancho_linea
+
+
+func _inicio_vertical(alineacion: VerticalAlignment, alto_total: float, alto_texto: float) -> float:
+	match alineacion:
+		VERTICAL_ALIGNMENT_CENTER:
+			return (alto_total - alto_texto) / 2.0
+		VERTICAL_ALIGNMENT_BOTTOM:
+			return alto_total - alto_texto
+		_:
+			return 0.0
 
 
 func _al_iniciar_la_sesion(_email: String) -> void:
