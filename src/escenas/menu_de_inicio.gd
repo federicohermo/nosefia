@@ -10,9 +10,9 @@ const CAPA_DE_LA_CARGA := 10
 const PARTE_DE_LA_LECTURA := 0.15
 const DURACION_DEL_FUNDIDO := 0.3
 ## En segundos: la barra termina de llenarse antes de entrar, desde donde haya quedado.
-const LLENADO_FINAL := 0.12
+const LLENADO_FINAL := 0.24
 ## Un cuadro trabado no saltea el llenado: dura también al menos estos cuadros.
-const CUADROS_DEL_LLENADO := 4
+const CUADROS_DEL_LLENADO := 8
 ## En segundos: la barra llena se ve antes de pasar a la partida.
 const BARRA_LLENA := 0.1
 const TEMA := preload("res://assets/audio/MUS_MenuPrincipal.ogg")
@@ -50,8 +50,6 @@ var _guardado := Guardado.new()
 var _menu: MenuDeInicio
 var _nube: TraductorDeLaNube
 var _aviso: Label
-## El almacén cargó mientras la nube se comparaba: se lo calienta cuando termine.
-var _calentamiento_diferido := false
 var _ajuste: AjusteDePreferencias
 var _botones: Dictionary[MenuDeInicio.Opcion, Button] = {}
 
@@ -60,14 +58,6 @@ var _pantalla: PantallaDeCarga
 var _almacen: PackedScene
 var _espera: EsperaDeLaCarga
 var _calentamiento: CalentamientoDeShaders
-var _calentamiento_en_el_menu: CalentamientoDeShaders
-var _copia: Node3D
-var _capas_de_la_copia: Array[CanvasLayer] = []
-var _siempre_de_la_copia: Array[Node] = []
-var _copia_leyo_un_guardado := false
-var _copia_con_las_preferencias := true
-## Cuántos logros leyó la copia: la nube puede unir más después de armarla.
-var _logros_de_la_copia := 0
 var _nuevo_juego: bool = false
 var _fundiendo: bool = false
 var _fundido: ColorRect
@@ -91,12 +81,6 @@ func _ready() -> void:
 	_configuraciones.preferencias_cambiadas.connect(_ajuste.previsualizar)
 	_configuraciones.preferencias_confirmadas.connect(_ajuste.cambiar)
 	_configuraciones.controles_cambiados.connect(_ajuste.previsualizar)
-	_configuraciones.preferencias_cambiadas.connect(
-		func(_nuevas: Preferencias) -> void: _copia_con_las_preferencias = false
-	)
-	_configuraciones.controles_cambiados.connect(
-		func(_nuevas: Preferencias) -> void: _copia_con_las_preferencias = false
-	)
 	_configuraciones.cerrada.connect(_al_cerrar_las_configuraciones)
 	var caso := CasoDeInvestigacion.de_la_partida()
 	var prueba := PartidaDePrueba.desde_busqueda(ArranqueDePrueba.busqueda_de_la_pagina())
@@ -241,13 +225,6 @@ func _al_plantear_el_conflicto(jornada_local: int, jornada_de_la_nube: int) -> v
 ## La nube pudo bajar o borrar la partida del dispositivo: lo que el menú dice y lo que lee el
 ## almacén de abajo se ponen al día.
 func _al_sincronizar() -> void:
-	var cambio_lo_local := (
-		_nube.ultima_accion == SincronizacionDeLaNube.Accion.BAJAR
-		or _nube.ultima_accion == SincronizacionDeLaNube.Accion.BORRAR_LO_LOCAL
-	)
-	if cambio_lo_local and _copia != null:
-		# La copia leyó otra partida: entrar la descarta y arma un almacén nuevo.
-		_copia_con_las_preferencias = false
 	_terminar_de_sincronizar()
 
 
@@ -259,17 +236,11 @@ func _terminar_de_sincronizar() -> void:
 	# También una sincronización que falló pudo dejar logros unidos en el dispositivo.
 	var logros := ArchivoDeLogros.new().cargar()
 	_logros_pantalla.preparar(logros, CasoDeInvestigacion.de_la_partida())
-	if _copia != null and logros.cantidad() != _logros_de_la_copia:
-		_copia_con_las_preferencias = false
 	_menu.hay_guardado = _guardado.hay_guardado()
 	_menu.sincronizando = false
 	_menu.hay_sesion = _nube.hay_sesion()
 	_menu.hay_cambios_pendientes = _nube.hay_pendiente()
 	_pintar_los_botones()
-	# El almacén de abajo se calienta después de comparar: lee la partida que quedó.
-	if _calentamiento_diferido:
-		_calentamiento_diferido = false
-		_calentar_debajo_del_menu()
 
 
 ## Una sola voz para todo el menú y la carga: abrir configuraciones o reintentar no la tocan.
@@ -296,19 +267,9 @@ func _process(delta: float) -> void:
 		_pantalla.pintar(_parte_de_la_lectura * clampf(leido, 0.0, 1.0))
 		_pantalla.contar_lectura(_carga.progreso())
 	_espera.avanzar(delta)
-	var camino := _camino_de_la_entrada()
-	if _calentamiento_en_el_menu == null and camino != EntradaAlAlmacen.Camino.CALENTAR_UN_ALMACEN:
-		_pantalla.pintar(_espera.avance() * (1.0 - _parte_de_la_lectura) + _parte_de_la_lectura)
-	if _espera.puede_entrar() and _calentamiento_en_el_menu == null:
+	if _espera.puede_entrar():
 		_espera = null
-		match camino:
-			EntradaAlAlmacen.Camino.LA_COPIA:
-				_entrar_con_la_copia()
-			EntradaAlAlmacen.Camino.UN_ALMACEN_NUEVO:
-				_entrar_con_un_almacen_nuevo()
-			_:
-				_descartar_la_copia()
-				_calentar_el_almacen()
+		_calentar_el_almacen()
 
 
 ## Esc la cierra sola; el foco vuelve al botón que la abrió.
@@ -441,78 +402,6 @@ func _al_cargar_el_almacen(escena: PackedScene) -> void:
 	_almacen = escena
 	if _espera != null:
 		_espera.terminar_carga()
-
-
-func _calentar_debajo_del_menu() -> void:
-	_copia = _almacen.instantiate()
-	_copia_leyo_un_guardado = _guardado.hay_guardado()
-	_logros_de_la_copia = ArchivoDeLogros.new().cargar().cantidad()
-	get_tree().root.add_child(_copia)
-	_copia.process_mode = Node.PROCESS_MODE_DISABLED
-	# Lo que corre siempre, como la pausa, escucharía Esc en el menú aunque la copia esté detenida.
-	for nodo: Node in _copia.find_children("*", "Node", true, false):
-		if nodo.process_mode == Node.PROCESS_MODE_ALWAYS:
-			nodo.process_mode = Node.PROCESS_MODE_INHERIT
-			_siempre_de_la_copia.append(nodo)
-	for capa: CanvasLayer in _copia.find_children("*", "CanvasLayer", true, false):
-		if capa.visible:
-			capa.visible = false
-			_capas_de_la_copia.append(capa)
-	_calentamiento_en_el_menu = CalentamientoDeShaders.new()
-	add_child(_calentamiento_en_el_menu)
-	_calentamiento_en_el_menu.avanzo.connect(
-		_pintar_el_calentamiento.bind(_calentamiento_en_el_menu)
-	)
-	_calentamiento_en_el_menu.terminado.connect(_al_calentar_debajo_del_menu)
-	_calentamiento_en_el_menu.calentar(_copia)
-
-
-func _al_calentar_debajo_del_menu() -> void:
-	_calentamiento_en_el_menu.queue_free()
-	_calentamiento_en_el_menu = null
-	_copia.visible = false
-	print("[carga] almacén calentado debajo del menú")
-
-
-func _camino_de_la_entrada() -> EntradaAlAlmacen.Camino:
-	return EntradaAlAlmacen.de(
-		_copia != null, _copia_con_las_preferencias, _nuevo_juego, _copia_leyo_un_guardado
-	)
-
-
-func _entrar_con_la_copia() -> void:
-	set_process(false)
-	_copia.visible = true
-	for capa: CanvasLayer in _capas_de_la_copia:
-		capa.visible = true
-	for nodo: Node in _siempre_de_la_copia:
-		nodo.process_mode = Node.PROCESS_MODE_ALWAYS
-	await get_tree().process_frame
-	while _calentamiento.programas_en_cola.call() > 0:
-		await get_tree().process_frame
-	await get_tree().process_frame
-	_llenar_y_entrar(_copia)
-
-
-## La copia leyó el guardado que «Nuevo juego» borró. Un almacén nuevo lee la partida nueva, y sus
-## shaders ya están compilados: se lo arma detenido y se llena la barra, sin calentarlo.
-func _entrar_con_un_almacen_nuevo() -> void:
-	set_process(false)
-	_llenar_y_entrar(_instanciar_un_almacen_nuevo())
-
-
-func _instanciar_un_almacen_nuevo() -> Node:
-	_descartar_la_copia()
-	var almacen := _almacen.instantiate()
-	get_tree().root.add_child(almacen)
-	almacen.process_mode = Node.PROCESS_MODE_DISABLED
-	return almacen
-
-
-func _descartar_la_copia() -> void:
-	if _copia != null:
-		_copia.queue_free()
-		_copia = null
 
 
 ## Una carga fallida no deja al jugador colgado en la pantalla de carga: vuelve al menú, y el

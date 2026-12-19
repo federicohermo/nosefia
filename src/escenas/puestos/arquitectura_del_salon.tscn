@@ -19,6 +19,7 @@ variation_embolden = 0.62
 [sub_resource type="StandardMaterial3D" id="Calco"]
 transparency = 2
 alpha_scissor_threshold = 0.45
+cull_mode = 2
 albedo_texture = ExtResource("marca")
 roughness = 0.52
 
@@ -160,10 +161,9 @@ size = Vector3(0.067, 0.004, 1.794)
 
 [sub_resource type="MultiMesh" id="TramoDePersiana"]
 transform_format = 1
-use_colors = true
 mesh = SubResource("Lama")
 instance_count = 10
-buffer = PackedFloat32Array(0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.026, 0, 0, 1, 0, 1, 1, 1, 1, 0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.078, 0, 0, 1, 0, 1, 1, 1, 1, 0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.13, 0, 0, 1, 0, 1, 1, 1, 1, 0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.182, 0, 0, 1, 0, 1, 1, 1, 1, 0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.234, 0, 0, 1, 0, 1, 1, 1, 1, 0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.286, 0, 0, 1, 0, 1, 1, 1, 1, 0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.338, 0, 0, 1, 0, 1, 1, 1, 1, 0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.39, 0, 0, 1, 0, 1, 1, 1, 1, 0.06, 0, 0, 0.026, 0, 104, 0, -0.208, 0, 0, 0.0106, -0.65, 0.08, 0.09, 0.1, 1, 0.06, 0, 0, 0.026, 0, 104, 0, -0.208, 0, 0, 0.0106, 0.65, 0.08, 0.09, 0.1, 1)
+buffer = PackedFloat32Array(0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.026, 0, 0, 1, 0, 0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.078, 0, 0, 1, 0, 0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.13, 0, 0, 1, 0, 0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.182, 0, 0, 1, 0, 0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.234, 0, 0, 1, 0, 0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.286, 0, 0, 1, 0, 0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.338, 0, 0, 1, 0, 0.8, 0.6, 0, 0, -0.6, 0.8, 0, -0.39, 0, 0, 1, 0, 0.06, 0, 0, 0.026, 0, 104, 0, -0.208, 0, 0, 0.0106, -0.65, 0.06, 0, 0, 0.026, 0, 104, 0, -0.208, 0, 0, 0.0106, 0.65)
 
 [sub_resource type="StandardMaterial3D" id="Hoja"]
 cull_mode = 2
@@ -857,34 +857,9 @@ rotation = Vector3(0, -1.570796, 0)
 gi_mode = 2
 mesh = SubResource("Papel")
 
-[node name="Encuentros" type="Node3D" parent="."]
-position = Vector3(0, 0, 0)
-
-[node name="Protector" type="MeshInstance3D" parent="Encuentros"]
-position = Vector3(-2.445, 0.205, -2.3)
-scale = Vector3(0.08, 0.2, 7.67)
-gi_mode = 2
-mesh = SubResource("Caja")
-material_override = SubResource("Hierro")
-
-[node name="Barra" type="Node3D" parent="."]
-position = Vector3(0, 0, 0)
-
-[node name="TopePared" type="MeshInstance3D" parent="Barra"]
-position = Vector3(-2.445, 1.148, 2.222)
-scale = Vector3(0.066, 0.113, 1.35)
-gi_mode = 2
-mesh = SubResource("Caja")
-material_override = SubResource("Hierro")
-
-[node name="ProtectorCaja" type="MeshInstance3D" parent="Barra"]
-position = Vector3(-2.437, 0.22, 2.222)
-scale = Vector3(0.082, 0.235, 1.35)
-gi_mode = 2
-mesh = SubResource("Caja")
-material_override = SubResource("Hierro")
-
-[node name="VidaDelTurno" parent="." instance=ExtResource("vida")]
+[node name="VidaDelTurno" parent="." node_paths=PackedStringArray("_persiana", "_tubo_malla") instance=ExtResource("vida")]
+_persiana = NodePath("../Ventanal/Persiana4")
+_tubo_malla = NodePath("../Mostrador/TuboCafe2/Tubo2")
 
 [node name="Marca" type="MeshInstance3D" parent="Mostrador"]
 position = Vector3(0.99, 3.097, 2.879)

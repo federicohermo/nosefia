@@ -26,6 +26,8 @@ const DESFASE_DEL_PUNTO := 0.15
 
 var _en_la_web := OS.has_feature("web")
 var _ubicacion_de_los_puntos := ""
+var _ubicacion_de_la_barra := ""
+var _progreso_web := -1.0
 var _puntos: Array[ColorRect] = []
 var _tiempo_del_latido := 0.0
 
@@ -58,8 +60,13 @@ func _ready() -> void:
 
 func mostrar() -> void:
 	_barra.value = _barra.min_value
+	_progreso_web = 0.0
+	_ubicacion_de_los_puntos = ""
+	_ubicacion_de_la_barra = ""
 	visible = true
 	_tiempo_del_latido = 0.0
+	if _en_la_web:
+		JavaScriptBridge.eval("window.pintarBarraCarga?.(0,true)")
 	_latir(true)
 	set_process(_en_la_web or not _puntos.is_empty())
 
@@ -76,6 +83,15 @@ func _exit_tree() -> void:
 
 func pintar(progreso: float) -> void:
 	_barra.value = maxf(_barra.value, progreso)
+	if (
+		_en_la_web
+		and (
+			absf(_barra.value - _progreso_web) >= 0.002
+			or (_barra.value >= _barra.max_value and _progreso_web < _barra.max_value)
+		)
+	):
+		_progreso_web = _barra.value
+		JavaScriptBridge.eval("window.pintarBarraCarga?.(%.4f,false)" % _progreso_web)
 
 
 func progreso() -> float:
@@ -143,7 +159,15 @@ func _process(delta: float) -> void:
 	var final := lienzo * Vector2((_texto.size.x + ancho) / 2.0 + lado_propio * 0.6, base)
 	var lado := lado_propio * lienzo.get_scale().y
 	var ubicacion := "%d,%d,%d" % [final.x, final.y, lado]
-	if ubicacion == _ubicacion_de_los_puntos:
-		return
-	_ubicacion_de_los_puntos = ubicacion
-	JavaScriptBridge.eval("window.ubicarLatido?.(%s)" % ubicacion)
+	if ubicacion != _ubicacion_de_los_puntos:
+		_ubicacion_de_los_puntos = ubicacion
+		JavaScriptBridge.eval("window.ubicarLatido?.(%s)" % ubicacion)
+	var lienzo_barra := _barra.get_global_transform_with_canvas()
+	var desde := lienzo_barra * Vector2.ZERO
+	var hasta := lienzo_barra * _barra.size
+	var rect_barra := (
+		"%.1f,%.1f,%.1f,%.1f" % [desde.x, desde.y, hasta.x - desde.x, hasta.y - desde.y]
+	)
+	if rect_barra != _ubicacion_de_la_barra:
+		_ubicacion_de_la_barra = rect_barra
+		JavaScriptBridge.eval("window.ubicarBarraCarga?.(%s)" % rect_barra)

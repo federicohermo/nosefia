@@ -32,6 +32,8 @@ size = Vector2(5.8, 1.6275)
 [sub_resource type="StandardMaterial3D" id="Arbusto"]
 transparency = 2
 cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.16, 0.2, 0.19, 1)
 albedo_texture = ExtResource("tex_arbusto")
 roughness = 0.95
 
@@ -92,7 +94,14 @@ roughness = 0.85
 [sub_resource type="StandardMaterial3D" id="Cono"]
 cull_mode = 2
 albedo_texture = ExtResource("tex_cono")
-roughness = 0.65
+roughness = 0.42
+texture_filter = 2
+
+[sub_resource type="StandardMaterial3D" id="BaseCono"]
+cull_mode = 2
+albedo_color = Color(0.95, 0.25, 0.025, 1)
+roughness = 0.48
+texture_filter = 2
 
 [sub_resource type="StandardMaterial3D" id="Placa"]
 albedo_color = Color(0.878, 0.878, 0.796, 0.26)
@@ -110,6 +119,9 @@ size = Vector2(1, 1)
 [sub_resource type="StandardMaterial3D" id="LuzDeBanquina"]
 resource_local_to_scene = true
 transparency = 1
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
 albedo_color = Color(1, 1, 1, 0)
 albedo_texture = ExtResource("tex_contraluz")
 roughness = 0.9
@@ -156,6 +168,7 @@ rings = 1
 
 [sub_resource type="StandardMaterial3D" id="Pasto"]
 cull_mode = 2
+shading_mode = 0
 albedo_color = Color(0.041, 0.078, 0.066, 1)
 roughness = 0.95
 
@@ -559,18 +572,38 @@ position = Vector3(1.25, -0.0177, 9.35)
 [node name="Base" type="MeshInstance3D" parent="Playa/Cono"]
 position = Vector3(0, 0.022, 0)
 scale = Vector3(0.43, 0.044, 0.43)
+layers = 513
 cast_shadow = 0
-gi_mode = 2
-material_override = SubResource("Goma")
+gi_mode = 0
+material_override = SubResource("BaseCono")
 mesh = SubResource("Caja")
 
 [node name="Cuerpo" type="MeshInstance3D" parent="Playa/Cono"]
 position = Vector3(0, 0.37, 0)
 scale = Vector3(0.34, 0.66, 0.34)
+layers = 513
 cast_shadow = 0
-gi_mode = 2
+gi_mode = 0
 material_override = SubResource("Cono")
 mesh = SubResource("Punta")
+
+[node name="LuzDePlaya" type="OmniLight3D" parent="Playa"]
+position = Vector3(2.4, 3.6, 7.2)
+light_color = Color(0.86, 0.93, 0.9, 1)
+light_energy = 1.9
+light_bake_mode = 0
+light_cull_mask = 512
+omni_range = 16.0
+omni_attenuation = 0.8
+
+[node name="LuzDeSurtidores" type="OmniLight3D" parent="Playa"]
+position = Vector3(-3.5, 4.2, 12.8)
+light_color = Color(0.45, 0.72, 0.7, 1)
+light_energy = 0.65
+light_bake_mode = 0
+light_cull_mask = 512
+omni_range = 22.0
+omni_attenuation = 0.65
 
 [node name="Recambio" type="MeshInstance3D" parent="."]
 position = Vector3(0.53875, 3.496, -1.23719)

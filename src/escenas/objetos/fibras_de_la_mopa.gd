@@ -2,8 +2,7 @@
 ## Es una aproximación visual por grupos de fibras, sin modificar las reglas de limpieza.
 extends MeshInstance3D
 
-const FIBRAS := preload("res://src/escenas/objetos/fibras_de_la_mopa.gdshader")
-const CABEZA := preload("res://src/escenas/objetos/cabeza_de_la_mopa.gdshader")
+const PINTURA := preload("res://src/escenas/puestos/producto_de_la_gondola.gdshader")
 const CONTORNO_DEL_UTIL := preload("res://src/escenas/objetos/contorno_del_util.gdshader")
 const CONTORNO := preload("res://src/sistemas/marco/contorno.gdshader")
 const Raices := preload("res://src/escenas/objetos/raices_de_fibras.gd")
@@ -47,19 +46,21 @@ func _preparar() -> void:
 		var pintura := ShaderMaterial.new()
 		var contorno := ShaderMaterial.new()
 		if original.resource_name.begins_with("util_fibra"):
-			pintura.shader = FIBRAS
-			pintura.set_shader_parameter("color_de_fibra", original.albedo_color)
+			pintura.shader = PINTURA
+			pintura.set_shader_parameter("deformacion", 3)
+			pintura.set_shader_parameter("color", original.albedo_color)
 			pintura.set_shader_parameter("textura", original.albedo_texture)
 			_pinturas.append(pintura)
 			contorno.shader = CONTORNO_DEL_UTIL
 			contorno.set_shader_parameter("deformacion", 0)
 			_contornos_fibra.append(contorno)
 		elif original.resource_name in ["util_plastico_azul", "util_asa_grafito"]:
-			pintura.shader = CABEZA
-			pintura.set_shader_parameter("color_plastico", original.albedo_color)
+			pintura.shader = PINTURA
+			pintura.set_shader_parameter("deformacion", 1)
+			pintura.set_shader_parameter("color", original.albedo_color)
 			pintura.set_shader_parameter("textura", original.albedo_texture)
 			pintura.set_shader_parameter("rugosidad", original.roughness)
-			pintura.set_shader_parameter("metal", original.metallic)
+			pintura.set_shader_parameter("metalico", original.metallic)
 			_rigidas.append(pintura)
 			contorno.shader = CONTORNO_DEL_UTIL
 			contorno.set_shader_parameter("deformacion", 1)
@@ -67,11 +68,12 @@ func _preparar() -> void:
 		else:
 			# El mango metálico comparte el shader rígido sin articulación para recibir la
 			# oclusión de contacto sin sumar programas nuevos.
-			pintura.shader = CABEZA
-			pintura.set_shader_parameter("color_plastico", original.albedo_color)
+			pintura.shader = PINTURA
+			pintura.set_shader_parameter("deformacion", 0)
+			pintura.set_shader_parameter("color", original.albedo_color)
 			pintura.set_shader_parameter("textura", original.albedo_texture)
 			pintura.set_shader_parameter("rugosidad", original.roughness)
-			pintura.set_shader_parameter("metal", original.metallic)
+			pintura.set_shader_parameter("metalico", original.metallic)
 			contorno.shader = CONTORNO
 		_segundos_pases[pintura] = contorno
 		set_surface_override_material(superficie, pintura)

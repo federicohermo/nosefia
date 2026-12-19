@@ -7,7 +7,7 @@ a correr el acomodador. **Qué entra y cómo se ordena no se decide acá**: lo c
 
 ## Las reglas que el reparto tiene que cumplir
 
-Las verifica `tests/test_reparto.py` sobre este mismo dato, antes de que llegue al `.blend`:
+Estas reglas se revisan sobre este mismo dato antes de que llegue al `.blend`:
 
 - cada producto exhibido tiene **una sola** tanda principal; Duronga conserva su destino
   provisional de no comestibles. Lo que se repite para completar un estante es fijo;
@@ -58,7 +58,7 @@ _MENOS_X = (-1.0, 0.0, 0.0)
 _MENOS_Y = (0.0, -1.0, 0.0)
 _Z = (0.0, 0.0, 1.0)
 
-#: En el orden de `Producto.Id`. `tests/test_reparto.py` lo compara con el catálogo del juego.
+#: En el orden de `Producto.Id`, como el catálogo del juego.
 PRODUCTOS: tuple[Producto, ...] = (
     # De frente, y no de costado: el lateral de la caja se ve liso, porque sus UV caen en una
     # zona lisa del atlas. La caja y sus texturas no se tocan.

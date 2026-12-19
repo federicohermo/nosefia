@@ -55,8 +55,8 @@ llenar una lista. Nunca se escribe código de producción y nunca se edita el sp
 - **¿De qué lado de la resta cae?** Lo que cuesta tiempo del turno y cumple una obligatoria, lo
   que cuesta tiempo y no cumple nada, o lo que no cuesta nada. Las tres son capacidades distintas.
 - **¿Se puede ejercer sin levantar una escena?** Si la respuesta es no, la regla va a nacer en
-  `ui/` o en `escenas/`, que son las dos capas sin test obligatorio: ahí nace sin test y ningún
-  gate lo dice. La salida es bajarla al dominio, y eso se decide acá, no implementando.
+  `ui/` o en `escenas/`: ahí nace sin cobertura funcional y ningún gate lo dice. La salida es
+  bajarla al dominio, y eso se decide acá, no implementando.
 - **Un valor de balance no se inventa en la entrevista.** O sale del GDD, o sale de medir, o es
   una `OQ-<COD>-###` con quién la decide.
 

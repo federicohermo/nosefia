@@ -358,7 +358,7 @@ Los datos crudos quedan en `reports/plantilla-integrada-base-carga.json` y
   sondas que el local no usa. Limita cuántas pueden coexistir, sin cambiar la resolución de
   sus reflejos. Al agregar sondas, revisar ese límite y repetir `medir_memoria_de_texturas.mjs`.
   Con más sondas que espacios, la que sobra no recibe lugar y la consola escribe un error por
-  cuadro; `test_atlas_de_reflejos.py` lo frena.
+  cuadro. Ninguna suite lo frena; revisar el límite al agregar sondas.
   Consultar [ProjectSettings](https://docs.godotengine.org/en/4.7/classes/class_projectsettings.html#class-projectsettings-property-rendering-reflections-reflection-atlas-reflection-count).
 - Compatibility limita las luces de cada tipo por objeto y por vista. Los dos topes son
   ajustes del proyecto, y subirlos sube el costo.
@@ -382,14 +382,17 @@ no se dibuja ese cuadro.
 
 - **Sólo cambian los shaders de escena.** El lienzo, el cielo, las copias y los efectos compilan
   al primer uso, como antes.
-- **Sin la extensión, el motor compila como antes**, y el calentamiento destapa como antes.
+- **Sin la extensión, el motor compila el programa en el cuadro que lo pide.** En web, el
+  calentamiento destapa hasta un programa nuevo por cuadro y la barra reparte por la cantidad de
+  programas que faltan. La plantilla dibuja esa barra en el DOM, en el compositor, para que siga
+  animándose mientras el hilo principal compila.
 - **La plantilla publica la cola** en `window.godot_programas_en_cola`. Sin la extensión, queda
   sin definir.
 - **Un programa que falla sale de la cola.** El motor lo compila otra vez en el momento, e
   informa el error con su fuente.
 
-El calentamiento lee esa cola. Cada pasada destapa todos sus objetos en un cuadro, y las tres
-pasadas se enlazan a la vez. El aviso del almacén espera a que la cola quede vacía.
+El calentamiento lee esa cola. Destapa hasta cuatro materiales nuevos por cuadro. El aviso del
+almacén espera a que la cola quede vacía.
 
 Entrar con la cola ocupada puede frenar el juego. Lo que compila al primer uso espera detrás de
 la cola. Por eso el calentamiento espera también los programas pedidos en su última pasada.
@@ -416,19 +419,14 @@ La comparación no prueba el primer dibujo de cada programa ni todas las variant
 Un programa puede terminar con su objeto ya tapado. Una variante nueva aparece cuando termina su enlace.
 El resultado depende de los hilos libres del equipo y de la caché del driver.
 
-### El calentamiento debajo del menú
+### El calentamiento al entrar
 
-En la web, el menú calienta una copia del almacén apenas termina de leerlo. La copia queda
-detenida y oculta. Cuando termina, la consola muestra `[carga] almacén calentado debajo del menú`.
-Si el jugador hace clic después de ese aviso, entra con la copia y no espera el calentamiento.
+En la web, el calentamiento ocurre detrás de la pantalla de carga cuando el jugador elige «Nuevo
+juego» o «Continuar». El menú ya no calienta una copia en segundo plano: ese calentamiento
+trababa el menú hasta 1,5 a 1,7 s por cuadro.
 
-- **Con 30 s en el menú,** el clic llega al almacén en 1,3 a 1,4 s. Sin la copia tardaba 22,4 s.
-- **Con un clic rápido,** la espera es la misma de antes: la carga sigue el calentamiento que ya
-  empezó.
-- **El costo:** mientras calienta, el menú se traba hasta 1,5 a 1,7 s por cuadro.
-- **No sirve la copia** si el jugador cambió las preferencias, o si eligió «Nuevo juego» con una
-  partida guardada. En esos casos se carga el almacén otra vez.
-
-La barra de carga reparte por tiempo estimado: el tiempo que pasó, sobre el que pasó más el que
-falta. Lo que falta del destape sale de su ritmo. Lo que falta de la cola sale del ritmo de
-enlace medido, y antes de medirlo, de `SEGUNDOS_POR_PROGRAMA`.
+La barra de carga reparte por tiempo estimado cuando la plantilla enlaza en paralelo. Usa el
+tiempo que pasó, sobre el que pasó más el que falta. Lo que falta del destape sale de su ritmo.
+Lo que falta de la cola sale del ritmo de enlace medido, y antes de medirlo, de
+`SEGUNDOS_POR_PROGRAMA`. Sin enlace en paralelo, en web reparte por la cantidad de programas que
+faltan.

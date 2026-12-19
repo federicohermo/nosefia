@@ -29,6 +29,9 @@ const PASO_DEL_RADIO := 0.25
 ## Cuántos programas pidió la plantilla web y todavía no puede dibujar. Devuelve −1 si la
 ## plantilla no enlaza en paralelo: ahí cada programa nuevo frena el cuadro que lo pide.
 var programas_en_cola: Callable = _cola_de_la_plantilla
+## La web sin enlace en paralelo destapa de a un programa y reparte la barra por programa. Se
+## inyecta para ejercer esas ramas sin abrir un navegador.
+var en_la_web: Callable = func() -> bool: return OS.has_feature("web")
 ## Si el motor que corre dibuja igual la omni y el foco sin sombra y las sondas faltantes: la
 ## plantilla web y el motor de escritorio de la receta de variantes los unifican. Con otro motor,
 ## esas luces y sondas siguen separando variantes.
@@ -48,7 +51,10 @@ var _ocultos: Array[GeometryInstance3D] = []
 ## devuelve vacíos.
 var _sin_cuadros: Array[AnimatedSprite3D] = []
 var _vistos: Dictionary = {}
+var _huellas: Dictionary[Variant, Variant] = {}
 var _total := 0
+var _programas_totales := 0
+var _programas_hechos := 0
 ## Con cola, el progreso es tiempo sobre tiempo estimado: destapar y enlazar no duran lo mismo,
 ## y cuánto dura enlazar depende del caché del navegador.
 var _con_cola := false
@@ -153,8 +159,11 @@ func _calentar_la_pasada(escena: Node3D) -> void:
 		_pendientes.append(objeto)
 		_objetos.append(objeto)
 	var sondas_para_vistas: Array = _reflejos.keys()
-	if _unificadas and sondas_para_vistas.size() > 1:
-		sondas_para_vistas = [sondas_para_vistas[0]]
+	if _unificadas:
+		if _luces_de_firma().is_empty():
+			sondas_para_vistas = []
+		elif sondas_para_vistas.size() > 1:
+			sondas_para_vistas = [sondas_para_vistas[0]]
 	for reflejo: ReflectionProbe in sondas_para_vistas:
 		for giro: float in [0.0, PI / 2.0, PI, -PI / 2.0]:
 			_vistas.append(
@@ -262,8 +271,12 @@ func progreso() -> float:
 
 func _progreso_de_la_pasada() -> float:
 	var faltan := _por_preparar_en_la_pasada()
+	if faltan == 0 and (not _con_cola or _cola <= 0):
+		return 1.0
+	if not _con_cola and _programas_totales > 0 and en_la_web.call():
+		return clampf(float(_programas_hechos) / float(_programas_totales), 0.0, 1.0)
 	var destapado := 1.0 - float(faltan) / maxi(_total, 1)
-	if not _con_cola or (faltan == 0 and _cola <= 0):
+	if not _con_cola:
 		return destapado
 	var hechos := _total - faltan
 	var transcurrido: float = (ahora.call() - _inicio) / 1000000.0
@@ -306,6 +319,7 @@ func _process(_delta: float) -> void:
 		if _por_muestrear.is_empty():
 			if not _vistas.is_empty():
 				_mirar(_vistas.pop_back())
+				_programas_hechos += 1
 				avanzo.emit(progreso())
 				return
 			if _fin_del_destape < 0:
@@ -321,29 +335,26 @@ func _process(_delta: float) -> void:
 		_vistos.clear()
 	if cola >= 0:
 		_con_cola = true
+	# Sin enlace en paralelo en web (Firefox), cada programa nuevo bloquea ~200 ms el hilo
+	# principal: destapar de a uno por huella evita congelamientos de ~1 s por cuadro.
+	var limite := (
+		1 if (_unificadas and en_la_web.call() and cola < 0) else MATERIALES_NUEVOS_POR_CUADRO
+	)
 	var nuevos := 0
-	while not _pendientes.is_empty() and nuevos < MATERIALES_NUEVOS_POR_CUADRO:
+	while not _pendientes.is_empty() and nuevos < limite:
 		var objeto: GeometryInstance3D = _pendientes.pop_back()
 		objeto.visible = true
 		for material: Variant in _materiales_de(objeto):
-			# En una copia, la clase compila sólo el material por defecto de una superficie sin el
-			# suyo. Contarla por cada combinación dejaba una sola copia por cuadro.
-			if material is String and _firmas.has(objeto) and _superficies_con_material(objeto):
+			if _ignora_clase(objeto, material):
 				continue
-			# Un mismo material compila otra variante en cada combinación de luces y sondas, y dos
-			# materiales con la misma huella compilan la misma.
-			var clave: Variant = (
-				[_huella(material), _firmas[objeto]] if _firmas.has(objeto) else material
-			)
-			# Sin luz no hay combinación: unificadas, sólo la clase de objeto cambia el programa.
-			if _firmas.has(objeto) and _unificadas and _sin_luz(material):
-				clave = [_huella(material), objeto.get_class()]
+			var clave: Variant = _clave_de(objeto, material)
 			if not _vistos.has(clave):
 				nuevos += 1
+				_programas_hechos += 1
 			_vistos[clave] = true
 	# La captura de LightmapGI se asigna después de volver visible la instancia. Pasar a las
 	# muestras al cuadro siguiente dejaba sin preparar la variante con esa captura.
-	if _pendientes.is_empty():
+	if _pendientes.is_empty() and (not _por_muestrear.is_empty() or not _vistas.is_empty()):
 		_cuadros_de_asentamiento = 2
 	avanzo.emit(progreso())
 
@@ -380,7 +391,47 @@ func _preparar_contornos() -> void:
 		marco.enfocar(sprite)
 		_marcos.append(marco)
 	_agregar_muestras()
+	_contar_programas()
+	if _unificadas and en_la_web.call() and programas_en_cola.call() < 0:
+		# Un cuadro libre antes del primer 3D deja compilar los shaders 2D y de cielo aparte.
+		_cuadros_de_asentamiento = 1
 	_contornos_listos = true
+
+
+func _ignora_clase(objeto: GeometryInstance3D, material: Variant) -> bool:
+	return (
+		material is String
+		and (_firmas.has(objeto) or (_unificadas and en_la_web.call()))
+		and _superficies_con_material(objeto)
+	)
+
+
+func _clave_de(objeto: GeometryInstance3D, material: Variant) -> Variant:
+	if _firmas.has(objeto):
+		if _unificadas and _sin_luz(material):
+			return [_huella_de(material), objeto.get_class()]
+		return [_huella_de(material), _firmas[objeto]]
+	if _unificadas and en_la_web.call():
+		return [_huella_de(material), objeto.get_class(), objeto.gi_mode]
+	return material
+
+
+func _contar_programas() -> void:
+	_programas_hechos = 0
+	if not _unificadas:
+		_programas_totales = 0
+		return
+	var unicos_base: Dictionary = {}
+	for objeto: GeometryInstance3D in _pendientes:
+		for material: Variant in _materiales_de(objeto):
+			if not _ignora_clase(objeto, material):
+				unicos_base[_clave_de(objeto, material)] = true
+	var unicos_muestras: Dictionary = {}
+	for objeto: GeometryInstance3D in _por_muestrear:
+		for material: Variant in _materiales_de(objeto):
+			if not _ignora_clase(objeto, material):
+				unicos_muestras[_clave_de(objeto, material)] = true
+	_programas_totales = unicos_base.size() + unicos_muestras.size() + _vistas.size()
 
 
 ## La copia ocupa un cubo que encierra al objeto en cualquier orientación, porque en la mano gira:
@@ -492,6 +543,12 @@ static func _formato_de(malla: Mesh) -> Array:
 	return formato
 
 
+func _huella_de(material: Variant) -> Variant:
+	if not _huellas.has(material):
+		_huellas[material] = _huella(material)
+	return _huellas[material]
+
+
 static func _huella(material: Variant) -> Variant:
 	if material is ShaderMaterial:
 		return (material as ShaderMaterial).shader
@@ -569,10 +626,7 @@ func _puntos_a_recorrer(fuentes: Array, altura: Vector2, volumen: AABB) -> Array
 	for reflejo: ReflectionProbe in _reflejos:
 		if is_instance_valid(reflejo) and not _unificadas:
 			sondas.append(_caja_de_la_sonda(reflejo))
-	var luces: Array[Light3D] = _luces.filter(
-		func(luz: Light3D) -> bool:
-			return not _unificadas or luz.shadow_enabled or luz is AreaLight3D
-	)
+	var luces: Array[Light3D] = _luces_de_firma() if _unificadas else _luces
 	for indice: int in sondas.size():
 		for otra: int in range(indice + 1, sondas.size()):
 			var desde := sondas[indice].position.max(sondas[otra].position)
@@ -647,14 +701,24 @@ func _lugares_distintos(
 	return lugares
 
 
+func _sin_area_en_web() -> bool:
+	return (
+		_unificadas
+		and en_la_web.call()
+		and programas_en_cola.call() < 0
+		and bool(ProjectSettings.get_setting("rendering/web/area_lights_need_parallel_link", false))
+	)
+
+
 func _luces_de_firma() -> Array[Light3D]:
+	var sin_area := _sin_area_en_web()
 	var relevantes: Array[Light3D] = []
 	for luz: Light3D in _luces:
 		if not is_instance_valid(luz):
 			continue
 		if not (luz is OmniLight3D or luz is SpotLight3D or luz is AreaLight3D):
 			continue
-		if _unificadas and not luz.shadow_enabled and not luz is AreaLight3D:
+		if _unificadas and not luz.shadow_enabled and (not luz is AreaLight3D or sin_area):
 			continue
 		relevantes.append(luz)
 	return relevantes
@@ -907,6 +971,8 @@ func _caja_en_mundo(objeto: GeometryInstance3D) -> AABB:
 ## Una vista por programa: sin luces, dos objetos con el mismo programa compilan lo mismo aunque
 ## cambie su malla, y cada vista cuesta un cuadro entero de la carga.
 func _agregar_vistas_sin_luces() -> void:
+	if _unificadas and _luces_de_firma().is_empty():
+		return
 	var sondas: Array[AABB] = []
 	for reflejo: ReflectionProbe in _reflejos:
 		sondas.append(_caja_de_la_sonda(reflejo))
@@ -1039,7 +1105,10 @@ func _pasar_a_oscuras(escena: Node3D) -> void:
 	_ocultos.clear()
 	_luces.clear()
 	_vistos.clear()
+	_huellas.clear()
 	_total = 0
+	_programas_totales = 0
+	_programas_hechos = 0
 	_fin_del_destape = -1
 	_cola_al_destapar = 0
 	_contornos_listos = false

@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://src/escenas/puestos/reloj_de_mesa.tscn" id="8_reloj_de_mesa"]
 [ext_resource type="PackedScene" path="res://src/escenas/puestos/ventanilla.tscn" id="15_ventanilla"]
 [ext_resource type="PackedScene" path="res://src/escenas/puestos/detalles_del_freezer.tscn" id="detalles_freezer"]
+[ext_resource type="PackedScene" path="res://src/escenas/puestos/arquitectura_del_salon.tscn" id="salon"]
 
 [ext_resource type="PackedScene" path="res://assets/models/SEPT_JUEGOS_PROTOTIPO.glb" id="modelo"]
 [ext_resource type="PackedScene" path="res://src/escenas/puestos/sondas_de_la_heladera.tscn" id="sondas_de_la_heladera"]
@@ -32,18 +33,28 @@
 [ext_resource type="ConvexPolygonShape3D" path="res://assets/models/caja_registradora_colision.res" id="colision_caja_nueva"]
 [ext_resource type="Script" path="res://src/escenas/puestos/oclusion_de_exhibido.gd" id="oclusion_exhibido"]
 [ext_resource type="Script" path="res://src/escenas/puestos/oclusion_de_apoyo_fijo.gd" id="oclusion_apoyo_fijo"]
+[ext_resource type="Texture2D" path="res://assets/models/gondola_paleta_grafito.png" id="gondola_paleta_grafito"]
+
+[sub_resource type="StandardMaterial3D" id="gondola_paleta_grafito_mat"]
+cull_mode = 2
+albedo_texture = ExtResource("gondola_paleta_grafito")
+metallic = 0.08
+roughness = 0.72
+texture_filter = 2
 
 [sub_resource type="StandardMaterial3D" id="freezer_esmalte_via"]
 cull_mode = 2
 albedo_color = Color(0.86, 0.92, 0.96, 1)
 metallic = 0.12
 roughness = 0.42
+texture_filter = 2
 
 [sub_resource type="StandardMaterial3D" id="freezer_borde_via"]
 cull_mode = 2
 albedo_color = Color(0.085, 0.2, 0.39, 1)
 metallic = 0.12
 roughness = 0.42
+texture_filter = 2
 
 [sub_resource type="BoxShape3D" id="losa_del_techo_continuo"]
 size = Vector3(10.35, 0.03, 14.15)
@@ -100,9 +111,11 @@ points = PackedVector3Array(0.320000000, 1.025000000, 0.310000000, 0.320000000, 
 points = PackedVector3Array(0.240000000, 0.045000000, -0.245000000, 0.205000000, 0.045000000, -0.280000000, -0.205000000, 0.045000000, -0.280000000, -0.240000000, 0.045000000, -0.245000000, -0.240000000, 0.045000000, 0.245000000, -0.205000000, 0.045000000, 0.280000000, 0.205000000, 0.045000000, 0.280000000, 0.240000000, 0.045000000, 0.245000000, 0.186500000, 0.130000000, -0.199500000, 0.159500000, 0.130000000, -0.226500000, -0.159500000, 0.130000000, -0.226500000, -0.186500000, 0.130000000, -0.199500000, -0.186500000, 0.130000000, 0.199500000, -0.159500000, 0.130000000, 0.226500000, 0.159500000, 0.130000000, 0.226500000, 0.186500000, 0.130000000, 0.199500000)
 
 [sub_resource type="StandardMaterial3D" id="fondo_del_contenedor_material"]
+cull_mode = 2
 albedo_color = Color(0.008, 0.008, 0.01, 1)
 roughness = 1.0
 metallic_specular = 0.0
+texture_filter = 2
 
 [sub_resource type="PlaneMesh" id="fondo_del_contenedor_malla"]
 material = SubResource("fondo_del_contenedor_material")
@@ -4160,6 +4173,7 @@ disabled = true
 disabled = true
 
 [node name="gondolanueva" parent="."]
+surface_material_override/5 = SubResource("gondola_paleta_grafito_mat")
 script = ExtResource("oclusion_apoyo_fijo")
 radio = 0.018
 intensidad = 0.36
@@ -5068,6 +5082,7 @@ altura_de_apoyo = 0.1032
 cajas_manuales = Array[Rect2]([Rect2(10.1647, 4.1707, 0.1253, 0.008), Rect2(10.1647, 4.1707, 0.008, 0.1253), Rect2(11.72, 4.1707, 0.18, 0.008), Rect2(11.7747, 4.1707, 0.008, 0.1253), Rect2(11.8373, 4.1707, 0.008, 0.1253)])
 
 [node name="gondolanueva2" parent="."]
+surface_material_override/3 = SubResource("gondola_paleta_grafito_mat")
 script = ExtResource("oclusion_apoyo_fijo")
 radio = 0.018
 intensidad = 0.36
@@ -7633,4 +7648,6 @@ shape = SubResource("apoyo_gondolanueva2_contorno_122")
 
 [node name="Apoyo123" type="CollisionShape3D" parent="gondolanueva2/Contorno"]
 shape = SubResource("apoyo_gondolanueva2_contorno_123")
+
+[node name="ArquitecturaDelSalon" parent="." instance=ExtResource("salon")]
 

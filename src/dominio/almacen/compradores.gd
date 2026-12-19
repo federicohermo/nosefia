@@ -12,8 +12,8 @@
 ## deja la ventanilla sin nada que mirar.
 ##
 ## Cuántos vienen por noche **no** se decide acá: lo dice `ReglasDeLaVentanilla`, y este archivo
-## le entrega los primeros. Agregar una fila no cambia el balance, y subir el balance por encima
-## del padrón se pone en rojo en `reglas_de_la_ventanilla_test.gd`.
+## le entrega los primeros. Agregar una fila no cambia el balance, y el balance no puede pedir
+## más compradores que los del padrón.
 class_name Compradores
 extends RefCounted
 

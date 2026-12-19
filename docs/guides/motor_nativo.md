@@ -105,10 +105,10 @@ Los hashes identifican el artefacto real, sin prometer compilaciones idénticas 
 
 Cada receta necesita una construcción y validación inicial del editor completo por plataforma.
 Ese costo queda fuera de las verificaciones del juego.
-En `verify`, las seis particiones restauran o descargan el mismo motor publicado en paralelo.
+En `verify`, las dos particiones restauran o descargan el mismo motor publicado en paralelo.
 Cada una valida el paquete contra el lock antes de usar su copia privada.
 Ninguna espera un job previo de preparación del motor.
-Las seis máquinas necesitan sus propias transferencias, que forman parte del trabajo acumulado de CI.
+Ambas máquinas necesitan sus propias transferencias, que forman parte del trabajo acumulado de CI.
 La caché acelera la descarga; su expulsión no provoca otra compilación.
 La release sigue siendo necesaria para una descarga fría y puede perderse por eliminación explícita del repositorio o de la publicación.
 

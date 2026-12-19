@@ -141,8 +141,8 @@ TOOLS: list[dict] = [
     {
         "name": "criterio",
         "description": (
-            "Un criterio de aceptación por su ID `AC-<COD>-###`: su texto, la regla que verifica, "
-            "y qué test lo cita. Sin cita, sobre un spec `ratified`, el nodo `specs` da rojo."
+            "Un criterio de aceptación por su ID `AC-<COD>-###`: su texto, la regla que verifica "
+            "y qué test lo cita, si alguno. Las citas son informativas."
         ),
         "inputSchema": {
             "type": "object",
@@ -169,8 +169,8 @@ TOOLS: list[dict] = [
     {
         "name": "sin_test",
         "description": (
-            "Qué `.gd` de `dominio/` y `sistemas/` no tiene test espejo, y qué criterio no tiene "
-            "ningún test que lo cite. Lista, no juzga: el veredicto es de los gates."
+            "Qué scripts no tienen test espejo y qué criterio no tiene cita en un test. Lista "
+            "informativa: ningún gate exige tests espejo ni citas de AC."
         ),
         "inputSchema": {"type": "object", "properties": {}},
         "fn": lambda a: herramientas.sin_test(),
@@ -193,7 +193,7 @@ TOOLS: list[dict] = [
     {
         "name": "tests_de",
         "description": (
-            "Qué suites prueban un `.gd`: su espejo obligatorio y las otras que lo nombran. La "
+            "Qué suites prueban un `.gd`: su espejo si existe y las otras que lo nombran. La "
             "consulta previa a cambiar una firma — dice qué se va a poner en rojo."
         ),
         "inputSchema": {

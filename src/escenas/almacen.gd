@@ -279,7 +279,7 @@ func _ready() -> void:
 	_reloj.tiempo_consumido.connect(_pantalla_del_celular.barra_de_estado().mostrar_tiempo)
 	_reloj.tiempo_consumido.connect(avisos.actualizar_tiempo)
 	_ciclo.jornada_abierta.connect(_reloj_de_mesa.declarar_jornada)
-	var vida: VidaDelTurno = $ArquitecturaDelSalon/VidaDelTurno
+	var vida: VidaDelTurno = $Estructura/ArquitecturaDelSalon/VidaDelTurno
 	vida.preparar($Exterior)
 	_cablear_el_corte_de_luz()
 	_ciclo.jornada_abierta.connect(vida.abrir_jornada)
@@ -427,6 +427,7 @@ func _ready() -> void:
 		reservados.append(get_node("Estructura/%s/StaticBody3D" % heladera))
 	_reposicion_manual.muebles_con_reserva = reservados
 	_jugador.muebles_con_reserva = reservados
+	_unificar_variantes_de_materiales()
 	_ciclo.arrancar(_partida, _reloj, _clientes_mal_atendidos)
 
 
@@ -1970,3 +1971,86 @@ func _volcar_indicios_al_celular() -> void:
 		msg.de_la_noche = false
 		msg.hora = _reloj.hora()
 		_celular.recibir_nota(msg)
+
+
+## Unifica claves de `StandardMaterial3D` que multiplicaban programas WebGL sin cambio visual
+## (filtros en mallas sin textura, `cull_mode`, `texture_repeat`, y en web anisotropía/AO ocioso).
+func _unificar_variantes_de_materiales() -> void:
+	var en_web := OS.has_feature("web")
+	var imagen := Image.create(1, 1, false, Image.FORMAT_RGBA8)
+	imagen.fill(Color.WHITE)
+	var textura_blanca := ImageTexture.create_from_image(imagen)
+	var vistos: Dictionary[BaseMaterial3D, bool] = {}
+	for nodo: Node in find_children("*", "GeometryInstance3D", true, false):
+		var objeto := nodo as GeometryInstance3D
+		if objeto.is_in_group(&"geometria_de_referencia"):
+			continue
+		for material: BaseMaterial3D in _materiales_base_de(objeto):
+			if vistos.has(material):
+				continue
+			vistos[material] = true
+			_normalizar_material_base(material, en_web, textura_blanca)
+
+
+static func _materiales_base_de(objeto: GeometryInstance3D) -> Array[BaseMaterial3D]:
+	var resultado: Array[BaseMaterial3D] = []
+	if objeto.material_override is BaseMaterial3D:
+		resultado.append(objeto.material_override as BaseMaterial3D)
+		return resultado
+	if objeto is MeshInstance3D and (objeto as MeshInstance3D).mesh != null:
+		var malla := objeto as MeshInstance3D
+		for superficie: int in malla.mesh.get_surface_count():
+			var activo := malla.get_active_material(superficie)
+			if activo is BaseMaterial3D:
+				resultado.append(activo as BaseMaterial3D)
+	elif objeto is MultiMeshInstance3D:
+		var lote := (objeto as MultiMeshInstance3D).multimesh
+		if lote != null and lote.mesh != null:
+			for superficie: int in lote.mesh.get_surface_count():
+				var activo := lote.mesh.surface_get_material(superficie)
+				if activo is BaseMaterial3D:
+					resultado.append(activo as BaseMaterial3D)
+	return resultado
+
+
+static func _normalizar_material_base(
+	material: BaseMaterial3D, en_web: bool, textura_blanca: ImageTexture
+) -> void:
+	if material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
+		return
+	var sin_texturas := (
+		material.albedo_texture == null
+		and not material.normal_enabled
+		and material.roughness_texture == null
+		and material.metallic_texture == null
+		and material.emission_texture == null
+		and not material.ao_enabled
+		and not material.detail_enabled
+	)
+	if sin_texturas and material.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		material.texture_repeat = true
+		material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+		return
+	if material.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA and not material.detail_enabled:
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		material.texture_repeat = true
+		material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		if material.albedo_texture == null:
+			material.albedo_texture = textura_blanca
+		return
+	if material.normal_enabled and material.albedo_texture == null:
+		material.albedo_texture = textura_blanca
+	if not material.detail_enabled and not material.texture_repeat:
+		material.texture_repeat = true
+	if not en_web:
+		return
+	if material.ao_enabled and material.ao_light_affect <= 0.001:
+		material.ao_enabled = false
+	if not material.detail_enabled:
+		if material.normal_enabled:
+			material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		elif (
+			material.texture_filter == BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		):
+			material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
