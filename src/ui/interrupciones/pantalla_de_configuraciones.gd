@@ -17,8 +17,7 @@ extends CanvasLayer
 signal preferencias_cambiadas(preferencias: Preferencias)
 signal preferencias_confirmadas(preferencias: Preferencias)
 ## Una asignación de controles cambió algo. Va aparte de `preferencias_cambiadas`: ésa recalcula
-## el volumen, el brillo y las letras de lo ya dibujado, y reasignar no toca nada de eso. Sí
-## invalida la copia del almacén, que dibuja el esquema en su pantalla de controles.
+## el volumen, el brillo y las letras de lo ya dibujado, y reasignar no toca nada de eso.
 signal controles_cambiados(preferencias: Preferencias)
 signal cerrada
 

@@ -4,6 +4,7 @@
 
 [resource]
 resource_name = "Plastico negro arrugado"
+cull_mode = 2
 albedo_texture = ExtResource("1_atlas")
 roughness = 0.95
 metallic_specular = 0.1
