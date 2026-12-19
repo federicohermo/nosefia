@@ -3,7 +3,7 @@ schema_version: 1
 capability_id: CAP-CLD
 status: draft
 owner: por definir
-provenance: ficha «Cuenta y guardado en la nube» de «Features y sistemas» y decisiones de #953
+provenance: ficha «Cuenta y guardado en la nube» de «Features y sistemas»; decisiones de #953 y de #1012
 ---
 
 # Capacidad: cuenta y guardado en la nube
@@ -19,13 +19,13 @@ perder un logro**, y que la nube **nunca interrumpa** la jornada.
 | Término | Significado acá | Evitar |
 |---|---|---|
 | **Cuenta** | la identidad opcional del jugador, un email. Sólo existe en la web | usuario, perfil |
-| **Sesión** | la cuenta con el ingreso hecho en este dispositivo | login, token |
+| **Sesión** | la cuenta con el ingreso hecho en esta pestaña del navegador | login, token |
 | **Código** | el número de un solo uso que llega al email y entra a la cuenta | contraseña, PIN |
 | **Nube** | la copia remota de la partida y los logros de una cuenta | servidor, backend |
 | **Fila** | lo que la nube guarda de una cuenta: la partida y los logros | registro, documento |
 | **Pendiente** | la marca de que lo local cambió y la nube todavía no lo sabe | sucio, desincronizado |
 | **Sincronizar** | subir, bajar o borrar para que los dos lados digan lo mismo | replicar |
-| **Conflicto** | los dos lados tienen partida al iniciar sesión | colisión |
+| **Conflicto** | los dos lados tienen partidas distintas al iniciar sesión | colisión |
 
 ## Comportamiento normativo
 
@@ -46,12 +46,23 @@ código otra vez.
 SI el código es equivocado o está vencido, ENTONCES el sistema DEBE dejar al jugador sin sesión,
 mostrar un mensaje en la pantalla de cuenta y NO DEBE tocar lo local.
 
-### BR-CLD-004 — La sesión sobrevive
+### BR-CLD-004 — La sesión vive hasta cerrar la pestaña
 
-La sesión DEBE sobrevivir a recargar la página. SI la sesión venció, ENTONCES el sistema DEBE
-renovarla sin intervención del jugador. SI la nube rechaza la renovación, ENTONCES el jugador
-DEBE quedar sin sesión y lo local NO DEBE cambiar. SI la renovación no llega o la nube contesta
-con un error propio, ENTONCES la sesión DEBE seguir y el pedido cuenta como falla (BR-CLD-012).
+La sesión DEBE sobrevivir a recargar la página y a pasar del menú al almacén y volver. La sesión
+NO DEBE sobrevivir a cerrar la pestaña ni el navegador: una pestaña nueva DEBE arrancar sin
+sesión. Una pestaña duplicada arranca con la sesión de la original, porque el navegador le copia
+el almacenamiento de la pestaña.
+
+El acceso, la renovación y las marcas de la sesión DEBEN vivir en el almacenamiento de la
+pestaña, no en el permanente. SI el navegador bloquea el almacenamiento de la pestaña, ENTONCES
+el jugador DEBE quedar sin sesión y lo local NO DEBE cambiar. SI una versión anterior dejó una
+sesión en el almacenamiento permanente, ENTONCES el sistema NO DEBE iniciar sesión con ella y
+DEBE borrarla al primer ingreso, sin tocar lo local.
+
+SI la sesión venció, ENTONCES el sistema DEBE renovarla sin intervención del jugador. SI la nube
+rechaza la renovación, ENTONCES el jugador DEBE quedar sin sesión y lo local NO DEBE cambiar. SI
+la renovación no llega o la nube contesta con un error propio, ENTONCES la sesión DEBE seguir y
+el pedido cuenta como falla (BR-CLD-012).
 
 ### BR-CLD-005 — Qué se hace al iniciar sesión
 
@@ -66,23 +77,36 @@ fila con partida.
 | no | fila con partida | bajar |
 | sí | sin fila | subir |
 | sí | fila sin partida | subir |
-| sí | fila con partida | preguntar |
+| sí | fila con partida igual a la local | nada |
+| sí | fila con partida distinta de la local | preguntar |
+
+Qué partidas son iguales lo dice BR-CLD-006.
 
 SI la nube no contesta bien al iniciar sesión, ENTONCES el sistema NO DEBE cambiar nada y DEBE
-repetir esta decisión la próxima vez que se abra el juego.
+repetir esta decisión al recargar la página, mientras la pestaña siga abierta. SI la pestaña se
+cierra antes de resolverla, ENTONCES la marca se pierde con la sesión, y al iniciar sesión de
+nuevo decide otra vez esta regla.
+
 ### BR-CLD-006 — El conflicto se pregunta una vez y no pisa nada
 
-SI al iniciar sesión los dos lados tienen partida, ENTONCES el sistema DEBE preguntar cuál
-conservar, mostrando la jornada de cada una. La elegida DEBE quedar en los dos lados. MIENTRAS
-el jugador no haya elegido, el sistema NO DEBE pisar ninguna de las dos. SI el jugador recarga
-la página antes de elegir, ENTONCES la pregunta DEBE volver a aparecer.
+SI al iniciar sesión el dispositivo y la nube tienen la misma partida, ENTONCES el sistema NO
+DEBE preguntar cuál conservar y NO DEBE subir ni bajar la partida. Dos partidas son la misma
+cuando coinciden todos los campos que guarda la partida, sin mirar cuándo se escribió cada una.
+
+SI al iniciar sesión los dos lados tienen partidas distintas, ENTONCES el sistema DEBE preguntar
+una sola vez cuál conservar, mostrando la jornada de cada una. La elegida DEBE quedar en los dos
+lados. MIENTRAS el jugador no haya elegido, el sistema NO DEBE pisar ninguna de las dos. SI el
+jugador recarga la página antes de elegir, ENTONCES la pregunta DEBE volver a aparecer. SI cierra
+la pestaña antes de elegir, ENTONCES la marca se pierde con la sesión, y al iniciar sesión de
+nuevo decide BR-CLD-005.
 
 ### BR-CLD-007 — Los logros se unen
 
 CUANDO el jugador inicia sesión, el sistema DEBE unir los logros, las pistas y los finales del
 dispositivo con los de la nube, y DEBE dejar la unión en los dos lados. NO DEBE perderse ningún
 logro, pista ni final. Unir un conjunto consigo mismo DEBE dejarlo igual. Esto vale también
-cuando no hay partida en ningún lado, y se repite CUANDO el juego abre con sesión iniciada.
+cuando las dos partidas son la misma y cuando no hay partida en ningún lado. Se repite CUANDO el
+juego abre con sesión iniciada, por ejemplo al recargar la página o al volver al menú.
 
 ### BR-CLD-008 — Con sesión, lo que se escribe también sube
 
@@ -98,8 +122,8 @@ logros NO DEBEN borrarse.
 
 ### BR-CLD-010 — Qué se hace al abrir el juego con sesión
 
-CUANDO el juego abre con sesión iniciada, el sistema DEBE decidir por si hay cambios pendientes y
-por el estado de los dos lados.
+CUANDO el juego abre con sesión iniciada —por ejemplo al recargar la página o al volver al
+menú—, el sistema DEBE decidir por si hay cambios pendientes y por el estado de los dos lados.
 
 | Pendiente | Partida local | Estado de la nube | Acción |
 |---|---|---|---|
@@ -129,8 +153,10 @@ fallida. En los dos casos la partida local NO DEBE cambiar ni borrarse.
 SI una subida o un borrado falla, ENTONCES el sistema DEBE dejar los cambios marcados como
 pendientes y NO DEBE interrumpir la jornada ni el cierre. Una respuesta de error, un tiempo
 agotado y una respuesta ilegible DEBEN dar el mismo resultado: falló. El guardado local DEBE
-escribirse igual. La marca de pendiente DEBE sobrevivir a recargar la página y a cerrar la
-pestaña a mitad de una subida. Subir los logros NO DEBE limpiar lo pendiente de la partida.
+escribirse igual. La marca de pendiente DEBE sobrevivir a recargar la página a mitad de una
+subida. Al cerrar la pestaña, la marca se pierde con la sesión: el guardado local ya está escrito,
+y al iniciar sesión de nuevo decide BR-CLD-005. Subir los logros NO DEBE limpiar lo pendiente de
+la partida.
 
 ### BR-CLD-013 — Los cambios pendientes se avisan
 
@@ -193,17 +219,23 @@ DADO el pedido de un código CUANDO el jugador escribe uno equivocado ENTONCES n
 pantalla muestra un mensaje y la partida local queda igual. DADO un código vencido ENTONCES el
 resultado es el mismo.
 
-### AC-CLD-005 — La sesión sobrevive y se renueva *(verifica BR-CLD-004)*
+### AC-CLD-005 — La sesión vive hasta cerrar la pestaña y se renueva *(verifica BR-CLD-004)*
 
-DADO una sesión iniciada CUANDO el juego se arranca de nuevo ENTONCES sigue iniciada. DADO una
-sesión vencida cuya renovación sale bien ENTONCES sigue iniciada. DADO una sesión vencida cuya
-renovación la nube rechaza ENTONCES no hay sesión y la partida y los logros locales quedan
-iguales. DADO una sesión vencida cuya renovación no llega ENTONCES sigue iniciada.
+DADA una sesión iniciada CUANDO se recarga la página ENTONCES sigue iniciada. DADA una sesión
+iniciada CUANDO se cierra la pestaña o el navegador y se vuelve a entrar ENTONCES no hay sesión,
+la pantalla de cuenta pide el email, y la partida, los logros y las preferencias locales quedan
+iguales. DADA una sesión que una versión anterior dejó en el almacenamiento permanente CUANDO se
+entra al juego ENTONCES no hay sesión, esa sesión se borra y lo local queda igual. DADO un
+navegador que bloquea el almacenamiento de la pestaña CUANDO el jugador inicia sesión ENTONCES no
+hay sesión y lo local queda igual. DADA una sesión vencida cuya renovación sale bien ENTONCES
+sigue iniciada. DADA una sesión vencida cuya renovación la nube rechaza ENTONCES no hay sesión y
+la partida y los logros locales quedan iguales. DADA una sesión vencida cuya renovación no llega
+ENTONCES sigue iniciada.
 
-### AC-CLD-006 — Al iniciar sesión, las seis combinaciones *(verifica BR-CLD-005)*
+### AC-CLD-006 — Al iniciar sesión, las siete combinaciones *(verifica BR-CLD-005)*
 
 DADA cada fila de la tabla de BR-CLD-005 CUANDO el jugador inicia sesión ENTONCES la acción es la
-de la fila: nada, nada, bajar, subir, subir y preguntar.
+de la fila: nada, nada, bajar, subir, subir, nada y preguntar.
 
 ### AC-CLD-007 — Sólo el dispositivo tiene partida *(verifica BR-CLD-005)*
 
@@ -216,17 +248,23 @@ partida.
 DADO una partida en la nube en la jornada 4 y ninguna local CUANDO se inicia sesión ENTONCES la
 partida local queda en la jornada 4 y «Continuar» está disponible.
 
-### AC-CLD-009 — Los dos tienen partida y se pregunta una vez *(verifica BR-CLD-006)*
+### AC-CLD-009 — Distintas se preguntan una vez, iguales no *(verifica BR-CLD-006, BR-CLD-007)*
 
 DADO una partida local en la jornada 2 y una de la nube en la jornada 5 CUANDO se inicia sesión
 ENTONCES se pregunta una sola vez, la pregunta muestra la jornada 2 y la jornada 5, y ninguna de
-las dos partidas cambia hasta que el jugador elige. CUANDO elige la local ENTONCES los dos lados
+las dos partidas cambia hasta que el jugador elige. El resultado es el mismo con dos partidas en
+la misma jornada que difieren en otro campo guardado. CUANDO elige la local ENTONCES los dos lados
 quedan en la jornada 2. CUANDO elige la de la nube ENTONCES los dos lados quedan en la jornada 5.
+
+DADO una partida local y una de la nube con todos los campos guardados iguales, escritas en
+momentos distintos, CUANDO se inicia sesión ENTONCES no se pregunta, no se sube ni se baja la
+partida, y los logros se unen igual.
 
 ### AC-CLD-010 — La pregunta sin respuesta vuelve *(verifica BR-CLD-006)*
 
 DADO el conflicto sin responder CUANDO se recarga la página ENTONCES la pregunta vuelve a
-aparecer y las dos partidas siguen como estaban.
+aparecer y las dos partidas siguen como estaban. CUANDO se cierra la pestaña sin responder
+ENTONCES la marca se pierde con la sesión, y al iniciar sesión de nuevo decide BR-CLD-005.
 
 ### AC-CLD-011 — Los logros se unen *(verifica BR-CLD-007)*
 
@@ -287,10 +325,11 @@ pendientes. El resultado es el mismo con un tiempo agotado y con una respuesta i
 DADO un transporte que falla CUANDO se elige «Nuevo juego» ENTONCES la partida local se borra,
 el juego sigue y el borrado queda pendiente.
 
-### AC-CLD-022 — La marca de pendiente sobrevive *(verifica BR-CLD-012)*
+### AC-CLD-022 — La marca de pendiente sobrevive a recargar *(verifica BR-CLD-012)*
 
-DADO cambios pendientes CUANDO se recarga la página o se cierra la pestaña a mitad de una
-subida ENTONCES la marca sigue ahí al volver.
+DADO cambios pendientes CUANDO se recarga la página a mitad de una subida ENTONCES la marca sigue
+ahí al volver. CUANDO se cierra la pestaña a mitad de una subida ENTONCES la marca se pierde con
+la sesión, el guardado local sigue escrito, y al iniciar sesión de nuevo decide BR-CLD-005.
 
 ### AC-CLD-023 — Con pendientes, se sube el dispositivo y se avisa *(verifica BR-CLD-013, BR-CLD-010)*
 
@@ -341,8 +380,10 @@ sesión» y «Borrar cuenta».
 ### AC-CLD-031 — La nube que no contesta al iniciar sesión *(verifica BR-CLD-005)*
 
 DADA una partida local y una nube que responde error CUANDO se inicia sesión ENTONCES la partida y
-los logros locales quedan iguales, no se sube nada y se emite que la sincronización falló. CUANDO el
-juego abre de nuevo con la nube sana ENTONCES se decide como al iniciar sesión.
+los logros locales quedan iguales, no se sube nada y se emite que la sincronización falló. CUANDO se
+recarga la página con la nube sana ENTONCES se decide como al iniciar sesión. CUANDO se cierra la
+pestaña antes ENTONCES la marca se pierde con la sesión, y al iniciar sesión de nuevo decide
+BR-CLD-005.
 
 ## No objetivos
 
