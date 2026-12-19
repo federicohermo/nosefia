@@ -4,6 +4,7 @@
 
 [resource]
 resource_name = "Residuos del tacho"
+cull_mode = 2
 albedo_texture = ExtResource("1_atlas")
 roughness = 0.88
 texture_filter = 2
