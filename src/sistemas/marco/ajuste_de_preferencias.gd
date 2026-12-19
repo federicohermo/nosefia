@@ -1,5 +1,6 @@
 ## Aplica unas `Preferencias` al motor: el volumen de los cuatro buses, el brillo, la letra de la
-## interfaz y la tecla o el botón de cada acción. Escribe cada cambio al disco en el momento.
+## interfaz, la tecla o el botón de cada acción y el modo de entrada. Escribe cada cambio al disco
+## en el momento.
 ##
 ## **El `InputMap` es de todo el proceso.** Las asignaciones reemplazan sólo las teclas, los
 ## botones del mouse y los botones de joystick de cada acción reasignable: los ejes del joystick,
@@ -35,7 +36,15 @@ static var _letra_de_hoy: int = -1
 var archivo := ArchivoDePreferencias.new()
 
 var _actuales := Preferencias.new()
+## Si ya se recorrió el árbol una vez: las primeras preferencias se aplican a todo, aunque sean
+## las del defecto.
+var _recorrido := false
 var _escalando := false
+var _detector := DetectorDeModoDeEntrada.new()
+
+
+func _init() -> void:
+	add_child(_detector)
 
 
 func _ready() -> void:
@@ -135,9 +144,14 @@ func aplicar_controles(asignacion: AsignacionDeControles) -> void:
 			InputMap.action_add_event(accion, _evento_de(entrada))
 
 
+## Recorrer el árbol cuesta cientos de milisegundos en un celular, así que sólo se recorre lo que
+## cambió: el brillo, o la letra. Lo que entra al árbol después lo toma al entrar.
 func aplicar(preferencias: Preferencias) -> void:
+	var con_brillo := _cambio(preferencias, Preferencias.Campo.BRILLO)
+	var con_letra := _cambio(preferencias, Preferencias.Campo.TEXTOS)
 	_actuales = preferencias.copia()
 	aplicar_controles(preferencias.controles())
+	_detector.preferir(preferencias.modo_de_entrada())
 	for campo: Preferencias.Campo in BUSES:
 		for bus: String in BUSES[campo]:
 			var indice := AudioServer.get_bus_index(bus)
@@ -145,7 +159,13 @@ func aplicar(preferencias: Preferencias) -> void:
 			AudioServer.set_bus_mute(indice, preferencias.en_silencio(campo))
 	_escalar_la_letra(preferencias.valor(Preferencias.Campo.TEXTOS))
 	if is_inside_tree():
-		_iluminar(get_tree().root)
+		_iluminar(get_tree().root, con_brillo, con_letra)
+		_recorrido = true
+
+
+## Si el campo cambió respecto de lo aplicado, o si todavía no se aplicó nada al árbol.
+func _cambio(preferencias: Preferencias, campo: Preferencias.Campo) -> bool:
+	return not _recorrido or preferencias.valor(campo) != _actuales.valor(campo)
 
 
 func actuales() -> Preferencias:
@@ -175,32 +195,36 @@ static func _evento_de(entrada: Vector2i) -> InputEvent:
 
 
 func _al_entrar_un_nodo(nodo: Node) -> void:
-	_iluminar_uno(nodo)
+	_iluminar_uno(nodo, true, true)
 
 
-func _iluminar(raiz: Node) -> void:
-	_iluminar_uno(raiz)
+func _iluminar(raiz: Node, con_brillo: bool, con_letra: bool) -> void:
+	if not con_brillo and not con_letra:
+		return
+	_iluminar_uno(raiz, con_brillo, con_letra)
 	for hijo: Node in raiz.find_children("*", "Control", true, false):
-		_iluminar_uno(hijo)
-	for entorno: Node in raiz.find_children("*", "WorldEnvironment", true, false):
-		_iluminar_uno(entorno)
+		_iluminar_uno(hijo, con_brillo, con_letra)
+	if con_brillo:
+		for entorno: Node in raiz.find_children("*", "WorldEnvironment", true, false):
+			_iluminar_uno(entorno, con_brillo, con_letra)
 
 
-func _iluminar_uno(nodo: Node) -> void:
+func _iluminar_uno(nodo: Node, con_brillo: bool, con_letra: bool) -> void:
 	if nodo is WorldEnvironment:
-		_iluminar_el_local(nodo as WorldEnvironment)
+		if con_brillo:
+			_iluminar_el_local(nodo as WorldEnvironment)
 		return
 	var control := nodo as Control
 	if control == null:
 		return
-	var al_cambiar := _escalar_la_letra_propia.bind(control)
-	if not control.theme_changed.is_connected(al_cambiar):
-		control.theme_changed.connect(al_cambiar)
-	_escalar_la_letra_propia(control)
-	if control.theme != TEMA:
-		return
-	var brillo := _actuales.valor(Preferencias.Campo.BRILLO) / 100.0
-	control.modulate = Color(brillo, brillo, brillo, control.modulate.a)
+	if con_letra:
+		var al_cambiar := _escalar_la_letra_propia.bind(control)
+		if not control.theme_changed.is_connected(al_cambiar):
+			control.theme_changed.connect(al_cambiar)
+		_escalar_la_letra_propia(control)
+	if con_brillo and control.theme == TEMA:
+		var brillo := _actuales.valor(Preferencias.Campo.BRILLO) / 100.0
+		control.modulate = Color(brillo, brillo, brillo, control.modulate.a)
 
 
 ## El brillo de hoy se anota la primera vez, en el entorno: cada brillo sale de él y no se acumula.

@@ -50,6 +50,8 @@ const TapaDelContenedorLocal := preload("res://src/escenas/puestos/tapa_del_cont
 ## puerta cruzaría capas sin dejar rastro.
 @export var agarre: Agarre
 @export var examen: Examen
+## Los controles del modo táctil. Sin ellos se juega igual con teclado, mouse o joystick.
+@export var _controles_tactiles: ControlesTactiles
 
 ## Lo que un puesto cuenta de lo que se mira, antes de lo que el objeto dice de sí: la caja del
 ## depósito dice cuántas tiene, y eso lo sabe el puesto de esta noche. Lo cablea la escena; sin
@@ -170,6 +172,10 @@ func _ready() -> void:
 	examen.examen_iniciado.connect(_al_empezar_a_examinar)
 	examen.examen_terminado.connect(reanudar)
 	agarre.objeto_soltado.connect(_devolver_al_mundo)
+	if _controles_tactiles != null:
+		referencia_cambiada.connect(_controles_tactiles.pintar_referencia)
+		_controles_tactiles.mirada_deslizada.connect(_al_deslizar_la_mirada)
+		_controles_tactiles.seguir_al_jugador(suspendido, examen.esta_examinando)
 
 
 ## Deja de chocar con el detalle de un mueble: el cuerpo y los brazos chocan con su contorno.
@@ -193,6 +199,9 @@ func ignorar_el_detalle(cuerpo: PhysicsBody3D) -> void:
 
 
 func _unhandled_input(evento: InputEvent) -> void:
+	# En modo táctil un mouse es la copia de un toque: la interfaz ya lo atendió, y sobre el local
+	# no toma el cursor, no agarra, no usa y no gira. Lo examinado sí se gira arrastrando.
+	var tactil := DetectorDeModoDeEntrada.tactil_activo()
 	# El giro se descarta con el cursor suelto porque en `MOUSE_MODE_VISIBLE` el motor sigue
 	# entregando el `relative` del mouse: sin este filtro, mover el mouse hasta el botón de la
 	# pausa gira la cámara todo el camino.
@@ -203,7 +212,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 	if evento is InputEventMouseMotion:
 		var movimiento := evento as InputEventMouseMotion
 		if (
-			_el_cursor_esta_tomado()
+			not tactil
+			and _el_cursor_esta_tomado()
 			and (not _en_web or _leer_cursor.call() == Input.MOUSE_MODE_CAPTURED)
 		):
 			_control.girar(movimiento.relative)
@@ -211,6 +221,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 		else:
 			var con_el_clic := movimiento.button_mask & MOUSE_BUTTON_MASK_LEFT != 0
 			examen.arrastrar(movimiento.relative, con_el_clic)
+		return
+	if tactil and evento is InputEventMouseButton:
 		return
 	if (
 		_en_web
@@ -390,6 +402,12 @@ func _process(delta: float) -> void:
 	_retomando_la_vista = _retomando_la_vista and atrasado
 	if _asomado:
 		_camara.global_transform = _vista_asomada
+
+
+## El dedo en la mitad derecha gira como el mouse: con la sensibilidad vigente y sumándose a él.
+func _al_deslizar_la_mirada(recorrido: Vector2) -> void:
+	_control.girar(recorrido)
+	_aplicar_la_rotacion()
 
 
 ## `Input.get_vector` ya devuelve `x` a la derecha e `y` adelante, que es la convención con la
@@ -796,7 +814,7 @@ func tomar_el_cursor_desde_entrada() -> void:
 
 
 func _aplicar_el_modo_del_cursor(desde_entrada: bool = false) -> void:
-	var tomado := _el_cursor_esta_tomado()
+	var tomado := _el_cursor_esta_tomado() and not DetectorDeModoDeEntrada.tactil_activo()
 	var modo := Input.MOUSE_MODE_CAPTURED if tomado else Input.MOUSE_MODE_VISIBLE
 	if _leer_cursor.call() == modo:
 		return

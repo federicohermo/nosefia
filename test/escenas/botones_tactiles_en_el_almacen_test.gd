@@ -1,0 +1,301 @@
+## Los botones de acción, la pausa o la salida y el botón del celular, sobre el local.
+extends "res://test/escenas/local_tactil.gd"
+
+const Puesto := preload("res://src/escenas/puestos/ventanilla.gd")
+const RelojDePrueba := preload("res://test/reloj_de_prueba.gd")
+
+
+func _puerta_del_deposito() -> Node3D:
+	return _almacen.get_node("Estructura/puerta/CuerpoDeLaHoja")
+
+
+func _computadora() -> Node3D:
+	return _almacen.get_node("Estructura/base compu/StaticBody3D")
+
+
+func _se_ve(nombre: StringName) -> bool:
+	return _control(nombre).is_visible_in_tree()
+
+
+## Cuánto sobresale el realce de un botón apretado; suelto, nada.
+func _realce(nombre: StringName) -> float:
+	var estilo := _control(nombre).get_theme_stylebox(&"panel") as StyleBoxFlat
+	return 0.0 if estilo == null else estilo.get_expand_margin(SIDE_LEFT)
+
+
+func _icono(nombre: StringName) -> Texture2D:
+	return (_control(nombre).get_node("Icono") as TextureRect).texture
+
+
+func _celular_abierto() -> bool:
+	return (
+		(_almacen.get_node("Interfaz/CelularDelEmpleado") as CelularDelEmpleado).celular().abierto()
+	)
+
+
+func test_cada_boton_hace_su_gesto() -> void:  # AC-PLY-226
+	await _abrir()
+	await _enfocar(_almacen.get_node("Objetos/Balde"))
+	await _tocar(ControlesTactiles.AGARRAR)
+	assert_object(_en_la_mano()).is_not_null()
+	await _enfocar(null)
+	await _tocar(ControlesTactiles.AGARRAR)
+	assert_object(_en_la_mano()).is_null()
+	await _balde_en_la_mano()
+	var examen: Examen = _jugador.get("examen")
+	await _tocar(ControlesTactiles.EXAMINAR)
+	assert_bool(examen.esta_examinando()).is_true()
+	await _tocar(ControlesTactiles.EXAMINAR)
+	assert_bool(examen.esta_examinando()).is_false()
+
+
+func test_sin_nada_en_la_mira_un_toque_no_mueve_lo_que_se_lleva() -> void:  # AC-PLY-226
+	await _abrir()
+	await _enfocar(null)
+	await _tocar(ControlesTactiles.INTERACTUAR)
+	await _tocar(ControlesTactiles.EXAMINAR)
+	assert_object(_en_la_mano()).is_null()
+	await _balde_en_la_mano()
+	assert_bool(_se_ve(ControlesTactiles.INTERACTUAR)).is_false()
+	await _tocar(ControlesTactiles.INTERACTUAR)
+	assert_object(_en_la_mano()).is_not_null()
+
+
+func test_la_caja_abre_y_la_mano_no() -> void:  # AC-PLY-227
+	await _abrir()
+	var cuerpo := _puerta_del_deposito()
+	var puerta: Puerta = cuerpo.call("puerta")
+	assert_bool(puerta.abierta()).is_false()
+	await _enfocar(cuerpo)
+	assert_bool(_se_ve(ControlesTactiles.AGARRAR)).is_true()
+	assert_bool(_se_ve(ControlesTactiles.INTERACTUAR)).is_false()
+	await _tocar(ControlesTactiles.INTERACTUAR)
+	assert_bool(puerta.abierta()).is_false()
+	await _tocar(ControlesTactiles.AGARRAR)
+	assert_bool(puerta.abierta()).is_true()
+
+
+func test_sin_gesto_se_ocultan_y_soltar_con_algo_en_la_mano() -> void:  # AC-PLY-229
+	await _abrir()
+	await _enfocar(null)
+	for nombre: StringName in [
+		ControlesTactiles.AGARRAR, ControlesTactiles.INTERACTUAR, ControlesTactiles.EXAMINAR
+	]:
+		assert_bool(_se_ve(nombre)).is_false()
+	assert_bool(_se_ve(ControlesTactiles.AGACHARSE)).is_true()
+	await _enfocar(_almacen.get_node("Objetos/Balde"))
+	assert_bool(_se_ve(ControlesTactiles.AGARRAR)).is_true()
+	assert_bool(_se_ve(ControlesTactiles.EXAMINAR)).is_true()
+	assert_object(_icono(ControlesTactiles.AGARRAR)).is_same(ControlesTactiles.ICONO_CAJA)
+	await _balde_en_la_mano()
+	assert_object(_icono(ControlesTactiles.AGARRAR)).is_same(ControlesTactiles.ICONO_SOLTAR)
+	await _tocar(ControlesTactiles.AGARRAR)
+	await _enfocar(null)
+	assert_object(_icono(ControlesTactiles.AGARRAR)).is_same(ControlesTactiles.ICONO_CAJA)
+	assert_bool(_se_ve(ControlesTactiles.AGARRAR)).is_false()
+
+
+func test_con_la_computadora_o_examinando_se_ocultan() -> void:  # AC-PLY-230
+	await _abrir()
+	_computadora().call("abrir")
+	await _cuadros()
+	for nombre: StringName in [
+		ControlesTactiles.JOYSTICK,
+		ControlesTactiles.AGARRAR,
+		ControlesTactiles.INTERACTUAR,
+		ControlesTactiles.EXAMINAR,
+		ControlesTactiles.AGACHARSE,
+	]:
+		assert_bool(_control(nombre).visible).is_false()
+	_computadora().call("cerrar")
+	var balde := await _balde_en_la_mano()
+	await _tocar(ControlesTactiles.EXAMINAR)
+	_jugador.call("_publicar_la_referencia")
+	await _cuadros()
+	assert_bool(_control(ControlesTactiles.EXAMINAR).visible).is_true()
+	assert_bool(_control(ControlesTactiles.AGARRAR).visible).is_false()
+	assert_bool(_control(ControlesTactiles.JOYSTICK).visible).is_false()
+	var giro_de_la_vista := _yaw()
+	var giro_del_objeto := balde.global_basis
+	var desde := _punto_de_la_mirada()
+	_dedo(0, desde, true)
+	_arrastrar(0, desde, desde + Vector2(80, 50))
+	_dedo(0, desde + Vector2(80, 50), false)
+	balde.call("_process", 0.016)
+	assert_float(_yaw()).is_equal(giro_de_la_vista)
+	assert_bool(balde.global_basis.is_equal_approx(giro_del_objeto)).is_false()
+
+
+func test_con_el_celular_abierto_quedan_la_x_y_el_boton_del_celular() -> void:  # AC-INV-277
+	await _abrir()
+	await _balde_en_la_mano()
+	assert_bool(_se_ve(ControlesTactiles.AGARRAR)).is_true()
+	assert_bool(_se_ve(ControlesTactiles.AGACHARSE)).is_true()
+	await _tocar(ControlesTactiles.CELULAR)
+	for nombre: StringName in [
+		ControlesTactiles.AGARRAR,
+		ControlesTactiles.INTERACTUAR,
+		ControlesTactiles.EXAMINAR,
+		ControlesTactiles.AGACHARSE,
+		ControlesTactiles.JOYSTICK,
+	]:
+		assert_bool(_se_ve(nombre)).is_false()
+	assert_bool(_se_ve(ControlesTactiles.SALIDA)).is_true()
+	assert_bool(_se_ve(ControlesTactiles.CELULAR)).is_true()
+
+
+func test_el_boton_es_la_pausa_o_la_salida_segun_esc() -> void:  # AC-PLY-232
+	await _abrir()
+	var pausa: ControlDePausa = _almacen.get_node("Interfaz/ControlDePausa")
+	assert_object(_icono(ControlesTactiles.SALIDA)).is_same(ControlesTactiles.ICONO_PAUSA)
+	_computadora().call("abrir")
+	await _cuadros()
+	assert_object(_icono(ControlesTactiles.SALIDA)).is_same(ControlesTactiles.ICONO_CERRAR)
+	await _tocar(ControlesTactiles.SALIDA)
+	assert_bool(_computadora().call("esta_abierta")).is_false()
+	assert_bool(get_tree().paused).is_false()
+	var epilogo: CanvasLayer = auto_free(CanvasLayer.new())
+	add_child(epilogo)
+	pausa.epilogo = epilogo
+	await _cuadros()
+	assert_bool(_control(ControlesTactiles.SALIDA).visible).is_false()
+
+
+func test_el_boton_pausa_y_el_menu_reanuda() -> void:  # AC-SAV-055
+	await _abrir()
+	await _tocar(ControlesTactiles.SALIDA)
+	assert_bool(get_tree().paused).is_true()
+	assert_bool(_se_ve(ControlesTactiles.SALIDA)).is_false()
+	var reanudar: Control = _almacen.get_node("Interfaz/MenuDePausa/Fondo/Panel/Opciones/Reanudar")
+	var en := _rect(reanudar).get_center()
+	_dedo(0, en, true)
+	_dedo(0, en, false)
+	await _cuadros()
+	assert_bool(get_tree().paused).is_false()
+
+
+func test_la_x_sale_de_la_ventanilla() -> void:  # AC-PLY-233
+	await _abrir()
+	var puesto: Puesto = _almacen.get_node("Estructura/Ventanilla")
+	var atenciones: Ventanilla = _almacen.get("_atenciones")
+	# Sin horarios no hay comprador físico, y la ventanilla se deja con el clic derecho.
+	var sin_horarios: Array[Comprador] = []
+	atenciones.arrancar(TareaDeAtender.new(sin_horarios, Inventario.new(Catalogo.todos())))
+	puesto.abrir()
+	await _cuadros()
+	assert_bool(atenciones.puede_abandonar()).is_true()
+	assert_object(_icono(ControlesTactiles.SALIDA)).is_same(ControlesTactiles.ICONO_CERRAR)
+	await _tocar(ControlesTactiles.SALIDA)
+	assert_bool(puesto.ofrece_salida()).is_false()
+	assert_bool(_jugador.call("suspendido")).is_false()
+	assert_bool(get_tree().paused).is_false()
+
+
+func test_con_un_comprador_que_no_se_puede_dejar_el_boton_pausa() -> void:  # AC-PLY-233
+	await _abrir(M.TACTIL, Partida.nueva())
+	var puesto: Puesto = _almacen.get_node("Estructura/Ventanilla")
+	var atenciones: Ventanilla = _almacen.get("_atenciones")
+	RelojDePrueba.avanzar_hasta(_almacen.get("_reloj"), Vector2i(22, 0))
+	puesto.abrir()
+	await _cuadros()
+	assert_object(atenciones.atencion()).is_not_null()
+	assert_object(_icono(ControlesTactiles.SALIDA)).is_same(ControlesTactiles.ICONO_PAUSA)
+	await _tocar(ControlesTactiles.SALIDA)
+	assert_bool(get_tree().paused).is_true()
+	assert_object(atenciones.atencion()).is_not_null()
+
+
+func test_el_celular_se_abre_desde_arriba_a_la_derecha() -> void:  # AC-PLY-234
+	await _abrir(M.AUTOMATICO)
+	var pantalla: PantallaDelCelular = _almacen.get_node("Interfaz/PantallaDelCelular")
+	var recordatorio: Control = pantalla.get("_recordatorio")
+	var tecla: Label = recordatorio.get_node("Tecla")
+	var icono: Control = recordatorio.get_node("Icono")
+	var encuadre := Vector2(get_window().size)
+	assert_bool(pantalla.recordatorio_a_la_vista).is_true()
+	_dedo(0, _punto_de_la_mirada(), true)
+	_dedo(0, _punto_de_la_mirada(), false)
+	await _cuadros()
+	assert_bool(tecla.visible).is_false()
+	assert_float(_rect(icono).get_center().x).is_greater(encuadre.x / 2.0)
+	assert_float(_rect(icono).get_center().y).is_less(encuadre.y / 2.0)
+	await _tocar(ControlesTactiles.CELULAR)
+	assert_bool(_celular_abierto()).is_true()
+	await _tocar(ControlesTactiles.CELULAR)
+	assert_bool(_celular_abierto()).is_false()
+	_mover_el_mouse()
+	await _cuadros()
+	assert_bool(tecla.visible).is_true()
+	assert_float(_rect(icono).get_center().x).is_less(encuadre.x / 2.0)
+
+
+## La primera noche con quejas: es la que ofrece la pantalla conjunta.
+func _noche_con_quejas() -> Partida:
+	var jornada := ReglasDeLaPartida.PRIMERA_JORNADA
+	while not Apertura.pide(jornada, Tarea.Tipo.RESPONDER_QUEJAS):
+		jornada += 1
+	return Partida.desde({"jornada": jornada})
+
+
+func test_con_la_computadora_el_boton_del_celular_sigue() -> void:  # AC-PLY-234
+	await _abrir(M.TACTIL, _noche_con_quejas())
+	_computadora().call("abrir")
+	await _cuadros()
+	assert_bool(_control(ControlesTactiles.CELULAR).visible).is_true()
+	await _tocar(ControlesTactiles.CELULAR)
+	assert_bool(_celular_abierto()).is_true()
+	assert_bool(_computadora().call("esta_abierta")).is_true()
+
+
+func test_en_pausa_no_queda_ningun_control() -> void:  # AC-PLY-257
+	await _abrir()
+	var pausa: ControlDePausa = _almacen.get_node("Interfaz/ControlDePausa")
+	var pantalla: PantallaDelCelular = _almacen.get_node("Interfaz/PantallaDelCelular")
+	var recordatorio: Control = pantalla.get("_recordatorio")
+	var marco: Control = _controles.get_node("Marco")
+	assert_bool(recordatorio.is_visible_in_tree()).is_true()
+	pausa.pedir_esc()
+	await _cuadros()
+	assert_bool(marco.is_visible_in_tree()).is_false()
+	assert_bool(recordatorio.is_visible_in_tree()).is_false()
+	pausa.pedir_esc()
+	await _cuadros()
+	assert_bool(marco.is_visible_in_tree()).is_true()
+	assert_bool(recordatorio.is_visible_in_tree()).is_true()
+
+
+func test_el_boton_apretado_se_ve() -> void:  # AC-PLY-258
+	await _abrir()
+	await _enfocar(_almacen.get_node("Objetos/Balde"))
+	for nombre: StringName in [
+		ControlesTactiles.AGACHARSE, ControlesTactiles.AGARRAR, ControlesTactiles.CELULAR
+	]:
+		assert_float(_realce(nombre)).is_zero()
+		_dedo(0, _centro(nombre), true)
+		await _cuadros()
+		assert_float(_realce(nombre)).is_greater(0.0)
+		_dedo(0, _centro(nombre), false)
+		await _cuadros()
+		assert_float(_realce(nombre)).is_zero()
+
+
+func test_el_router_se_apaga_y_prende_con_el_boton() -> void:  # AC-PLY-259
+	var jornada := AnomaliasDeLaJornada.JORNADA_DEL_CORTE
+	await _abrir(M.TACTIL, Partida.desde({"jornada": jornada, "medios": 0}))
+	var router: Node3D = _almacen.get_node("Estructura/Router")
+	var wifi: WifiDelLocal = _almacen.get("_wifi")
+	await _balde_en_la_mano()
+	await _enfocar(router)
+	var lineas: Array = _jugador.get("_referencia")
+	assert_array(lineas).contains([ReferenciaDeControles.Linea.INTERACTUAR_PRIMARIO])
+	assert_array(lineas).not_contains([ReferenciaDeControles.Linea.DEJAR])
+	var hora := Vector2i(AnomaliasDeLaJornada.HORA_DEL_CORTE, AnomaliasDeLaJornada.MINUTO_DEL_CORTE)
+	RelojDePrueba.avanzar_hasta(_almacen.get("_reloj"), hora)
+	_almacen.get_node("Estructura/tableroluz/StaticBody3D").accionar()
+	await _enfocar(router)
+	assert_int(wifi.estado()).is_equal(WifiDelLocal.Estado.DESCOMPUESTO)
+	await _tocar(ControlesTactiles.AGARRAR)
+	assert_int(wifi.estado()).is_equal(WifiDelLocal.Estado.APAGADO)
+	await _tocar(ControlesTactiles.AGARRAR)
+	assert_int(wifi.estado()).is_equal(WifiDelLocal.Estado.CON_WIFI)
+	assert_object(_en_la_mano()).is_not_null()

@@ -19,12 +19,14 @@ _comprador = NodePath("Comprador")
 _texto_del_comprador = NodePath("Comprador/Texto")
 
 [node name="Controles" type="Label" parent="."]
+anchor_right = 1.0
 offset_left = 24.0
 offset_top = 16.0
-offset_right = 624.0
+offset_right = -24.0
 offset_bottom = 216.0
 mouse_filter = 2
 theme_override_font_sizes/font_size = 18
+autowrap_mode = 3
 
 [node name="Mira" type="ColorRect" parent="."]
 anchors_preset = 8

@@ -346,6 +346,7 @@ func _ready() -> void:
 	_jugador.uso_pedido.connect(_usar_un_tacho)
 	_jugador.consultar_interaccion_con(_contexto_sobre_un_tacho)
 	_jugador.referencia_cambiada.connect(_hud.pintar_referencia)
+	(get_node("Interfaz/ControlesTactiles") as ControlesTactiles).seguir_la_partida(_partida)
 	_recolector.objeto_tirado.connect(_contenedor.recibir)
 	_recolector.objeto_tirado.connect(_al_tirar_un_objeto)
 	_repositor.agarre = _agarre

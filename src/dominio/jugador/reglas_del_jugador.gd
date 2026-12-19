@@ -33,6 +33,10 @@ const MULTIPLICADOR_DE_CORRER_INTERMEDIO := 1.3
 const ID_DE_LA_CAJA_DE_REPOSICION := &"caja_de_reposicion"
 const ID_DE_LA_CAJA_DE_FIDEOS := &"caja_de_fideos"
 
+## Desde qué inclinación del joystick de la pantalla se corre, en radios del aro. En el modo táctil
+## no hay botón de correr.
+const INCLINACION_PARA_CORRER := 0.9
+
 ## Radianes por segundo con el joystick derecho a fondo: 180 grados. Lo decidió el dueño, y gira
 ## en proporción a la inclinación.
 const GIRO_DEL_JOYSTICK := deg_to_rad(180.0)
@@ -127,6 +131,12 @@ static func multiplicador_de_correr(
 	if en_la_mano == ID_DE_LA_CAJA_DE_FIDEOS or ReglasDeLaLimpieza.JABONES.has(en_la_mano):
 		return MULTIPLICADOR_DE_CORRER_INTERMEDIO
 	return MULTIPLICADOR_DE_CORRER
+
+
+## La inclinación llega de un vector normalizado: en el borde justo, el error de coma flotante no
+## puede dejar de correr.
+static func correr_por_inclinacion(inclinacion: float, umbral: float) -> bool:
+	return inclinacion >= umbral or is_equal_approx(inclinacion, umbral)
 
 
 ## Lo que cuenta para el alcance: la distancia sobre el piso, sin la altura.

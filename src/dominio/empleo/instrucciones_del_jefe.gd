@@ -89,5 +89,16 @@ func en_el_ultimo() -> bool:
 	return _paso_actual == _cantidad
 
 
+## Qué hace un dedo que recorrió `recorrido` sobre el texto: 1 avanza, -1 vuelve y 0 nada. Lo decide
+## `GestoDeDeslizamiento`. Desde la última pantalla no avanza: el pedido empieza con «OK».
+func sentido_del_gesto(recorrido: Vector2, minimo: float) -> int:
+	var sentido := GestoDeDeslizamiento.sentido(recorrido, minimo)
+	if sentido > 0 and en_el_ultimo():
+		return 0
+	if sentido < 0 and not se_puede_volver():
+		return 0
+	return sentido
+
+
 func terminadas() -> bool:
 	return _terminadas
