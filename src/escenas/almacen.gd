@@ -1811,9 +1811,7 @@ func _avanzar_temperaturas_de_unidades(delta: float) -> void:
 			ritmo = 0.95
 		elif en_heladera_rota:
 			ritmo = 0.30
-		if unidad.avanzar_temperatura(paso, objetivo, ritmo):
-			_reposicion_manual.marcar_vencido_visual(nodo)
-			_hud.pensar("La Mayonchis pasó demasiado tiempo caliente… se cortó.")
+		unidad.avanzar_temperatura(paso, objetivo, ritmo)
 
 
 func _al_consumir_producto_en_mano() -> void:
@@ -1908,7 +1906,9 @@ func _al_golpear_unidad_3d(nodo: Node3D, rapidez: float) -> void:
 		ReglasDeLaLimpieza.TipoDeMancha.CACA if es_vidrio else ReglasDeLaLimpieza.TipoDeMancha.MOHO
 	)
 	if _limpieza != null:
-		_limpieza.crear_derrame_en.call_deferred(pos, tipo_mancha)
+		_limpieza.crear_derrame_en.call_deferred(
+			pos, tipo_mancha, es_vidrio, _color_derrame_de(id_prod)
+		)
 	_partida.memoria.registrar_local_sucio(true)
 	_partida.memoria.registrar_rotura(id_prod)
 	_hud.pensar(
@@ -1930,6 +1930,25 @@ func _al_golpear_unidad_3d(nodo: Node3D, rapidez: float) -> void:
 			if reaccion_ruido != "":
 				_decir_entrega(reaccion_ruido)
 	_volcar_indicios_al_celular()
+
+
+func _color_derrame_de(id_prod: Producto.Id) -> Color:
+	match id_prod:
+		Producto.Id.FERNET_GOD:
+			return Color(0.18, 0.09, 0.04)
+		Producto.Id.TERMINATOR:
+			return Color(0.42, 0.05, 0.12)
+		Producto.Id.PURA_COLA:
+			return Color(0.22, 0.10, 0.05)
+		Producto.Id.OAAAA:
+			return Color(0.95, 0.56, 0.10)
+		Producto.Id.CINDOLOR:
+			return Color(0.36, 0.18, 0.09)
+		Producto.Id.MAYONCHIS:
+			return Color(0.95, 0.90, 0.62)
+		Producto.Id.POETICO:
+			return Color(0.28, 0.54, 0.92)
+	return Color(0.25, 0.18, 0.12)
 
 
 func _al_rescatar_pista_memoria(identidad: String) -> void:

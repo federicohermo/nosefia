@@ -36,6 +36,8 @@ var _recipiente_de_la_mojada: Node3D
 ## Los pares declarados permiten consultar el gesto sin usar ni revelar el estado de la mezcla.
 var _pares := Uso.para_el_almacen()
 var _derrames_dinamicos: Dictionary[PisoDelLocal.Lugar, Node3D] = {}
+var _restos_de_derrames: Dictionary[PisoDelLocal.Lugar, Node3D] = {}
+var _salpicaduras_activas: Array[Dictionary] = []
 
 
 func _init() -> void:
@@ -44,6 +46,7 @@ func _init() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_avanzar_salpicaduras(delta)
 	var posicion := jugador.global_position
 	var metros := posicion.distance_to(_posicion_previa) if _muestreada else 0.0
 	_posicion_previa = posicion
@@ -125,6 +128,15 @@ func reiniciar() -> void:
 		if is_instance_valid(nodo):
 			nodo.queue_free()
 	_derrames_dinamicos.clear()
+	for restos: Node3D in _restos_de_derrames.values():
+		if is_instance_valid(restos):
+			restos.queue_free()
+	_restos_de_derrames.clear()
+	for salp: Dictionary in _salpicaduras_activas:
+		var n: Node3D = salp.get("nodo") as Node3D
+		if is_instance_valid(n):
+			n.queue_free()
+	_salpicaduras_activas.clear()
 	_pares = Uso.para_el_almacen(limpiador.piso().jornada())
 	_charcos.limpiar()
 	_muestreada = false
@@ -133,31 +145,213 @@ func reiniciar() -> void:
 	repintar()
 
 
-## Crea una mancha limpiable real en el piso donde se rompió o derramó un producto.
-func crear_derrame_en(posicion: Vector3, tipo: ReglasDeLaLimpieza.TipoDeMancha) -> bool:
+## Crea una mancha limpiable real sobre la superficie exacta del piso, con salpicadura 3D y
+## vidrios/restos del envase que se dispersan al romperse.
+func crear_derrame_en(
+	posicion: Vector3,
+	tipo: ReglasDeLaLimpieza.TipoDeMancha,
+	es_vidrio: bool = false,
+	color_liquido: Color = Color(0.28, 0.14, 0.06)
+) -> bool:
 	var piso := limpiador.piso()
 	if piso == null:
 		return false
+	var y_suelo: float = _altura_del_suelo_en(posicion)
+	var origen_piso := Vector3(posicion.x, y_suelo + 0.004, posicion.z)
 	var lugar := piso.registrar_derrame(tipo)
 	var mancha_nodo: ManchaQueSeVe = _derrames_dinamicos.get(lugar, null)
 	if mancha_nodo == null or not is_instance_valid(mancha_nodo):
 		mancha_nodo = ESCENA_DE_MANCHA.instantiate() as ManchaQueSeVe
 		mancha_nodo.lugar = lugar
 		mancha_nodo.acuosa = true
-		mancha_nodo.escala_visual = 0.72
+		mancha_nodo.escala_visual = 1.0
 		add_child(mancha_nodo)
 		_derrames_dinamicos[lugar] = mancha_nodo
-	mancha_nodo.global_position = Vector3(posicion.x, 0.008, posicion.z)
+	mancha_nodo.global_position = origen_piso
 	repintar()
+	# Expande el charco desde el punto de impacto para que se vea desparramarse.
+	mancha_nodo.scale = Vector3(0.08, 1.0, 0.08)
+	var tw := create_tween()
+	tw.set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	tw.tween_property(mancha_nodo, "scale", Vector3.ONE, 0.48)
+	mancha_nodo.tocar_en(origen_piso)
+	_lanzar_salpicadura_y_restos(lugar, posicion, y_suelo, es_vidrio, color_liquido)
 	if limpiador.reloj != null:
 		limpiador.reloj.descumplir(limpiador.reloj.obligatoria(Tarea.Tipo.LIMPIAR))
 	return true
+
+
+func _altura_del_suelo_en(posicion: Vector3) -> float:
+	if not is_inside_tree():
+		return 0.104
+	var espacio := get_world_3d().direct_space_state
+	var desde := Vector3(posicion.x, maxf(posicion.y + 0.25, 0.6), posicion.z)
+	var hasta := Vector3(posicion.x, -1.0, posicion.z)
+	var consulta := PhysicsRayQueryParameters3D.create(desde, hasta, 1)
+	if jugador != null:
+		consulta.exclude = [jugador.get_rid()]
+	var golpe := espacio.intersect_ray(consulta)
+	if not golpe.is_empty():
+		var hit_y: float = (golpe["position"] as Vector3).y
+		if hit_y >= -0.05 and hit_y <= 0.35:
+			return hit_y
+	return 0.104
+
+
+func _lanzar_salpicadura_y_restos(
+	lugar: PisoDelLocal.Lugar,
+	impacto: Vector3,
+	y_suelo: float,
+	es_vidrio: bool,
+	color_liquido: Color
+) -> void:
+	var viejos: Node3D = _restos_de_derrames.get(lugar, null)
+	if viejos != null and is_instance_valid(viejos):
+		viejos.queue_free()
+	var grupo_restos := Node3D.new()
+	grupo_restos.name = "RestosDerrame_%d" % lugar
+	add_child(grupo_restos)
+	_restos_de_derrames[lugar] = grupo_restos
+
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+
+	var mat_gota := StandardMaterial3D.new()
+	mat_gota.albedo_color = color_liquido
+	mat_gota.roughness = 0.22
+	var malla_gota := SphereMesh.new()
+	malla_gota.radius = 0.022
+	malla_gota.height = 0.044
+	malla_gota.radial_segments = 6
+	malla_gota.rings = 4
+
+	var origen_impacto := Vector3(impacto.x, maxf(impacto.y, y_suelo + 0.06), impacto.z)
+	for i: int in range(14):
+		var gota := MeshInstance3D.new()
+		gota.mesh = malla_gota
+		gota.material_override = mat_gota
+		gota.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(gota)
+		gota.global_position = origen_impacto
+		var ang: float = rng.randf_range(0.0, TAU)
+		var vel_h: float = rng.randf_range(0.8, 2.2)
+		var vel := Vector3(cos(ang) * vel_h, rng.randf_range(1.1, 2.5), sin(ang) * vel_h)
+		(
+			_salpicaduras_activas
+			. append(
+				{
+					"nodo": gota,
+					"vel": vel,
+					"y_suelo": y_suelo + 0.008,
+					"vida": rng.randf_range(0.45, 0.75),
+					"persistir": false,
+				}
+			)
+		)
+
+	var mat_resto := StandardMaterial3D.new()
+	if es_vidrio:
+		mat_resto.albedo_color = Color(0.11, 0.24, 0.12, 0.88)
+		mat_resto.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat_resto.roughness = 0.08
+		mat_resto.metallic = 0.15
+	else:
+		mat_resto.albedo_color = color_liquido.lightened(0.25)
+		mat_resto.roughness = 0.7
+	var cant_restos: int = 9 if es_vidrio else 5
+	for i: int in range(cant_restos):
+		var fragmento := MeshInstance3D.new()
+		var caja := BoxMesh.new()
+		caja.size = (
+			Vector3(
+				rng.randf_range(0.022, 0.058),
+				rng.randf_range(0.004, 0.009),
+				rng.randf_range(0.018, 0.048)
+			)
+			if es_vidrio
+			else Vector3(
+				rng.randf_range(0.04, 0.08),
+				rng.randf_range(0.006, 0.015),
+				rng.randf_range(0.03, 0.06)
+			)
+		)
+		fragmento.mesh = caja
+		fragmento.material_override = mat_resto
+		fragmento.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		grupo_restos.add_child(fragmento)
+		fragmento.global_position = origen_impacto
+		fragmento.rotation = Vector3(
+			rng.randf_range(-0.4, 0.4), rng.randf_range(0.0, TAU), rng.randf_range(-0.4, 0.4)
+		)
+		var ang: float = rng.randf_range(0.0, TAU)
+		var vel_h: float = rng.randf_range(0.6, 1.9)
+		var vel := Vector3(cos(ang) * vel_h, rng.randf_range(0.9, 2.0), sin(ang) * vel_h)
+		(
+			_salpicaduras_activas
+			. append(
+				{
+					"nodo": fragmento,
+					"vel": vel,
+					"y_suelo": y_suelo + 0.007,
+					"vida": 1.2,
+					"persistir": true,
+					"rebotado": false,
+				}
+			)
+		)
+
+
+func _avanzar_salpicaduras(delta: float) -> void:
+	if _salpicaduras_activas.is_empty():
+		return
+	var restantes: Array[Dictionary] = []
+	for item: Dictionary in _salpicaduras_activas:
+		var nodo := item["nodo"] as Node3D
+		if not is_instance_valid(nodo):
+			continue
+		var persistir: bool = bool(item["persistir"])
+		var vida: float = float(item["vida"]) - delta
+		var vel: Vector3 = item["vel"] as Vector3
+		var y_suelo: float = float(item["y_suelo"])
+		vel.y -= 9.8 * delta
+		var pos: Vector3 = nodo.global_position + vel * delta
+		if pos.y <= y_suelo:
+			pos.y = y_suelo
+			if persistir and not bool(item.get("rebotado", false)):
+				vel = Vector3(vel.x * 0.35, absf(vel.y) * 0.22, vel.z * 0.35)
+				item["rebotado"] = true
+			else:
+				vel = Vector3.ZERO
+				if persistir:
+					nodo.global_position = pos
+					nodo.rotation.x = 0.0
+					nodo.rotation.z = 0.0
+					continue
+				else:
+					nodo.scale = Vector3(1.6, 0.25, 1.6)
+					vida = minf(vida, 0.12)
+		nodo.global_position = pos
+		if persistir and vel.length_squared() > 0.01:
+			nodo.rotate_y(delta * 5.0)
+		item["vel"] = vel
+		item["vida"] = vida
+		if vida <= 0.0 and not persistir:
+			nodo.queue_free()
+			continue
+		restantes.append(item)
+	_salpicaduras_activas = restantes
 
 
 func _al_dar_pasada(lugar: PisoDelLocal.Lugar) -> void:
 	repintar()
 	if not limpiador.piso().mancha_de(lugar).esta_limpia():
 		return
+	var restos: Node3D = _restos_de_derrames.get(lugar, null)
+	if restos != null and is_instance_valid(restos):
+		var tw := create_tween()
+		tw.tween_property(restos, "scale", Vector3(0.01, 0.01, 0.01), 0.35)
+		tw.tween_callback(restos.queue_free)
+		_restos_de_derrames.erase(lugar)
 	for mancha: ManchaQueSeVe in manchas():
 		if mancha.lugar_de_la_mancha() == lugar:
 			mancha.encoger()
