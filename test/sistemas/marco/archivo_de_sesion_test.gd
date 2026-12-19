@@ -148,3 +148,50 @@ func test_borrar_deja_al_jugador_sin_sesion_y_sin_pendientes() -> void:  # AC-CL
 	assert_bool(ArchivoDeSesion.hay_sesion(leido)).is_false()
 	assert_bool(leido[ArchivoDeSesion.CLAVE_DEL_PENDIENTE]).is_false()
 	assert_str(pestana.leer()).is_empty()
+
+
+func test_ultima_actividad_se_guarda_y_sanea() -> void:  # AC-CLD-036
+	var pestana := _pestana()
+	var archivo := _archivo(pestana)
+	var datos := _con_sesion()
+	datos[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD] = 1700001234
+	assert_bool(archivo.escribir(datos)).is_true()
+	var leido := _archivo(pestana).cargar()
+	assert_int(typeof(leido[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD])).is_equal(TYPE_INT)
+	assert_int(leido[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD]).is_equal(1700001234)
+	assert_int(ArchivoDeSesion.sanear({})[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD]).is_equal(0)
+	(
+		assert_int(
+			ArchivoDeSesion.sanear({ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD: "ayer"})[
+				ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD
+			]
+		)
+		. is_equal(0)
+	)
+	(
+		assert_int(
+			ArchivoDeSesion.sanear({ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD: 123.5})[
+				ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD
+			]
+		)
+		. is_equal(0)
+	)
+	(
+		assert_int(
+			ArchivoDeSesion.sanear({ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD: -500})[
+				ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD
+			]
+		)
+		. is_equal(0)
+	)
+
+
+func test_borrar_limpia_ultima_actividad() -> void:  # AC-CLD-033
+	var pestana := _pestana()
+	var archivo := _archivo(pestana)
+	var datos := _con_sesion()
+	datos[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD] = 1700001234
+	archivo.escribir(datos)
+	archivo.borrar()
+	var leido := _archivo(pestana).cargar()
+	assert_int(leido[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD]).is_equal(0)

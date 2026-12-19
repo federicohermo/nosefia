@@ -25,6 +25,8 @@ const CLAVE_DE_LOS_LOGROS_PENDIENTES := "logros_pendientes"
 ## Iniciar sesión no terminó de decidir qué lado vale: falta que la nube conteste o que el jugador
 ## elija. Al recargar la página, la decisión se repite sin pisar nada.
 const CLAVE_DE_LO_SIN_RESOLVER := "sin_resolver"
+## En segundos desde 1970: cuándo se registró actividad por última vez.
+const CLAVE_DE_ULTIMA_ACTIVIDAD := "ultima_actividad"
 
 ## El tipo de cada campo es el de su defecto.
 const DEFECTOS: Dictionary[String, Variant] = {
@@ -36,6 +38,7 @@ const DEFECTOS: Dictionary[String, Variant] = {
 	CLAVE_DEL_PENDIENTE: false,
 	CLAVE_DE_LOS_LOGROS_PENDIENTES: false,
 	CLAVE_DE_LO_SIN_RESOLVER: false,
+	CLAVE_DE_ULTIMA_ACTIVIDAD: 0,
 }
 
 ## La corrida de tests la apunta a otra carpeta, igual que `Guardado`: las escenas arman su
@@ -126,6 +129,7 @@ static func sanear(crudo: Dictionary) -> Dictionary:
 		var valor: Variant = crudo.get(clave)
 		var defecto: Variant = DEFECTOS[clave]
 		saneado[clave] = valor if typeof(valor) == typeof(defecto) else defecto
+	saneado[CLAVE_DE_ULTIMA_ACTIVIDAD] = maxi(0, saneado[CLAVE_DE_ULTIMA_ACTIVIDAD])
 	return saneado
 
 
