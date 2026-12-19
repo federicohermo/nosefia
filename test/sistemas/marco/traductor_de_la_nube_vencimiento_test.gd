@@ -392,3 +392,65 @@ func test_es_gesto_de_entrada_filtra_ruido_y_ecos() -> void:  # AC-CLD-034
 	var clic := InputEventMouseButton.new()
 	clic.pressed = true
 	assert_bool(TraductorDeLaNube.es_gesto_de_entrada(clic)).is_true()
+
+
+func test_sin_sesion_eventos_seguidos_hacen_una_sola_lectura() -> void:  # AC-CLD-034
+	_pestana.lecturas = 0
+	_pestana.escrituras = 0
+	for segundo: int in [0, 1, 10, 30, 59]:
+		_ahora_actual = INICIO + segundo
+		_traductor.registrar_actividad()
+	assert_int(_pestana.lecturas).is_equal(1)
+	assert_int(_pestana.escrituras).is_equal(0)
+	_ahora_actual = INICIO + 60
+	_traductor.registrar_actividad()
+	assert_int(_pestana.lecturas).is_equal(2)
+	assert_int(_pestana.escrituras).is_equal(0)
+
+
+func test_reloj_atrasado_no_relee_ni_escribe_en_cada_evento() -> void:  # AC-CLD-036
+	_escribir_sesion(INICIO)
+	_pestana.lecturas = 0
+	_pestana.escrituras = 0
+	for segundo: int in [0, 1, 10, 30, 59]:
+		_ahora_actual = INICIO - 7200 + segundo
+		_traductor.registrar_actividad()
+	assert_int(_pestana.lecturas).is_equal(1)
+	assert_int(_pestana.escrituras).is_equal(0)
+	_ahora_actual = INICIO - 7200 + 20
+	_traductor.registrar_actividad()
+	assert_int(_pestana.lecturas).is_equal(1)
+	_ahora_actual = INICIO - 7200 + 60
+	_traductor.registrar_actividad()
+	assert_int(_pestana.lecturas).is_equal(2)
+	assert_int(_pestana.escrituras).is_equal(0)
+	_ahora_actual = INICIO - 7400
+	_traductor.registrar_actividad()
+	assert_int(_pestana.lecturas).is_equal(3)
+	_ahora_actual = INICIO - 7400 + 10
+	_traductor.registrar_actividad()
+	assert_int(_pestana.lecturas).is_equal(3)
+	assert_int(_pestana.escrituras).is_equal(0)
+	assert_bool(_traductor.hay_sesion()).is_true()
+	assert_int(_ultima_guardada()).is_equal(INICIO)
+
+
+func test_iniciar_sesion_tras_chequeo_sin_sesion_sincroniza_throttle() -> void:  # AC-CLD-034
+	_traductor.registrar_actividad()
+	_ahora_actual = INICIO + 10
+	_transporte.responder(POST, VERIFICAR, 200, SESION_BUENA)
+	_transporte.responder(GET, TABLA, 200, "[]")
+	_transporte.responder(POST, TABLA, 201)
+	await _traductor.iniciar_sesion(CORREO, CODIGO)
+	assert_int(_ultima_guardada()).is_equal(INICIO + 10)
+	_pestana.lecturas = 0
+	_pestana.escrituras = 0
+	for segundo: int in [20, 60, 69]:
+		_ahora_actual = INICIO + segundo
+		_traductor.registrar_actividad()
+	assert_int(_pestana.lecturas).is_equal(0)
+	assert_int(_pestana.escrituras).is_equal(0)
+	_ahora_actual = INICIO + 70
+	_traductor.registrar_actividad()
+	assert_int(_pestana.escrituras).is_equal(1)
+	assert_int(_ultima_guardada()).is_equal(INICIO + 70)

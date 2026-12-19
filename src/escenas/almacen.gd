@@ -1035,9 +1035,9 @@ func _terminar_la_reflexion() -> void:
 func empezar_partida_nueva() -> void:
 	if _nube != null:
 		_nube.registrar_actividad(true)
-	# La copia de la nube la borra el almacén que empieza. El menú y el almacén que se van se liberan,
-	# y un pedido en vuelo muere con ellos.
-	_nube.borrar_la_partida()
+		# La copia de la nube la borra el almacén que empieza. El menú y el almacén que se van se
+		# liberan, y un pedido en vuelo muere con ellos.
+		_nube.borrar_la_partida()
 	_entrar_a_la_jornada()
 
 

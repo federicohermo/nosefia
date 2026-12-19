@@ -49,28 +49,29 @@ var _ahora: Callable = Time.get_unix_time_from_system
 ## Cada cambio con su marca de pendiente: la de la partida o la de los logros.
 var _cola: Array[Array] = []
 var _corriendo: bool = false
-## Última marca registrada en esta instancia para no leer ni escribir la pestaña en cada evento.
-var _ultima_actividad_registrada: int = -1
+## Último instante consultado en esta instancia para no leer ni escribir la pestaña en cada evento.
+var _ultima_consulta_de_actividad: int = -1
 
 
 ## Si el evento representa un gesto intencional del jugador y no ruido continuo.
 static func es_gesto_de_entrada(evento: InputEvent) -> bool:
+	var es_gesto := false
 	if evento is InputEventKey:
 		var tecla := evento as InputEventKey
-		return tecla.pressed and not tecla.echo
-	if evento is InputEventMouseButton:
-		return (evento as InputEventMouseButton).pressed
-	if evento is InputEventMouseMotion:
-		return (evento as InputEventMouseMotion).relative.length_squared() > 0.0
-	if evento is InputEventScreenTouch:
-		return (evento as InputEventScreenTouch).pressed
-	if evento is InputEventScreenDrag:
-		return true
-	if evento is InputEventJoypadButton:
-		return (evento as InputEventJoypadButton).pressed
-	if evento is InputEventJoypadMotion:
-		return absf((evento as InputEventJoypadMotion).axis_value) > 0.2
-	return false
+		es_gesto = tecla.pressed and not tecla.echo
+	elif evento is InputEventMouseButton:
+		es_gesto = (evento as InputEventMouseButton).pressed
+	elif evento is InputEventMouseMotion:
+		es_gesto = (evento as InputEventMouseMotion).relative.length_squared() > 0.0
+	elif evento is InputEventScreenTouch:
+		es_gesto = (evento as InputEventScreenTouch).pressed
+	elif evento is InputEventScreenDrag:
+		es_gesto = true
+	elif evento is InputEventJoypadButton:
+		es_gesto = (evento as InputEventJoypadButton).pressed
+	elif evento is InputEventJoypadMotion:
+		es_gesto = absf((evento as InputEventJoypadMotion).axis_value) > 0.2
+	return es_gesto
 
 
 ## `activa`: sólo la web tiene cuenta, y el arranque de prueba de la URL no sincroniza nada.
@@ -86,13 +87,15 @@ func preparar(
 	_guardado = guardado
 	_archivo_de_logros = archivo_de_logros
 	_activa = activa
-	_ultima_actividad_registrada = -1
+	_ultima_consulta_de_actividad = -1
 
 
 func activa() -> bool:
 	return _activa
 
 
+## Si hay sesión vigente. Si venció por inactividad, la limpia en silencio sin emitir
+## `sesion_cerrada` para no disparar señales durante `_ready()`.
 func hay_sesion() -> bool:
 	if not _activa:
 		return false
@@ -151,7 +154,7 @@ func iniciar_sesion(correo: String, codigo: String) -> void:
 	if not _sesion.escribir(datos):
 		sesion_rechazada.emit()
 		return
-	_ultima_actividad_registrada = datos[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD]
+	_ultima_consulta_de_actividad = datos[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD]
 	sesion_iniciada.emit(correo)
 	await _decidir_al_iniciar_sesion()
 
@@ -243,35 +246,34 @@ func subir_los_logros(logros: Logros) -> void:
 
 
 ## Registra actividad para reiniciar el reloj de inactividad. Con `forzar = false` respeta el
-## intervalo mínimo entre escrituras para no golpear el almacenamiento en cada evento.
+## intervalo mínimo entre consultas y escrituras para no golpear el almacenamiento en cada evento.
 func registrar_actividad(forzar: bool = false) -> void:
 	if not _activa:
 		return
-	var ahora := int(_ahora.call())
+	var ahora := maxi(0, int(_ahora.call()))
 	if (
 		not forzar
-		and _ultima_actividad_registrada > 0
-		and ahora >= _ultima_actividad_registrada
-		and ahora - _ultima_actividad_registrada < INTERVALO_DE_ACTIVIDAD
+		and _ultima_consulta_de_actividad >= 0
+		and absi(ahora - _ultima_consulta_de_actividad) < INTERVALO_DE_ACTIVIDAD
 	):
 		return
 	var datos := _sesion.cargar()
 	if not ArchivoDeSesion.hay_sesion(datos):
-		_ultima_actividad_registrada = -1
+		_ultima_consulta_de_actividad = ahora
 		return
 	if _inactiva(datos):
 		_vencer()
 		return
 	var ultima: int = datos[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD]
 	if ultima > 0 and ahora < ultima:
-		_ultima_actividad_registrada = ultima
+		_ultima_consulta_de_actividad = ahora
 		return
 	if not forzar and ultima > 0 and ahora - ultima < INTERVALO_DE_ACTIVIDAD:
-		_ultima_actividad_registrada = ultima
+		_ultima_consulta_de_actividad = ultima
 		return
-	datos[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD] = maxi(0, ahora)
-	if _sesion.escribir(datos):
-		_ultima_actividad_registrada = datos[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD]
+	datos[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD] = ahora
+	_sesion.escribir(datos)
+	_ultima_consulta_de_actividad = ahora
 
 
 ## Comprueba si la sesión venció por inactividad; si venció, la borra y emite `sesion_cerrada`.
@@ -508,7 +510,7 @@ func _marcar(cambios: Dictionary) -> void:
 	var ultima: int = maxi(datos[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD], ahora)
 	datos[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD] = ultima
 	if _sesion.escribir(datos):
-		_ultima_actividad_registrada = ultima
+		_ultima_consulta_de_actividad = ahora
 
 
 ## Un pedido con la sesión del jugador, renovada si hace falta. Sin acceso no hay pedido.
@@ -567,13 +569,11 @@ func _acceso() -> String:
 		ArchivoDeSesion.CLAVE_DE_LO_SIN_RESOLVER,
 	]:
 		renovada[clave] = datos[clave]
-	var ultima: int = maxi(
-		datos[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD],
-		renovada[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD]
-	)
+	var ahora: int = renovada[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD]
+	var ultima: int = maxi(datos[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD], ahora)
 	renovada[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD] = ultima
 	if _sesion.escribir(renovada):
-		_ultima_actividad_registrada = ultima
+		_ultima_consulta_de_actividad = ahora
 	return renovada[ArchivoDeSesion.CLAVE_DEL_ACCESO]
 
 
@@ -629,11 +629,11 @@ func _asegurar_ultima_actividad(datos: Dictionary) -> void:
 	var ahora := maxi(0, int(_ahora.call()))
 	datos[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD] = ahora
 	if _sesion.escribir(datos):
-		_ultima_actividad_registrada = ahora
+		_ultima_consulta_de_actividad = ahora
 
 
 func _limpiar_sesion() -> void:
-	_ultima_actividad_registrada = -1
+	_ultima_consulta_de_actividad = -1
 	_sesion.borrar()
 
 
