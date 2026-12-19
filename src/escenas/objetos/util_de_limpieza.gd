@@ -120,6 +120,7 @@ func _ready() -> void:
 		carga.mesh = null
 		_gotas = Gotas.new()
 		_pintura_de_gotas = StandardMaterial3D.new()
+		_pintura_de_gotas.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_pintura_de_gotas.roughness = 0.3
 		add_child(_gotas)
 		_gotas.preparar(_pintura_de_gotas)

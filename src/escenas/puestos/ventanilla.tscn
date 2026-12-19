@@ -6,10 +6,16 @@
 [sub_resource type="BoxShape3D" id="BoxShape3D_acceso"]
 size = Vector3(1.2, 1.34, 0.001)
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_referencia"]
+cull_mode = 2
+texture_filter = 2
+
 [sub_resource type="BoxMesh" id="BoxMesh_antepecho"]
+material = SubResource("StandardMaterial3D_referencia")
 size = Vector3(1.4, 0.08, 0.4)
 
 [sub_resource type="BoxMesh" id="BoxMesh_apoyo_interior"]
+material = SubResource("StandardMaterial3D_referencia")
 size = Vector3(1.4, 0.08, 0.3)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_apoyo"]
