@@ -51,6 +51,7 @@ var regalos_de_la_noche: int = 0
 var rumor_vencidos_de_la_noche: bool = false
 var consumos_propios_de_la_noche: int = 0
 var roturas_de_la_noche: int = 0
+var derrame_sin_limpiar_de_la_noche: bool = false
 var vencidos_expuestos: bool = false
 var tiempo_real_de_noche: float = 0.0
 ## `Producto.Id -> tiempo_real_de_noche` hasta el cual la última unidad repuesta tibia aún se está enfriando.
@@ -1279,21 +1280,39 @@ func consumir_reproches_del_jefe() -> Array[String]:
 			)
 		)
 	if roturas_de_la_noche > 0:
-		reproches.append(
+		if derrame_sin_limpiar_de_la_noche:
 			(
-				(
-					"Además me dejaste mercadería rota (%d rotura/s). "
-					+ "Las botellas y envases salen plata, tratalos con cuidado."
+				reproches
+				. append(
+					(
+						(
+							"Además rompiste mercadería (%d rotura/s) y dejaste los vidrios y el fernet "
+							+ "tirados en el piso. Tuvo que limpiarlo Yasmín a la mañana antes de abrir."
+						)
+						% roturas_de_la_noche
+					)
 				)
-				% roturas_de_la_noche
 			)
-		)
+		else:
+			(
+				reproches
+				. append(
+					(
+						(
+							"Además me figura mercadería rota (%d rotura/s). "
+							+ "Al menos limpiaste el piso, pero las botellas salen plata, tratalas con cuidado."
+						)
+						% roturas_de_la_noche
+					)
+				)
+			)
 	fiado_de_la_noche = 0
 	quejas_temp_de_la_noche = 0
 	regalos_de_la_noche = 0
 	rumor_vencidos_de_la_noche = false
 	consumos_propios_de_la_noche = 0
 	roturas_de_la_noche = 0
+	derrame_sin_limpiar_de_la_noche = false
 	return reproches
 
 

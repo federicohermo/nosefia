@@ -267,6 +267,19 @@ func registrar_derrame(tipo: ReglasDeLaLimpieza.TipoDeMancha) -> Lugar:
 	return Lugar.DERRAME_5
 
 
+func tiene_derrames_sucios() -> bool:
+	for lugar: Lugar in [
+		Lugar.DERRAME_1,
+		Lugar.DERRAME_2,
+		Lugar.DERRAME_3,
+		Lugar.DERRAME_4,
+		Lugar.DERRAME_5,
+	]:
+		if _manchas.has(lugar) and not _manchas[lugar].esta_limpia():
+			return true
+	return false
+
+
 ## Si no queda una sola mancha.
 ##
 ## Se recorren todas y no se lleva un contador de borradas: un contador se desincronizaría el día

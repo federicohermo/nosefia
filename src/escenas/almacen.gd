@@ -1322,6 +1322,11 @@ func _al_agotar_el_turno(_jornada: int) -> void:
 	_partida.pedido_equivocado = _pedido != null and _pedido.equivocado(_cajas_vacias)
 	if ReglasDelCierre.hay_heladera_abierta(_puertas_de_las_heladeras()):
 		_partida.anotar_llamado(Partida.Llamado.HELADERAS_ABIERTAS)
+	_partida.memoria.derrame_sin_limpiar_de_la_noche = (
+		_limpiador != null
+		and _limpiador.piso() != null
+		and _limpiador.piso().tiene_derrames_sucios()
+	)
 
 
 func _puertas_de_las_heladeras() -> Dictionary[ReglasDelCierre.Heladera, Puerta]:
@@ -1905,7 +1910,18 @@ func _al_golpear_unidad_3d(nodo: Node3D, rapidez: float) -> void:
 		)
 	_partida.memoria.registrar_local_sucio(true)
 	_partida.memoria.registrar_rotura(id_prod)
-	_hud.pensar("¡Se rompió la botella de %s! Quedaron vidrios y fernet en el piso…" % nombre_p)
+	if PuertasTrabadas.cuartito_trabado(_partida.jornada()):
+		_hud.pensar(
+			(
+				(
+					"¡Se rompió la botella de %s! Quedaron vidrios y fernet… "
+					+ "y hoy el cuartito de limpieza está cerrado."
+				)
+				% nombre_p
+			)
+		)
+	else:
+		_hud.pensar("¡Se rompió la botella de %s! Quedaron vidrios y fernet en el piso…" % nombre_p)
 	if _atenciones != null and _atenciones.atencion() != null:
 		var aten := _atenciones.atencion()
 		if not aten.despachada():
