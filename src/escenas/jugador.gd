@@ -352,8 +352,8 @@ func _physics_process(delta: float) -> void:
 	_empujar_lo_que_estorba()
 	_patear_lo_que_pisa(horizontal)
 
-	_acomodar_las_manos(delta)
 	_acomodar_la_caja(delta)
+	_acomodar_las_manos(delta)
 	_leer_la_mira()
 	_publicar_la_referencia()
 
@@ -502,19 +502,27 @@ func _acomodar_las_manos(delta: float) -> void:
 	_acomodar_el_producto()
 
 
-func _tiene_util_vertical_en_mano() -> bool:
+func _util_vertical_en_mano() -> RigidBody3D:
 	if agarre == null or agarre.punto_de_carga == null:
-		return false
+		return null
 	for nodo: RigidBody3D in agarre.punto_de_carga.find_children("*", "RigidBody3D", true, false):
 		var datos := _datos_de(nodo)
 		if datos != null and not datos.es_largo and nodo.has_method("resguardar_en_mano"):
-			return true
-	return false
+			return nodo
+	return null
+
+
+func _tiene_util_vertical_en_mano() -> bool:
+	return _util_vertical_en_mano() != null
 
 
 func _al_agarrar(_nodo: Node3D) -> void:
 	if _brazo_de_carga != null:
 		_largo_de_carga = _brazo_de_carga.spring_length
+		if agarre != null and agarre.punto_de_carga != null:
+			agarre.punto_de_carga.position = (
+				_brazo_de_carga.transform * Vector3(0.0, 0.0, _largo_de_carga)
+			)
 	if _brazo_de_producto != null:
 		_largo_de_producto = _brazo_de_producto.spring_length
 	_limpiar_pose_valida_del_util()
@@ -630,9 +638,55 @@ func _resolver_o_cancelar_util_bloqueado(cuerpo: RigidBody3D) -> void:
 			return
 	global_position = pos_actual
 	_giro.rotation.y = yaw_actual
+	_cancelar_agarre_actual()
+
+
+func _cancelar_agarre_actual() -> void:
+	_frente_ocupado = false
+	_limpiar_pose_valida_de_la_caja()
 	_limpiar_pose_valida_del_util()
-	if agarre != null and agarre.manos().sostenido() != null:
-		agarre.soltar(false)
+	_desplazamiento_de_la_caja = Vector3.ZERO
+	if _forma_de_la_caja != null:
+		_forma_de_la_caja.disabled = true
+	if _brazo_de_la_caja != null:
+		_largo_de_la_caja = _brazo_de_la_caja.spring_length
+	if agarre == null or agarre.manos().sostenido() == null:
+		return
+	var nodo := agarre.entregar()
+	if nodo == null:
+		return
+	if nodo.has_method("volver_a_su_lugar"):
+		nodo.call("volver_a_su_lugar")
+	if nodo is CajaDelDeposito:
+		var caja := nodo as RigidBody3D
+		if caja.collision_layer == 0:
+			caja.collision_layer = 1
+		if caja.collision_mask == 0:
+			caja.collision_mask = ReglasDeLosObjetos.MASCARA_DEL_PRODUCTO
+	nodo.reset_physics_interpolation()
+
+
+func _acomodar_util_en_vista_actual(delta: float = -1.0) -> bool:
+	var util := _util_vertical_en_mano()
+	if util == null:
+		return true
+	if _util_cabe_todo(util):
+		_guardar_pose_valida_del_util(util)
+		return true
+	if util.call("resguardar_en_mano", _camara, _cabe_el_util, delta) and _util_cabe_todo(util):
+		_guardar_pose_valida_del_util(util)
+		return true
+	if (
+		delta >= 0.0
+		and util.call("resguardar_en_mano", _camara, _cabe_el_util, -1.0)
+		and _util_cabe_todo(util)
+	):
+		_guardar_pose_valida_del_util(util)
+		return true
+	if _retroceder_util_valido(util) and _util_cabe_todo(util):
+		_guardar_pose_valida_del_util(util)
+		return true
+	return false
 
 
 func _mover_y_probar_util(cuerpo: RigidBody3D, pos: Vector3, yaw: float) -> bool:
@@ -643,7 +697,12 @@ func _mover_y_probar_util(cuerpo: RigidBody3D, pos: Vector3, yaw: float) -> bool
 		return false
 	global_position = pos
 	_giro.rotation.y = yaw
-	if _retroceder_util_valido(cuerpo) and _util_cabe_todo(cuerpo):
+	if (
+		_caja_libre_en_vista_actual()
+		and _retroceder_util_valido(cuerpo)
+		and _util_cabe_todo(cuerpo)
+	):
+		_ajustar_caja_en_vista_actual()
 		_control.orientar(yaw)
 		_guardar_pose_valida_del_util(cuerpo)
 		return true
@@ -713,7 +772,7 @@ func _intentar_limitar_vista(
 ) -> bool:
 	_aplicar_vista_temporal(yaw_ok, pitch_ok, pos_ok)
 	cuerpo.global_transform = _util_pose_valida
-	if not _util_cabe_todo(cuerpo):
+	if not _util_cabe_todo(cuerpo) or not _caja_libre_en_vista_actual():
 		return false
 	var lo := 0.0
 	var hi := 1.0
@@ -725,7 +784,7 @@ func _intentar_limitar_vista(
 			pos_ok.lerp(pos_meta, medio)
 		)
 		cuerpo.global_transform = _util_pose_valida
-		if _util_cabe_todo(cuerpo):
+		if _util_cabe_todo(cuerpo) and _caja_libre_en_vista_actual():
 			lo = medio
 		else:
 			hi = medio
@@ -734,8 +793,9 @@ func _intentar_limitar_vista(
 	var pos := pos_ok.lerp(pos_meta, lo)
 	_aplicar_vista_temporal(yaw, pitch, pos)
 	cuerpo.global_transform = _util_pose_valida
-	if not _util_cabe_todo(cuerpo):
+	if not _util_cabe_todo(cuerpo) or not _caja_libre_en_vista_actual():
 		return false
+	_ajustar_caja_en_vista_actual()
 	_control.orientar(yaw)
 	_mirada.girar_en_radianes(Vector2(0.0, -pitch))
 	return true
@@ -883,15 +943,17 @@ func ocupar_el_frente(ocupado: bool) -> void:
 	_limpiar_pose_valida_de_la_caja()
 	_desplazamiento_de_la_caja = Vector3.ZERO
 	_acomodar_la_caja(-1.0)
-	if _tiene_pose_valida_de_la_caja and _caja_libre_en(_punto_de_la_caja.position):
+	if (
+		_tiene_pose_valida_de_la_caja
+		and _caja_libre_en(_punto_de_la_caja.position)
+		and _acomodar_util_en_vista_actual(-1.0)
+	):
 		_forma_de_la_caja.disabled = false
 		return
 	if _buscar_vista_valida_de_la_caja():
 		_forma_de_la_caja.disabled = false
 		return
-	_forma_de_la_caja.disabled = true
-	if agarre != null and agarre.manos().sostenido() != null:
-		agarre.soltar(false)
+	_cancelar_agarre_actual()
 
 
 ## Corre la caja sobre el eje de su brazo, hasta donde haya lugar.
@@ -925,7 +987,7 @@ func _acomodar_la_caja(delta: float = -1.0) -> void:
 			return
 	if not _frente_ocupado:
 		return
-	if _resguardar_pose_valida_de_la_caja():
+	if _resguardar_pose_valida_de_la_caja(delta):
 		_forma_de_la_caja.disabled = false
 		return
 	_forma_de_la_caja.disabled = true
@@ -954,7 +1016,52 @@ func _aplicar_pose_de_la_caja(largo: float, offset: Vector3, delta: float) -> vo
 		_punto_de_la_caja.reset_physics_interpolation()
 
 
-func _resguardar_pose_valida_de_la_caja() -> bool:
+func _caja_libre_en_vista_actual() -> bool:
+	if not _frente_ocupado:
+		return true
+	if _tiene_pose_valida_de_la_caja:
+		var lugar_ok := (
+			_brazo_de_la_caja.transform * Vector3(0.0, 0.0, _caja_largo_valido)
+			+ _caja_offset_valido
+		)
+		if _caja_libre_en(lugar_ok):
+			return true
+	var solucion := _resolver_ubicacion_de_la_caja()
+	if not solucion[2]:
+		return false
+	var largo: float = solucion[0]
+	var offset: Vector3 = solucion[1]
+	var lugar := _brazo_de_la_caja.transform * Vector3(0.0, 0.0, largo) + offset
+	return _caja_libre_en(lugar)
+
+
+func _ajustar_caja_en_vista_actual() -> bool:
+	if not _frente_ocupado:
+		return true
+	var solucion := _resolver_ubicacion_de_la_caja()
+	if solucion[2]:
+		var largo: float = solucion[0]
+		var offset: Vector3 = solucion[1]
+		var lugar := _brazo_de_la_caja.transform * Vector3(0.0, 0.0, largo) + offset
+		if _caja_libre_en(lugar):
+			_aplicar_pose_de_la_caja(largo, offset, -1.0)
+			_guardar_pose_valida_de_la_caja(largo, offset)
+			_forma_de_la_caja.disabled = false
+			return true
+	if _tiene_pose_valida_de_la_caja:
+		var lugar_ok := (
+			_brazo_de_la_caja.transform * Vector3(0.0, 0.0, _caja_largo_valido)
+			+ _caja_offset_valido
+		)
+		if _caja_libre_en(lugar_ok):
+			_aplicar_pose_de_la_caja(_caja_largo_valido, _caja_offset_valido, -1.0)
+			_guardar_pose_valida_de_la_caja(_caja_largo_valido, _caja_offset_valido)
+			_forma_de_la_caja.disabled = false
+			return true
+	return false
+
+
+func _resguardar_pose_valida_de_la_caja(delta: float = -1.0) -> bool:
 	if not _tiene_pose_valida_de_la_caja:
 		return false
 	var lugar_ok := (
@@ -967,11 +1074,11 @@ func _resguardar_pose_valida_de_la_caja() -> bool:
 		_guardar_pose_valida_de_la_caja(_caja_largo_valido, _caja_offset_valido)
 		return true
 	if _intentar_limitar_vista_de_la_caja(
-		_caja_yaw_valido, pos_actual, yaw_actual, pos_actual, lugar_ok
+		_caja_yaw_valido, pos_actual, yaw_actual, pos_actual, lugar_ok, delta
 	):
 		return true
 	if _intentar_limitar_vista_de_la_caja(
-		_caja_yaw_valido, _caja_posicion_valida, yaw_actual, pos_actual, lugar_ok
+		_caja_yaw_valido, _caja_posicion_valida, yaw_actual, pos_actual, lugar_ok, delta
 	):
 		return true
 	global_position = pos_actual
@@ -980,7 +1087,12 @@ func _resguardar_pose_valida_de_la_caja() -> bool:
 
 
 func _intentar_limitar_vista_de_la_caja(
-	yaw_ok: float, pos_ok: Vector3, yaw_meta: float, pos_meta: Vector3, lugar: Vector3
+	yaw_ok: float,
+	pos_ok: Vector3,
+	yaw_meta: float,
+	pos_meta: Vector3,
+	lugar: Vector3,
+	delta: float = -1.0
 ) -> bool:
 	global_position = pos_ok
 	_giro.rotation.y = yaw_ok
@@ -1002,6 +1114,13 @@ func _intentar_limitar_vista_de_la_caja(
 	_giro.rotation.y = yaw
 	if not _caja_libre_en(lugar):
 		return false
+	if not _acomodar_util_en_vista_actual(delta):
+		global_position = pos_ok
+		_giro.rotation.y = yaw_ok
+		if not _caja_libre_en(lugar) or not _acomodar_util_en_vista_actual(delta):
+			return false
+		yaw = yaw_ok
+		pos = pos_ok
 	_control.orientar(yaw)
 	_aplicar_pose_de_la_caja(_caja_largo_valido, _caja_offset_valido, -1.0)
 	_guardar_pose_valida_de_la_caja(_caja_largo_valido, _caja_offset_valido)
@@ -1024,6 +1143,8 @@ func _buscar_vista_valida_de_la_caja() -> bool:
 			var offset: Vector3 = solucion[1]
 			var lugar := _brazo_de_la_caja.transform * Vector3(0.0, 0.0, largo) + offset
 			if not _caja_libre_en(lugar):
+				continue
+			if not _acomodar_util_en_vista_actual(-1.0):
 				continue
 			_control.orientar(yaw)
 			_aplicar_pose_de_la_caja(largo, offset, -1.0)
@@ -1395,10 +1516,10 @@ func _al_terminar_de_examinar() -> void:
 	reanudar()
 	if _vista_de_salida or not is_inside_tree() or agarre == null:
 		return
-	if agarre.punto_de_carga != null:
-		_acomodar_lo_largo(-1.0)
 	if _forma_de_la_caja != null and (_frente_ocupado or not _forma_de_la_caja.disabled):
 		_acomodar_la_caja(-1.0)
+	if agarre.punto_de_carga != null:
+		_acomodar_lo_largo(-1.0)
 
 
 ## Lo soltado vuelve a colgar del mundo y no del punto de soltado, que se mueve con la cámara.
