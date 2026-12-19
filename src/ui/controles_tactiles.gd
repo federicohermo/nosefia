@@ -105,6 +105,38 @@ func _ready() -> void:
 	_armar()
 
 
+## Dónde queda la salida en una pantalla de `pantalla` píxeles.
+static func zona_de_la_salida(pantalla: Vector2) -> Rect2:
+	var unidad := unidad_de(pantalla)
+	return Rect2(ESQUINA_DE_LA_SALIDA * unidad, Vector2.ONE * LADO_DE_LA_SALIDA * unidad)
+
+
+## La franja de arriba en una pantalla de `pantalla` píxeles: de borde a borde, hasta el pie de la
+## salida y del celular apretados. Ningún texto ni puesto va debajo.
+static func franja_de_arriba(pantalla: Vector2) -> Rect2:
+	var pie := (
+		maxf(
+			ESQUINA_DE_LA_SALIDA.y + LADO_DE_LA_SALIDA,
+			ESQUINA_DEL_CELULAR.y + PantallaDelCelular.LADO_DEL_BOTON
+		)
+		+ REALCE
+	)
+	return Rect2(0.0, 0.0, pantalla.x, pie * unidad_de(pantalla))
+
+
+## Lo que dejan libre la franja de arriba y los botones de acción, en píxeles de `pantalla`.
+static func zona_libre(pantalla: Vector2) -> Rect2:
+	var libre := LIBRE_EN_VERTICAL if pantalla.x < pantalla.y else LIBRE_EN_APAISADO
+	libre *= unidad_de(pantalla)
+	var arriba := franja_de_arriba(pantalla).end.y
+	return Rect2(libre.x, arriba, pantalla.x - libre.x - libre.y, pantalla.y - libre.z - arriba)
+
+
+## Los píxeles de un punto del diseño de los controles en una pantalla de `pantalla` píxeles.
+static func unidad_de(pantalla: Vector2) -> float:
+	return minf(pantalla.x, pantalla.y) / LADO_CORTO_DEL_DISENO
+
+
 func seguir_al_jugador(suspendido: Callable, examinando: Callable) -> void:
 	_suspendido = suspendido
 	_examinando = examinando
@@ -341,9 +373,11 @@ func _pintar() -> void:
 	_controles[AGACHARSE].visible = en_juego
 	_deslizar.visible = en_juego and not _partida.vista_deslizada
 	var examinando := bool(_examinando.call()) and not en_pausa
+	var esperan_agarrar := not en_pausa and _ofrecido(BotonesTactiles.METODO_OFRECE_AGARRAR)
 	for nombre: StringName in BOTONES:
-		var ofrece := BotonesTactiles.ofrece(BOTONES[nombre], _lineas)
-		_controles[nombre].visible = (en_juego or examinando) and ofrece
+		var esperado := nombre == AGARRAR and esperan_agarrar
+		var ofrece := esperado or BotonesTactiles.ofrece(BOTONES[nombre], _lineas)
+		_controles[nombre].visible = esperado or ((en_juego or examinando) and ofrece)
 	var con_algo := BotonesTactiles.con_algo_en_la_mano(_lineas)
 	_poner_el_icono(AGARRAR, ICONO_SOLTAR if con_algo else ICONO_CAJA)
 	var de_esc := _pausa.accion_de_esc()
@@ -365,17 +399,19 @@ func _marcar_los_apretados() -> void:
 
 ## En la ventanilla Esc pausa, y la salida es la del clic derecho.
 func _sale_con_el_clic(de_esc: Pausa.Accion) -> bool:
-	if de_esc != Pausa.Accion.PAUSAR:
-		return false
+	return de_esc == Pausa.Accion.PAUSAR and _ofrecido(BotonesTactiles.METODO_OFRECE_SALIDA)
+
+
+func _ofrecido(metodo: StringName) -> bool:
 	for nodo in get_tree().get_nodes_in_group(BotonesTactiles.GRUPO_CON_SALIDA):
-		if nodo.call(BotonesTactiles.METODO_OFRECE_SALIDA):
+		if nodo.call(metodo):
 			return true
 	return false
 
 
 func _acomodar(pantalla: Vector2) -> void:
 	_pantalla = pantalla
-	var unidad := minf(pantalla.x, pantalla.y) / LADO_CORTO_DEL_DISENO
+	var unidad := unidad_de(pantalla)
 	_marco.scale = Vector2.ONE * unidad
 	_marco.size = pantalla / unidad
 	var lienzo := _marco.size
@@ -397,8 +433,7 @@ func _acomodar(pantalla: Vector2) -> void:
 	_acomodar_la_indicacion(vertical)
 	_celular.zona_del_boton = Rect2(celular.position * unidad, celular.size * unidad)
 	_avisos.bajar((celular.position.y + celular.size.y + AIRE_BAJO_EL_CELULAR) * unidad)
-	var libre := (LIBRE_EN_VERTICAL if vertical else LIBRE_EN_APAISADO) * unidad
-	_hud.dejar_libres_los_controles(libre.x, libre.y, libre.z, unidad)
+	_hud.dejar_libres_los_controles(zona_libre(pantalla), pantalla, unidad)
 
 
 ## En vertical, por encima del abanico.

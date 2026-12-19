@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://src/ui/interrupciones/pantalla_de_carga.gd" id="1_pantalla"]
 [ext_resource type="Theme" path="res://assets/ui/manada/tema.tres" id="2_tema"]
@@ -6,7 +6,9 @@
 [ext_resource type="Texture2D" path="res://assets/ui/manada/puntos_de_carga_izquierda.svg" id="4_puntos_izquierda"]
 [ext_resource type="Texture2D" path="res://assets/ui/manada/puntos_de_carga_derecha.svg" id="5_puntos_derecha"]
 
-[node name="PantallaDeCarga" type="Control" node_paths=PackedStringArray("_marco", "_barra", "_texto", "_detalle", "_fondo", "_adornos")]
+[ext_resource type="Texture2D" path="res://assets/ui/manada/titulo_inicio.png" id="6_marca"]
+
+[node name="PantallaDeCarga" type="Control" node_paths=PackedStringArray("_marco", "_centro", "_barra", "_texto", "_detalle", "_fondo", "_adornos", "_marca")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -16,11 +18,13 @@ grow_vertical = 2
 theme = ExtResource("2_tema")
 script = ExtResource("1_pantalla")
 _marco = NodePath("Marco")
+_centro = NodePath("Marco/Centro")
 _barra = NodePath("Marco/Centro/Borde/Barra")
 _texto = NodePath("Marco/Centro/Texto")
 _detalle = NodePath("Marco/Centro/Detalle")
 _fondo = NodePath("Fondo")
 _adornos = [NodePath("Marco/BarraSuperior"), NodePath("Marco/BarraInferior"), NodePath("Marco/PuntosIzquierda"), NodePath("Marco/PuntosDerecha")]
+_marca = NodePath("Marco/Marca")
 
 [node name="Fondo" type="ColorRect" parent="."]
 layout_mode = 1
@@ -38,26 +42,32 @@ offset_bottom = 1080.0
 mouse_filter = 2
 
 [node name="BarraSuperior" type="TextureRect" parent="Marco"]
-layout_mode = 0
+layout_mode = 1
+anchor_right = 1.0
 offset_left = 104.0
 offset_top = 46.0
-offset_right = 1816.0
+offset_right = -104.0
 offset_bottom = 116.3
 mouse_filter = 2
 texture = ExtResource("3_cabecera")
 expand_mode = 1
+metadata/margenes_verticales = Vector4(44, 264, -44, 340)
 
 [node name="BarraInferior" type="TextureRect" parent="Marco"]
-layout_mode = 0
+layout_mode = 1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
 offset_left = 104.0
-offset_top = 963.7
-offset_right = 1816.0
-offset_bottom = 1034.0
+offset_top = -116.3
+offset_right = -104.0
+offset_bottom = -46.0
 mouse_filter = 2
 texture = ExtResource("3_cabecera")
 expand_mode = 1
 flip_h = true
 flip_v = true
+metadata/margenes_verticales = Vector4(44, -100, -44, -30)
 
 [node name="PuntosIzquierda" type="TextureRect" parent="Marco"]
 layout_mode = 0
@@ -68,24 +78,48 @@ offset_bottom = 101.0
 mouse_filter = 2
 texture = ExtResource("4_puntos_izquierda")
 expand_mode = 1
+metadata/margenes_verticales = Vector4(66, 264, 416, 320)
 
 [node name="PuntosDerecha" type="TextureRect" parent="Marco"]
-layout_mode = 0
-offset_left = 1643.0
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -277.0
 offset_top = 127.0
-offset_right = 1800.0
+offset_right = -120.0
 offset_bottom = 149.0
 mouse_filter = 2
 texture = ExtResource("5_puntos_derecha")
 expand_mode = 1
+metadata/margenes_verticales = Vector4(-248, 348, -60, 378)
+
+[node name="Marca" type="TextureRect" parent="Marco"]
+visible = false
+anchor_top = 0.36
+anchor_right = 1.0
+anchor_bottom = 0.36
+offset_left = 88.0
+offset_top = -119.0
+offset_right = -88.0
+offset_bottom = 119.0
+mouse_filter = 2
+texture = ExtResource("6_marca")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Centro" type="VBoxContainer" parent="Marco"]
-layout_mode = 0
-offset_left = 566.0
-offset_top = 525.0
-offset_right = 1328.0
-offset_bottom = 605.0
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -394.0
+offset_top = -15.0
+offset_right = 368.0
+offset_bottom = 65.0
 theme_type_variation = &"Placa"
+metadata/margenes_verticales = Vector4(44, -600, -44, -146)
+metadata/anclas_verticales = Vector4(0, 1, 1, 1)
 
 [node name="Borde" type="PanelContainer" parent="Marco/Centro"]
 layout_mode = 2

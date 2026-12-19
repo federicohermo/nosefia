@@ -3,7 +3,7 @@ schema_version: 1
 capability_id: CAP-SHF
 status: ratified
 owner: por definir
-provenance: GDD «Ciclo de jornadas»; fichas «Pantalla entre jornadas» y «Particulares de cada jornada»; decisiones de #364, #369, #436, #526, #527, #573, #691 y #693; migración de los specs 001, 007, 011, 016, 027, 031; quejas de la jornada 7 de #759, ficha «Particulares de cada jornada»; la ficha «Caminos narrativos y finales» y la fila «7B» de la lista de pistas e hipótesis, de #790; la sección «Epílogos» de la ficha «Caminos narrativos y finales», leída el 2026-11-05, de #836; cajas del proveedor de #788, filas «Caja de cartón del proveedor» y «Caja de madera» de «Objetos interactuables» leídas el 2026-11-04; hora del celular de #613, decisiones del 2026-10-29, 2026-10-30 y 2026-11-02; pantalla de final con tip y botones de #827, ficha «Pantalla de fin de juego» leída el 2026-11-05; textos de cierre de los finales 4 y 5 de #872, misma ficha leída el 2026-11-06
+provenance: GDD «Ciclo de jornadas»; fichas «Pantalla entre jornadas» y «Particulares de cada jornada»; decisiones de #364, #369, #436, #526, #527, #573, #691 y #693; migración de los specs 001, 007, 011, 016, 027, 031; quejas de la jornada 7 de #759, ficha «Particulares de cada jornada»; la ficha «Caminos narrativos y finales» y la fila «7B» de la lista de pistas e hipótesis, de #790; la sección «Epílogos» de la ficha «Caminos narrativos y finales», leída el 2026-11-05, de #836; cajas del proveedor de #788, filas «Caja de cartón del proveedor» y «Caja de madera» de «Objetos interactuables» leídas el 2026-11-04; hora del celular de #613, decisiones del 2026-10-29, 2026-10-30 y 2026-11-02; pantalla de final con tip y botones de #827, ficha «Pantalla de fin de juego» leída el 2026-11-05; textos de cierre de los finales 4 y 5 de #872, misma ficha leída el 2026-11-06; lectura en vertical de #991, Backlog GJ-107 y decisiones del 2026-12-11
 ---
 
 # Capacidad: el ciclo de la jornada
@@ -391,6 +391,26 @@ resto de lo fijo. Tocarlas NO DEBE sonar. Ninguna es una caja de productos del d
 contar para ordenar las cajas, para la reposición ni para la revisión del depósito.
 
 Dónde queda cada una, su diagonal y que la tapa se vea apoyada son territorio de juicio humano.
+
+### BR-SHF-076 — En vertical, las pantallas entre noches y del final entran enteras
+
+MIENTRAS la pantalla está en vertical, las instrucciones del jefe, la persiana de la noche, el
+epílogo y la pantalla de final DEBEN disponer su contenido en vertical: cada texto, foto y botón
+DEBE quedar entero dentro de la pantalla, sin solaparse con otro. SI el contenido de un paso de
+las instrucciones no entra, ENTONCES DEBE desplazarse con el dedo hasta verse entero, y los
+botones DEBEN quedar fijos al pie. Las fotos de las instrucciones DEBEN ir al ancho de la
+columna, una debajo de otra con su leyenda. La persiana y el fondo del epílogo DEBEN cubrir la
+pantalla sin franjas. En una pantalla de 390×844 el texto de lectura DEBE medir al menos 16
+píxeles, cada botón DEBE medir al menos 44×44 y nada DEBE quedar debajo de la franja superior
+de los botones táctiles. Ninguna DEBE exigir teclado ni clic derecho para avanzar o salir. En
+apaisado y con la pantalla cuadrada el diseño DEBE ser el de siempre.
+
+### BR-SHF-077 — Girar la pantalla no reinicia estas pantallas
+
+CUANDO la pantalla cambia de orientación, el sistema DEBE reacomodar lo que está a la vista sin
+reiniciarlo: las instrucciones DEBEN seguir en el mismo paso y con el mismo avance de su
+movimiento, la persiana y el epílogo en el mismo punto de su animación, y la pantalla de final
+con el mismo texto. Girar NO DEBE pedir una salida ni una entrada a la noche.
 
 ## Criterios de aceptación
 
@@ -968,6 +988,45 @@ DADO las jornadas 1 a 7 CUANDO cada una pide sus obligatorias ENTONCES sólo la 
 al proveedor, y la nota de tareas de la 6 lo lista como «Hacerle un pedido al proveedor» a
 continuación de las cuatro fijas. DADO dos aperturas seguidas de la 6 ENTONCES el pedido es una
 instancia nueva y sin cumplir.
+
+### AC-SHF-145 — Las instrucciones van en una columna *(verifica BR-SHF-076)*
+
+DADO una pantalla de 390×844 CUANDO se recorre cada paso de las instrucciones de las jornadas 1, 2
+y 3 ENTONCES retrato, contador, botones y la ventana de lectura quedan dentro de la pantalla, sin
+solaparse y fuera de la franja superior; cada foto va al ancho de la columna; arrastrar con el
+dedo lleva hasta el final del paso sin mover los botones; la letra de lectura mide al menos 16
+píxeles; y «Volver» y «Siguiente» miden al menos 44×44 y quedan al pie.
+
+### AC-SHF-146 — La persiana en vertical *(verifica BR-SHF-076)*
+
+DADO una pantalla de 390×844 CUANDO se anuncia la noche ENTONCES la persiana cubre la pantalla y
+la placa «NOCHE N» queda entera y centrada.
+
+### AC-SHF-147 — El epílogo en vertical *(verifica BR-SHF-076)*
+
+DADO una pantalla de 390×844 CUANDO se recorre cada placa de los finales 1, 2, 4 y 5 ENTONCES el
+texto y «SIGUIENTE» quedan dentro de la pantalla, sin solaparse y fuera de la franja superior, la
+letra mide al menos 16 píxeles, el botón mide al menos 44×44 y queda al pie, y el fondo cubre la
+pantalla.
+
+### AC-SHF-148 — La pantalla de final en vertical *(verifica BR-SHF-076)*
+
+DADO una pantalla de 390×844 CUANDO se muestra cada final con pantalla, y el despido con cada tip
+ENTONCES el encabezado, el título, el texto y los dos botones quedan dentro de la pantalla, sin
+solaparse y fuera de la franja superior, el texto mide al menos 16 píxeles, y cada botón mide al
+menos 44×44 y queda al pie.
+
+### AC-SHF-149 — Volver a apaisado deja todo como estaba *(verifica BR-SHF-076, BR-SHF-077)*
+
+DADO las instrucciones, la persiana, una placa de epílogo y la pantalla de final en 1920×1080
+CUANDO la pantalla pasa a 390×844 y vuelve ENTONCES cada elemento queda con la posición, el tamaño
+y la letra que tenía.
+
+### AC-SHF-150 — Girar en medio de una animación no la reinicia *(verifica BR-SHF-077)*
+
+DADO las instrucciones a mitad de un deslizamiento, la persiana a mitad de su subida y el epílogo
+en su segunda placa CUANDO la pantalla pasa a vertical ENTONCES siguen en el mismo paso, con el
+mismo avance y en la misma placa, y ninguna pide de nuevo su salida ni su entrada.
 
 ## No objetivos
 

@@ -48,8 +48,19 @@ const ANCHO_DEL_BOTON := 72.0
 ## Cuánto hay que inclinar un eje del joystick para que cuente como una entrada: en reposo no.
 const INCLINACION_QUE_CUENTA := 0.5
 
+## En vertical el nombre ocupa su renglón: con esto menos que el ancho del marco, que en una tablet
+## supera el del lienzo, no entra ningún control a su lado.
+const MARGEN_DEL_NOMBRE_VERTICAL := 180.0
+const TAMANO_DEL_CONTROL_VERTICAL := Vector2(140, 140)
+const TAMANO_DE_VOLVER_VERTICAL := Vector2(0, 144)
+const LETRA_VERTICAL := 52
+const LETRA_DEL_BOTON_VERTICAL := 56
+const LETRA_DEL_TITULO_VERTICAL := 64
+const SEPARACION_DE_FILAS_VERTICAL := 44
+
 @export var _marco: Control
 @export var _titulo: Label
+@export var _desplazador: ScrollContainer
 @export var _filas: VBoxContainer
 @export var _volver: Button
 @export var _controles: PantallaDeControles
@@ -60,6 +71,9 @@ var _primer_boton: Control
 var _ajustar_controles: Button
 var _modo_de_entrada: Label
 var _con_el_joystick: bool = false
+var _en_vertical: bool = false
+## Dónde estaba la lista en vertical: en apaisado entra entera y ese lugar se pierde.
+var _lugar_de_la_lista: int = 0
 
 
 func _ready() -> void:
@@ -74,6 +88,7 @@ func _ready() -> void:
 	_filas.add_child(_fila_de_la_entrada())
 	_controles.controles_cambiados.connect(_al_cambiar_los_controles)
 	_controles.cerrada.connect(_al_cerrar_los_controles)
+	LienzoDeManada.admitir_vertical(_marco)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
 	_ajustar_al_viewport()
 
@@ -88,6 +103,8 @@ func preparar(preferencias: Preferencias) -> void:
 func abrir() -> void:
 	_pintar()
 	visible = true
+	_lugar_de_la_lista = 0
+	_desplazador.scroll_vertical = 0
 	_primer_boton.grab_focus(true)
 
 
@@ -103,9 +120,9 @@ func cerrar() -> void:
 	cerrada.emit()
 
 
-func filas() -> Array[HBoxContainer]:
-	var todas: Array[HBoxContainer] = []
-	for fila: HBoxContainer in _filas.get_children():
+func filas() -> Array[Container]:
+	var todas: Array[Container] = []
+	for fila: Container in _filas.get_children():
 		todas.append(fila)
 	return todas
 
@@ -142,7 +159,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 		cerrar()
 
 
-func _fila_de(campo: Preferencias.Campo) -> HBoxContainer:
+func _fila_de(campo: Preferencias.Campo) -> Container:
 	var fila := _fila_con_nombre(TEXTOS[campo])
 	var menos := _boton(TEXTO_DE_MENOS)
 	var barra := HSlider.new()
@@ -171,7 +188,7 @@ func _fila_de(campo: Preferencias.Campo) -> HBoxContainer:
 
 
 ## Con un solo idioma no hay a cuál pasar, y las flechas quedan deshabilitadas.
-func _fila_del_lenguaje() -> HBoxContainer:
+func _fila_del_lenguaje() -> Container:
 	var anterior := _boton(TEXTO_ANTERIOR)
 	var siguiente := _boton(TEXTO_SIGUIENTE)
 	anterior.disabled = IDIOMAS.size() < 2
@@ -182,7 +199,7 @@ func _fila_del_lenguaje() -> HBoxContainer:
 
 
 ## El texto del modo lo pone `_pintar`: cambia con las preferencias.
-func _fila_de_la_entrada() -> HBoxContainer:
+func _fila_de_la_entrada() -> Container:
 	var anterior := _boton(TEXTO_ANTERIOR)
 	var siguiente := _boton(TEXTO_SIGUIENTE)
 	anterior.pressed.connect(_cambiar_la_entrada.bind(-1))
@@ -194,7 +211,7 @@ func _fila_de_la_entrada() -> HBoxContainer:
 ## Un valor entre un < y un >, como las barras entre su − y su +.
 func _fila_con_flechas(
 	texto: String, anterior: Button, valor: Label, siguiente: Button
-) -> HBoxContainer:
+) -> Container:
 	var fila := _fila_con_nombre(texto)
 	valor.theme_type_variation = &"TextoDelMenu"
 	valor.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -208,7 +225,7 @@ func _fila_con_flechas(
 	return fila
 
 
-func _fila_de_los_controles() -> HBoxContainer:
+func _fila_de_los_controles() -> Container:
 	var fila := _fila_con_nombre(TEXTO_DE_CONTROLES)
 	_ajustar_controles = _boton(TEXTO_DE_AJUSTAR)
 	_ajustar_controles.custom_minimum_size.x = 0.0
@@ -244,9 +261,11 @@ static func _sin_costados(control: Control) -> void:
 	control.focus_neighbor_right = NodePath(".")
 
 
-func _fila_con_nombre(texto: String) -> HBoxContainer:
-	var fila := HBoxContainer.new()
-	fila.theme_type_variation = &"FilaDeConfiguraciones"
+## La fila parte en renglones lo que no le entra: en vertical, el nombre queda arriba.
+func _fila_con_nombre(texto: String) -> Container:
+	var fila := HFlowContainer.new()
+	var separacion := _filas.get_theme_constant(&"separation", &"FilaDeConfiguraciones")
+	fila.add_theme_constant_override(&"h_separation", separacion)
 	var nombre := Label.new()
 	nombre.text = texto
 	nombre.theme_type_variation = &"TextoDelMenu"
@@ -261,6 +280,8 @@ func _boton(texto: String) -> Button:
 	boton.text = texto
 	boton.custom_minimum_size.x = ANCHO_DEL_BOTON
 	boton.theme_type_variation = &"BotonDelMenu"
+	# El arrastre que empieza sobre un botón tiene que llegar a la lista.
+	boton.mouse_filter = Control.MOUSE_FILTER_PASS
 	return boton
 
 
@@ -299,4 +320,45 @@ func _pintar() -> void:
 
 
 func _ajustar_al_viewport() -> void:
-	LienzoDeManada.ajustar(_marco, get_viewport().get_visible_rect().size)
+	var disponible := get_viewport().get_visible_rect().size
+	var vertical := LienzoDeManada.tamano_del_diseno(disponible) == LienzoDeManada.TAMANO_VERTICAL
+	if _en_vertical and not vertical:
+		_lugar_de_la_lista = _desplazador.scroll_vertical
+	MarcoDeMenu.ajustar(_marco, disponible)
+	_acomodar(disponible, vertical)
+	if vertical and not _en_vertical:
+		_volver_al_lugar()
+	_en_vertical = vertical
+
+
+func _acomodar(disponible: Vector2, vertical: bool) -> void:
+	if vertical:
+		_filas.add_theme_constant_override(&"separation", SEPARACION_DE_FILAS_VERTICAL)
+	else:
+		_filas.remove_theme_constant_override(&"separation")
+	var tamano_del_nombre := Vector2(_marco.size.x - MARGEN_DEL_NOMBRE_VERTICAL, 0)
+	for fila: Container in filas():
+		var nombre := fila.get_child(0) as Label
+		LienzoDeManada.agrandar_en_vertical(nombre, disponible, tamano_del_nombre, LETRA_VERTICAL)
+		for hijo: Control in fila.get_children().slice(1):
+			if hijo is Label:
+				LienzoDeManada.agrandar_en_vertical(hijo, disponible, Vector2.ZERO, LETRA_VERTICAL)
+			else:
+				LienzoDeManada.agrandar_en_vertical(
+					hijo, disponible, TAMANO_DEL_CONTROL_VERTICAL, LETRA_DEL_BOTON_VERTICAL
+				)
+	LienzoDeManada.agrandar_en_vertical(
+		_volver, disponible, TAMANO_DE_VOLVER_VERTICAL, LETRA_DEL_BOTON_VERTICAL
+	)
+	LienzoDeManada.agrandar_en_vertical(
+		_titulo, disponible, Vector2.ZERO, LETRA_DEL_TITULO_VERTICAL
+	)
+
+
+## La lista tarda dos cuadros en medir sus filas: antes, el lugar se recorta.
+func _volver_al_lugar() -> void:
+	if not is_inside_tree():
+		return
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_desplazador.scroll_vertical = _lugar_de_la_lista

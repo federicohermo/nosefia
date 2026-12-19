@@ -31,6 +31,8 @@ const ASENTADO = 4_000;
 
 // Más que los pasos que trae cualquier jornada.
 const PASOS_DE_INSTRUCCIONES = 8;
+// La carga se captura mientras todavía está en pantalla.
+const ASENTADO_DE_LA_CARGA = 1_000;
 
 const DISPOSITIVOS = [
   { nombre: 'telefono-vertical', viewport: { width: 390, height: 844 }, densidad: 3 },
@@ -45,10 +47,22 @@ const RECORRIDOS = [
     pantallas: [
       { nombre: 'menu', llegar: (juego) => juego.esperar(AVISO_DEL_MENU) },
       {
-        // El menú arranca con «Continuar» elegido, y la jornada con las instrucciones del jefe.
+        // El menú arranca con «Continuar» elegido. «Logros» es el tercer botón.
+        nombre: 'logros',
+        llegar: (juego) => juego.apretarTodas(['ArrowDown', 'ArrowDown', 'Enter']),
+      },
+      {
+        // Esc devuelve el foco a «Logros». Debajo están la cuenta y «Configuraciones».
+        nombre: 'configuraciones',
+        llegar: (juego) => juego.apretarTodas(['Escape', 'ArrowDown', 'ArrowDown', 'Enter']),
+      },
+      {
+        // La jornada arranca con las instrucciones del jefe.
         nombre: 'instrucciones',
         async llegar(juego) {
-          await juego.apretar('Enter');
+          await juego.apretarTodas(
+            ['Escape', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'Enter']
+          );
           await juego.esperar(AVISO_DEL_ALMACEN);
         },
       },
@@ -63,6 +77,34 @@ const RECORRIDOS = [
         },
       },
       { nombre: 'pausa', llegar: (juego) => juego.apretar('Escape') },
+    ],
+  },
+  {
+    // Sin parámetros la nube está activa y la cuenta pide el email. Sin partida, el menú arranca
+    // en «Nuevo juego».
+    busqueda: '',
+    pantallas: [
+      {
+        nombre: 'cuenta',
+        async llegar(juego) {
+          await juego.esperar(AVISO_DEL_MENU);
+          await juego.apretarTodas(['ArrowDown', 'ArrowDown', 'Enter']);
+        },
+      },
+    ],
+  },
+  {
+    // La carga se ve al empezar: sin partida, `Enter` es «Nuevo juego».
+    busqueda: '',
+    pantallas: [
+      {
+        nombre: 'carga',
+        asentado: ASENTADO_DE_LA_CARGA,
+        async llegar(juego) {
+          await juego.esperar(AVISO_DEL_MENU);
+          await juego.apretar('Enter');
+        },
+      },
     ],
   },
 ];
@@ -96,9 +138,17 @@ function manejar(pagina) {
     vistos.push(mensaje.text());
     for (const uno of esperando) uno();
   });
+  const apretar = (tecla) => pagina.keyboard.press(tecla, { delay: 100 });
   return {
     pagina,
-    apretar: (tecla) => pagina.keyboard.press(tecla, { delay: 100 }),
+    apretar,
+    // Entre una tecla y la otra la pantalla tiene que alcanzar a abrirse o cerrarse.
+    async apretarTodas(teclas) {
+      for (const tecla of teclas) {
+        await apretar(tecla);
+        await pagina.waitForTimeout(700);
+      }
+    },
     esperar(aviso) {
       return new Promise((listo, falla) => {
         const plazo = setTimeout(
@@ -145,7 +195,7 @@ try {
         for (const paso of recorrido.pantallas) {
           pantalla = paso.nombre;
           await paso.llegar(juego);
-          await pagina.waitForTimeout(ASENTADO);
+          await pagina.waitForTimeout(paso.asentado ?? ASENTADO);
           const archivo = join(carpeta, `${paso.nombre}-${dispositivo.nombre}.png`);
           await pagina.screenshot({ path: archivo, scale: 'css', timeout: ESPERA });
           console.log(archivo);

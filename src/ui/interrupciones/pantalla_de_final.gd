@@ -26,6 +26,13 @@ const TITULOS: Dictionary[FinalConPantalla.Cual, String] = {
 const TEXTO_DE_NUEVA_PARTIDA := "COMENZAR NUEVA PARTIDA"
 const TEXTO_DE_VOLVER := MenuDePausa.TEXTO_DE_VOLVER_AL_MENU
 
+## Las medidas del diseño vertical, en píxeles de su lienzo.
+const TAMANO_DEL_BOTON_VERTICAL := Vector2(992, 144)
+const LETRA_DEL_BOTON_VERTICAL := 48
+const LETRA_DEL_TEXTO_VERTICAL := 50
+
+@export var _barra_superior: Control
+@export var _barra_inferior: Control
 @export var _marco: Control
 @export var _encabezado: Label
 @export var _titulo: Label
@@ -35,6 +42,8 @@ const TEXTO_DE_VOLVER := MenuDePausa.TEXTO_DE_VOLVER_AL_MENU
 
 var _pedido := false
 var _azar := RandomNumberGenerator.new()
+## La letra de cada control en apaisado, que es la que trae la escena.
+var _letras_apaisadas: Dictionary[Control, int] = {}
 
 
 func _ready() -> void:
@@ -44,6 +53,9 @@ func _ready() -> void:
 	_boton_de_volver.text = TEXTO_DE_VOLVER
 	_boton_de_nueva_partida.pressed.connect(_pedir.bind(nueva_partida_pedida))
 	_boton_de_volver.pressed.connect(_pedir.bind(volver_al_menu_pedido))
+	for control: Control in [_encabezado, _mensaje, _boton_de_nueva_partida, _boton_de_volver]:
+		_letras_apaisadas[control] = control.get_theme_font_size("font_size")
+	LienzoDeManada.admitir_vertical(_marco)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
 	_ajustar_al_viewport()
 
@@ -90,4 +102,41 @@ func _pedir(salida: Signal) -> void:
 
 
 func _ajustar_al_viewport() -> void:
-	LienzoDeManada.ajustar(_marco, get_viewport().get_visible_rect().size)
+	var disponible := get_viewport().get_visible_rect().size
+	LienzoDeManada.ajustar_lectura(_marco, disponible)
+	var diseno := LienzoDeManada.tamano_del_diseno(disponible)
+	var vertical := diseno == LienzoDeManada.TAMANO_VERTICAL
+	var contenido := _encabezado.get_parent() as Control
+	contenido.anchor_top = 0.0 if vertical else 0.5
+	contenido.anchor_bottom = 1.0 if vertical else 0.5
+	contenido.offset_left = -496.0 if vertical else -520.0
+	contenido.offset_right = 496.0 if vertical else 520.0
+	contenido.offset_top = 412.0 if vertical else -272.0
+	contenido.offset_bottom = -44.0 if vertical else 296.0
+	# En vertical el aire se reparte arriba y abajo del bloque: el título queda en el medio de lo
+	# que dejan libre la barra y los botones.
+	for etiqueta: Label in [_encabezado, _mensaje]:
+		etiqueta.size_flags_vertical = (Control.SIZE_EXPAND_FILL if vertical else Control.SIZE_FILL)
+	_encabezado.vertical_alignment = (
+		VERTICAL_ALIGNMENT_BOTTOM if vertical else VERTICAL_ALIGNMENT_CENTER
+	)
+	_mensaje.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	for etiqueta: Label in [_encabezado, _titulo, _mensaje]:
+		etiqueta.horizontal_alignment = (
+			HORIZONTAL_ALIGNMENT_LEFT if vertical else HORIZONTAL_ALIGNMENT_CENTER
+		)
+	_barra_superior.offset_top = 264.0 if vertical else 46.0
+	_barra_superior.offset_bottom = _barra_superior.offset_top + 70.3
+	_barra_inferior.visible = not vertical
+	contenido.grow_vertical = (
+		Control.GROW_DIRECTION_BOTH if vertical else Control.GROW_DIRECTION_END
+	)
+	for boton: Button in [_boton_de_nueva_partida, _boton_de_volver]:
+		LienzoDeManada.agrandar_en_vertical(
+			boton, disponible, TAMANO_DEL_BOTON_VERTICAL, LETRA_DEL_BOTON_VERTICAL
+		)
+	for control: Control in _letras_apaisadas:
+		var letra := _letras_apaisadas[control]
+		if vertical:
+			letra = LETRA_DEL_BOTON_VERTICAL if control is Button else LETRA_DEL_TEXTO_VERTICAL
+		control.add_theme_font_size_override("font_size", letra)

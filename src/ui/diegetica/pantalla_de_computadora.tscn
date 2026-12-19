@@ -4,11 +4,12 @@
 [ext_resource type="PackedScene" path="res://src/ui/diegetica/app_caja.tscn" id="2"]
 [ext_resource type="Theme" path="res://assets/ui/manada/tema_del_registro.tres" id="3"]
 
-[node name="PantallaDeComputadora" type="CanvasLayer" node_paths=PackedStringArray("_marco", "_titulo", "_caja")]
+[node name="PantallaDeComputadora" type="CanvasLayer" node_paths=PackedStringArray("_marco", "_titulo", "_margenes", "_caja")]
 layer = 3
 script = ExtResource("1")
 _marco = NodePath("Fondo/Marco")
 _titulo = NodePath("Fondo/Marco/Margenes/Contenido/Cabecera/Titulo")
+_margenes = NodePath("Fondo/Marco/Margenes")
 _caja = NodePath("Fondo/Marco/Margenes/Contenido/AppCaja")
 
 [node name="Fondo" type="ColorRect" parent="."]

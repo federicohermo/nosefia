@@ -65,7 +65,7 @@ func atender(evento: InputEvent) -> void:
 ## El motor entrega la copia de mouse de un toque **antes** que el toque: la copia ya lo prueba, y
 ## quien la reciba tiene que encontrar el modo puesto.
 static func _es_un_toque(evento: InputEvent) -> bool:
-	if evento is InputEventScreenTouch or evento is InputEventScreenDrag:
+	if evento is InputEventScreenTouch:
 		return true
 	return evento is InputEventMouse and evento.device == InputEvent.DEVICE_ID_EMULATION
 

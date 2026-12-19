@@ -1,17 +1,20 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://src/ui/interrupciones/pantalla_de_configuraciones.gd" id="1_pantalla"]
 [ext_resource type="Theme" path="res://assets/ui/manada/tema.tres" id="2_tema"]
 [ext_resource type="Script" path="res://src/ui/interrupciones/cabecera_con_solapa.gd" id="4_solapa"]
 [ext_resource type="PackedScene" path="res://src/ui/interrupciones/pantalla_de_controles.tscn" id="5_controles"]
 
-[node name="PantallaDeConfiguraciones" type="CanvasLayer" node_paths=PackedStringArray("_marco", "_titulo", "_filas", "_volver", "_controles")]
+[ext_resource type="Script" path="res://src/ui/interrupciones/lista_de_menu.gd" id="6_lista"]
+
+[node name="PantallaDeConfiguraciones" type="CanvasLayer" node_paths=PackedStringArray("_marco", "_titulo", "_desplazador", "_filas", "_volver", "_controles")]
 process_mode = 3
 layer = 4
 script = ExtResource("1_pantalla")
 _marco = NodePath("Fondo/Panel")
 _titulo = NodePath("Fondo/Panel/Titulo")
-_filas = NodePath("Fondo/Panel/Filas")
+_desplazador = NodePath("Fondo/Panel/Desplazador")
+_filas = NodePath("Fondo/Panel/Desplazador/Filas")
 _volver = NodePath("Fondo/Panel/Volver")
 _controles = NodePath("Controles")
 
@@ -30,26 +33,40 @@ offset_bottom = 1080.0
 theme = ExtResource("2_tema")
 mouse_filter = 2
 
+[node name="Velo" type="ColorRect" parent="Fondo/Panel"]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.012, 0.035, 0.032, 0.88)
+metadata/solo_vertical = true
+
 [node name="Cabecera" type="Control" parent="Fondo/Panel" node_paths=PackedStringArray("contenido")]
-layout_mode = 0
+layout_mode = 1
+anchor_right = 1.0
 offset_left = 104.0
 offset_top = 46.0
-offset_right = 1816.0
+offset_right = -104.0
 offset_bottom = 116.3
 mouse_filter = 2
 script = ExtResource("4_solapa")
 contenido = NodePath("../Titulo")
+metadata/margenes_verticales = Vector4(40, 264, -40, 366)
 
 [node name="Pie" type="Control" parent="Fondo/Panel" node_paths=PackedStringArray("contenido")]
-layout_mode = 0
+layout_mode = 1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
 offset_left = 104.0
-offset_top = 963.7
-offset_right = 1816.0
-offset_bottom = 1034.0
+offset_top = -116.3
+offset_right = -104.0
+offset_bottom = -46.0
 mouse_filter = 2
 script = ExtResource("4_solapa")
 contenido = NodePath("../Volver")
 volteada = true
+metadata/margenes_verticales = Vector4(40, -60, -40, -18)
 
 [node name="Titulo" type="Label" parent="Fondo/Panel"]
 layout_mode = 0
@@ -59,22 +76,44 @@ offset_right = 700.0
 offset_bottom = 103.0
 theme_type_variation = &"TextoDelMenu"
 vertical_alignment = 1
+metadata/margenes_verticales = Vector4(62, 271, -52, 355)
+metadata/anclas_verticales = Vector4(0, 0, 1, 0)
 
-[node name="Filas" type="VBoxContainer" parent="Fondo/Panel"]
-layout_mode = 0
+[node name="Desplazador" type="ScrollContainer" parent="Fondo/Panel"]
+layout_mode = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
 offset_left = 360.0
 offset_top = 150.0
-offset_right = 1560.0
-offset_bottom = 950.0
+offset_right = -360.0
+offset_bottom = -130.0
+follow_focus = true
+horizontal_scroll_mode = 0
+scroll_deadzone = 24
+script = ExtResource("6_lista")
+metadata/margenes_verticales = Vector4(44, 404, -44, -236)
+
+[node name="Filas" type="VBoxContainer" parent="Fondo/Panel/Desplazador"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
 theme_type_variation = &"ColumnaDelMenu"
 alignment = 1
 
 [node name="Volver" type="Button" parent="Fondo/Panel"]
-layout_mode = 0
-offset_left = 1510.0
-offset_top = 958.0
-offset_right = 1750.0
-offset_bottom = 1018.0
+layout_mode = 1
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -410.0
+offset_top = -122.0
+offset_right = -170.0
+offset_bottom = -62.0
+grow_horizontal = 0
+grow_vertical = 0
 theme_type_variation = &"BotonDelMenu"
+metadata/margenes_verticales = Vector4(44, -192, -44, -48)
+metadata/anclas_verticales = Vector4(0, 1, 1, 1)
 
 [node name="Controles" parent="." instance=ExtResource("5_controles")]

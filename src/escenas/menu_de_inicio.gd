@@ -30,6 +30,17 @@ const TEXTOS: Dictionary[MenuDeInicio.Opcion, String] = {
 
 const TEXTO_DEL_AVISO := "HAY CAMBIOS SIN SUBIR A LA NUBE"
 
+const ANCHO_DEL_BOTON_APAISADO := 427.0
+const TAMANO_DEL_BOTON_VERTICAL := Vector2(0, 144)
+const LETRA_DEL_BOTON_VERTICAL := 64
+const LETRA_DEL_AVISO_VERTICAL := 52
+## En vertical las opciones apoyan sobre el pie del teléfono, y el aviso queda entre ellas y el
+## título. Píxeles del lienzo, salvo la altura del aviso, que es una parte del marco.
+const PIE_VERTICAL := 60.0
+const AIRE_SOBRE_LA_FILA := 20.0
+const ALTURA_DEL_AVISO_VERTICAL := 0.55
+const ALTO_DEL_AVISO_VERTICAL := 150.0
+
 ## El frame de Figma pone estas dos en una fila debajo de la columna.
 const EN_LA_FILA: Array[MenuDeInicio.Opcion] = [
 	MenuDeInicio.Opcion.CONFIGURACIONES,
@@ -39,7 +50,7 @@ const EN_LA_FILA: Array[MenuDeInicio.Opcion] = [
 @export var _opciones: VBoxContainer
 @export var _pedidos: PedidosDelMenu
 @export var _marco: Control
-@export var _fila: HBoxContainer
+@export var _fila: BoxContainer
 @export var _configuraciones: PantallaDeConfiguraciones
 @export var _logros_pantalla: PantallaDeLogros
 @export var _cuenta_pantalla: PantallaDeCuenta
@@ -70,7 +81,7 @@ var _ahora: Callable = Time.get_ticks_usec
 
 func _notification(que: int) -> void:
 	if que == NOTIFICATION_RESIZED:
-		LienzoDeManada.ajustar(_marco, size)
+		_acomodar()
 
 
 ## Las preferencias se aplican antes que nada: el menú no suena ni se dibuja con las de fábrica.
@@ -106,12 +117,14 @@ func _ready() -> void:
 		boton.theme_type_variation = &"BotonDelMenu"
 		_botones[opcion] = boton
 		if opcion in EN_LA_FILA:
-			boton.custom_minimum_size.x = _opciones.size.x
+			boton.custom_minimum_size.x = ANCHO_DEL_BOTON_APAISADO
 			_fila.add_child(boton)
 		else:
 			_opciones.add_child(boton)
 	_aviso = _aviso_de_pendientes()
 	_pintar_los_botones()
+	LienzoDeManada.admitir_vertical(_marco)
+	_acomodar()
 	# El menú arranca con un botón elegido: con joystick no hay otro modo de empezar.
 	FocoDeLaInterfaz.en_el_primero.bind(_marco).call_deferred()
 	_pedidos.nuevo_juego_pedido.connect(empezar_partida_nueva)
@@ -181,10 +194,39 @@ func _aviso_de_pendientes() -> Label:
 	var aviso := Label.new()
 	aviso.text = TEXTO_DEL_AVISO
 	aviso.theme_type_variation = &"TextoDelMenu"
-	aviso.position = Vector2(104.0, 900.0)
 	aviso.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_marco.add_child(aviso)
+	aviso.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	aviso.offset_left = 104.0
+	aviso.offset_right = -104.0
+	aviso.offset_top = -180.0
+	aviso.offset_bottom = -130.0
 	return aviso
+
+
+## El lienzo vertical apila las opciones en el orden de siempre.
+func _acomodar() -> void:
+	MarcoDeMenu.ajustar(_marco, size)
+	var vertical := LienzoDeManada.tamano_del_diseno(size) == LienzoDeManada.TAMANO_VERTICAL
+	_opciones.alignment = (
+		BoxContainer.ALIGNMENT_END if vertical else BoxContainer.ALIGNMENT_CENTER
+	)
+	_fila.vertical = vertical
+	_fila.alignment = BoxContainer.ALIGNMENT_BEGIN if vertical else BoxContainer.ALIGNMENT_CENTER
+	for boton: Button in _botones.values():
+		LienzoDeManada.agrandar_en_vertical(
+			boton, size, TAMANO_DEL_BOTON_VERTICAL, LETRA_DEL_BOTON_VERTICAL
+		)
+	if vertical:
+		var pie := _marco.size.y - PIE_VERTICAL
+		_fila.offset_top = pie - _fila.get_combined_minimum_size().y
+		_fila.offset_bottom = pie
+		_opciones.offset_bottom = _fila.offset_top - AIRE_SOBRE_LA_FILA
+	if _aviso != null:
+		_aviso.offset_top = -(_marco.size.y * ALTURA_DEL_AVISO_VERTICAL) if vertical else -180.0
+		_aviso.offset_bottom = _aviso.offset_top + (ALTO_DEL_AVISO_VERTICAL if vertical else 50.0)
+		LienzoDeManada.agrandar_en_vertical(_aviso, size, Vector2.ZERO, LETRA_DEL_AVISO_VERTICAL)
 
 
 ## Los botones muestran lo que contesta el menú: el texto de la sesión, qué está habilitado, y el
