@@ -340,6 +340,76 @@ func test_ocupar_el_frente_coloca_de_inmediato_sin_heredar_largo_previo() -> voi
 	_verificar_caja_libre(jugador, "agarrar lejos")
 
 
+func test_caja_en_pasillo_estrecho_limita_giro_y_no_desactiva_forma() -> void:
+	var jugador := await _armar_jugador_en_espacio()
+	var brazo: SpringArm3D = jugador.get_node("Giro/BrazoDeCaja")
+	var forma_caja: CollisionShape3D = jugador.get_node("FormaDeLaCaja")
+	var punto_caja: Node3D = jugador.get_node("Giro/PuntoDeCaja")
+	var giro: Node3D = jugador.get("_giro")
+	# Dos paredes paralelas a 0.41 m de cada lado (paso de 0.82 m: la cápsula de 0.80 m entra,
+	# la caja de 0.61 m entra en paralelo pero necesita 0.863 m a 45°).
+	_agregar_pared(Vector3(-0.51, 1.2, 0.0), Vector3(0.2, 2.4, 3.0))
+	_agregar_pared(Vector3(0.51, 1.2, 0.0), Vector3(0.2, 2.4, 3.0))
+	await get_tree().physics_frame
+	jugador.global_position = Vector3.ZERO
+	_orientar_vista(jugador, 0.0, 0.0)
+	jugador.ocupar_el_frente(true)
+	_verificar_caja_libre(jugador, "pasillo paralelo al agarrar")
+
+	# Girar hacia 45°: conserva pose libre, limita el yaw y la forma sigue activa.
+	_orientar_vista(jugador, deg_to_rad(45.0), 0.0)
+	_avanzar_manos(jugador, 1)
+	_verificar_caja_libre(jugador, "pasillo giro hacia 45°")
+	assert_float(absf(giro.rotation.y)).is_less(deg_to_rad(44.0))
+
+	# Salir del pasillo hacia zona libre: la forma sigue activa y libre y vuelve al máximo.
+	jugador.global_position = Vector3(0.0, 0.0, -3.5)
+	_orientar_vista(jugador, deg_to_rad(45.0), 0.0)
+	_avanzar_manos(jugador, 1)
+	_verificar_caja_libre(jugador, "al salir del pasillo")
+	jugador.call("_acomodar_la_caja")
+	assert_float(-punto_caja.position.z).is_equal_approx(brazo.spring_length, 0.01)
+	_verificar_caja_libre(jugador, "libre extendida tras salir")
+
+	# Agarrar directamente a 45° dentro del pasillo: ajusta a pose válida, activa y libre.
+	jugador.ocupar_el_frente(false)
+	jugador.global_position = Vector3.ZERO
+	_orientar_vista(jugador, deg_to_rad(45.0), 0.0)
+	jugador.ocupar_el_frente(true)
+	_verificar_caja_libre(jugador, "agarrar directo a 45° en pasillo")
+	_orientar_vista(jugador, deg_to_rad(45.0), 0.0)
+	_avanzar_manos(jugador, 1)
+	_verificar_caja_libre(jugador, "girar tras agarrar a 45° en pasillo")
+	jugador.global_position = Vector3(0.0, 0.0, -3.5)
+	_avanzar_manos(jugador, 1)
+	_verificar_caja_libre(jugador, "salir tras agarrar a 45° en pasillo")
+	jugador.ocupar_el_frente(false)
+	assert_bool(forma_caja.disabled).is_true()
+
+
+func test_caja_sin_pose_inicial_no_activa_forma_y_cancela_agarre() -> void:
+	var almacen := await _armar_almacen()
+	var jugador: CharacterBody3D = almacen.get_node("Jugador")
+	var agarre: Agarre = jugador.get("agarre")
+	var forma_caja: CollisionShape3D = jugador.get_node("FormaDeLaCaja")
+	jugador.set_physics_process(false)
+	jugador.set_process(false)
+	var origen := Vector3(50.0, 0.0, 50.0)
+	_agregar_pared(origen + Vector3(0.0, -0.1, 0.0), Vector3(8.0, 0.2, 8.0))
+	# Caja cerrada de 0.50 m de lado: ninguna rotación admite la caja de 0.61 m.
+	_agregar_pared(origen + Vector3(-0.35, 1.2, 0.0), Vector3(0.2, 2.4, 2.0))
+	_agregar_pared(origen + Vector3(0.35, 1.2, 0.0), Vector3(0.2, 2.4, 2.0))
+	_agregar_pared(origen + Vector3(0.0, 1.2, -0.35), Vector3(2.0, 2.4, 0.2))
+	_agregar_pared(origen + Vector3(0.0, 1.2, 0.35), Vector3(2.0, 2.4, 0.2))
+	jugador.ubicar(Transform3D(Basis.IDENTITY, origen))
+	await get_tree().physics_frame
+	var bidon: RigidBody3D = almacen.get_node("Objetos/JabonAzul")
+	assert_bool(agarre.pedir_agarrar(bidon.get("datos"), bidon)).is_true()
+	jugador.ocupar_el_frente(true)
+	assert_bool(forma_caja.disabled).is_true()
+	assert_object(agarre.manos().sostenido()).is_null()
+
+
 func test_bidon_frente_a_tabique_fino_conserva_pose_valida() -> void:
 	var almacen := await _armar_almacen()
 	var jugador: CharacterBody3D = almacen.get_node("Jugador")
@@ -356,6 +426,15 @@ func test_bidon_frente_a_tabique_fino_conserva_pose_valida() -> void:
 	var bidon: RigidBody3D = almacen.get_node("Objetos/JabonAzul")
 	assert_bool(agarre.pedir_agarrar(bidon.get("datos"), bidon)).is_true()
 	await get_tree().physics_frame
+
+	# Primer agarre mirando directo al tabique fino: resuelve una vista o posición segura
+	# (o cancela) antes de girar; nunca acepta un paso con near, rayo o forma bloqueados.
+	_avanzar_manos(jugador, 1)
+	if agarre.manos().sostenido() != null:
+		assert_bool(bidon.call("cabe_delante_de_la_camara", camara)).is_true()
+		assert_bool(jugador.call("_cabe_el_util", bidon)).is_true()
+	else:
+		assert_bool(agarre.pedir_agarrar(bidon.get("datos"), bidon)).is_true()
 
 	# Al girar desde espacio abierto hacia el tabique fino, conserva pose válida (near + rayo).
 	_orientar_vista(jugador, deg_to_rad(180.0), 0.0)
@@ -379,6 +458,19 @@ func test_bidon_frente_a_tabique_fino_conserva_pose_valida() -> void:
 	assert_bool(bidon.call("cabe_delante_de_la_camara", camara)).is_true()
 	assert_bool(jugador.call("_cabe_el_util", bidon)).is_true()
 	_limpiar_manos(jugador)
+
+	# Sin ninguna vista ni posición libre (encerrado a 0.40 m de los 4 lados), cancela el agarre.
+	var encierro := Vector3(60.0, 0.0, 60.0)
+	_agregar_pared(encierro + Vector3(0.0, -0.1, 0.0), Vector3(8.0, 0.2, 8.0))
+	_agregar_pared(encierro + Vector3(0.0, 1.2, -0.45), Vector3(2.0, 2.4, 0.10))
+	_agregar_pared(encierro + Vector3(0.0, 1.2, 0.45), Vector3(2.0, 2.4, 0.10))
+	_agregar_pared(encierro + Vector3(-0.45, 1.2, 0.0), Vector3(0.10, 2.4, 2.0))
+	_agregar_pared(encierro + Vector3(0.45, 1.2, 0.0), Vector3(0.10, 2.4, 2.0))
+	jugador.ubicar(Transform3D(Basis.IDENTITY, encierro))
+	await get_tree().physics_frame
+	assert_bool(agarre.pedir_agarrar(bidon.get("datos"), bidon)).is_true()
+	_avanzar_manos(jugador, 1)
+	assert_object(agarre.manos().sostenido()).is_null()
 
 
 func test_balde_vacio_y_con_agua_en_cubiculo_gira_sin_saltos_ni_cruzar_near() -> void:
@@ -448,13 +540,17 @@ func test_bidones_y_mopa_y_tope_de_pitch_sin_cruzar_near_ni_perder_verticalidad(
 		_verificar_retorno_de_examen(jugador, bidon, deg_to_rad(90.0))
 		_limpiar_manos(jugador)
 
-	# La mopa (es_largo = true) retrae contra una pared y conserva la mojada.
-	jugador.ubicar(Transform3D(Basis.IDENTITY, pos_cuartito))
+	# La mopa (es_largo = true) retrae contra una pared y completa la mojada sin atravesarla.
+	var zona_mopa := Vector3(70.0, 0.0, 70.0)
+	_agregar_pared(zona_mopa + Vector3(0.0, -0.1, 0.0), Vector3(12.0, 0.2, 12.0))
+	jugador.ubicar(Transform3D(Basis.IDENTITY, zona_mopa))
 	await get_tree().physics_frame
 	var mopa: RigidBody3D = almacen.get_node("Objetos/Mopa")
 	assert_bool(agarre.pedir_agarrar(mopa.get("datos"), mopa)).is_true()
-	var pared_cerca := pos_cuartito + Vector3(-0.6, 1.2, 0.0)
-	_agregar_pared(pared_cerca, Vector3(0.2, 2.4, 3.0))
+	# Pared a 0.50 m a la izquierda (-X), dejando lugar para el balde entre el jugador y la pared.
+	_agregar_pared(zona_mopa + Vector3(-0.6, 1.2, 0.0), Vector3(0.2, 2.4, 3.0))
+	balde.freeze = true
+	balde.global_transform = Transform3D(Basis.IDENTITY, zona_mopa + Vector3(-0.3, 0.16, 0.0))
 	await get_tree().physics_frame
 	_orientar_vista(jugador, deg_to_rad(90.0), 0.0)
 	_avanzar_manos(jugador, 3)
@@ -464,5 +560,28 @@ func test_bidones_y_mopa_y_tope_de_pitch_sin_cruzar_near_ni_perder_verticalidad(
 	assert_object(mopa.get("contacto_del_movimiento")).is_same(balde)
 	jugador.preparar_el_uso_en_la_mano()
 	assert_object(mopa.get("contacto_del_movimiento")).is_same(balde)
-	assert_bool(mopa.get("_bajada") != null).is_true()
+	var bajada: Tween = mopa.get("_bajada")
+	assert_bool(bajada != null).is_true()
+	var carga_mopa: Node3D = mopa.get("carga")
+	var meta_balde := balde.to_global(Vector3(0.0, 0.07, 0.0))
+	var distancia_minima := INF
+	var paso_tween := ReglasDeLaLimpieza.DURACION_DE_LA_MOJADA * 0.1
+	for _i in 12:
+		if bajada.is_valid():
+			bajada.custom_step(paso_tween)
+		_avanzar_manos(jugador, 1)
+		distancia_minima = minf(
+			distancia_minima, carga_mopa.global_position.distance_to(meta_balde)
+		)
+		assert_bool(jugador.call("_cabe_el_util", mopa)).is_true()
+	(
+		assert_float(distancia_minima)
+		. override_failure_message(
+			"La cabeza de la mopa no entró en el balde: %.3f m" % distancia_minima
+		)
+		. is_less(0.12)
+	)
+	assert_object(mopa.get("contacto_del_movimiento")).is_null()
+	assert_float(mopa.position.length()).is_less(0.05)
+	assert_bool(jugador.call("_cabe_el_util", mopa)).is_true()
 	_limpiar_manos(jugador)
