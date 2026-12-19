@@ -545,9 +545,15 @@ func test_caja_sin_pose_inicial_no_activa_forma_y_cancela_agarre() -> void:
 	eventos[0] = 0
 	eventos[1] = 0
 	assert_bool(agarre.pedir_agarrar(bidon.get("datos"), bidon)).is_true()
-	_avanzar_manos(jugador, 1)
 	_verificar_cancelacion_segura(
-		bidon, padre_bidon, pos_bidon, agarre, forma_caja, eventos[0], eventos[1], "bidón cancelado"
+		bidon,
+		padre_bidon,
+		pos_bidon,
+		agarre,
+		forma_caja,
+		eventos[0],
+		eventos[1],
+		"bidón cancelado al agarrar"
 	)
 	await _verificar_objeto_libre_y_apoyado(
 		bidon, jugador, pos_bidon, "bidón cancelado por flujo normal", false
@@ -1598,11 +1604,11 @@ func test_bidon_frente_a_tabique_fino_conserva_pose_valida() -> void:
 	assert_bool(jugador.call("_cabe_el_util", bidon)).is_true()
 	_limpiar_manos(jugador)
 
-	# Anillo de 16 muros a 0.41 m (0.90..2.40 m): la cápsula cabe libre, el bidón no cabe en ningún
-	# ángulo ni altura en mano, y el avance de las manos cancela hacia el apoyo en el piso.
+	# Primero se agarra en abierto; luego se cierra un anillo de 16 muros a 0.41 m (0.90..2.40 m)
+	# que bloquea incluso la pose previa en mano dejando la cápsula libre, para que la cancelación
+	# ocurra dentro de _avanzar_manos y no durante ocupar_el_frente al agarrar.
 	var encierro := Vector3(60.0, 0.0, 60.0)
 	_agregar_pared(encierro + Vector3(0.0, -0.1, 0.0), Vector3(8.0, 0.2, 8.0))
-	_agregar_anillo_de_muros(encierro, 0.41, 1.60, 0.90, 2.40)
 	var formas_bidon: Array[CollisionShape3D] = jugador.call("_formas_de", bidon)
 	var limites_bidon: AABB = jugador.call("_limites_de", bidon, formas_bidon)
 	var pose_bidon_local := Transform3D(
@@ -1621,13 +1627,17 @@ func test_bidon_frente_a_tabique_fino_conserva_pose_valida() -> void:
 	pos_bidon = pose_bidon_local.origin
 	jugador.ubicar(Transform3D(Basis.IDENTITY, encierro))
 	await get_tree().physics_frame
-	assert_bool(_capsula_libre_en(jugador, jugador.global_position)).is_true()
 	var eventos := [0, 0]
 	var al_agarrar := func(_n: Node3D) -> void: eventos[0] += 1
 	var al_soltar := func(_n: Node3D) -> void: eventos[1] += 1
 	agarre.objeto_agarrado.connect(al_agarrar)
 	agarre.objeto_soltado.connect(al_soltar)
 	assert_bool(agarre.pedir_agarrar(bidon.get("datos"), bidon)).is_true()
+	_agregar_anillo_de_muros(encierro, 0.41, 1.60, 0.90, 2.40)
+	await get_tree().physics_frame
+	assert_bool(_capsula_libre_en(jugador, jugador.global_position)).is_true()
+	assert_object(jugador.agarre.cuerpo_sostenido()).is_same(bidon)
+	assert_bool(jugador.call("_util_cabe_todo", bidon)).is_false()
 	_avanzar_manos(jugador, 1)
 	_verificar_cancelacion_segura(
 		bidon,
