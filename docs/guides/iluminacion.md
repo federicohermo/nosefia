@@ -193,9 +193,10 @@ encuentra hace dos cosas:
 - **Lo de abajo oscurece al objeto.** Escribe en los materiales de las mallas la altura de esa
   superficie. El shader (`oclusion_de_contacto.gdshaderinc`) oscurece las caras de abajo y el pie
   de los costados. Se apaga con `intensidad` en 0. Lo comparten los shaders que el objeto ya tenía.
-  Son el de los productos de la góndola (la caja), el de la manija del balde y los dos de la mopa.
-  El tubo metálico comparte `cabeza_de_la_mopa.gdshader` sin sumar programas. Un objeto de material
-  estándar lleva sólo la mancha: pasarlo a un shader suma programas.
+  Son el de los productos de la góndola (la caja), el de la manija del balde y el de la mopa.
+  Los tres usan `producto_de_la_gondola.gdshader` con su deformación de vértice. El tubo metálico
+  usa el mismo shader sin deformación, sin sumar programas. Un objeto de material estándar lleva
+  sólo la mancha: pasarlo a un shader suma programas.
 
 **La huella de la mancha es lo que del objeto está cerca de la superficie.** Son los vértices de
 sus mallas a menos de `radio` del punto más bajo, medido hacia abajo del mundo. Si esos vértices se

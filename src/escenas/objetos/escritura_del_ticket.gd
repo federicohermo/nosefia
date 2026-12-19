@@ -95,8 +95,8 @@ static func papel_para_calentar(origen: Mesh) -> MeshInstance3D:
 static func _material_de(textura: Texture2D) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = textura
-	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
-	material.texture_repeat = false
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	material.texture_repeat = true
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.roughness = 0.5
