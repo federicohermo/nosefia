@@ -597,27 +597,13 @@ func _verificar_objeto_libre_y_apoyado(
 		. is_equal_approx(base_esperada, 0.002)
 	)
 	await get_tree().physics_frame
-	espacio = jugador.get_world_3d().direct_space_state
 	var limites: AABB = medicion["limites"]
-	var centro := objeto.global_position + limites.get_center()
-	var radio := Vector2(limites.size.x, limites.size.z).length() * 0.5 + 0.35
-	var accesible := false
-	for dir: Vector3 in [Vector3.UP, Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
-		var origen_rayo := (
-			centro + dir * (limites.size.y * 0.5 + 0.4 if dir == Vector3.UP else radio)
-		)
-		var rayo_mira := PhysicsRayQueryParameters3D.create(
-			origen_rayo, centro, objeto.collision_layer | objeto.collision_mask, [jugador.get_rid()]
-		)
-		var golpe := espacio.intersect_ray(rayo_mira)
-		if not golpe.is_empty() and golpe["collider"] == objeto:
-			accesible = true
-			break
+	var puesto := _encontrar_puesto_de_mira_para(jugador, objeto, limites)
 	(
-		assert_bool(accesible)
+		assert_bool(puesto["ok"])
 		. override_failure_message(
 			(
-				"%s no quedó accesible por rayo en %s (pos=%s, layer=%d, mask=%d)"
+				"%s no quedó enfocable desde una posición válida del jugador en %s (pos=%s, layer=%d, mask=%d)"
 				% [
 					objeto.name,
 					etiqueta,
@@ -629,6 +615,122 @@ func _verificar_objeto_libre_y_apoyado(
 		)
 		. is_true()
 	)
+
+
+func _encontrar_puesto_de_mira_para(
+	jugador: CharacterBody3D, objeto: RigidBody3D, limites: AABB
+) -> Dictionary:
+	var espacio := jugador.get_world_3d().direct_space_state
+	var centro := objeto.global_position + limites.get_center()
+	var mascara := objeto.collision_layer | objeto.collision_mask
+	var mascara_mira: int = jugador.get_node("Giro/Camara/CampoDeInteraccion").collision_mask
+	var puntos: Array[Vector3] = [
+		centro,
+		centro + Vector3(0.0, limites.size.y * 0.4, 0.0),
+		centro + Vector3(limites.size.x * 0.4, 0.0, 0.0),
+		centro + Vector3(-limites.size.x * 0.4, 0.0, 0.0),
+		centro + Vector3(0.0, 0.0, limites.size.z * 0.4),
+		centro + Vector3(0.0, 0.0, -limites.size.z * 0.4),
+	]
+	for distancia: float in [0.65, 0.90, 1.15, 1.45]:
+		for lado in 8:
+			var angulo := TAU * lado / 8.0
+			var prueba := Vector3(
+				centro.x + cos(angulo) * distancia,
+				objeto.global_position.y,
+				centro.z + sin(angulo) * distancia
+			)
+			var rayo_piso := PhysicsRayQueryParameters3D.create(
+				prueba + Vector3.UP * 0.8,
+				prueba + Vector3.DOWN * 1.5,
+				mascara,
+				[objeto.get_rid(), jugador.get_rid()]
+			)
+			var piso := espacio.intersect_ray(rayo_piso)
+			if piso.is_empty() or not ReglasDeLosObjetos.se_puede_apoyar_en(piso["normal"].y):
+				continue
+			var pie: Vector3 = piso["position"]
+			if not _capsula_libre_en(jugador, pie):
+				continue
+			for altura: float in [
+				ReglasDelJugador.ALTURA_DE_LA_CAMARA, ReglasDelJugador.ALTURA_AGACHADO
+			]:
+				var ojo := pie + Vector3.UP * altura
+				for punto: Vector3 in puntos:
+					if (
+						ReglasDelJugador.proximidad(ojo, punto)
+						> ReglasDelJugador.ALCANCE_DE_LA_MIRA
+					):
+						continue
+					var rayo_mira := PhysicsRayQueryParameters3D.create(
+						ojo, punto, mascara_mira, [jugador.get_rid()]
+					)
+					var golpe := espacio.intersect_ray(rayo_mira)
+					if not golpe.is_empty() and golpe["collider"] == objeto:
+						return {
+							"ok": true, "pie": pie, "ojo": ojo, "punto": punto, "altura": altura
+						}
+	return {"ok": false}
+
+
+func _es_alcanzable_desde(
+	jugador: CharacterBody3D, inicio: Vector3, destino: Vector3, rid_objeto: RID
+) -> bool:
+	var espacio := jugador.get_world_3d().direct_space_state
+	var forma_cuerpo: CollisionShape3D = jugador.get_node("Cuerpo")
+	var paso := 0.35
+	var cola: Array[Dictionary] = [{"celda": Vector2i.ZERO, "pos": inicio}]
+	var visitadas: Dictionary[Vector2i, bool] = {Vector2i.ZERO: true}
+	var vecinos: Array[Vector2i] = [
+		Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)
+	]
+	var indice := 0
+	while indice < cola.size() and visitadas.size() <= 1200:
+		var item: Dictionary = cola[indice]
+		indice += 1
+		var actual: Vector3 = item["pos"]
+		if Vector2(actual.x - destino.x, actual.z - destino.z).length() <= 0.45:
+			var tramo := PhysicsShapeQueryParameters3D.new()
+			tramo.shape = forma_cuerpo.shape
+			tramo.transform = Transform3D(
+				Basis.IDENTITY, actual + forma_cuerpo.position + Vector3.UP * 0.04
+			)
+			tramo.motion = destino - actual
+			tramo.collision_mask = jugador.collision_mask
+			tramo.exclude = [jugador.get_rid(), rid_objeto]
+			if espacio.cast_motion(tramo)[0] >= 0.999:
+				return true
+		var celda: Vector2i = item["celda"]
+		for dir: Vector2i in vecinos:
+			var vecina := celda + dir
+			if visitadas.has(vecina):
+				continue
+			var prueba := Vector3(inicio.x + vecina.x * paso, actual.y, inicio.z + vecina.y * paso)
+			var rayo_piso := PhysicsRayQueryParameters3D.create(
+				prueba + Vector3.UP * 0.6,
+				prueba + Vector3.DOWN * 1.2,
+				jugador.collision_mask,
+				[jugador.get_rid(), rid_objeto]
+			)
+			var piso := espacio.intersect_ray(rayo_piso)
+			if piso.is_empty() or not ReglasDeLosObjetos.se_puede_apoyar_en(piso["normal"].y):
+				continue
+			var pos_vec: Vector3 = piso["position"]
+			if absf(pos_vec.y - actual.y) > 0.45 or not _capsula_libre_en(jugador, pos_vec):
+				continue
+			var mov := PhysicsShapeQueryParameters3D.new()
+			mov.shape = forma_cuerpo.shape
+			mov.transform = Transform3D(
+				Basis.IDENTITY, actual + forma_cuerpo.position + Vector3.UP * 0.04
+			)
+			mov.motion = pos_vec - actual
+			mov.collision_mask = jugador.collision_mask
+			mov.exclude = [jugador.get_rid(), rid_objeto]
+			if espacio.cast_motion(mov)[0] < 0.999:
+				continue
+			visitadas[vecina] = true
+			cola.append({"celda": vecina, "pos": pos_vec})
+	return false
 
 
 func test_cancelacion_con_origen_ocupado_reubica_con_apoyo_sin_solapar() -> void:
@@ -774,6 +876,215 @@ func test_cancelacion_por_interactuar_ajusta_base_al_apoyo_real() -> void:
 
 	agarre.objeto_agarrado.disconnect(al_agarrar)
 	agarre.objeto_soltado.disconnect(al_soltar)
+
+
+func _agregar_piso_con_admite(
+	posicion: Vector3, tamano: Vector3, admite_encima: bool
+) -> StaticBody3D:
+	var piso := _agregar_pared(posicion, tamano)
+	var script := GDScript.new()
+	script.source_code = "extends StaticBody3D\nvar datos: ObjetoDelAlmacen\n"
+	script.reload()
+	piso.set_script(script)
+	var datos := ObjetoDelAlmacen.new()
+	datos.admite_encima = admite_encima
+	piso.set("datos", datos)
+	return piso
+
+
+func _enfocar_desde_puesto_alcanzable(
+	jugador: CharacterBody3D, inicio: Vector3, objeto: RigidBody3D, etiqueta: String
+) -> void:
+	var formas: Array[CollisionShape3D] = jugador.call("_formas_de", objeto)
+	var limites: AABB = jugador.call("_limites_de", objeto, formas)
+	var puesto := _encontrar_puesto_de_mira_para(jugador, objeto, limites)
+	(
+		assert_bool(puesto["ok"])
+		. override_failure_message("No hay puesto de mira válido para %s" % etiqueta)
+		. is_true()
+	)
+	var pie: Vector3 = puesto["pie"]
+	(
+		assert_bool(_es_alcanzable_desde(jugador, inicio, pie, objeto.get_rid()))
+		. override_failure_message("El puesto de mira %s no es alcanzable en %s" % [pie, etiqueta])
+		. is_true()
+	)
+	var altura: float = puesto["altura"]
+	var punto: Vector3 = puesto["punto"]
+	jugador.ubicar(Transform3D(Basis.IDENTITY, pie))
+	var camara: Camera3D = jugador.get("_camara")
+	camara.position.y = altura
+	var dif := punto - camara.global_position
+	var yaw := atan2(-dif.x, -dif.z)
+	var pitch := atan2(dif.y, Vector2(dif.x, dif.z).length())
+	_orientar_vista(jugador, yaw, pitch)
+	await get_tree().physics_frame
+	jugador.call("_leer_la_mira")
+	(
+		assert_object(jugador.enfocado())
+		. override_failure_message(
+			"La mira no enfocó %s desde %s en %s" % [objeto.name, pie, etiqueta]
+		)
+		. is_same(objeto)
+	)
+
+
+func test_cancelacion_encuentra_apoyo_entre_radios_a_4m_y_recupera_colisiones() -> void:
+	var almacen := await _armar_almacen()
+	var jugador: CharacterBody3D = almacen.get_node("Jugador")
+	var agarre: Agarre = jugador.get("agarre")
+	var forma_caja: CollisionShape3D = jugador.get_node("FormaDeLaCaja")
+	jugador.set_physics_process(false)
+	jugador.set_process(false)
+
+	var centro := Vector3(84.0, 0.0, 84.0)
+	_agregar_piso_con_admite(centro + Vector3(0.0, -0.1, 0.0), Vector3(14.0, 0.2, 14.0), false)
+	# Corredor de 0.50 m que obliga a cancelar el agarre al no entrar la caja en ningún giro.
+	_agregar_pared(centro + Vector3(-0.35, 1.5, 0.0), Vector3(0.2, 3.0, 1.2))
+	_agregar_pared(centro + Vector3(0.35, 1.5, 0.0), Vector3(0.2, 3.0, 1.2))
+	var salida := centro + Vector3(0.0, 0.0, 1.4)
+	# Único apoyo de 1 m x 1 m a 4 m y 11.25° (entre dos rayos de 16 direcciones: desvío 0.78 m).
+	var angulo := deg_to_rad(11.25)
+	var apoyo_objetivo := salida + Vector3(sin(angulo), 0.0, -cos(angulo)) * 4.0
+	var plataforma := _agregar_pared(
+		apoyo_objetivo + Vector3(0.0, -0.09, 0.0), Vector3(1.0, 0.2, 1.0)
+	)
+	jugador.ubicar(Transform3D(Basis.IDENTITY, centro))
+	jugador.set("_pose_segura_del_jugador", Transform3D(Basis.IDENTITY, salida))
+	jugador.set("_tiene_pose_segura_del_jugador", true)
+	jugador.set("_ultimo_piso_seguro_del_jugador", salida)
+	jugador.set("_tiene_ultimo_piso_seguro", true)
+
+	var caja := _buscar_caja_visible(almacen)
+	var capa_caja := caja.collision_layer
+	var mascara_caja := caja.collision_mask
+	var padre_caja := caja.get_parent()
+	var pose_origen := caja.global_transform
+	_agregar_pared(pose_origen.origin, Vector3(0.9, 1.2, 0.9))
+	_agregar_muros_de_encierro(pose_origen.origin, 0.65, 1.8)
+	await get_tree().physics_frame
+
+	assert_bool(agarre.pedir_agarrar(caja.get("datos"), caja)).is_true()
+	jugador.ocupar_el_frente(true)
+	assert_bool(forma_caja.disabled).is_true()
+	assert_object(agarre.manos().sostenido()).is_null()
+	assert_object(caja.get_parent()).is_same(padre_caja)
+	assert_bool(caja.top_level).is_false()
+	assert_int(caja.collision_layer).is_equal(capa_caja)
+	assert_int(caja.collision_mask).is_equal(mascara_caja)
+	var dist_objetivo := (
+		Vector2(
+			caja.global_position.x - apoyo_objetivo.x, caja.global_position.z - apoyo_objetivo.z
+		)
+		. length()
+	)
+	(
+		assert_float(dist_objetivo)
+		. override_failure_message(
+			(
+				"La caja no cayó en el apoyo de 4 m a 11.25°: pos=%s objetivo=%s"
+				% [caja.global_position, apoyo_objetivo]
+			)
+		)
+		. is_less(0.75)
+	)
+	await _verificar_objeto_libre_y_apoyado(
+		caja, jugador, pose_origen.origin, "apoyo único a 4 m y 11.25°"
+	)
+	await _enfocar_desde_puesto_alcanzable(jugador, salida, caja, "apoyo único a 4 m y 11.25°")
+
+	# Si también se quita ese último apoyo y no queda ninguno válido, recupera colisiones igual.
+	plataforma.queue_free()
+	await get_tree().physics_frame
+	jugador.ubicar(Transform3D(Basis.IDENTITY, centro))
+	assert_bool(agarre.pedir_agarrar(caja.get("datos"), caja)).is_true()
+	jugador.ocupar_el_frente(true)
+	assert_bool(forma_caja.disabled).is_true()
+	assert_object(agarre.manos().sostenido()).is_null()
+	assert_object(caja.get_parent()).is_same(padre_caja)
+	assert_bool(caja.top_level).is_false()
+	assert_int(caja.collision_layer).is_equal(capa_caja)
+	assert_int(caja.collision_mask).is_equal(mascara_caja)
+	assert_bool(caja.visible).is_true()
+
+
+func test_cancelacion_descarta_apoyo_en_recinto_cerrado_y_elige_accesible() -> void:
+	var almacen := await _armar_almacen()
+	var jugador: CharacterBody3D = almacen.get_node("Jugador")
+	var agarre: Agarre = jugador.get("agarre")
+	var forma_caja: CollisionShape3D = jugador.get_node("FormaDeLaCaja")
+	jugador.set_physics_process(false)
+	jugador.set_process(false)
+
+	var centro := Vector3(104.0, 0.0, 104.0)
+	_agregar_piso_con_admite(centro + Vector3(0.0, -0.1, 0.0), Vector3(14.0, 0.2, 14.0), false)
+	# Corredor de 0.50 m que obliga a cancelar el agarre.
+	_agregar_pared(centro + Vector3(-0.35, 1.5, 0.0), Vector3(0.2, 3.0, 1.2))
+	_agregar_pared(centro + Vector3(0.35, 1.5, 0.0), Vector3(0.2, 3.0, 1.2))
+	var salida := centro + Vector3(0.0, 0.0, 1.4)
+	# Primer apoyo más cerca (2.0 m), encerrado por 4 muros altos de 3 m (interior 2.0 m x 2.0 m).
+	var recinto := salida + Vector3(0.0, 0.0, -3.5)
+	_agregar_pared(recinto + Vector3(0.0, -0.09, 0.0), Vector3(2.0, 0.2, 2.0))
+	_agregar_muros_de_encierro(recinto, 1.1, 2.4)
+	# Segundo apoyo más lejos o lateral, abierto y alcanzable.
+	var apoyo_abierto := salida + Vector3(3.2, 0.0, 0.0)
+	_agregar_pared(apoyo_abierto + Vector3(0.0, -0.09, 0.0), Vector3(1.0, 0.2, 1.0))
+
+	jugador.ubicar(Transform3D(Basis.IDENTITY, centro))
+	jugador.set("_pose_segura_del_jugador", Transform3D(Basis.IDENTITY, salida))
+	jugador.set("_tiene_pose_segura_del_jugador", true)
+	jugador.set("_ultimo_piso_seguro_del_jugador", salida)
+	jugador.set("_tiene_ultimo_piso_seguro", true)
+
+	var caja := _buscar_caja_visible(almacen)
+	var capa_caja := caja.collision_layer
+	var mascara_caja := caja.collision_mask
+	var padre_caja := caja.get_parent()
+	var pose_origen := caja.global_transform
+	_agregar_pared(pose_origen.origin, Vector3(0.9, 1.2, 0.9))
+	_agregar_muros_de_encierro(pose_origen.origin, 0.65, 1.8)
+	await get_tree().physics_frame
+
+	assert_bool(agarre.pedir_agarrar(caja.get("datos"), caja)).is_true()
+	jugador.ocupar_el_frente(true)
+	assert_bool(forma_caja.disabled).is_true()
+	assert_object(agarre.manos().sostenido()).is_null()
+	assert_object(caja.get_parent()).is_same(padre_caja)
+	assert_bool(caja.top_level).is_false()
+	assert_int(caja.collision_layer).is_equal(capa_caja)
+	assert_int(caja.collision_mask).is_equal(mascara_caja)
+
+	var dentro_del_recinto := (
+		absf(caja.global_position.x - recinto.x) < 1.1
+		and absf(caja.global_position.z - recinto.z) < 1.1
+	)
+	(
+		assert_bool(dentro_del_recinto)
+		. override_failure_message(
+			"La caja terminó dentro del recinto cerrado: %s" % caja.global_position
+		)
+		. is_false()
+	)
+	var dist_abierto := (
+		Vector2(caja.global_position.x - apoyo_abierto.x, caja.global_position.z - apoyo_abierto.z)
+		. length()
+	)
+	(
+		assert_float(dist_abierto)
+		. override_failure_message(
+			(
+				"La caja no eligió el apoyo accesible: pos=%s abierto=%s"
+				% [caja.global_position, apoyo_abierto]
+			)
+		)
+		. is_less(0.75)
+	)
+	await _verificar_objeto_libre_y_apoyado(
+		caja, jugador, pose_origen.origin, "apoyo accesible fuera de recinto"
+	)
+	await _enfocar_desde_puesto_alcanzable(
+		jugador, salida, caja, "apoyo accesible fuera de recinto"
+	)
 
 
 func test_bidon_en_pasillo_estrecho_valida_caja_y_util_en_misma_vista() -> void:
