@@ -837,7 +837,11 @@ func _actualizar_desplazamiento() -> void:
 	_pintar_cursor(forma)
 
 
+## Con el dedo no hay cursor. Además, cambiar su forma bajo el puntero mete un movimiento en medio
+## del evento en curso, y el soltado ya no le llega a quien está debajo.
 func _pintar_cursor(forma: Control.CursorShape) -> void:
+	if DetectorDeModoDeEntrada.tactil_activo():
+		return
 	_scroll.mouse_default_cursor_shape = forma
 	for hijo: Node in _mensajes.find_children("*", "Control", true, false):
 		var control := hijo as Control
@@ -1006,12 +1010,16 @@ func _posar_en_vertical() -> void:
 	var y := lerpf(encuadre.y, 0.0, _recorrido.posicion())
 	_telefono.position = (Vector2(0.0, y) - _lienzo.position) / _lienzo.scale
 	var franja := zona_del_boton.end.y / escala
-	var arriba := _telefono.get_theme_stylebox(&"panel").get_margin(SIDE_TOP)
+	var marco := _telefono.get_theme_stylebox(&"panel") as StyleBoxFlat
+	# Abajo va el mismo aire que a los costados, sumado al margen que el marco ya tenga.
+	marco.content_margin_bottom += marco.content_margin_left
+	var arriba := marco.get_margin(SIDE_TOP)
 	_barra_de_estado.custom_minimum_size.y = maxf(
 		BarraDeEstadoDelCelular.TAMANO_DEL_ICONO.y, franja - arriba
 	)
 	var foto := _foto_ampliada.get_theme_stylebox(&"panel") as StyleBoxFlat
 	foto.content_margin_top = foto.content_margin_bottom + franja
+	foto.expand_margin_bottom = marco.content_margin_bottom
 
 
 func _pintar_posicion() -> void:
@@ -1059,6 +1067,7 @@ func _pintar_el_marco() -> void:
 	foto.set_corner_radius_all(0 if vertical else RADIO_DE_LA_FOTO)
 	foto.expand_margin_left = marco.content_margin_left if vertical else 0.0
 	foto.expand_margin_right = foto.expand_margin_left
+	foto.expand_margin_bottom = 0.0
 	_vestir_la_opcion()
 
 
@@ -1097,7 +1106,7 @@ func _componer(menu: bool, notas: bool = false) -> void:
 	marco.shadow_size = SOMBRA_DEL_MARCO
 	marco.shadow_offset = Vector2(0.0, 12.0)
 	_telefono.add_theme_stylebox_override("panel", marco)
-	_pintar_el_marco()
+	_pintar_posicion()
 	_cabecera.add_theme_stylebox_override(
 		"panel", _estilo(FONDO_DE_NOTAS if notas else PAPEL, 16, 16)
 	)
