@@ -28,6 +28,7 @@ const LIMITE_PROFUNDIDAD_MAX := -1.25
 
 ## Radios crecientes para salir de un obstáculo por el camino más corto en espacio de cámara.
 const RADIOS_DE_EVASION: Array[float] = [0.04, 0.08, 0.14, 0.22, 0.32, 0.44, 0.58, 0.74, 0.92]
+const RADIO_DE_EVASION_CONTINUO := 0.18
 const PASOS_BISECCION := 5
 
 static var _direcciones_de_evasion: Array[Vector3] = []
@@ -99,17 +100,18 @@ func resguardar_en_mano(camara: Camera3D, cabe: Callable, delta: float = -1.0) -
 	var p_reposo_seguro := Vector3(p_reposo.x, p_reposo.y, minf(p_reposo.z, -d_near))
 	var es_inicial := not _tiene_pose_en_mano
 	var anterior := global_transform
+	var p_actual := _pose_en_camara if es_inicial else camara.to_local(anterior.origin)
 	var p_cand := (
 		p_reposo_seguro
 		if es_inicial or delta < 0.0
-		else RetornoDeLaMano.acercar(_pose_en_camara, p_reposo_seguro, delta)
+		else RetornoDeLaMano.acercar(p_actual, p_reposo_seguro, delta)
 	)
 	p_cand.z = minf(p_cand.z, -d_near)
 	if _pose_cabe(camara, cabe, vertical, p_cand):
 		_aplicar_pose_en_mano(camara, vertical, p_cand, p_reposo, es_inicial)
 		return true
 	var alternativa := _pose_libre_alternativa(
-		camara, cabe, vertical, p_cand, p_reposo_seguro, d_near, es_inicial
+		camara, cabe, vertical, p_actual, p_cand, p_reposo_seguro, d_near, es_inicial, delta
 	)
 	if not alternativa.is_empty():
 		_aplicar_pose_en_mano(camara, vertical, alternativa[0], p_reposo, es_inicial)
@@ -122,21 +124,24 @@ func _pose_libre_alternativa(
 	camara: Camera3D,
 	cabe: Callable,
 	vertical: Basis,
+	p_actual: Vector3,
 	p_cand: Vector3,
 	p_reposo_seguro: Vector3,
 	d_near: float,
-	es_inicial: bool
+	es_inicial: bool,
+	delta: float
 ) -> Array[Vector3]:
-	if not es_inicial:
-		var p_prev_seguro := Vector3(
-			_pose_en_camara.x, _pose_en_camara.y, minf(_pose_en_camara.z, -d_near)
-		)
+	if not es_inicial and delta >= 0.0:
+		var p_prev_seguro := Vector3(p_actual.x, p_actual.y, minf(p_actual.z, -d_near))
 		if _pose_cabe(camara, cabe, vertical, p_prev_seguro):
 			var limite := _biseccionar_pose(camara, cabe, vertical, p_prev_seguro, p_cand)
 			return [_deslizar_hacia_reposo(camara, cabe, vertical, limite, p_cand)]
-		var hallado := _buscar_pose_libre_cercana(camara, cabe, vertical, p_prev_seguro, d_near)
+		var hallado := _buscar_pose_libre_cercana(
+			camara, cabe, vertical, p_prev_seguro, d_near, RADIO_DE_EVASION_CONTINUO
+		)
 		if not hallado.is_empty():
-			return [_deslizar_hacia_reposo(camara, cabe, vertical, hallado[0], p_cand)]
+			return hallado
+		return []
 	return _buscar_pose_libre_cercana(camara, cabe, vertical, p_reposo_seguro, d_near)
 
 
@@ -197,15 +202,26 @@ func _deslizar_hacia_reposo(
 
 
 func _buscar_pose_libre_cercana(
-	camara: Camera3D, cabe: Callable, vertical: Basis, origen: Vector3, d_near: float
+	camara: Camera3D,
+	cabe: Callable,
+	vertical: Basis,
+	origen: Vector3,
+	d_near: float,
+	radio_maximo: float = INF
 ) -> Array[Vector3]:
 	var direcciones := _direcciones()
 	for radio: float in RADIOS_DE_EVASION:
+		if radio > radio_maximo:
+			break
 		var mejor_dist_sq := INF
 		var mejor := Vector3.ZERO
 		for dir: Vector3 in direcciones:
 			var cand := _acotar_en_camara(origen + dir * radio, d_near)
-			if cand.is_equal_approx(origen) or not _pose_cabe(camara, cabe, vertical, cand):
+			if (
+				cand.is_equal_approx(origen)
+				or cand.distance_to(origen) > radio_maximo
+				or not _pose_cabe(camara, cabe, vertical, cand)
+			):
 				continue
 			var borde := _biseccionar_pose(camara, cabe, vertical, cand, origen)
 			var dist_sq := borde.distance_squared_to(origen)

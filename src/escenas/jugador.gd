@@ -30,6 +30,8 @@ const PASOS_DEL_UTIL_EN_LA_MANO := 64
 ## cualquier pared y evita saltar al otro lado de un tabique.
 const MARGEN_ESQUINA_DE_LA_CAJA := 0.08
 const PASOS_DE_LA_CAJA := 8
+const PASOS_CORRECCION_DE_LA_CAJA := 8
+const HOLGURA_DE_LA_CAJA := 0.002
 
 ## La capa 3: los envases que hay en las góndolas. Sólo las manos y la caja la miran; el cuerpo del
 ## jugador y lo soltado no, porque dónde se apoya y dónde cae lo sigue decidiendo el metal.
@@ -105,6 +107,13 @@ var _enfocado: Node3D = null
 var _largo_de_carga := 0.0
 var _largo_de_producto := 0.0
 var _largo_de_la_caja := 0.0
+var _desplazamiento_de_la_caja := Vector3.ZERO
+var _util_en_mano: RigidBody3D = null
+var _util_pose_valida := Transform3D.IDENTITY
+var _util_yaw_valido := 0.0
+var _util_pitch_valido := 0.0
+var _util_posicion_valida := Vector3.ZERO
+var _tiene_pose_valida_del_util := false
 
 ## Lo que el barrido de la caja no ve: lo mismo que excluyen los brazos, que no lo devuelven.
 var _excluidos: Array[RID] = []
@@ -176,7 +185,7 @@ func _ready() -> void:
 	# `sistemas/` no puede nombrar un nodo de `escenas/`: allá se emite lo que pasó, acá se
 	# traduce a lo que hay que hacer.
 	examen.examen_iniciado.connect(_al_empezar_a_examinar)
-	examen.examen_terminado.connect(reanudar)
+	examen.examen_terminado.connect(_al_terminar_de_examinar)
 	agarre.objeto_agarrado.connect(_al_agarrar)
 	agarre.objeto_soltado.connect(_devolver_al_mundo)
 
@@ -502,6 +511,7 @@ func _al_agarrar(_nodo: Node3D) -> void:
 		_largo_de_carga = _brazo_de_carga.spring_length
 	if _brazo_de_producto != null:
 		_largo_de_producto = _brazo_de_producto.spring_length
+	_limpiar_pose_valida_del_util()
 
 
 ## El uso ya habilitó el contacto con su recipiente. Descarta el retroceso previo contra él.
@@ -529,16 +539,16 @@ func _acomodar_lo_largo(delta: float = -1.0) -> void:
 		if datos == null:
 			continue
 		if nodo.has_method("resguardar_en_mano") and not datos.es_largo:
-			if nodo.call("resguardar_en_mano", _camara, _cabe_el_util, delta):
+			if nodo != _util_en_mano:
+				_limpiar_pose_valida_del_util()
+				_util_en_mano = nodo
+			if (
+				nodo.call("resguardar_en_mano", _camara, _cabe_el_util, delta)
+				and _util_cabe_todo(nodo)
+			):
+				_guardar_pose_valida_del_util(nodo)
 				return
-			var retroceso_util := _retroceso_libre(nodo)
-			if retroceso_util > 0.0:
-				_largo_de_carga = maxf(
-					_largo_de_carga - retroceso_util, _largo_minimo_delante_de_la_camara(nodo)
-				)
-				agarre.punto_de_carga.position = (
-					_brazo_de_carga.transform * Vector3(0, 0, _largo_de_carga)
-				)
+			_resguardar_pose_valida_del_util(nodo)
 			return
 		var retroceso := _retroceso_libre(nodo)
 		if retroceso == 0.0:
@@ -548,7 +558,148 @@ func _acomodar_lo_largo(delta: float = -1.0) -> void:
 		return
 
 
-func _largo_minimo_delante_de_la_camara(cuerpo: RigidBody3D) -> float:
+func _limpiar_pose_valida_del_util() -> void:
+	_util_en_mano = null
+	_tiene_pose_valida_del_util = false
+
+
+func _guardar_pose_valida_del_util(cuerpo: RigidBody3D) -> void:
+	_util_en_mano = cuerpo
+	_util_pose_valida = cuerpo.global_transform
+	_util_yaw_valido = _giro.rotation.y
+	_util_pitch_valido = _camara.rotation.x
+	_util_posicion_valida = global_position
+	_tiene_pose_valida_del_util = true
+
+
+func _util_cabe_todo(cuerpo: RigidBody3D) -> bool:
+	return (
+		cuerpo.has_method("cabe_delante_de_la_camara")
+		and cuerpo.call("cabe_delante_de_la_camara", _camara)
+		and _cabe_el_util(cuerpo)
+	)
+
+
+func _base_vertical_de_camara(cuerpo: RigidBody3D) -> Basis:
+	var derecha := _camara.global_basis.x
+	derecha.y = 0.0
+	if derecha.length_squared() < 0.000001:
+		return cuerpo.global_basis.orthonormalized()
+	derecha = derecha.normalized()
+	return Basis(derecha, Vector3.UP, derecha.cross(Vector3.UP))
+
+
+func _resguardar_pose_valida_del_util(cuerpo: RigidBody3D) -> bool:
+	if _tiene_pose_valida_del_util and cuerpo == _util_en_mano:
+		cuerpo.global_transform = _util_pose_valida
+		if _util_cabe_todo(cuerpo):
+			_guardar_pose_valida_del_util(cuerpo)
+			return true
+		if _limitar_vista_para_el_util(cuerpo):
+			_guardar_pose_valida_del_util(cuerpo)
+			return true
+	if _retroceder_util_valido(cuerpo):
+		_guardar_pose_valida_del_util(cuerpo)
+		return true
+	return false
+
+
+func _retroceder_util_valido(cuerpo: RigidBody3D) -> bool:
+	var punto_antes := agarre.punto_de_carga.position
+	var largo_antes := _largo_de_carga
+	var util_antes := cuerpo.global_transform
+	var vertical := _base_vertical_de_camara(cuerpo)
+	var largo_min := _largo_minimo_delante_de_la_camara(cuerpo, vertical)
+	var largo_inicio := maxf(largo_antes, largo_min)
+	for paso in PASOS_DEL_UTIL_EN_LA_MANO + 1:
+		var largo := lerpf(largo_inicio, largo_min, float(paso) / PASOS_DEL_UTIL_EN_LA_MANO)
+		agarre.punto_de_carga.position = _brazo_de_carga.transform * Vector3(0.0, 0.0, largo)
+		cuerpo.global_transform = Transform3D(vertical, agarre.punto_de_carga.global_position)
+		if _util_cabe_todo(cuerpo):
+			_largo_de_carga = largo
+			return true
+	agarre.punto_de_carga.position = punto_antes
+	_largo_de_carga = largo_antes
+	cuerpo.global_transform = util_antes
+	return false
+
+
+func _limitar_vista_para_el_util(cuerpo: RigidBody3D) -> bool:
+	var yaw_actual := _giro.rotation.y
+	var pitch_actual := _camara.rotation.x
+	var pos_actual := global_position
+	var util_antes := cuerpo.global_transform
+	if _intentar_limitar_vista(
+		cuerpo,
+		_util_yaw_valido,
+		_util_pitch_valido,
+		pos_actual,
+		yaw_actual,
+		pitch_actual,
+		pos_actual
+	):
+		return true
+	if _intentar_limitar_vista(
+		cuerpo,
+		_util_yaw_valido,
+		_util_pitch_valido,
+		_util_posicion_valida,
+		yaw_actual,
+		pitch_actual,
+		pos_actual
+	):
+		return true
+	_aplicar_vista_temporal(yaw_actual, pitch_actual, pos_actual)
+	cuerpo.global_transform = util_antes
+	return false
+
+
+func _intentar_limitar_vista(
+	cuerpo: RigidBody3D,
+	yaw_ok: float,
+	pitch_ok: float,
+	pos_ok: Vector3,
+	yaw_meta: float,
+	pitch_meta: float,
+	pos_meta: Vector3
+) -> bool:
+	_aplicar_vista_temporal(yaw_ok, pitch_ok, pos_ok)
+	cuerpo.global_transform = _util_pose_valida
+	if not _util_cabe_todo(cuerpo):
+		return false
+	var lo := 0.0
+	var hi := 1.0
+	for _i in PASOS_DE_LA_CAJA:
+		var medio := (lo + hi) * 0.5
+		_aplicar_vista_temporal(
+			lerp_angle(yaw_ok, yaw_meta, medio),
+			lerpf(pitch_ok, pitch_meta, medio),
+			pos_ok.lerp(pos_meta, medio)
+		)
+		cuerpo.global_transform = _util_pose_valida
+		if _util_cabe_todo(cuerpo):
+			lo = medio
+		else:
+			hi = medio
+	var yaw := lerp_angle(yaw_ok, yaw_meta, lo)
+	var pitch := lerpf(pitch_ok, pitch_meta, lo)
+	var pos := pos_ok.lerp(pos_meta, lo)
+	_aplicar_vista_temporal(yaw, pitch, pos)
+	cuerpo.global_transform = _util_pose_valida
+	if not _util_cabe_todo(cuerpo):
+		return false
+	_control.orientar(yaw)
+	_mirada.girar_en_radianes(Vector2(0.0, -pitch))
+	return true
+
+
+func _aplicar_vista_temporal(yaw: float, pitch: float, pos: Vector3) -> void:
+	global_position = pos
+	_giro.rotation.y = yaw
+	_camara.rotation.x = pitch
+
+
+func _largo_minimo_delante_de_la_camara(cuerpo: RigidBody3D, base: Basis) -> float:
 	var malla := cuerpo.get_node_or_null("Malla") as MeshInstance3D
 	if malla == null or malla.mesh == null:
 		return 0.0
@@ -560,15 +711,10 @@ func _largo_minimo_delante_de_la_camara(cuerpo: RigidBody3D) -> float:
 	var max_z := -INF
 	for indice in 8:
 		var punto_local := malla.transform * limites.get_endpoint(indice)
-		max_z = maxf(max_z, (inv_camara * (cuerpo.global_basis * punto_local)).z)
+		max_z = maxf(max_z, (inv_camara * (base * punto_local)).z)
 	var z_necesario := -_camara.near - max_z - 0.005
-	var desplazamiento_ancla := (
-		_camara.to_local(cuerpo.global_position).z
-		- _camara.to_local(agarre.punto_de_carga.global_position).z
-	)
-	var z_punto := z_necesario - desplazamiento_ancla
 	return clampf(
-		(z_punto - _brazo_de_carga.position.z) / dir_z, 0.0, _brazo_de_carga.spring_length
+		(z_necesario - _brazo_de_carga.position.z) / dir_z, 0.0, _brazo_de_carga.spring_length
 	)
 
 
@@ -677,7 +823,10 @@ func ocupar_el_frente(ocupado: bool) -> void:
 	# Primero se la acomoda y después se enciende: encender el volumen donde no entra —que es lo
 	# que pasa sacando una caja de un estante pegado a él— empuja al jugador.
 	_acomodar_la_caja()
-	_forma_de_la_caja.disabled = not ocupado
+	if not ocupado:
+		_forma_de_la_caja.disabled = true
+		return
+	_forma_de_la_caja.disabled = not _caja_libre_en(_punto_de_la_caja.position)
 
 
 ## Corre la caja sobre el eje de su brazo, hasta donde haya lugar.
@@ -687,9 +836,23 @@ func ocupar_el_frente(ocupado: bool) -> void:
 ## en el acto para no encender `FormaDeLaCaja` adentro de un mueble.
 func _acomodar_la_caja(delta: float = -1.0) -> void:
 	var brazo := _brazo_de_la_caja
-	var libre := _distancia_libre_de_la_caja()
-	_largo_de_la_caja = RetornoDeLaMano.siguiente_acotado(_largo_de_la_caja, libre, delta)
-	var lugar := brazo.transform * Vector3(0.0, 0.0, _largo_de_la_caja)
+	var solucion := _resolver_ubicacion_de_la_caja()
+	var libre_largo: float = solucion[0]
+	var libre_offset: Vector3 = solucion[1]
+	var es_libre: bool = solucion[2]
+	var nuevo_largo := RetornoDeLaMano.siguiente_acotado(_largo_de_la_caja, libre_largo, delta)
+	var nuevo_offset := (
+		libre_offset
+		if delta < 0.0
+		else RetornoDeLaMano.acercar(_desplazamiento_de_la_caja, libre_offset, delta)
+	)
+	var lugar := brazo.transform * Vector3(0.0, 0.0, nuevo_largo) + nuevo_offset
+	if es_libre and not _caja_libre_en(lugar):
+		nuevo_largo = libre_largo
+		nuevo_offset = libre_offset
+		lugar = brazo.transform * Vector3(0.0, 0.0, nuevo_largo) + nuevo_offset
+	_largo_de_la_caja = nuevo_largo
+	_desplazamiento_de_la_caja = nuevo_offset
 	_punto_de_la_caja.position = lugar
 	# El cuerpo no gira: la forma se gira con el yaw a mano.
 	_forma_de_la_caja.transform = _giro.transform * Transform3D(Basis.IDENTITY, lugar)
@@ -697,10 +860,10 @@ func _acomodar_la_caja(delta: float = -1.0) -> void:
 		_punto_de_la_caja.reset_physics_interpolation()
 
 
-## Barre la forma de la caja desde el cuerpo. Si arranca solapada por la semidiagonal a 45°
-## (0.431 m contra la cápsula de 0.40 m), explora un margen corto frente al torso para distinguir
-## una pared atrás/al costado de un bloqueo real adelante sin saltar a través de un tabique.
-func _distancia_libre_de_la_caja() -> float:
+## Barre la forma de la caja desde el cuerpo comprobando primero solapamiento inicial.
+## Si arranca solapada por la semidiagonal a 45° (0.431 m contra la cápsula de 0.40 m), explora
+## un margen corto frente al torso y, si no hay lugar en el eje, la separa de la pared.
+func _resolver_ubicacion_de_la_caja() -> Array:
 	# Barre acá y no lee el brazo: su barrido es de antes de `move_and_slide()`, y con ese largo la
 	# forma quedaba adentro de la pared y rebotaba el cuerpo.
 	var brazo := _brazo_de_la_caja
@@ -709,15 +872,12 @@ func _distancia_libre_de_la_caja() -> float:
 	var barrido := PhysicsShapeQueryParameters3D.new()
 	barrido.shape = brazo.shape
 	barrido.transform = brazo.global_transform
-	barrido.motion = eje * brazo.spring_length
 	barrido.collision_mask = brazo.collision_mask
 	barrido.exclude = _excluidos
-	var fraccion := espacio.cast_motion(barrido)[0]
-	if fraccion > 0.0:
-		return brazo.spring_length * fraccion
 	barrido.motion = Vector3.ZERO
 	if espacio.intersect_shape(barrido, 1).is_empty():
-		return 0.0
+		barrido.motion = eje * brazo.spring_length
+		return [brazo.spring_length * espacio.cast_motion(barrido)[0], Vector3.ZERO, true]
 	var tope := minf(MARGEN_ESQUINA_DE_LA_CAJA, brazo.spring_length)
 	for paso in range(1, PASOS_DE_LA_CAJA + 1):
 		var inicio := tope * paso / PASOS_DE_LA_CAJA
@@ -727,8 +887,43 @@ func _distancia_libre_de_la_caja() -> float:
 			continue
 		var restante := brazo.spring_length - inicio
 		barrido.motion = eje * restante
-		return inicio + restante * espacio.cast_motion(barrido)[0]
-	return 0.0
+		return [inicio + restante * espacio.cast_motion(barrido)[0], Vector3.ZERO, true]
+	return _separar_caja_de_la_pared(barrido, espacio)
+
+
+func _separar_caja_de_la_pared(
+	barrido: PhysicsShapeQueryParameters3D, espacio: PhysicsDirectSpaceState3D
+) -> Array:
+	var base_origen := _brazo_de_la_caja.global_position
+	var origen := base_origen
+	barrido.motion = Vector3.ZERO
+	for _iter in PASOS_CORRECCION_DE_LA_CAJA:
+		barrido.transform.origin = origen
+		if espacio.intersect_shape(barrido, 1).is_empty():
+			return [0.0, _giro.global_basis.inverse() * (origen - base_origen), true]
+		var puntos := espacio.collide_shape(barrido, TOPE_DE_CHOQUES)
+		var mayor_len_sq := 0.0
+		var empuje := Vector3.ZERO
+		for indice in range(0, puntos.size() - 1, 2):
+			var sep := puntos[indice + 1] - puntos[indice]
+			var len_sq := sep.length_squared()
+			if len_sq > mayor_len_sq:
+				mayor_len_sq = len_sq
+				empuje = sep
+		if mayor_len_sq <= 0.0000001:
+			break
+		var dist := sqrt(mayor_len_sq)
+		origen += empuje / dist * (dist + HOLGURA_DE_LA_CAJA)
+	return [0.0, _giro.global_basis.inverse() * (origen - base_origen), false]
+
+
+func _caja_libre_en(lugar: Vector3) -> bool:
+	var consulta := PhysicsShapeQueryParameters3D.new()
+	consulta.shape = _brazo_de_la_caja.shape
+	consulta.transform = _giro.global_transform * Transform3D(Basis.IDENTITY, lugar)
+	consulta.collision_mask = _brazo_de_la_caja.collision_mask
+	consulta.exclude = _excluidos
+	return get_world_3d().direct_space_state.intersect_shape(consulta, 1).is_empty()
 
 
 ## Desde dónde y hacia dónde mira. La pide `reposicion_manual.gd` para saber dónde quiere el
@@ -1023,10 +1218,22 @@ func _al_empezar_a_examinar(_nodo: Node3D) -> void:
 	suspender()
 
 
+func _al_terminar_de_examinar() -> void:
+	reanudar()
+	if _vista_de_salida or not is_inside_tree() or agarre == null:
+		return
+	if agarre.punto_de_carga != null:
+		_acomodar_lo_largo(-1.0)
+	if _forma_de_la_caja != null and not _forma_de_la_caja.disabled:
+		_acomodar_la_caja(-1.0)
+
+
 ## Lo soltado vuelve a colgar del mundo y no del punto de soltado, que se mueve con la cámara.
 ## Es cableado —quién es «el mundo» sólo lo sabe la escena— y por eso `Agarre` deja el objeto en
 ## el punto y avisa, en vez de salir a buscar dónde ponerlo.
 func _devolver_al_mundo(nodo: Node3D) -> void:
+	if nodo == _util_en_mano:
+		_limpiar_pose_valida_del_util()
 	var mundo := get_parent()
 	if nodo == null or mundo == null or not nodo.is_inside_tree():
 		return
