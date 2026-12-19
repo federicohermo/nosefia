@@ -52,6 +52,21 @@ func _con_variantes_unificadas(calentamiento: CalentamientoDeShaders, unifica: b
 	calentamiento.unifica_variantes = func() -> bool: return unifica
 
 
+func _en_web(calentamiento: CalentamientoDeShaders) -> void:
+	calentamiento.unifica_variantes = func() -> bool: return true
+	calentamiento.en_la_web = func() -> bool: return true
+	calentamiento.programas_en_cola = func() -> int: return -1
+
+
+func _visibles(escena: Node3D) -> int:
+	return (
+		escena
+		. find_children("*", "GeometryInstance3D", true, false)
+		. filter(func(objeto: GeometryInstance3D) -> bool: return objeto.visible)
+		. size()
+	)
+
+
 func _omni(escena: Node3D, lugar: Vector3, alcance: float, con_sombra: bool) -> OmniLight3D:
 	var omni := OmniLight3D.new()
 	omni.position = lugar
@@ -73,6 +88,79 @@ func _copias_de(escena: Node3D, malla: Mesh, unifica: bool) -> Array[AABB]:
 	calentamiento.calentar(escena)
 	await assert_signal(calentamiento).wait_until(ESPERA_MS).is_emitted("terminado")
 	return cajas.values()
+
+
+func _copias_en_web(escena: Node3D, malla: Mesh) -> Array[AABB]:
+	var calentamiento := _calentamiento()
+	_en_web(calentamiento)
+	var cajas: Dictionary[MeshInstance3D, AABB] = {}
+	calentamiento.avanzo.connect(
+		func(_progreso: float) -> void:
+			for muestra: MeshInstance3D in _muestras_visibles(calentamiento, malla):
+				cajas[muestra] = _caja(muestra)
+	)
+	calentamiento.calentar(escena)
+	await assert_signal(calentamiento).wait_until(ESPERA_MS).is_emitted("terminado")
+	return cajas.values()
+
+
+## En la web sin enlace en paralelo la carga destapa un programa por cuadro y reparte la barra
+## por programa. La clave agrupa materiales con la misma huella y no gasta cupo en la clase.
+func test_en_web_sin_enlace_destapa_un_programa_por_cuadro_y_progresa_por_programa() -> void:
+	var escena := _escena()
+	var compartida := ShaderMaterial.new()
+	compartida.shader = Shader.new()
+	compartida.shader.code = "shader_type spatial;"
+	for _i: int in 2:
+		var malla := MeshInstance3D.new()
+		malla.mesh = BoxMesh.new()
+		malla.material_override = compartida
+		escena.add_child(malla)
+	var otra := ShaderMaterial.new()
+	otra.shader = Shader.new()
+	otra.shader.code = "shader_type spatial;"
+	var distinta := MeshInstance3D.new()
+	distinta.mesh = BoxMesh.new()
+	distinta.material_override = otra
+	escena.add_child(distinta)
+	for _i: int in 2:
+		var malla := MeshInstance3D.new()
+		malla.mesh = BoxMesh.new()
+		malla.material_override = StandardMaterial3D.new()
+		escena.add_child(malla)
+	var calentamiento := _calentamiento()
+	_en_web(calentamiento)
+	calentamiento.calentar(escena)
+	await calentamiento.avanzo
+	assert_int(_visibles(escena)).is_equal(1)
+	assert_float(calentamiento.progreso()).is_equal_approx(1.0 / 3.0, 0.001)
+	await assert_signal(calentamiento).wait_until(ESPERA_MS).is_emitted("terminado")
+	assert_int(_visibles(escena)).is_equal(5)
+	assert_float(calentamiento.progreso()).is_equal(1.0)
+
+
+## Sin enlace en paralelo, la plantilla apaga las luces de área con la opción del proyecto. El
+## calentamiento no puede gastar copias en una luz que la web no va a dibujar.
+func test_en_web_sin_enlace_omite_las_luces_de_area_sin_sombra() -> void:
+	var anterior: bool = bool(
+		ProjectSettings.get_setting("rendering/web/area_lights_need_parallel_link")
+	)
+	ProjectSettings.set_setting("rendering/web/area_lights_need_parallel_link", false)
+	var escena := _escena()
+	var area := AreaLight3D.new()
+	area.position = Vector3(0.0, 1.0, 0.0)
+	area.area_range = 1.5
+	area.shadow_enabled = false
+	escena.add_child(area)
+	var caja := BoxMesh.new()
+	caja.size = Vector3.ONE * 0.2
+	_movible(escena, caja, Vector3.ZERO)
+	var con_area := await _copias_en_web(escena, caja)
+	ProjectSettings.set_setting("rendering/web/area_lights_need_parallel_link", true)
+	var sin_area := await _copias_en_web(escena, caja)
+	ProjectSettings.set_setting("rendering/web/area_lights_need_parallel_link", anterior)
+	assert_int(con_area.size()).is_greater(1)
+	assert_int(sin_area.size()).is_equal(1)
 
 
 ## Con las variantes unificadas, la omni sin sombra no cambia el programa: dos que se cruzan ya no

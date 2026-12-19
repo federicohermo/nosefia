@@ -18,7 +18,7 @@ const PLANO_DEL_RELOJ := [
 const PLANO_DE_LAS_GONDOLAS := [
 	10,
 	Vector3(5.5, 2.6, 0.7),
-	Vector3(2.75, 1.0, -2.4),
+	Vector3(3.85, 1.0, -2.4),
 	65.0,
 	"gondolanueva2/",
 	"intro-gondolas.png"
