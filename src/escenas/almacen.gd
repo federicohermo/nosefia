@@ -972,6 +972,8 @@ func cuerpos_sin_copias() -> Array[Node3D]:
 
 
 func retomar_la_partida() -> void:
+	if _nube != null:
+		_nube.registrar_actividad(true)
 	if _partida.reflexion == null:
 		_celular.dar_por_leidos_los_anteriores_a(_partida.jornada())
 		_entrar_a_la_jornada()
@@ -1031,6 +1033,8 @@ func _terminar_la_reflexion() -> void:
 
 
 func empezar_partida_nueva() -> void:
+	if _nube != null:
+		_nube.registrar_actividad(true)
 	# La copia de la nube la borra el almacén que empieza. El menú y el almacén que se van se liberan,
 	# y un pedido en vuelo muere con ellos.
 	_nube.borrar_la_partida()
@@ -1405,6 +1409,16 @@ func _desbloquear(logro: Logros.Logro) -> void:
 	_guardar_los_logros()
 	var avisos: PilaDeNotificaciones = get_node("Interfaz/PilaDeNotificaciones")
 	avisos.avisar_logro(logro)
+
+
+func _notification(que: int) -> void:
+	if que == NOTIFICATION_APPLICATION_FOCUS_IN and _nube != null:
+		_nube.revisar_vencimiento()
+
+
+func _input(evento: InputEvent) -> void:
+	if _nube != null and TraductorDeLaNube.es_gesto_de_entrada(evento):
+		_nube.registrar_actividad()
 
 
 func _unhandled_input(evento: InputEvent) -> void:

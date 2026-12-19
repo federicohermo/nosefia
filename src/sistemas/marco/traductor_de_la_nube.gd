@@ -20,6 +20,10 @@ signal conflicto_planteado(jornada_local: int, jornada_de_la_nube: int)
 
 ## En segundos: se renueva el acceso un poco antes de que venza.
 const MARGEN_DE_RENOVACION := 60
+## En segundos: cuánto tiempo sin actividad sobrevive la sesión en la pestaña (24 horas).
+const INACTIVIDAD_MAXIMA := 86400
+## En segundos: intervalo mínimo entre escrituras de actividad por entrada continua.
+const INTERVALO_DE_ACTIVIDAD := 60
 
 
 ## Lo que la nube tiene de este jugador, ya leído.
@@ -45,6 +49,28 @@ var _ahora: Callable = Time.get_unix_time_from_system
 ## Cada cambio con su marca de pendiente: la de la partida o la de los logros.
 var _cola: Array[Array] = []
 var _corriendo: bool = false
+## Última marca registrada en esta instancia para no leer ni escribir la pestaña en cada evento.
+var _ultima_actividad_registrada: int = -1
+
+
+## Si el evento representa un gesto intencional del jugador y no ruido continuo.
+static func es_gesto_de_entrada(evento: InputEvent) -> bool:
+	if evento is InputEventKey:
+		var tecla := evento as InputEventKey
+		return tecla.pressed and not tecla.echo
+	if evento is InputEventMouseButton:
+		return (evento as InputEventMouseButton).pressed
+	if evento is InputEventMouseMotion:
+		return (evento as InputEventMouseMotion).relative.length_squared() > 0.0
+	if evento is InputEventScreenTouch:
+		return (evento as InputEventScreenTouch).pressed
+	if evento is InputEventScreenDrag:
+		return true
+	if evento is InputEventJoypadButton:
+		return (evento as InputEventJoypadButton).pressed
+	if evento is InputEventJoypadMotion:
+		return absf((evento as InputEventJoypadMotion).axis_value) > 0.2
+	return false
 
 
 ## `activa`: sólo la web tiene cuenta, y el arranque de prueba de la URL no sincroniza nada.
@@ -60,6 +86,7 @@ func preparar(
 	_guardado = guardado
 	_archivo_de_logros = archivo_de_logros
 	_activa = activa
+	_ultima_actividad_registrada = -1
 
 
 func activa() -> bool:
@@ -67,10 +94,21 @@ func activa() -> bool:
 
 
 func hay_sesion() -> bool:
-	return _activa and ArchivoDeSesion.hay_sesion(_sesion.cargar())
+	if not _activa:
+		return false
+	var datos := _sesion.cargar()
+	if not ArchivoDeSesion.hay_sesion(datos):
+		return false
+	if _inactiva(datos):
+		_limpiar_sesion()
+		return false
+	_asegurar_ultima_actividad(datos)
+	return true
 
 
 func email() -> String:
+	if not hay_sesion():
+		return ""
 	var datos := _sesion.cargar()
 	return datos[ArchivoDeSesion.CLAVE_DEL_EMAIL]
 
@@ -113,6 +151,7 @@ func iniciar_sesion(correo: String, codigo: String) -> void:
 	if not _sesion.escribir(datos):
 		sesion_rechazada.emit()
 		return
+	_ultima_actividad_registrada = datos[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD]
 	sesion_iniciada.emit(correo)
 	await _decidir_al_iniciar_sesion()
 
@@ -121,12 +160,13 @@ func iniciar_sesion(correo: String, codigo: String) -> void:
 func cerrar_sesion() -> void:
 	if not _activa:
 		return
-	_sesion.borrar()
+	_limpiar_sesion()
 	sesion_cerrada.emit()
 
 
 ## Borra de la nube el email, la partida y los logros, y deja lo del dispositivo.
 func borrar_la_cuenta() -> void:
+	revisar_vencimiento()
 	if not hay_sesion():
 		return
 	var respuesta := await _pedir_con_acceso(
@@ -135,15 +175,17 @@ func borrar_la_cuenta() -> void:
 	if not respuesta.exitosa():
 		sincronizacion_fallida.emit()
 		return
-	_sesion.borrar()
+	_limpiar_sesion()
 	cuenta_borrada.emit()
 
 
 ## Con la sesión ya iniciada: baja, sube o borra lo que decide `SincronizacionDeLaNube.al_abrir`.
 ## Una decisión de inicio de sesión que quedó sin resolver se repite en vez de decidir de nuevo.
 func al_abrir_el_juego() -> void:
+	revisar_vencimiento()
 	if not hay_sesion():
 		return
+	registrar_actividad(true)
 	if _sesion.cargar()[ArchivoDeSesion.CLAVE_DE_LO_SIN_RESOLVER]:
 		await _decidir_al_iniciar_sesion()
 		return
@@ -159,8 +201,10 @@ func al_abrir_el_juego() -> void:
 
 ## La respuesta a la pregunta de conflicto: la partida local pisa la de la nube, o al revés.
 func resolver_el_conflicto(conservar_la_local: bool) -> void:
+	revisar_vencimiento()
 	if not hay_sesion():
 		return
+	registrar_actividad(true)
 	var lectura := await _leer_la_nube()
 	if not hay_sesion():
 		return
@@ -196,6 +240,51 @@ func subir_los_logros(logros: Logros) -> void:
 		ArchivoDeSesion.CLAVE_DE_LOS_LOGROS_PENDIENTES,
 		func() -> bool: return await _subir_los_logros(logros)
 	)
+
+
+## Registra actividad para reiniciar el reloj de inactividad. Con `forzar = false` respeta el
+## intervalo mínimo entre escrituras para no golpear el almacenamiento en cada evento.
+func registrar_actividad(forzar: bool = false) -> void:
+	if not _activa:
+		return
+	var ahora := int(_ahora.call())
+	if (
+		not forzar
+		and _ultima_actividad_registrada > 0
+		and ahora >= _ultima_actividad_registrada
+		and ahora - _ultima_actividad_registrada < INTERVALO_DE_ACTIVIDAD
+	):
+		return
+	var datos := _sesion.cargar()
+	if not ArchivoDeSesion.hay_sesion(datos):
+		_ultima_actividad_registrada = -1
+		return
+	if _inactiva(datos):
+		_vencer()
+		return
+	var ultima: int = datos[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD]
+	if ultima > 0 and ahora < ultima:
+		_ultima_actividad_registrada = ultima
+		return
+	if not forzar and ultima > 0 and ahora - ultima < INTERVALO_DE_ACTIVIDAD:
+		_ultima_actividad_registrada = ultima
+		return
+	datos[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD] = maxi(0, ahora)
+	if _sesion.escribir(datos):
+		_ultima_actividad_registrada = datos[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD]
+
+
+## Comprueba si la sesión venció por inactividad; si venció, la borra y emite `sesion_cerrada`.
+func revisar_vencimiento() -> void:
+	if not _activa:
+		return
+	var datos := _sesion.cargar()
+	if not ArchivoDeSesion.hay_sesion(datos):
+		return
+	if _inactiva(datos):
+		_vencer()
+		return
+	_asegurar_ultima_actividad(datos)
 
 
 func _decidir_al_iniciar_sesion() -> void:
@@ -383,6 +472,7 @@ func _leer_la_partida(lectura: Lectura, texto: String) -> void:
 ## Los cambios se hacen de a uno: cada uno marca lo suyo como pendiente al encolarse. La marca se
 ## limpia cuando la cola se vacía, y sólo si el último cambio de esa clase salió bien.
 func _encolar(marca: String, operacion: Callable) -> void:
+	revisar_vencimiento()
 	if not hay_sesion():
 		return
 	_marcar({marca: true})
@@ -414,7 +504,11 @@ func _marcar(cambios: Dictionary) -> void:
 		return
 	var datos := _sesion.cargar()
 	datos.merge(cambios, true)
-	_sesion.escribir(datos)
+	var ahora := maxi(0, int(_ahora.call()))
+	var ultima: int = maxi(datos[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD], ahora)
+	datos[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD] = ultima
+	if _sesion.escribir(datos):
+		_ultima_actividad_registrada = ultima
 
 
 ## Un pedido con la sesión del jugador, renovada si hace falta. Sin acceso no hay pedido.
@@ -448,7 +542,7 @@ func _pedir(
 ## jugador sin sesión: sin red o con la nube caída, la sesión y lo pendiente quedan para después.
 func _acceso() -> String:
 	var datos := _sesion.cargar()
-	if not ArchivoDeSesion.hay_sesion(datos):
+	if not _sigue_vigente(datos):
 		return ""
 	var vencimiento: int = datos[ArchivoDeSesion.CLAVE_DEL_VENCIMIENTO]
 	if vencimiento - int(_ahora.call()) > MARGEN_DE_RENOVACION:
@@ -459,13 +553,12 @@ func _acceso() -> String:
 	)
 	# Mientras se renovaba, el jugador pudo cerrar la sesión o cambiar lo pendiente.
 	datos = _sesion.cargar()
-	if not ArchivoDeSesion.hay_sesion(datos):
+	if not _sigue_vigente(datos):
 		return ""
 	var renovada := _sesion_de(respuesta)
 	if renovada.is_empty():
 		if respuesta.rechazada():
-			_sesion.borrar()
-			sesion_cerrada.emit()
+			_vencer()
 		return ""
 	for clave: String in [
 		ArchivoDeSesion.CLAVE_DEL_EMAIL,
@@ -474,8 +567,23 @@ func _acceso() -> String:
 		ArchivoDeSesion.CLAVE_DE_LO_SIN_RESOLVER,
 	]:
 		renovada[clave] = datos[clave]
-	_sesion.escribir(renovada)
+	var ultima: int = maxi(
+		datos[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD],
+		renovada[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD]
+	)
+	renovada[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD] = ultima
+	if _sesion.escribir(renovada):
+		_ultima_actividad_registrada = ultima
 	return renovada[ArchivoDeSesion.CLAVE_DEL_ACCESO]
+
+
+func _sigue_vigente(datos: Dictionary) -> bool:
+	if not ArchivoDeSesion.hay_sesion(datos):
+		return false
+	if _inactiva(datos):
+		_vencer()
+		return false
+	return true
 
 
 ## Lo que el archivo de sesión guarda de la respuesta de la nube, o vacío si no trae una sesión.
@@ -492,6 +600,7 @@ func _sesion_de(respuesta: RespuestaDeLaNube) -> Dictionary:
 	var jugador: Variant = (usuario as Dictionary).get("id")
 	if jugador is not String or not (duracion is float or duracion is int):
 		return {}
+	var ahora := maxi(0, int(_ahora.call()))
 	return (
 		ArchivoDeSesion
 		. sanear(
@@ -499,7 +608,35 @@ func _sesion_de(respuesta: RespuestaDeLaNube) -> Dictionary:
 				ArchivoDeSesion.CLAVE_DEL_JUGADOR: jugador,
 				ArchivoDeSesion.CLAVE_DEL_ACCESO: acceso,
 				ArchivoDeSesion.CLAVE_DE_LA_RENOVACION: renovacion,
-				ArchivoDeSesion.CLAVE_DEL_VENCIMIENTO: int(_ahora.call()) + int(duracion),
+				ArchivoDeSesion.CLAVE_DEL_VENCIMIENTO: ahora + int(duracion),
+				ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD: ahora,
 			}
 		)
 	)
+
+
+func _inactiva(datos: Dictionary) -> bool:
+	var ultima: int = datos[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD]
+	if ultima <= 0:
+		return false
+	return int(_ahora.call()) - ultima >= INACTIVIDAD_MAXIMA
+
+
+func _asegurar_ultima_actividad(datos: Dictionary) -> void:
+	var ultima: int = datos[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD]
+	if ultima > 0:
+		return
+	var ahora := maxi(0, int(_ahora.call()))
+	datos[ArchivoDeSesion.CLAVE_DE_ULTIMA_ACTIVIDAD] = ahora
+	if _sesion.escribir(datos):
+		_ultima_actividad_registrada = ahora
+
+
+func _limpiar_sesion() -> void:
+	_ultima_actividad_registrada = -1
+	_sesion.borrar()
+
+
+func _vencer() -> void:
+	_limpiar_sesion()
+	sesion_cerrada.emit()
