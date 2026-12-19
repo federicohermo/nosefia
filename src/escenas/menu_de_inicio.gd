@@ -29,6 +29,7 @@ const TEXTOS: Dictionary[MenuDeInicio.Opcion, String] = {
 }
 
 const TEXTO_DEL_AVISO := "HAY CAMBIOS SIN SUBIR A LA NUBE"
+const TEXTO_DE_SINCRONIZANDO := "SINCRONIZANDO CON LA NUBE"
 
 ## El frame de Figma pone estas dos en una fila debajo de la columna.
 const EN_LA_FILA: Array[MenuDeInicio.Opcion] = [
@@ -50,6 +51,9 @@ var _guardado := Guardado.new()
 var _menu: MenuDeInicio
 var _nube: TraductorDeLaNube
 var _aviso: Label
+var _puntos: Array[ColorRect] = []
+var _latiendo: bool = false
+var _tiempo_del_latido: float = 0.0
 var _ajuste: AjusteDePreferencias
 var _botones: Dictionary[MenuDeInicio.Opcion, Button] = {}
 
@@ -184,11 +188,19 @@ func _aviso_de_pendientes() -> Label:
 	aviso.position = Vector2(104.0, 900.0)
 	aviso.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_marco.add_child(aviso)
+	var color := aviso.get_theme_color("font_color")
+	for indice: int in range(3):
+		var punto := ColorRect.new()
+		punto.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		punto.color = color
+		punto.hide()
+		aviso.add_child(punto)
+		_puntos.append(punto)
 	return aviso
 
 
 ## Los botones muestran lo que contesta el menú: el texto de la sesión, qué está habilitado, y el
-## aviso de lo que falta subir.
+## aviso de sincronización o de lo que falta subir.
 func _pintar_los_botones() -> void:
 	for opcion: MenuDeInicio.Opcion in _botones:
 		var boton := _botones[opcion]
@@ -196,7 +208,30 @@ func _pintar_los_botones() -> void:
 			_menu.texto_de_la_sesion() if opcion == MenuDeInicio.Opcion.SESION else TEXTOS[opcion]
 		)
 		boton.disabled = not _menu.habilitada(opcion)
-	_aviso.visible = _menu.muestra_el_aviso()
+	var aviso := _menu.aviso()
+	var sincronizando := aviso == MenuDeInicio.Aviso.SINCRONIZANDO
+	if sincronizando and not _latiendo:
+		_tiempo_del_latido = 0.0
+	_latiendo = sincronizando
+	_aviso.visible = aviso != MenuDeInicio.Aviso.NINGUNO
+	_aviso.text = TEXTO_DE_SINCRONIZANDO if sincronizando else TEXTO_DEL_AVISO
+	for punto: ColorRect in _puntos:
+		punto.visible = sincronizando
+	if sincronizando:
+		_latir()
+
+
+## Los puntos van al final del texto del aviso, en coordenadas locales del mismo Label.
+func _latir() -> void:
+	var letra := _aviso.get_theme_font_size("font_size")
+	var fuente := _aviso.get_theme_font("font")
+	var ancho := fuente.get_string_size(_aviso.text, HORIZONTAL_ALIGNMENT_LEFT, -1, letra).x
+	var lado := letra * PantallaDeCarga.LADO_DEL_PUNTO
+	var alto := maxf(_aviso.size.y, fuente.get_height(letra))
+	var renglon := (alto - fuente.get_height(letra)) / 2.0
+	var base := renglon + fuente.get_ascent(letra) - lado
+	var inicio := Vector2(ancho + lado * 0.6, base - lado / 2.0)
+	PantallaDeCarga.hacer_latir(_puntos, inicio, lado, _tiempo_del_latido)
 
 
 func _al_iniciar_la_sesion(_email: String) -> void:
@@ -257,6 +292,9 @@ func _sonar_el_tema() -> void:
 
 
 func _process(delta: float) -> void:
+	if _latiendo:
+		_tiempo_del_latido += delta
+		_latir()
 	if _fundiendo:
 		_pintar_el_fundido()
 		return
