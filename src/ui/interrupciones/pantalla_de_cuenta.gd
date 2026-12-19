@@ -60,6 +60,13 @@ const LARGO_MAXIMO_DEL_CODIGO := 12
 ## En segundos: cuánto tarda la columna en aparecer al cambiar de paso, y la pantalla en irse.
 const DURACION_DE_LA_TRANSICION := 0.2
 
+## Dónde va la columna en apaisado, en píxeles del lienzo. Alta, el teclado del sistema no la
+## tapa. En vertical la declara la escena, debajo del título, y el bloque entero va centrado.
+const COSTADO_DE_LA_COLUMNA := 560.0
+const TECHO_DE_LA_COLUMNA := 300.0
+const TECHO_CON_TECLADO := 140.0
+const ALTO_DE_LA_COLUMNA := 460.0
+
 @export var _marco: Control
 @export var _titulo: Label
 @export var _columna: Control
@@ -118,6 +125,8 @@ func _ready() -> void:
 	_local.pressed.connect(_al_elegir.bind(_local, true))
 	_nube.pressed.connect(_al_elegir.bind(_nube, false))
 	set_process(false)
+	_columna.minimum_size_changed.connect(_centrar_el_bloque)
+	LienzoDeManada.admitir_diseno_tactil(_marco)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
 	_ajustar_al_viewport()
 
@@ -303,6 +312,7 @@ func _pintar() -> void:
 		boton.disabled = esperando
 	if esperando:
 		_en_vuelo.text = _texto_en_vuelo
+	_acomodar_la_columna.call_deferred()
 
 
 func _aparecer() -> void:
@@ -425,4 +435,54 @@ func _al_elegir(boton: Button, conservar_la_local: bool) -> void:
 
 
 func _ajustar_al_viewport() -> void:
-	LienzoDeManada.ajustar(_marco, get_viewport().get_visible_rect().size)
+	var disponible := get_viewport().get_visible_rect().size
+	var letra := LienzoDelTelefono.LETRA_DE_LECTURA
+	var tocable := Vector2(0, LienzoDelTelefono.LADO_TOCABLE)
+	for control: Control in _columna.get_children():
+		var alto := Vector2.ZERO if control is Label else tocable
+		LienzoDeManada.agrandar_al_tacto(control, disponible, alto, letra)
+	LienzoDeManada.agrandar_al_tacto(_volver, disponible, tocable, letra)
+	LienzoDeManada.agrandar_al_tacto(
+		_titulo, disponible, Vector2.ZERO, LienzoDelTelefono.LETRA_DE_TITULO
+	)
+	_acomodar_la_columna()
+
+
+## Mientras se pide el email o el código, la columna sube al jugar con el dedo: el teclado del
+## sistema ocupa la parte de abajo. No depende del foco: apretar el botón se lo quita al campo, y
+## la columna se movería bajo el dedo.
+func _acomodar_la_columna() -> void:
+	var disponible := get_viewport().get_visible_rect().size
+	var vertical := LienzoDelTelefono.con_diseno_tactil(disponible)
+	_mensaje.horizontal_alignment = (
+		HORIZONTAL_ALIGNMENT_LEFT if vertical else HORIZONTAL_ALIGNMENT_CENTER
+	)
+	_cuenta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if vertical else TextServer.AUTOWRAP_OFF
+	MarcoDeMenu.ajustar(_marco, disponible, false)
+	if LienzoDelTelefono.es_apaisada_tactil(disponible):
+		MarcoDeMenu.alojar_volver_en_el_pie(_marco, _volver)
+		_columna.offset_top = MarcoDeMenu.ARRIBA_CON_SOLAPA
+		_columna.offset_bottom = MarcoDeMenu.ARRIBA_CON_SOLAPA
+	if vertical:
+		_centrar_el_bloque()
+		return
+	var techo := TECHO_DE_LA_COLUMNA
+	if _campo.visible and DetectorDeModoDeEntrada.tactil_activo():
+		techo = TECHO_CON_TECLADO
+	_columna.offset_left = COSTADO_DE_LA_COLUMNA
+	_columna.offset_right = -COSTADO_DE_LA_COLUMNA
+	_columna.offset_top = techo
+	_columna.offset_bottom = techo + ALTO_DE_LA_COLUMNA
+
+
+## En vertical, la cuenta es un bloque centrado. Pidiendo el email o el código, sube lo que haga
+## falta para que el campo y el botón principal queden en la mitad de arriba, sobre el teclado.
+func _centrar_el_bloque() -> void:
+	var sobre_el_teclado := 0.0
+	if _campo.visible:
+		sobre_el_teclado = _columna.offset_top + _columna.get_combined_minimum_size().y
+		if _pedir_otro.visible:
+			var separacion := _columna.get_theme_constant(&"separation")
+			sobre_el_teclado -= _pedir_otro.get_combined_minimum_size().y + separacion
+	var disponible := get_viewport().get_visible_rect().size
+	MarcoDeMenu.compactar(_marco, disponible, sobre_el_teclado)

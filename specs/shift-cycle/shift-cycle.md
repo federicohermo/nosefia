@@ -3,7 +3,7 @@ schema_version: 1
 capability_id: CAP-SHF
 status: ratified
 owner: por definir
-provenance: GDD «Ciclo de jornadas»; fichas «Pantalla entre jornadas» y «Particulares de cada jornada»; decisiones de #364, #369, #436, #526, #527, #573, #691 y #693; migración de los specs 001, 007, 011, 016, 027, 031; quejas de la jornada 7 de #759, ficha «Particulares de cada jornada»; la ficha «Caminos narrativos y finales» y la fila «7B» de la lista de pistas e hipótesis, de #790; la sección «Epílogos» de la ficha «Caminos narrativos y finales», leída el 2026-11-05, de #836; cajas del proveedor de #788, filas «Caja de cartón del proveedor» y «Caja de madera» de «Objetos interactuables» leídas el 2026-11-04; hora del celular de #613, decisiones del 2026-10-29, 2026-10-30 y 2026-11-02; pantalla de final con tip y botones de #827, ficha «Pantalla de fin de juego» leída el 2026-11-05; textos de cierre de los finales 4 y 5 de #872, misma ficha leída el 2026-11-06
+provenance: GDD «Ciclo de jornadas»; fichas «Pantalla entre jornadas» y «Particulares de cada jornada»; decisiones de #364, #369, #436, #526, #527, #573, #691 y #693; migración de los specs 001, 007, 011, 016, 027, 031; quejas de la jornada 7 de #759, ficha «Particulares de cada jornada»; la ficha «Caminos narrativos y finales» y la fila «7B» de la lista de pistas e hipótesis, de #790; la sección «Epílogos» de la ficha «Caminos narrativos y finales», leída el 2026-11-05, de #836; cajas del proveedor de #788, filas «Caja de cartón del proveedor» y «Caja de madera» de «Objetos interactuables» leídas el 2026-11-04; hora del celular de #613, decisiones del 2026-10-29, 2026-10-30 y 2026-11-02; pantalla de final con tip y botones de #827, ficha «Pantalla de fin de juego» leída el 2026-11-05; textos de cierre de los finales 4 y 5 de #872, misma ficha leída el 2026-11-06; lectura en vertical de #991, Backlog GJ-107 y decisiones del 2026-12-11
 ---
 
 # Capacidad: el ciclo de la jornada
@@ -391,6 +391,37 @@ resto de lo fijo. Tocarlas NO DEBE sonar. Ninguna es una caja de productos del d
 contar para ordenar las cajas, para la reposición ni para la revisión del depósito.
 
 Dónde queda cada una, su diagonal y que la tapa se vea apoyada son territorio de juicio humano.
+
+### BR-SHF-076 — Con el diseño táctil, las pantallas entre noches y del final entran enteras
+
+MIENTRAS la pantalla usa el diseño táctil ([`player-actions`](../player-actions/player-actions.md),
+BR-PLY-100), las instrucciones del jefe, la persiana de la noche, el
+epílogo y la pantalla de final DEBEN disponer su contenido en vertical: cada texto, foto y botón
+DEBE quedar entero dentro de la pantalla, sin solaparse con otro. SI el contenido de un paso de
+las instrucciones no entra, ENTONCES DEBE desplazarse con el dedo hasta verse entero, y los
+botones DEBEN quedar fijos al pie. Las fotos de las instrucciones DEBEN ir al ancho de la
+columna, una debajo de otra con su leyenda. La persiana y el fondo del epílogo DEBEN cubrir la
+pantalla sin franjas. En una pantalla de 390×844, y en apaisado táctil de 844×390 y de 1180×820, el texto de lectura DEBE medir al menos 16
+píxeles, cada botón DEBE medir al menos 44×44 y nada DEBE quedar debajo de la franja superior
+de los botones táctiles, salvo las instrucciones en apaisado táctil, que se leen antes de jugar, sin
+esos botones, y usan todo el alto del área segura, con el aire de BR-PLY-098 arriba y abajo. Nada de ellas DEBE quedar sobre el botón de pausa, que sigue a la vista. Ninguna DEBE exigir teclado ni clic derecho para avanzar o salir. Las
+instrucciones DEBEN pasarse deslizando con el dedo también en apaisado táctil: hacia la izquierda
+avanza y hacia la derecha vuelve, con el mismo umbral que en vertical; desde la última pantalla no
+avanza y desde la primera no vuelve; un deslizamiento vertical desplaza el texto, si no entra, y no
+cambia de pantalla. En apaisado táctil las instrucciones DEBEN repartirse en dos zonas: a la
+izquierda, en una columna angosta y de arriba a abajo, el retrato del jefe, su nombre, el contador
+y la barra de avance, y el retrato DEBE crecer hasta usar el ancho de la columna o el alto que
+dejan el nombre y el avance; a la derecha, con todo el alto de la pantalla, el texto con letra de lectura y, a su derecha, la foto si
+la hay, que DEBE verse entera, con su proporción y con su leyenda debajo, y que cede ancho al texto
+hasta que el texto y su nota entren sin desplazar, o hasta su mínimo; el texto se desplaza con el dedo si no entra, y «Volver» y «Siguiente» fijos al pie de esa zona. En apaisado
+de escritorio el diseño DEBE ser el de siempre.
+
+### BR-SHF-077 — Girar la pantalla no reinicia estas pantallas
+
+CUANDO la pantalla cambia de orientación, o el modo de entrada cambia, el sistema DEBE reacomodar lo
+que está a la vista sin reiniciarlo: las instrucciones DEBEN seguir en el mismo paso y con el mismo avance de su
+movimiento, la persiana y el epílogo en el mismo punto de su animación, y la pantalla de final
+con el mismo texto. Girar NO DEBE pedir una salida ni una entrada a la noche.
 
 ## Criterios de aceptación
 
@@ -968,6 +999,92 @@ DADO las jornadas 1 a 7 CUANDO cada una pide sus obligatorias ENTONCES sólo la 
 al proveedor, y la nota de tareas de la 6 lo lista como «Hacerle un pedido al proveedor» a
 continuación de las cuatro fijas. DADO dos aperturas seguidas de la 6 ENTONCES el pedido es una
 instancia nueva y sin cumplir.
+
+### AC-SHF-145 — Las instrucciones van en una columna *(verifica BR-SHF-076)*
+
+DADO una pantalla de 390×844 CUANDO se recorre cada paso de las instrucciones de las jornadas 1, 2
+y 3 ENTONCES retrato, contador, botones y la ventana de lectura quedan dentro de la pantalla, sin
+solaparse y fuera de la franja superior; cada foto va al ancho de la columna; arrastrar con el
+dedo lleva hasta el final del paso sin mover los botones; la letra de lectura mide al menos 16
+píxeles; y «Volver» y «Siguiente» miden al menos 44×44 y quedan al pie.
+
+### AC-SHF-146 — La persiana en vertical *(verifica BR-SHF-076)*
+
+DADO una pantalla de 390×844 CUANDO se anuncia la noche ENTONCES la persiana cubre la pantalla y
+la placa «NOCHE N» queda entera y centrada.
+
+### AC-SHF-147 — El epílogo en vertical *(verifica BR-SHF-076)*
+
+DADO una pantalla de 390×844 CUANDO se recorre cada placa de los finales 1, 2, 4 y 5 ENTONCES el
+texto y «SIGUIENTE» quedan dentro de la pantalla, sin solaparse y fuera de la franja superior, la
+letra mide al menos 16 píxeles, el botón mide al menos 44×44 y queda al pie, y el fondo cubre la
+pantalla.
+
+### AC-SHF-148 — La pantalla de final en vertical *(verifica BR-SHF-076)*
+
+DADO una pantalla de 390×844 CUANDO se muestra cada final con pantalla, y el despido con cada tip
+ENTONCES el encabezado, el título, el texto y los dos botones quedan dentro de la pantalla, sin
+solaparse y fuera de la franja superior, el texto mide al menos 16 píxeles, y cada botón mide al
+menos 44×44 y queda al pie.
+
+### AC-SHF-149 — Volver a apaisado deja todo como estaba *(verifica BR-SHF-076, BR-SHF-077)*
+
+DADO las instrucciones, la persiana, una placa de epílogo y la pantalla de final en 1920×1080
+CUANDO la pantalla pasa a 390×844 y vuelve ENTONCES cada elemento queda con la posición, el tamaño
+y la letra que tenía.
+
+### AC-SHF-150 — Girar en medio de una animación no la reinicia *(verifica BR-SHF-077)*
+
+DADO las instrucciones a mitad de un deslizamiento, la persiana a mitad de su subida y el epílogo
+en su segunda placa CUANDO la pantalla pasa a vertical ENTONCES siguen en el mismo paso, con el
+mismo avance y en la misma placa, y ninguna pide de nuevo su salida ni su entrada.
+
+### AC-SHF-160 — Las instrucciones se pasan deslizando en apaisado táctil *(verifica BR-SHF-076)*
+
+DADO las instrucciones con el modo táctil en 844×390, en 915×340 y en 1180×820 CUANDO se recorre
+cada paso de las jornadas 1, 2 y 3 ENTONCES retrato, contador, botones y la ventana de lectura
+quedan dentro de la pantalla, sin solaparse; el retrato, el nombre, el contador
+y la barra de avance quedan en una columna a la izquierda del texto, y el retrato no arranca más
+arriba que el texto, con los botones debajo; la letra de lectura mide al menos 16
+puntos; y «Volver» y «Siguiente» miden al menos 44×44 y quedan al pie. CUANDO se desliza el dedo
+hacia la izquierda, con un recorrido que llega al lado mínimo de lo que se toca, ENTONCES avanza un
+paso, y hacia la derecha vuelve uno. Desde el último paso, deslizar a la izquierda no avanza, y
+desde el primero, deslizar a la derecha no vuelve. Un recorrido corto, o más vertical que
+horizontal, no cambia de paso, y un deslizamiento vertical desplaza el texto del paso cuando no entra.
+
+### AC-SHF-161 — La persiana, el epílogo y el final en apaisado táctil *(verifica BR-SHF-076, BR-SHF-077)*
+
+DADO el modo táctil en 844×390 y en 1180×820 CUANDO se anuncia la noche, se recorre cada placa de
+los finales 1, 2, 4 y 5, y se muestra cada final con pantalla ENTONCES la placa «NOCHE N» queda
+entera y centrada, el texto, el encabezado, el título y los botones quedan dentro de la pantalla,
+sin solaparse y fuera de la franja superior, la letra mide al menos 16 puntos, cada botón mide al
+menos 44×44 y queda al pie, y la persiana y el fondo del epílogo cubren la pantalla. CUANDO el modo
+de entrada cambia a Teclado y mouse ENTONCES cada una vuelve a su diseño de escritorio, en el mismo
+paso, la misma placa y el mismo texto.
+
+### AC-SHF-162 — Las instrucciones usan todo el alto y el retrato llena su columna *(verifica BR-SHF-076)*
+
+DADO las instrucciones con el modo táctil en 915×340 y en 915×412, en un paso cualquiera, ENTONCES
+el bloque va desde el aire de arriba hasta el aire de abajo del área segura, el retrato no pasa del
+ancho de su columna ni pisa el nombre, y mide el ancho de la columna o llega hasta el nombre.
+
+### AC-SHF-163 — Las instrucciones dejan libre el botón de pausa en apaisado táctil *(verifica BR-SHF-076)*
+
+DADO las instrucciones con el modo táctil en 915×340 y en 915×412, en cada paso de la jornada 1,
+ENTONCES ni el retrato, ni el nombre, ni el contador, ni la barra de avance, ni la ventana de
+lectura, ni los botones tocan el lugar del botón de pausa.
+
+### AC-SHF-164 — La foto de cada paso se ve entera en apaisado táctil *(verifica BR-SHF-076)*
+
+DADO las instrucciones con el modo táctil en 915×340 y en 915×412, en cada paso de las jornadas 1,
+2 y 3, ENTONCES cada foto conserva su proporción, no mide más que la ventana de lectura, no pisa
+ningún texto, y la primera se ve entera sin desplazar.
+
+### AC-SHF-165 — La nota de un paso con foto se lee entera en apaisado táctil *(verifica BR-SHF-076)*
+
+DADO las instrucciones con el modo táctil en 915×340 y en 915×412, en cada paso de la jornada 1 con
+foto, ENTONCES la nota del celular queda entera dentro de la ventana de lectura y fuera del fundido
+de su pie, salvo que el texto no entre ni con la foto en su ancho mínimo.
 
 ## No objetivos
 

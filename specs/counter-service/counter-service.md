@@ -3,7 +3,7 @@ schema_version: 1
 capability_id: CAP-CTR
 status: ratified
 owner: por definir
-provenance: GDD «Atención por ventanilla»; fichas «Atención al cliente» y «Diálogos de compradores»; base «Productos y cajas contenedoras»; decisiones de #365, #366, #429, #433, #444 y #694; pedidos fijos y guiones de jornada 2 decididos el 15 de octubre de 2026; migración de los specs 013, 035; ocho jornadas de #526; horarios de Tin y Tia en la jornada 1 y de Fede y Mía en la jornada 2 de «Atención al cliente» del 21 de octubre de 2026 (#605); agenda de compradores de las jornadas 3 a 5 de «Atención al cliente» y textos predeterminados de «Diálogos de compradores» del 21 de octubre de 2026 (#459); diálogos de entrega como subtítulo de GJ-57 (#564); agendas de la noche del corte de luz y de la última noche de «Atención al cliente» del 30 de octubre de 2026, con las decisiones de Mía y de Durextra (#694); ficha «Llamados de atención extra», llamado 3, y GJ-70 sobre soltar un producto en el hueco con un comprador (#521); guiones de Cami, Tin y Tia de las jornadas 3 a 6 de «Diálogos de compradores» del 3 y 4 de noviembre de 2026 (#784); frase del ticket de Tin de «Diálogos de compradores» del 5 de noviembre de 2026 (#825); orden de los compradores de las jornadas 6 y 7 y pedido de Fede de «Atención al cliente» del 6 de noviembre de 2026 (#760)
+provenance: GDD «Atención por ventanilla»; fichas «Atención al cliente» y «Diálogos de compradores»; base «Productos y cajas contenedoras»; decisiones de #365, #366, #429, #433, #444 y #694; pedidos fijos y guiones de jornada 2 decididos el 15 de octubre de 2026; migración de los specs 013, 035; ocho jornadas de #526; horarios de Tin y Tia en la jornada 1 y de Fede y Mía en la jornada 2 de «Atención al cliente» del 21 de octubre de 2026 (#605); agenda de compradores de las jornadas 3 a 5 de «Atención al cliente» y textos predeterminados de «Diálogos de compradores» del 21 de octubre de 2026 (#459); diálogos de entrega como subtítulo de GJ-57 (#564); agendas de la noche del corte de luz y de la última noche de «Atención al cliente» del 30 de octubre de 2026, con las decisiones de Mía y de Durextra (#694); ficha «Llamados de atención extra», llamado 3, y GJ-70 sobre soltar un producto en el hueco con un comprador (#521); guiones de Cami, Tin y Tia de las jornadas 3 a 6 de «Diálogos de compradores» del 3 y 4 de noviembre de 2026 (#784); frase del ticket de Tin de «Diálogos de compradores» del 5 de noviembre de 2026 (#825); orden de los compradores de las jornadas 6 y 7 y pedido de Fede de «Atención al cliente» del 6 de noviembre de 2026 (#760); la ventanilla con el dedo, GJ-107 y decisiones del 11 de diciembre de 2026 (#992)
 ---
 
 # Capacidad: la atención por la ventanilla
@@ -669,6 +669,21 @@ SI no hay un comprador en la ventanilla, ENTONCES soltar un producto en el hueco
 como entrega: DEBE salir al exterior y conservar sus consecuencias vigentes, según
 [`store-cleanup`](../store-cleanup/store-cleanup.md). Los objetos que no son productos —bolsa,
 ticket, pista— NO DEBEN cambiar su comportamiento al soltarse en el hueco, con o sin comprador.
+
+### BR-CTR-055 — Con el dedo, la pista se pide tocándola
+
+MIENTRAS el juego está en modo táctil ([`settings`](../settings/settings.md), BR-CFG-037) y el
+diálogo del comprador está abierto, tocar un fragmento de pista DEBE pedir esa pista, sin que un
+puntero haya pasado antes por encima. Un dedo que baja sobre un fragmento y sube fuera de él NO DEBE
+pedirla. Un toque sobre la ventanilla, dentro o fuera de un fragmento, NO DEBE avanzar el diálogo,
+agarrar, soltar ni entregar. El clic de un mouse conserva BR-CTR-036.
+
+### BR-CTR-056 — Con el dedo, en la ventanilla queda Agarrar/Soltar
+
+MIENTRAS el juego está en modo táctil y la ventanilla está abierta con un comprador hablando, el
+botón **Agarrar/Soltar** ([`player-actions`](../player-actions/player-actions.md), BR-PLY-086) DEBE
+verse sin atenuar y hacer el clic izquierdo: avanzar una entrada (BR-CTR-036). El diálogo NO DEBE
+quedar debajo del botón.
 
 ## Criterios de aceptación
 
@@ -1533,6 +1548,24 @@ unidades, «dos» sin color y el nombre en amarillo; con tres, lo mismo con «tr
 de tres productos distintos CUANDO se consulta recordatorio ENTONCES cada nombre queda en amarillo
 y el subtítulo restante, las comas y la «y» quedan sin color. En el rechazo y en el
 agradecimiento rige lo mismo.
+
+### AC-CTR-187 — La pista se pide con un toque *(verifica BR-CTR-055)*
+
+DADO un diálogo abierto con un fragmento de pista, en modo táctil y sin puntero previo CUANDO se toca
+el fragmento ENTONCES se pide esa pista una vez y el diálogo no avanza. CUANDO un dedo baja sobre el
+fragmento y sube fuera de él ENTONCES no se pide.
+
+### AC-CTR-188 — Un toque suelto no avanza ni entrega *(verifica BR-CTR-055)*
+
+DADO un comprador hablando en modo táctil y algo en la mano CUANDO se toca la ventanilla fuera de un
+fragmento ENTONCES el diálogo sigue en la misma entrada y la mano conserva lo que tiene. CUANDO se
+pulsa con un mouse ENTONCES avanza una entrada.
+
+### AC-CTR-189 — Agarrar/Soltar avanza en la ventanilla *(verifica BR-CTR-056)*
+
+DADO la ventanilla abierta con un comprador hablando, en modo táctil ENTONCES Agarrar/Soltar se ve
+sin atenuar y el diálogo no queda debajo. CUANDO se toca ENTONCES el diálogo avanza una entrada.
+CUANDO el diálogo termina ENTONCES la ventanilla se cierra y vuelven los demás controles.
 
 ## No objetivos
 

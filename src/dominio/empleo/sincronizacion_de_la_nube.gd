@@ -10,11 +10,16 @@ enum Accion { NADA, SUBIR, BAJAR, BORRAR_LA_NUBE, BORRAR_LO_LOCAL, PREGUNTAR }
 enum EstadoDeLaNube { SIN_FILA, FILA_SIN_PARTIDA, FILA_CON_PARTIDA }
 
 
-## Qué hacer en el momento de iniciar sesión.
-static func al_iniciar_sesion(hay_partida_local: bool, nube: EstadoDeLaNube) -> Accion:
+## Qué hacer en el momento de iniciar sesión. Con la misma partida en los dos lados no hay nada que
+## preguntar.
+static func al_iniciar_sesion(
+	hay_partida_local: bool, nube: EstadoDeLaNube, misma_partida_en_ambos: bool = false
+) -> Accion:
 	var nube_con_partida := nube == EstadoDeLaNube.FILA_CON_PARTIDA
 	if hay_partida_local:
-		return Accion.PREGUNTAR if nube_con_partida else Accion.SUBIR
+		if not nube_con_partida:
+			return Accion.SUBIR
+		return Accion.NADA if misma_partida_en_ambos else Accion.PREGUNTAR
 	return Accion.BAJAR if nube_con_partida else Accion.NADA
 
 
@@ -34,3 +39,11 @@ static func al_abrir(hay_pendiente: bool, hay_partida_local: bool, nube: EstadoD
 				return Accion.BORRAR_LO_LOCAL
 		return Accion.BAJAR
 	return Accion.BAJAR if nube_con_partida else Accion.NADA
+
+
+## Dos partidas son la misma cuando coincide todo lo que guardan, sin mirar cuándo se escribieron.
+## Sanear completa lo que falta con su defecto y descarta lo que la partida no guarda.
+static func misma_partida(local: Dictionary, nube: Dictionary) -> bool:
+	if local.is_empty() or nube.is_empty():
+		return false
+	return PartidaSerializada.sanear(local) == PartidaSerializada.sanear(nube)

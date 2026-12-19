@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://src/ui/interrupciones/pantalla_de_controles.gd" id="1_pantalla"]
 [ext_resource type="Theme" path="res://assets/ui/manada/tema.tres" id="2_tema"]
 [ext_resource type="Script" path="res://src/ui/interrupciones/cabecera_con_solapa.gd" id="4_solapa"]
+[ext_resource type="Script" path="res://src/ui/interrupciones/lista_de_menu.gd" id="5_lista"]
 
 [node name="PantallaDeControles" type="CanvasLayer" node_paths=PackedStringArray("_marco", "_titulo", "_filas", "_volver")]
 process_mode = 3
@@ -27,6 +28,12 @@ offset_right = 1920.0
 offset_bottom = 1080.0
 theme = ExtResource("2_tema")
 mouse_filter = 2
+
+[node name="Velo" type="ColorRect" parent="Fondo/Panel"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+color = Color(0.012, 0.035, 0.032, 0.97)
 
 [node name="Cabecera" type="Control" parent="Fondo/Panel" node_paths=PackedStringArray("contenido")]
 layout_mode = 0
@@ -66,6 +73,8 @@ offset_right = 1780.0
 offset_bottom = 955.2
 follow_focus = true
 horizontal_scroll_mode = 0
+scroll_deadzone = 24
+script = ExtResource("5_lista")
 
 [node name="Filas" type="VBoxContainer" parent="Fondo/Panel/Desplazador"]
 layout_mode = 2

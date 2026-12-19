@@ -3,7 +3,7 @@ schema_version: 1
 capability_id: CAP-EMP
 status: ratified
 owner: por definir
-provenance: GDD «Consecuencias» y «Finales»; fichas «1. Ciclo de jornadas y sistema de puntos», «Pantalla entre jornadas» y «Chat con el jefe»; decisiones de #374, decisión del 2026-09-28 de #299, decisiones de #375 y corrección visual solicitada en #398; migración de los specs 002, 016, 017; metadatos temporales de devoluciones de #430; decisiones de #432 sobre el hecho de uso de Poético y de #22 sobre la titularidad del expediente, 2026-10-15; advertencia por Poético y paso a la reflexión de cierre de #436; ocho jornadas de #526; instrucciones por jornada de #527; cuartito de limpieza de #541; puntos de las jornadas de prueba de #572; devolución desde la jornada 4 y cierres de la ficha del 20/10 de #576; mensajes introductorios de la jornada 4 en pantalla, de la ficha «Chat con el jefe» del 2026-10-21; auditoría de la prueba contra las fichas del 2026-10-22; quinto llamado por heladeras abiertas de #550, ficha «Llamados de atención extra» del 2026-10-20 y filas de Reto 5 de «Chat con el jefe» y decisión del 2026-10-26 sobre el texto con P ≥ 4; Tarea 5 con la bolsa tirada por la ventana de #518, decisión del 2026-10-25; espera del celular tras la persiana de #628, ficha «Pantalla entre jornadas»; deslizamiento de las placas de Enrique de #675, ficha «Especificar animaciones» (GJ-69) y decisión del 2026-10-30; siete jornadas, con dos de prueba, de #693; la Tarea 5 del pedido al proveedor, de #691; la curva de la persiana del cierre de #674, ficha «Especificar animaciones» (GJ-69) y decisión del 2026-10-27
+provenance: GDD «Consecuencias» y «Finales»; fichas «1. Ciclo de jornadas y sistema de puntos», «Pantalla entre jornadas» y «Chat con el jefe»; decisiones de #374, decisión del 2026-09-28 de #299, decisiones de #375 y corrección visual solicitada en #398; migración de los specs 002, 016, 017; metadatos temporales de devoluciones de #430; decisiones de #432 sobre el hecho de uso de Poético y de #22 sobre la titularidad del expediente, 2026-10-15; advertencia por Poético y paso a la reflexión de cierre de #436; ocho jornadas de #526; instrucciones por jornada de #527; cuartito de limpieza de #541; puntos de las jornadas de prueba de #572; devolución desde la jornada 4 y cierres de la ficha del 20/10 de #576; mensajes introductorios de la jornada 4 en pantalla, de la ficha «Chat con el jefe» del 2026-10-21; auditoría de la prueba contra las fichas del 2026-10-22; quinto llamado por heladeras abiertas de #550, ficha «Llamados de atención extra» del 2026-10-20 y filas de Reto 5 de «Chat con el jefe» y decisión del 2026-10-26 sobre el texto con P ≥ 4; Tarea 5 con la bolsa tirada por la ventana de #518, decisión del 2026-10-25; espera del celular tras la persiana de #628, ficha «Pantalla entre jornadas»; deslizamiento de las placas de Enrique de #675, ficha «Especificar animaciones» (GJ-69) y decisión del 2026-10-30; siete jornadas, con dos de prueba, de #693; la Tarea 5 del pedido al proveedor, de #691; la curva de la persiana del cierre de #674, ficha «Especificar animaciones» (GJ-69) y decisión del 2026-10-27; lectura en vertical de #991, Backlog GJ-107 y decisiones del 2026-12-11
 ---
 
 # Capacidad: el legajo del empleado
@@ -190,6 +190,11 @@ el sistema DEBE completarlo y arrancar el del gesto nuevo, sin saltear pantallas
 contenidos al terminar. «OK» NO DEBE mover ninguna pantalla: DEBE iniciar de inmediato la salida
 de BR-EMP-024.
 
+En vertical, deslizar el dedo sobre el recuadro del contenido hacia la izquierda DEBE hacer lo
+de «Siguiente», y hacia la derecha lo de «Volver». Sólo cuenta un gesto más horizontal que vertical
+que recorre al menos 44 puntos: el arrastre vertical sigue desplazando el texto. En la última
+pantalla, deslizar hacia la izquierda NO DEBE hacer nada: para terminar hay que elegir «OK».
+
 La navegación y el contador DEBEN permanecer fijos abajo, separados del contenido. «Volver»
 DEBE estar visible y deshabilitado en la primera pantalla. El contador DEBE indicar la pantalla
 actual sobre el total de esa jornada. En la última, «Siguiente» DEBE decir «OK»; retroceder DEBE
@@ -204,7 +209,8 @@ mantener visible el objeto ilustrado. La foto de Intro 11 DEBE acompañar su tex
 y en el chat, aunque su frame de referencia omita esa foto.
 
 Intro 2 e Intro 7 DEBEN mostrar sus dos fotos después del texto y en el orden declarado.
-Provisoriamente, DEBEN ir lado a lado, con igual alto y dentro del ancho del texto, de 1007 px.
+Provisoriamente, en apaisado DEBEN ir lado a lado, con igual alto y dentro del ancho del texto,
+de 1007 px. En vertical van en una columna (BR-SHF-076).
 
 Los textos y las nueve fotos DEBEN conservarse como 23 entradas separadas en el chat de
 Enrique: 11 de la jornada 1, 7 de la 2 y 5 de la 3, contados con el mensaje 1 que elige
@@ -823,6 +829,16 @@ sólo queda la 1. DADO un movimiento a mitad de recorrido CUANDO se pausa 120 se
 reanuda ENTONCES las pantallas conservan su posición durante la pausa y continúan sin saltar al
 final. DADO la última pantalla CUANDO se elige «OK» ENTONCES no hay movimiento de pantallas y
 arranca la salida de BR-EMP-024.
+
+### AC-EMP-120 — Deslizar sobre el texto cambia de pantalla *(verifica BR-EMP-023)*
+
+DADO las instrucciones de la jornada 1 en la pantalla 1, en vertical, CUANDO se desliza sobre el
+recuadro hacia arriba ENTONCES sigue la 1. CUANDO se desliza hacia la izquierda ENTONCES la 2 entra
+desde la derecha, como con «Siguiente». CUANDO se desliza hacia la derecha ENTONCES la 1 entra
+desde la izquierda, como con «Volver», y en la 1 ese gesto no hace nada. DADO un gesto que no llega
+a 44 puntos a lo ancho, o que recorre tanto o más a lo alto, ENTONCES la pantalla no cambia. DADO la
+última pantalla CUANDO se desliza hacia la izquierda ENTONCES sigue la última y las instrucciones
+no terminan.
 
 ### AC-EMP-050 — Todas depende de lo declarado *(verifica BR-EMP-001)*
 
