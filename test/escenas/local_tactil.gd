@@ -71,6 +71,11 @@ func _cuadros(cuantos: int = 2) -> void:
 		await get_tree().process_frame
 
 
+## Los controles que se están yendo terminan de fundirse: lo que ya no se ofrece queda oculto.
+func _asentar_los_fundidos() -> void:
+	_controles.call("_process", ReglasDelJugador.DURACION_DEL_FUNDIDO * 2.0)
+
+
 func _control(nombre: StringName) -> Control:
 	return _controles.get_node("Marco/%s" % nombre)
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://clq6cepgtbvqu"
-path="res://.godot/imported/soltar.svg-335a9aa70f0d98170cd31d8b7785bea3.ctex"
+uid="uid://cbl5ovt44kg2"
+path="res://.godot/imported/puerta.svg-f7de4f42d6c2159a689987f1ce95ec21.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/manada/tactil/soltar.svg"
-dest_files=["res://.godot/imported/soltar.svg-335a9aa70f0d98170cd31d8b7785bea3.ctex"]
+source_file="res://assets/ui/manada/tactil/puerta.svg"
+dest_files=["res://.godot/imported/puerta.svg-f7de4f42d6c2159a689987f1ce95ec21.ctex"]
 
 [params]
 

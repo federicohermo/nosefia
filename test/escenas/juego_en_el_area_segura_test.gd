@@ -52,7 +52,7 @@ func _texto_del_subtitulo(subtitulo: Label) -> Rect2:
 
 
 func test_los_botones_van_dentro_del_area_segura_y_la_pausa_y_el_celular_arriba() -> void:
-	for tamano: Vector2i in Telefono.TAMANOS:
+	for tamano: Vector2i in Telefono.TAMANOS + [TABLET_APAISADA]:
 		await _abrir_en(tamano)
 		var segura := Telefono.area(tamano).grow(0.5)
 		for nombre: StringName in BOTONES:
@@ -74,7 +74,7 @@ func test_los_botones_van_dentro_del_area_segura_y_la_pausa_y_el_celular_arriba(
 
 
 func test_los_avisos_el_subtitulo_y_el_dialogo_no_tapan_los_botones_ni_deslizar() -> void:
-	for tamano: Vector2i in Telefono.TAMANOS:
+	for tamano: Vector2i in Telefono.TAMANOS + [TABLET_APAISADA]:
 		await _abrir_en(tamano)
 		var avisos: PilaDeNotificaciones = _almacen.get_node("Interfaz/PilaDeNotificaciones")
 		var hud: Hud = _almacen.get_node("Interfaz/Hud")

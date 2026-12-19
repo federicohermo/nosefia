@@ -86,6 +86,7 @@ func test_el_joystick_camina_como_el_del_mando_y_vuelve_al_centro() -> void:  # 
 	assert_bool(aro.grow(0.5).encloses(perilla)).is_true()
 	_dedo(0, lejos, false)
 	await _cuadros()
+	_asentar_los_fundidos()
 	assert_bool(_control(ControlesTactiles.JOYSTICK).visible).is_false()
 	assert_bool(_nada_apretado()).is_true()
 
@@ -151,6 +152,65 @@ func test_dos_dedos_y_un_boton_a_la_vez() -> void:  # AC-PLY-223
 	assert_bool(Input.is_action_pressed(ReglasDelJugador.ACCION_ADELANTE)).is_true()
 
 
+## El navegador del teléfono entrega cada dedo que se mueve también como un movimiento del puntero,
+## que no es la copia del motor.
+func _arrastrar_con_el_puntero(indice: int, desde: Vector2, hasta: Vector2) -> void:
+	_arrastrar(indice, desde, hasta)
+	var puntero := InputEventMouseMotion.new()
+	puntero.position = hasta
+	puntero.relative = hasta - desde
+	_entregar(puntero)
+
+
+func test_dos_dedos_con_la_copia_del_navegador() -> void:  # AC-PLY-260
+	await _abrir(M.AUTOMATICO)
+	_dedo(0, _punto_de_la_mirada(), true)
+	_dedo(0, _punto_de_la_mirada(), false)
+	await _cuadros()
+	var centro := _punto_del_joystick()
+	_dedo(0, centro, true)
+	_arrastrar_con_el_puntero(0, centro, centro + Vector2.UP * _radio_del_joystick() * 0.7)
+	var antes := _yaw()
+	var mirada := _punto_de_la_mirada()
+	_dedo(1, mirada, true)
+	_arrastrar_con_el_puntero(1, mirada, mirada + Vector2(60, 0))
+	await _cuadros()
+	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_true()
+	assert_float(_yaw()).is_not_equal(antes)
+	assert_bool(Input.is_action_pressed(ReglasDelJugador.ACCION_ADELANTE)).is_true()
+	var boton := _centro(ControlesTactiles.AGACHARSE)
+	_dedo(2, boton, true)
+	_arrastrar_con_el_puntero(2, boton, boton + Vector2.RIGHT)
+	await _cuadros()
+	assert_bool((_jugador.get("_control") as ControlDelJugador).get("_agachado")).is_true()
+	assert_bool(Input.is_action_pressed(ReglasDelJugador.ACCION_ADELANTE)).is_true()
+	for indice in 3:
+		_dedo(indice, mirada, false)
+	_mover_el_mouse()
+	await _cuadros()
+	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_false()
+
+
+func test_cada_dedo_mide_su_propio_recorrido() -> void:  # AC-PLY-261
+	await _abrir()
+	var mirada := _punto_de_la_mirada()
+	var recorrido := Vector2(20, 0)
+	var antes := _yaw()
+	_deslizar(1, mirada, recorrido)
+	var solo := _giro_desde(antes)
+	assert_float(solo).is_not_equal(0.0)
+	var joystick := _subir(0, 0.5)
+	_dedo(1, mirada, true)
+	antes = _yaw()
+	# El motor web mide el recorrido desde el último dedo que se movió, no desde éste.
+	var arrastre := InputEventScreenDrag.new()
+	arrastre.index = 1
+	arrastre.position = mirada + recorrido
+	arrastre.relative = arrastre.position - joystick
+	_entregar(arrastre)
+	assert_float(_giro_desde(antes)).is_equal_approx(solo, 1e-4)
+
+
 func test_cada_dedo_conserva_su_control() -> void:  # AC-PLY-224
 	await _abrir()
 	await _balde_en_la_mano()
@@ -183,7 +243,7 @@ func test_nada_queda_apretado() -> void:  # AC-PLY-225
 			func() -> void: _dedo(0, _punto_del_joystick(), false, true),
 			func() -> void: pass,
 		],
-		[_mover_el_mouse, func() -> void: pass],
+		[_hacer_clic, func() -> void: pass],
 	]
 	for corte: Array in cortes:
 		_dedo(0, _punto_de_la_mirada(), true)
@@ -200,6 +260,17 @@ func test_nada_queda_apretado() -> void:  # AC-PLY-225
 		assert_bool(_nada_apretado()).is_true()
 		_dedo(0, _punto_de_la_mirada(), false)
 		await _cuadros()
+
+
+## Un mouse de verdad: con un dedo apoyado, moverlo no deja el modo táctil, y hacer clic sí.
+func _hacer_clic() -> void:
+	var clic := InputEventMouseButton.new()
+	clic.button_index = MOUSE_BUTTON_LEFT
+	clic.pressed = true
+	_entregar(clic)
+	clic = clic.duplicate()
+	clic.pressed = false
+	_entregar(clic)
 
 
 func test_agacharse_es_un_toque() -> void:  # AC-PLY-228
@@ -230,20 +301,20 @@ func test_el_joystick_aparece_donde_apoya_el_pulgar() -> void:  # AC-PLY-255
 		_dedo(1, en, false)
 		_dedo(0, en, false)
 		await _cuadros()
+		_asentar_los_fundidos()
 		assert_bool(aro.visible).is_false()
 
 
-## En vertical, Agacharse entra en la mitad izquierda.
+## La pausa es el botón de la mitad izquierda.
 func test_sobre_un_boton_de_la_izquierda_no_nace_el_joystick() -> void:  # AC-PLY-255
 	get_window().size = Vector2i(390, 844)
 	await _abrir()
-	var boton := _rect(_control(ControlesTactiles.AGACHARSE))
-	var en := Vector2(boton.position.x + boton.size.x * 0.1, boton.get_center().y)
+	var en := _centro(ControlesTactiles.SALIDA)
 	assert_float(en.x).is_less(get_window().size.x / 2.0)
 	_dedo(0, en, true)
 	await _cuadros()
 	assert_bool(_control(ControlesTactiles.JOYSTICK).visible).is_false()
-	assert_bool((_jugador.get("_control") as ControlDelJugador).get("_agachado")).is_true()
+	assert_bool(get_tree().paused).is_true()
 
 
 func test_deslizar_se_va_con_el_primer_giro() -> void:  # AC-PLY-256
@@ -262,6 +333,7 @@ func test_deslizar_se_va_con_el_primer_giro() -> void:  # AC-PLY-256
 	assert_bool(pista.is_visible_in_tree()).is_true()
 	_deslizar(0, _punto_de_la_mirada(), recorrido)
 	await _cuadros()
+	_asentar_los_fundidos()
 	assert_bool(pista.visible).is_false()
 	assert_bool(partida.vista_deslizada).is_true()
 

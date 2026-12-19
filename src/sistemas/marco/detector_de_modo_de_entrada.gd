@@ -25,6 +25,8 @@ static var _ultimo_fue_un_toque := false
 var hay_puntero_fino: Callable = _puntero_fino_de_la_web
 
 var _avisado := false
+## El navegador del teléfono entrega cada dedo que se mueve también como un movimiento del puntero,
+## que no es la copia del motor: con un dedo apoyado, ese movimiento no prueba que haya un mouse.
 var _dedos_apoyados: Dictionary[int, bool] = {}
 var _mouse_apoyado := false
 var _reacomodo_pendiente := false
@@ -67,6 +69,7 @@ func aplicar_la_prueba(prueba: PartidaDePrueba) -> void:
 		_avisar()
 
 
+## Sin foco, el levantar del dedo puede no llegar.
 func _notification(que: int) -> void:
 	if que in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
 		_dedos_apoyados.clear()
@@ -128,7 +131,11 @@ func _es_mouse_o_tecla(evento: InputEvent) -> bool:
 	if evento is InputEventMouseButton:
 		return evento.is_pressed() and _hay_mouse()
 	if evento is InputEventMouseMotion:
-		return (evento as InputEventMouseMotion).relative != Vector2.ZERO and _hay_mouse()
+		return (
+			_dedos_apoyados.is_empty()
+			and (evento as InputEventMouseMotion).relative != Vector2.ZERO
+			and _hay_mouse()
+		)
 	if evento is InputEventKey:
 		return evento.is_pressed() and not evento.is_echo() and not _escribiendo()
 	return false
