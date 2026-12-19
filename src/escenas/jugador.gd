@@ -120,6 +120,8 @@ var _util_yaw_valido := 0.0
 var _util_pitch_valido := 0.0
 var _util_posicion_valida := Vector3.ZERO
 var _tiene_pose_valida_del_util := false
+var _nodo_previo_al_agarre: Node3D = null
+var _pose_previa_al_agarre := Transform3D.IDENTITY
 
 ## Lo que el barrido de la caja no ve: lo mismo que excluyen los brazos, que no lo devuelven.
 var _excluidos: Array[RID] = []
@@ -330,6 +332,11 @@ func _interactuar() -> void:
 		# Lo fijo se abre con el mismo clic y no suelta lo que se lleva.
 		_enfocado.call(ReglasDeLosObjetos.METODO_ACCIONAR)
 		return
+	if agarre.manos().sostenido() == null and _enfocado is RigidBody3D:
+		_nodo_previo_al_agarre = _enfocado
+		_pose_previa_al_agarre = _enfocado.global_transform
+	else:
+		_nodo_previo_al_agarre = null
 	agarre.alternar(datos, _enfocado)
 
 
@@ -516,7 +523,9 @@ func _tiene_util_vertical_en_mano() -> bool:
 	return _util_vertical_en_mano() != null
 
 
-func _al_agarrar(_nodo: Node3D) -> void:
+func _al_agarrar(nodo: Node3D) -> void:
+	if nodo != _nodo_previo_al_agarre:
+		_nodo_previo_al_agarre = null
 	if _brazo_de_carga != null:
 		_largo_de_carga = _brazo_de_carga.spring_length
 		if agarre != null and agarre.punto_de_carga != null:
@@ -655,15 +664,173 @@ func _cancelar_agarre_actual() -> void:
 	var nodo := agarre.entregar()
 	if nodo == null:
 		return
-	if nodo.has_method("volver_a_su_lugar"):
-		nodo.call("volver_a_su_lugar")
-	if nodo is CajaDelDeposito:
-		var caja := nodo as RigidBody3D
-		if caja.collision_layer == 0:
-			caja.collision_layer = 1
-		if caja.collision_mask == 0:
-			caja.collision_mask = ReglasDeLosObjetos.MASCARA_DEL_PRODUCTO
-	nodo.reset_physics_interpolation()
+	_devolver_objeto_cancelado(nodo)
+
+
+func _devolver_objeto_cancelado(nodo: Node3D) -> void:
+	var tiene_pose_previa := _nodo_previo_al_agarre == nodo
+	var pose_previa := _pose_previa_al_agarre
+	_nodo_previo_al_agarre = null
+	if not (nodo is RigidBody3D):
+		if nodo.has_method("volver_a_su_lugar"):
+			nodo.call("volver_a_su_lugar")
+		nodo.reset_physics_interpolation()
+		return
+	var cuerpo := nodo as RigidBody3D
+	var padre_origen := cuerpo.get("_padre_de_origen") as Node
+	if padre_origen == null:
+		padre_origen = get_parent()
+	var capa := int(cuerpo.get("_capa_de_origen")) if "_capa_de_origen" in cuerpo else 1
+	var mascara := (
+		int(cuerpo.get("_mascara_de_origen"))
+		if "_mascara_de_origen" in cuerpo
+		else ReglasDeLosObjetos.MASCARA_DEL_PRODUCTO
+	)
+	var congelado_origen := (
+		bool(cuerpo.get("_congelado_de_origen")) if "_congelado_de_origen" in cuerpo else true
+	)
+	var visible_origen := (
+		bool(cuerpo.get("_visible_de_origen")) if "_visible_de_origen" in cuerpo else true
+	)
+	var origen: Transform3D = (
+		cuerpo.call("lugar_de_origen")
+		if cuerpo.has_method("lugar_de_origen")
+		else cuerpo.global_transform
+	)
+	cuerpo.freeze = true
+	cuerpo.linear_velocity = Vector3.ZERO
+	cuerpo.angular_velocity = Vector3.ZERO
+	cuerpo.collision_layer = 0
+	cuerpo.collision_mask = 0
+	cuerpo.top_level = false
+	if padre_origen != null and cuerpo.get_parent() != padre_origen:
+		cuerpo.reparent(padre_origen, false)
+	var ubicacion_valida := (
+		(tiene_pose_previa and _pose_de_cancelacion_valida(cuerpo, pose_previa, mascara))
+		or _pose_de_cancelacion_valida(cuerpo, origen, mascara)
+		or _buscar_pose_libre_para_cancelar(cuerpo, origen, mascara)
+	)
+	if ubicacion_valida:
+		cuerpo.collision_layer = capa
+		cuerpo.collision_mask = mascara
+		cuerpo.visible = visible_origen
+		if cuerpo is CajaDelDeposito:
+			cuerpo.call("quedarse_quieta")
+		else:
+			cuerpo.freeze = congelado_origen
+	else:
+		cuerpo.collision_layer = 0
+		cuerpo.collision_mask = 0
+		cuerpo.freeze = true
+	cuerpo.reset_physics_interpolation()
+
+
+func _pose_de_cancelacion_valida(cuerpo: RigidBody3D, pose: Transform3D, mascara: int) -> bool:
+	cuerpo.global_transform = pose
+	var formas := _formas_de(cuerpo)
+	if formas.is_empty():
+		return false
+	if not _volumen_libre_para_cancelar(cuerpo, formas, mascara, ReglasDeLosObjetos.ROCE):
+		return false
+	var limites := _limites_de(cuerpo, formas)
+	var base_centro := (
+		cuerpo.global_position
+		+ Vector3(limites.get_center().x, limites.position.y, limites.get_center().z)
+	)
+	var espacio := get_world_3d().direct_space_state
+	var rayo := PhysicsRayQueryParameters3D.create(
+		base_centro + Vector3.UP * (ReglasDeLosObjetos.ROCE + 0.05),
+		base_centro + Vector3.DOWN * (ReglasDeLosObjetos.ROCE + 0.05),
+		mascara,
+		[cuerpo.get_rid(), get_rid()]
+	)
+	var apoyo := espacio.intersect_ray(rayo)
+	return (
+		not apoyo.is_empty()
+		and ReglasDeLosObjetos.admite_lo_soltado(apoyo["normal"].y, _datos_de(apoyo["collider"]))
+	)
+
+
+func _volumen_libre_para_cancelar(
+	cuerpo: RigidBody3D, formas: Array[CollisionShape3D], mascara: int, elevacion: float
+) -> bool:
+	var espacio := get_world_3d().direct_space_state
+	var excluidos: Array[RID] = [cuerpo.get_rid()]
+	var mascara_consulta := mascara | ReglasDeLosObjetos.CAPA_DEL_CONTORNO
+	for forma: CollisionShape3D in formas:
+		var consulta := PhysicsShapeQueryParameters3D.new()
+		consulta.shape = forma.shape
+		consulta.transform = forma.global_transform
+		consulta.transform.origin.y += elevacion
+		consulta.collision_mask = mascara_consulta
+		consulta.exclude = excluidos
+		if not espacio.intersect_shape(consulta, 1).is_empty() or _ocupa_una_reserva(forma):
+			return false
+	return true
+
+
+func _buscar_pose_libre_para_cancelar(
+	cuerpo: RigidBody3D, origen: Transform3D, mascara: int
+) -> bool:
+	var formas := _formas_de(cuerpo)
+	if formas.is_empty():
+		return false
+	var antes := cuerpo.global_transform
+	cuerpo.global_basis = _derecho(origen.basis)
+	var limites := _limites_de(cuerpo, formas)
+	var espacio := get_world_3d().direct_space_state
+	var radio_base := (
+		Vector2(limites.size.x, limites.size.z).length() * 0.5 + ReglasDeLosObjetos.ROCE
+	)
+	var paso_radio := maxf(maxf(limites.size.x, limites.size.z) * 0.5, 0.25)
+	var centro_limites := limites.get_center()
+	var excluidos: Array[RID] = [cuerpo.get_rid(), get_rid()]
+	var lados := maxi(ReglasDeLosObjetos.LADOS_ALREDEDOR, 12)
+	for centro: Vector3 in [origen.origin, global_position]:
+		for anillo in range(1, 9):
+			var radio := radio_base + paso_radio * (anillo - 1)
+			var lugares := LugaresDelPiso.alrededor(
+				espacio,
+				centro,
+				frente(),
+				radio,
+				limites.size.y,
+				ReglasDeLosObjetos.CAIDA_HASTA_EL_PISO,
+				lados,
+				mascara,
+				excluidos
+			)
+			for punto: Vector3 in lugares:
+				if not _apoyo_admite_en(espacio, punto, mascara, excluidos):
+					continue
+				cuerpo.global_position = (
+					punto
+					+ Vector3(
+						-centro_limites.x,
+						ReglasDeLosObjetos.ROCE - limites.position.y,
+						-centro_limites.z
+					)
+				)
+				if _volumen_libre_para_cancelar(cuerpo, formas, mascara, 0.0):
+					return true
+	cuerpo.global_transform = antes
+	return false
+
+
+func _apoyo_admite_en(
+	espacio: PhysicsDirectSpaceState3D, punto: Vector3, mascara: int, excluidos: Array[RID]
+) -> bool:
+	var consulta := PhysicsRayQueryParameters3D.create(
+		punto + Vector3.UP * (ReglasDeLosObjetos.ROCE + 0.02),
+		punto - Vector3.UP * (ReglasDeLosObjetos.ROCE + 0.02),
+		mascara,
+		excluidos
+	)
+	var apoyo := espacio.intersect_ray(consulta)
+	return (
+		not apoyo.is_empty()
+		and ReglasDeLosObjetos.admite_lo_soltado(apoyo["normal"].y, _datos_de(apoyo["collider"]))
+	)
 
 
 func _acomodar_util_en_vista_actual(delta: float = -1.0) -> bool:
@@ -1526,6 +1693,8 @@ func _al_terminar_de_examinar() -> void:
 ## Es cableado —quién es «el mundo» sólo lo sabe la escena— y por eso `Agarre` deja el objeto en
 ## el punto y avisa, en vez de salir a buscar dónde ponerlo.
 func _devolver_al_mundo(nodo: Node3D) -> void:
+	if nodo == _nodo_previo_al_agarre:
+		_nodo_previo_al_agarre = null
 	if nodo == _util_en_mano:
 		_limpiar_pose_valida_del_util()
 	var mundo := get_parent()

@@ -74,6 +74,12 @@ func _avanzar_manos(jugador: CharacterBody3D, pasos: int = 1) -> void:
 		jugador.call("_acomodar_la_caja", DELTA)
 
 
+func _avanzar_fisica_del_juego(jugador: CharacterBody3D, pasos: int = 1) -> void:
+	for _i in pasos:
+		jugador.call("_acomodar_la_caja", DELTA)
+		jugador.call("_acomodar_las_manos", DELTA)
+
+
 func _limpiar_manos(jugador: CharacterBody3D) -> void:
 	var agarre: Agarre = jugador.get("agarre")
 	if agarre.manos().sostenido() != null:
@@ -474,6 +480,143 @@ func test_caja_sin_pose_inicial_no_activa_forma_y_cancela_agarre() -> void:
 	agarre.objeto_soltado.disconnect(al_soltar)
 
 
+func _buscar_cajas_visibles(almacen: Node3D, cantidad: int) -> Array[RigidBody3D]:
+	var cajas: Array[RigidBody3D] = []
+	for hijo in almacen.get_node("Objetos").get_children():
+		if (
+			hijo is RigidBody3D
+			and hijo.name.begins_with("CajaDe")
+			and hijo.visible
+			and hijo.collision_layer > 0
+		):
+			cajas.append(hijo)
+			if cajas.size() >= cantidad:
+				return cajas
+	(
+		assert_int(cajas.size())
+		. override_failure_message("Faltan cajas visibles en el depósito")
+		. is_greater_equal(cantidad)
+	)
+	return cajas
+
+
+func _verificar_objeto_libre_y_apoyado(
+	objeto: RigidBody3D, jugador: CharacterBody3D, pos_origen: Vector3, etiqueta: String
+) -> void:
+	(
+		assert_bool(objeto.global_position.is_equal_approx(pos_origen))
+		. override_failure_message("%s volvió al origen ocupado en %s" % [objeto.name, etiqueta])
+		. is_false()
+	)
+	assert_int(objeto.collision_layer).is_greater(0)
+	assert_int(objeto.collision_mask).is_greater(0)
+	var espacio := jugador.get_world_3d().direct_space_state
+	var formas: Array[CollisionShape3D] = jugador.call("_formas_de", objeto)
+	assert_array(formas).is_not_empty()
+	for forma: CollisionShape3D in formas:
+		var consulta := PhysicsShapeQueryParameters3D.new()
+		consulta.shape = forma.shape
+		consulta.transform = forma.global_transform
+		consulta.collision_mask = objeto.collision_mask | ReglasDeLosObjetos.CAPA_DEL_CONTORNO
+		consulta.exclude = [objeto.get_rid()]
+		(
+			assert_array(espacio.intersect_shape(consulta, 1))
+			. override_failure_message("%s quedó solapado en %s" % [objeto.name, etiqueta])
+			. is_empty()
+		)
+	var limites: AABB = jugador.call("_limites_de", objeto, formas)
+	var base_centro := (
+		objeto.global_position
+		+ Vector3(limites.get_center().x, limites.position.y, limites.get_center().z)
+	)
+	var rayo := PhysicsRayQueryParameters3D.create(
+		base_centro + Vector3.UP * 0.05,
+		base_centro + Vector3.DOWN * 0.05,
+		objeto.collision_mask,
+		[objeto.get_rid(), jugador.get_rid()]
+	)
+	var apoyo := espacio.intersect_ray(rayo)
+	(
+		assert_bool(apoyo.is_empty())
+		. override_failure_message("%s quedó sin apoyo en %s" % [objeto.name, etiqueta])
+		. is_false()
+	)
+	(
+		assert_bool(
+			ReglasDeLosObjetos.admite_lo_soltado(
+				apoyo["normal"].y, jugador.call("_datos_de", apoyo["collider"])
+			)
+		)
+		. is_true()
+	)
+
+
+func test_cancelacion_con_origen_ocupado_reubica_con_apoyo_sin_solapar() -> void:
+	var almacen := await _armar_almacen()
+	var jugador: CharacterBody3D = almacen.get_node("Jugador")
+	var agarre: Agarre = jugador.get("agarre")
+	var forma_caja: CollisionShape3D = jugador.get_node("FormaDeLaCaja")
+	jugador.set_physics_process(false)
+	jugador.set_process(false)
+	var encierro := Vector3(52.0, 0.0, 52.0)
+	_agregar_pared(encierro + Vector3(0.0, -0.1, 0.0), Vector3(8.0, 0.2, 8.0))
+	_agregar_pared(encierro + Vector3(-0.35, 1.5, 0.0), Vector3(0.2, 3.0, 2.0))
+	_agregar_pared(encierro + Vector3(0.35, 1.5, 0.0), Vector3(0.2, 3.0, 2.0))
+	_agregar_pared(encierro + Vector3(0.0, 1.5, -0.35), Vector3(2.0, 3.0, 0.2))
+	_agregar_pared(encierro + Vector3(0.0, 1.5, 0.35), Vector3(2.0, 3.0, 0.2))
+	jugador.ubicar(Transform3D(Basis.IDENTITY, encierro))
+
+	var cajas := _buscar_cajas_visibles(almacen, 2)
+	var caja := cajas[0]
+	var bloqueadora := cajas[1]
+	var padre_caja := caja.get_parent()
+	var pose_origen_caja := caja.global_transform
+	caja.global_position = pose_origen_caja.origin + Vector3(0.0, 0.0, 1.0)
+	bloqueadora.global_transform = pose_origen_caja
+	bloqueadora.call("quedarse_quieta")
+
+	var bidon: RigidBody3D = almacen.get_node("Objetos/JabonAzul")
+	var padre_bidon := bidon.get_parent()
+	var pos_origen_bidon := bidon.global_position
+	_agregar_pared(pos_origen_bidon, Vector3(0.48, 0.72, 0.48))
+	await get_tree().physics_frame
+
+	var eventos := [0, 0]
+	var al_agarrar := func(_n: Node3D) -> void: eventos[0] += 1
+	var al_soltar := func(_n: Node3D) -> void: eventos[1] += 1
+	agarre.objeto_agarrado.connect(al_agarrar)
+	agarre.objeto_soltado.connect(al_soltar)
+
+	eventos[0] = 0
+	eventos[1] = 0
+	assert_bool(agarre.pedir_agarrar(caja.get("datos"), caja)).is_true()
+	jugador.ocupar_el_frente(true)
+	assert_bool(forma_caja.disabled).is_true()
+	assert_object(agarre.manos().sostenido()).is_null()
+	assert_object(agarre.cuerpo_sostenido()).is_null()
+	assert_int(eventos[0]).is_equal(1)
+	assert_int(eventos[1]).is_equal(0)
+	assert_object(caja.get_parent()).is_same(padre_caja)
+	assert_bool(caja.top_level).is_false()
+	_verificar_objeto_libre_y_apoyado(caja, jugador, pose_origen_caja.origin, "caja origen ocupado")
+
+	eventos[0] = 0
+	eventos[1] = 0
+	assert_bool(agarre.pedir_agarrar(bidon.get("datos"), bidon)).is_true()
+	jugador.ocupar_el_frente(true)
+	assert_bool(forma_caja.disabled).is_true()
+	assert_object(agarre.manos().sostenido()).is_null()
+	assert_object(agarre.cuerpo_sostenido()).is_null()
+	assert_int(eventos[0]).is_equal(1)
+	assert_int(eventos[1]).is_equal(0)
+	assert_object(bidon.get_parent()).is_same(padre_bidon)
+	assert_bool(bidon.top_level).is_false()
+	_verificar_objeto_libre_y_apoyado(bidon, jugador, pos_origen_bidon, "bidón origen ocupado")
+
+	agarre.objeto_agarrado.disconnect(al_agarrar)
+	agarre.objeto_soltado.disconnect(al_soltar)
+
+
 func test_bidon_en_pasillo_estrecho_valida_caja_y_util_en_misma_vista() -> void:
 	var almacen := await _armar_almacen()
 	var jugador: CharacterBody3D = almacen.get_node("Jugador")
@@ -491,8 +634,39 @@ func test_bidon_en_pasillo_estrecho_valida_caja_y_util_en_misma_vista() -> void:
 	await get_tree().physics_frame
 
 	var bidon: RigidBody3D = almacen.get_node("Objetos/JabonAzul")
+	# Orden real del juego (_acomodar_la_caja antes de _acomodar_las_manos) sin borrar la pose.
 	assert_bool(agarre.pedir_agarrar(bidon.get("datos"), bidon)).is_true()
-	# Reproduce el orden crítico: el útil se acomoda primero para 45° y luego la caja limita el yaw.
+	_orientar_vista(jugador, deg_to_rad(45.0), 0.0)
+	_avanzar_fisica_del_juego(jugador, 1)
+	assert_object(agarre.manos().sostenido()).is_not_null()
+	_verificar_caja_libre(jugador, "bidón orden real tras giro a 45°")
+	assert_float(absf(giro.rotation.y)).is_less(deg_to_rad(44.0))
+	assert_bool(bidon.call("cabe_delante_de_la_camara", camara)).is_true()
+	assert_bool(jugador.call("_cabe_el_util", bidon)).is_true()
+	assert_float(bidon.global_basis.y.dot(Vector3.UP)).is_greater(0.999)
+
+	# Orden real al agarrar directamente a 45° dentro del pasillo estrecho, sin borrar la pose.
+	_limpiar_manos(jugador)
+	jugador.ubicar(Transform3D(Basis.IDENTITY, origen))
+	_orientar_vista(jugador, deg_to_rad(45.0), 0.0)
+	await get_tree().physics_frame
+	assert_bool(agarre.pedir_agarrar(bidon.get("datos"), bidon)).is_true()
+	assert_object(agarre.manos().sostenido()).is_not_null()
+	_verificar_caja_libre(jugador, "bidón orden real agarrado directo a 45° en pasillo")
+	assert_bool(bidon.call("cabe_delante_de_la_camara", camara)).is_true()
+	assert_bool(jugador.call("_cabe_el_util", bidon)).is_true()
+	_avanzar_fisica_del_juego(jugador, 1)
+	_verificar_caja_libre(jugador, "bidón orden real tras paso a 45° en pasillo")
+	assert_bool(bidon.call("cabe_delante_de_la_camara", camara)).is_true()
+	assert_bool(jugador.call("_cabe_el_util", bidon)).is_true()
+	assert_float(bidon.global_basis.y.dot(Vector3.UP)).is_greater(0.999)
+
+	# Caso adicional con orden inverso: el útil se acomoda primero y luego la caja limita el yaw.
+	_limpiar_manos(jugador)
+	jugador.ubicar(Transform3D(Basis.IDENTITY, origen))
+	_orientar_vista(jugador, 0.0, 0.0)
+	await get_tree().physics_frame
+	assert_bool(agarre.pedir_agarrar(bidon.get("datos"), bidon)).is_true()
 	bidon.set("_tiene_pose_en_mano", false)
 	_orientar_vista(jugador, deg_to_rad(45.0), 0.0)
 	_avanzar_manos(jugador, 1)
@@ -503,7 +677,7 @@ func test_bidon_en_pasillo_estrecho_valida_caja_y_util_en_misma_vista() -> void:
 	assert_bool(jugador.call("_cabe_el_util", bidon)).is_true()
 	assert_float(bidon.global_basis.y.dot(Vector3.UP)).is_greater(0.999)
 
-	# También al agarrar directamente a 45° dentro del pasillo estrecho.
+	# También en orden inverso al agarrar directamente a 45° dentro del pasillo estrecho.
 	_limpiar_manos(jugador)
 	jugador.ubicar(Transform3D(Basis.IDENTITY, origen))
 	_orientar_vista(jugador, deg_to_rad(45.0), 0.0)
