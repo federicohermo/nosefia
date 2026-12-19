@@ -2,7 +2,7 @@
 class_name UnidadDeProducto
 extends ObjetoDelAlmacen
 
-const SEGUNDOS_CALIENTE_PARA_CORTARSE := 35.0
+const SEGUNDOS_CALIENTE_PARA_CORTARSE := 150.0
 
 var producto: Producto
 ## Si salió directo de una caja del depósito (temperatura ambiente) en vez de la heladera/góndola.

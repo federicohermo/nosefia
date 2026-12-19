@@ -1361,6 +1361,7 @@ func _levanta_una_pista(datos: ObjetoDelAlmacen) -> bool:
 
 
 func _al_tirar_un_objeto(nodo: Node3D) -> void:
+	_reposicion_manual.quitar_del_piso(nodo)
 	var datos: ObjetoDelAlmacen = nodo.get("datos")
 	if not ReglasDelCierre.esta_eximido(datos, _levanta_una_pista(datos)):
 		_partida.anotar_llamado(Partida.Llamado.OBJETO_TIRADO)
@@ -1810,6 +1811,7 @@ func _avanzar_temperaturas_de_unidades(delta: float) -> void:
 		elif en_heladera_rota:
 			ritmo = 0.30
 		if unidad.avanzar_temperatura(paso, objetivo, ritmo):
+			_reposicion_manual.marcar_vencido_visual(nodo)
 			_hud.pensar("La Mayonchis pasó demasiado tiempo caliente… se cortó.")
 
 
