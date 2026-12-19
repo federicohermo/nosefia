@@ -3,7 +3,7 @@ schema_version: 1
 capability_id: CAP-INV
 status: draft
 owner: por definir
-provenance: GDD «Investigación» y «La computadora»; ficha «Interfaces virtuales durante la jornada» y decisiones de #373, #375 y #376; migración de los specs 006, 009, 018; fichas Chat con el jefe, Chat con compañera y 2A revisadas el 2026-10-15; decisiones de #430; «Sistema de investigación», fichas 2A/2B/2P y decisiones de #22 del 2026-10-15; decisión del usuario del 2026-10-18 de usar la captura del mensaje de Yasmín como foto de 2A; decisión del usuario del 2026-10-17 de retirar las notas de la computadora y usar el diseño del registro de productos; ficha «Pantalla entre jornadas», reflexión de jornada 1, encabezado de jornada 2 y decisiones de #436; decisiones del usuario del 2026-10-18 sobre el recorrido lateral, la elección sin límite de tiempo, la reanudación del cierre y la espera de 1 segundo; ocho jornadas de #526; instrucciones por jornada de #527; la colilla sólo en su jornada, de #536; ficha Chat con compañera, jornada 5, de #458; ficha «Caminos narrativos y finales» y cuadro de pistas e hipótesis de #766 y la ficha «5B» de la lista de pistas e hipótesis y decisiones del usuario del 2026-10-30 sobre su foto y su texto, de #731; la fila «6C» de la lista de pistas e hipótesis, la ficha «Caminos narrativos y finales» y decisiones del usuario del 2026-11-03 sobre Yasmín y la textura de la nota, de #741; encabezado de la jornada 5 y ficha «5P» de la lista de pistas e hipótesis y decisión del usuario del 2026-11-04 sobre la 5L, de #740; quejas de la jornada 7, captura de la transferencia y pantalla conjunta de #759, ficha «Particulares de cada jornada» y comentario de Notion del 2026-11-04; ficha «Especificar animaciones», el chat que entra y sale deslizándose, de #627; GJ-62, el chat que abre en el primer mensaje sin leer, de #568; encabezado de la jornada 6 y fichas «6P» y «6L» de la lista de pistas e hipótesis, de #742; la fila «5A» de la lista de pistas e hipótesis y el mensaje de Cami de «Diálogos de compradores», de #785; la fila «6B» de la lista de pistas e hipótesis y la fila «Documento impreso» de «Objetos interactuables», de #789; la fila «7B» de la lista de pistas e hipótesis, la fila «Palanca» de «Objetos interactuables» y la ficha «Caminos narrativos y finales», de #790; la fila «7C» de la lista de pistas e hipótesis, la fila «Llave» de «Objetos interactuables» y la ficha «Caminos narrativos y finales», de #810; el círculo de mensajes nuevos y la vibración del ícono del HUD, ficha «Interfaces virtuales durante la jornada», de #662; hora y wifi de la barra de estado del celular de #613, frames «Estado celular / Hora y wifi» de Manada — UI; el chat de Hernán y el pedido al proveedor, de #691; la fila «6A» de la lista de pistas e hipótesis y el mensaje de Hernán de «Chat con proveedor (Hernán)», de #811; GJ-79, el chat de notas desde la jornada 4, de #828; el celular con el dedo y en vertical, de #993, Backlog GJ-107 y decisiones del 2026-12-11 y 2026-12-12
+provenance: GDD «Investigación» y «La computadora»; ficha «Interfaces virtuales durante la jornada» y decisiones de #373, #375 y #376; migración de los specs 006, 009, 018; fichas Chat con el jefe, Chat con compañera y 2A revisadas el 2026-10-15; decisiones de #430; «Sistema de investigación», fichas 2A/2B/2P y decisiones de #22 del 2026-10-15; decisión del usuario del 2026-10-18 de usar la captura del mensaje de Yasmín como foto de 2A; decisión del usuario del 2026-10-17 de retirar las notas de la computadora y usar el diseño del registro de productos; ficha «Pantalla entre jornadas», reflexión de jornada 1, encabezado de jornada 2 y decisiones de #436; decisiones del usuario del 2026-10-18 sobre el recorrido lateral, la elección sin límite de tiempo, la reanudación del cierre y la espera de 1 segundo; ocho jornadas de #526; instrucciones por jornada de #527; la colilla sólo en su jornada, de #536; ficha Chat con compañera, jornada 5, de #458; ficha «Caminos narrativos y finales» y cuadro de pistas e hipótesis de #766 y la ficha «5B» de la lista de pistas e hipótesis y decisiones del usuario del 2026-10-30 sobre su foto y su texto, de #731; la fila «6C» de la lista de pistas e hipótesis, la ficha «Caminos narrativos y finales» y decisiones del usuario del 2026-11-03 sobre Yasmín y la textura de la nota, de #741; encabezado de la jornada 5 y ficha «5P» de la lista de pistas e hipótesis y decisión del usuario del 2026-11-04 sobre la 5L, de #740; quejas de la jornada 7, captura de la transferencia y pantalla conjunta de #759, ficha «Particulares de cada jornada» y comentario de Notion del 2026-11-04; ficha «Especificar animaciones», el chat que entra y sale deslizándose, de #627; GJ-62, el chat que abre en el primer mensaje sin leer, de #568; encabezado de la jornada 6 y fichas «6P» y «6L» de la lista de pistas e hipótesis, de #742; la fila «5A» de la lista de pistas e hipótesis y el mensaje de Cami de «Diálogos de compradores», de #785; la fila «6B» de la lista de pistas e hipótesis y la fila «Documento impreso» de «Objetos interactuables», de #789; la fila «7B» de la lista de pistas e hipótesis, la fila «Palanca» de «Objetos interactuables» y la ficha «Caminos narrativos y finales», de #790; la fila «7C» de la lista de pistas e hipótesis, la fila «Llave» de «Objetos interactuables» y la ficha «Caminos narrativos y finales», de #810; el círculo de mensajes nuevos y la vibración del ícono del HUD, ficha «Interfaces virtuales durante la jornada», de #662; hora y wifi de la barra de estado del celular de #613, frames «Estado celular / Hora y wifi» de Manada — UI; el chat de Hernán y el pedido al proveedor, de #691; la fila «6A» de la lista de pistas e hipótesis y el mensaje de Hernán de «Chat con proveedor (Hernán)», de #811; GJ-79, el chat de notas desde la jornada 4, de #828; lectura en vertical de #991, Backlog GJ-107 y decisiones del 2026-12-11; el celular con el dedo y en vertical, de #993, Backlog GJ-107 y decisiones del 2026-12-11 y 2026-12-12
 ---
 
 # Capacidad: la investigación
@@ -1150,6 +1150,18 @@ hacerle el pedido al proveedor. Fijate en las cajas del depósito qué productos
 mandale un mensaje para que nos los reponga. Ahí te mandé su contacto.». Ampliar la foto DEBE
 usar ese texto como adjunto (BR-INV-025). Las jornadas 1 a 5 NO DEBEN mostrar esos mensajes, y
 retomar una partida en la jornada 6 DEBE mostrarlos una sola vez, sin leer (BR-INV-023).
+
+### BR-INV-181 — En vertical la reflexión de cierre entra entera
+
+MIENTRAS la pantalla está en vertical, el encabezado, el recuadro con su texto, la flecha, los
+puntos y los botones de la reflexión de cierre DEBEN acomodarse en una columna dentro de la
+pantalla, sin solaparse, con los botones al pie. El texto de cada hipótesis y de cada reflexión
+DEBE entrar entero, y la letra NO DEBE depender de su largo. Como el recuadro tapa el celular,
+un botón DEBE mostrar las notas y, con las notas a la vista, ese mismo botón DEBE volver a la
+misma opción. Mostrar las notas NO DEBE elegir ni navegar. En una pantalla de 390×844 el
+texto DEBE medir al menos 16 píxeles, cada botón DEBE medir al menos 44×44 y nada DEBE quedar
+debajo de la franja superior de los botones táctiles. CUANDO la pantalla cambia de orientación, DEBE seguir el mismo texto o la misma opción, y
+NO DEBE elegir ni agregar notas.
 
 ## Criterios de aceptación
 
@@ -2468,6 +2480,25 @@ descuenta.
 DADO el celular abierto con wifi CUANDO el router deja de dar wifi ENTONCES se ve el ícono de sin
 conexión en el lugar del de conectado, que deja de verse, y la hora de la barra es la misma. CUANDO
 vuelve el wifi ENTONCES se ve el de conectado y no el de sin conexión.
+
+### AC-INV-231 — El texto más largo entra en vertical *(verifica BR-INV-181)*
+
+DADO una pantalla de 390×844 CUANDO se muestra cada hipótesis del caso, con «Anterior» y
+«Siguiente», y cada texto de la reflexión de la jornada 3 ENTONCES el encabezado, el texto y los
+botones quedan dentro de la pantalla, sin solaparse y fuera de la franja superior, la letra es la
+misma en todos y mide al menos 16 píxeles, y cada botón mide al menos 44×44 y la acción queda al
+pie.
+
+### AC-INV-232 — Girar no mueve la elección *(verifica BR-INV-181)*
+
+DADO la segunda opción mostrada en 1920×1080 CUANDO la pantalla pasa a 390×844 y vuelve ENTONCES
+sigue la segunda opción, no se pidió elegir ni navegar, y el recuadro queda como antes.
+
+### AC-INV-233 — Las notas no eligen *(verifica BR-INV-181)*
+
+DADO la segunda opción mostrada en 390×844 CUANDO se pulsa el botón de las notas ENTONCES el texto
+se oculta, ese botón es el único a la vista y no se pide elegir ni navegar; CUANDO se lo pulsa de
+nuevo ENTONCES sigue la segunda opción.
 
 ## No objetivos
 

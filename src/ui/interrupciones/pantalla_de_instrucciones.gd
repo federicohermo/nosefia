@@ -26,6 +26,31 @@ const TAMANO_DEL_TICKET := Vector2(109, 186)
 const FOTO_DEL_LECTOR := "J1_Foto04"
 const ALTO_DEL_BLOQUE_EN_PAR := 233.0
 const ANCHO_DE_LA_LEYENDA := 350.0
+const Lectura := preload("res://src/ui/interrupciones/lectura_con_arrastre.gd")
+## El diseño vertical, sobre el lienzo de 1080 de ancho. Arriba queda libre la franja de los
+## botones táctiles.
+const MARGEN := 44.0
+const ALTO_DEL_BOTON := 144.0
+const ANCHO_DE_VOLVER := 300.0
+const ARRIBA_DEL_RETRATO := 250.0
+## En vertical el retrato muestra el busto: el escritorio queda abajo, fuera del recorte.
+const ALTO_DEL_BUSTO := 640.0
+const ESCALA_DEL_RETRATO_EN_VERTICAL := 0.42
+const LETRA_DE_BOTON_EN_VERTICAL := 54
+const LETRA_DEL_NOMBRE_EN_VERTICAL := 60
+const ALTO_DEL_PROGRESO := 14.0
+const SEPARACION_DEL_PROGRESO := 12.0
+const COLOR_DEL_BORDE := Color("c8c8c8")
+const COLOR_DEL_GLOBO := Color("1f1e1e")
+## El tono medio de la persiana, para fundir el pie de la lectura sobre ella.
+const COLOR_DE_LA_PERSIANA := Color("3a3a3a")
+const RELLENO_DEL_GLOBO := 36.0
+const ESCALA_DE_LA_CAJA_EN_VERTICAL := 1.6
+const LETRA_DEL_TEXTO := 40
+const LETRA_DE_LA_LEYENDA := 30
+const LETRA_EN_VERTICAL := 48
+## Lo que miden el borde de una foto, de los dos lados.
+const BORDE_DE_LA_FOTO := 12.0
 ## Cada foto lleva su leyenda; la pantalla en que cae depende de la jornada.
 const FOTOS := {
 	"J1_FotoReloj": {"titulo": "Reloj", "sector": "Sector de ventas"},
@@ -65,6 +90,9 @@ const FOTOS := {
 @export var _retrato: Control
 @export var _enrique: AnimatedSprite2D
 @export var _fondo: TextureRect
+@export var _panel_de_mensajes: Control
+@export var _pie: Label
+@export var _nombre_del_jefe: Label
 
 var _etapa: Etapa = Etapa.OCULTA
 var _avance_al_salir: float = 1.0
@@ -76,7 +104,7 @@ var _ultimo: int = 0
 ## la partida tarda, y con el tiempo entero la entrada se iba de un salto.
 var _transcurrido: int = 0
 var _avance: float = 0.0
-var _recuadro: Control
+var _recuadro: Lectura
 ## Guarda la placa que sale mientras la nueva entra.
 var _saliente: Control
 var _deslizando: bool = false
@@ -84,6 +112,12 @@ var _deslizando: bool = false
 var _sentido: int = 1
 var _transcurrido_del_deslizamiento: int = 0
 var _numeracion: String = ""
+var _vertical: bool = false
+var _nota_del_celular: String
+## Dónde va cada control en apaisado y con qué letra, que es como lo trae la escena.
+var _lugares_apaisados: Dictionary[Control, Rect2] = {}
+var _progreso: Control
+var _letras_apaisadas: Dictionary[Control, int] = {}
 
 
 func _ready() -> void:
@@ -93,6 +127,14 @@ func _ready() -> void:
 	_volver.text = TEXTO_DE_VOLVER
 	_volver.pressed.connect(_al_volver)
 	_siguiente.pressed.connect(_al_avanzar)
+	_nota_del_celular = _pie.text
+	_progreso = Control.new()
+	_progreso.draw.connect(_dibujar_el_progreso)
+	_progreso.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_progreso.visible = false
+	_marco.add_child(_progreso)
+	_recordar_el_apaisado()
+	LienzoDeManada.admitir_vertical(_marco)
 	get_viewport().size_changed.connect(_ajustar)
 	_ajustar()
 
@@ -177,11 +219,38 @@ func _pintar(sentido: int = 0) -> void:
 			anterior.queue_free()
 		else:
 			anterior.reparent(_saliente, false)
+	_saliente.position.y = _contenido.position.y
+	_recuadro.volver_al_inicio()
 	var numero := _instrucciones.paso_actual()
-	var paso: InstruccionesDelJefe.Paso = _pasos[numero - 1]
+	_componer(_pasos[numero - 1])
+	_retrato.visible = true
+	_volver.disabled = not _instrucciones.se_puede_volver()
+	_siguiente.text = (TEXTO_DE_COMENZAR if _instrucciones.en_el_ultimo() else TEXTO_DE_SIGUIENTE)
+	FocoDeLaInterfaz.en_el_primero(self)
+	_numeracion = "%d/%d" % [numero, _pasos.size()]
+	_progreso.queue_redraw()
+	if sentido == 0:
+		_contador.text = _numeracion
+		return
+	_sentido = sentido
+	_deslizando = true
+	_transcurrido_del_deslizamiento = 0
+	if not is_processing():
+		_ultimo = _ahora.call()
+	set_process(true)
+	_deslizar()
+
+
+## Pone en el contenido los textos y las fotos de un paso, según la orientación.
+func _componer(paso: InstruccionesDelJefe.Paso) -> void:
+	if _vertical:
+		_componer_en_globos(paso)
+		return
 	var altura := 0.0
 	for mensaje in paso.textos:
-		var cuerpo := _texto(_resaltar(mensaje.texto), Vector2(0, altura), ANCHO_DEL_TEXTO, 40)
+		var cuerpo := _texto(
+			_resaltar(mensaje.texto), Vector2(0, altura), _contenido.size.x, LETRA_DEL_TEXTO
+		)
 		altura += cuerpo.get_content_height() + SEPARACION_VERTICAL
 	_imagen(SEPARADOR, Rect2(0, altura, 510, 2))
 	var altura_de_la_foto := altura + 2.0 + SEPARACION_VERTICAL
@@ -198,44 +267,138 @@ func _pintar(sentido: int = 0) -> void:
 	elif foto != null:
 		_foto(foto.foto, FOTOS[foto.identidad], altura_de_la_foto, ancho_de_la_leyenda)
 	if con_caja:
-		_imagen(CAJA, Rect2(Vector2(x_de_la_caja, altura_de_la_foto), TAMANO_DE_LA_CAJA))
+		_caja_y_ticket(Vector2(x_de_la_caja, altura_de_la_foto), x_del_ticket, LETRA_DE_LA_LEYENDA)
+
+
+func _caja_y_ticket(
+	de_la_caja: Vector2, x_del_ticket: float, letra: int, escala: float = 1.0
+) -> void:
+	_imagen(CAJA, Rect2(de_la_caja, TAMANO_DE_LA_CAJA * escala))
+	var titulo := _texto(
+		"ticket",
+		Vector2(x_del_ticket, de_la_caja.y),
+		TAMANO_DEL_TICKET.x * escala * letra / LETRA_DE_LA_LEYENDA,
+		letra,
+		COLOR_DE_RESALTE
+	)
+	var del_ticket := Vector2(
+		x_del_ticket, de_la_caja.y + titulo.get_content_height() + SEPARACION_VERTICAL
+	)
+	_imagen(TICKET, Rect2(del_ticket, TAMANO_DEL_TICKET * escala))
+
+
+## Cada foto al ancho de la columna, con su leyenda en un globo pegado debajo.
+func _fotos_en_columna(fotos: Array[Mensaje], altura: float) -> float:
+	var ancho := _contenido.size.x
+	var relleno := RELLENO_DEL_GLOBO
+	for mensaje in fotos:
+		var textura := mensaje.foto
+		var alto := (
+			BORDE_DE_LA_FOTO
+			+ (ancho - BORDE_DE_LA_FOTO) * textura.get_height() / textura.get_width()
+		)
+		_marco_de_foto(textura, Rect2(0, altura, ancho, alto))
+		altura += alto
+		var arriba := altura
+		altura += relleno * 0.75
+		var ficha: Dictionary = FOTOS[mensaje.identidad]
 		var titulo := _texto(
-			"ticket",
-			Vector2(x_del_ticket, altura_de_la_foto),
-			TAMANO_DEL_TICKET.x,
-			30,
+			ficha["titulo"],
+			Vector2(relleno, altura),
+			ancho - 2.0 * relleno,
+			LETRA_EN_VERTICAL,
 			COLOR_DE_RESALTE
 		)
-		_imagen(
-			TICKET,
-			Rect2(
-				Vector2(
-					x_del_ticket,
-					altura_de_la_foto + titulo.get_content_height() + SEPARACION_VERTICAL
-				),
-				TAMANO_DEL_TICKET
-			)
+		altura += titulo.get_content_height()
+		var sector := _texto(
+			ficha["sector"],
+			Vector2(relleno, altura),
+			ancho - 2.0 * relleno,
+			LETRA_EN_VERTICAL,
+			COLOR_DE_SECTOR
 		)
-	_retrato.visible = true
-	_volver.disabled = not _instrucciones.se_puede_volver()
-	_siguiente.text = (TEXTO_DE_COMENZAR if _instrucciones.en_el_ultimo() else TEXTO_DE_SIGUIENTE)
-	FocoDeLaInterfaz.en_el_primero(self)
-	_numeracion = "%d/%d" % [numero, _pasos.size()]
-	if sentido == 0:
-		_contador.text = _numeracion
+		altura += sector.get_content_height()
+		if mensaje.identidad == FOTO_DEL_LECTOR:
+			altura += SEPARACION_VERTICAL
+			var escala := ESCALA_DE_LA_CAJA_EN_VERTICAL
+			_caja_y_ticket(
+				Vector2(relleno, altura),
+				relleno + TAMANO_DE_LA_CAJA.x * escala + SEPARACION_HORIZONTAL,
+				LETRA_EN_VERTICAL,
+				escala
+			)
+			altura += TAMANO_DE_LA_CAJA.y * escala
+		altura += relleno
+		_globo(Rect2(0, arriba, ancho, altura - arriba), titulo, false)
+		altura += SEPARACION_VERTICAL
+	return altura
+
+
+## Los mensajes del jefe como globos de chat, sin la tarjeta del apaisado: son los mismos que
+## después quedan en el celular.
+func _componer_en_globos(paso: InstruccionesDelJefe.Paso) -> void:
+	var ancho := _contenido.size.x
+	var altura := 0.0
+	for mensaje in paso.textos:
+		var texto := _texto(
+			_resaltar(mensaje.texto),
+			Vector2(RELLENO_DEL_GLOBO, altura + RELLENO_DEL_GLOBO),
+			ancho - 2.0 * RELLENO_DEL_GLOBO,
+			LETRA_EN_VERTICAL
+		)
+		var fin := texto.position.y + texto.get_content_height() + RELLENO_DEL_GLOBO
+		_globo(Rect2(0, altura, ancho, fin - altura), texto)
+		altura = fin + SEPARACION_VERTICAL
+	altura = _fotos_en_columna(paso.fotos, altura)
+	var nota := _texto(
+		"[center]%s[/center]" % _nota_del_celular,
+		Vector2(0, altura),
+		ancho,
+		LETRA_EN_VERTICAL,
+		COLOR_DE_SECTOR
+	)
+	_contenido.size.y = nota.position.y + nota.get_content_height()
+
+
+## Un globo detrás de `primera`, la pieza que abre lo que envuelve.
+func _globo(rectangulo: Rect2, primera: Control, esquinas_de_arriba: bool = true) -> void:
+	var globo := Panel.new()
+	var estilo := StyleBoxFlat.new()
+	estilo.bg_color = COLOR_DEL_GLOBO
+	estilo.set_border_width_all(6)
+	estilo.border_color = COLOR_DEL_BORDE
+	estilo.set_corner_radius_all(24)
+	if not esquinas_de_arriba:
+		estilo.corner_radius_top_left = 0
+		estilo.corner_radius_top_right = 0
+		estilo.border_width_top = 0
+	globo.add_theme_stylebox_override("panel", estilo)
+	globo.position = rectangulo.position
+	globo.size = rectangulo.size
+	globo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_contenido.add_child(globo)
+	_contenido.move_child(globo, primera.get_index())
+
+
+## Un segmento por paso; los leídos, resaltados.
+func _dibujar_el_progreso() -> void:
+	if _instrucciones == null:
 		return
-	_sentido = sentido
-	_deslizando = true
-	_transcurrido_del_deslizamiento = 0
-	if not is_processing():
-		_ultimo = _ahora.call()
-	set_process(true)
-	_deslizar()
+	var cuantos := _pasos.size()
+	var ancho := (_progreso.size.x - SEPARACION_DEL_PROGRESO * (cuantos - 1)) / cuantos
+	for indice in cuantos:
+		var color := COLOR_DE_RESALTE
+		if indice >= _instrucciones.paso_actual():
+			color = Color(COLOR_DEL_BORDE, 0.3)
+		var x := indice * (ancho + SEPARACION_DEL_PROGRESO)
+		_progreso.draw_rect(Rect2(x, 0, ancho, _progreso.size.y), color)
 
 
 ## El recuadro recorta las dos placas: la que sale y la que entra.
 func _recortar_el_contenido() -> void:
-	_recuadro = Control.new()
+	_recuadro = Lectura.new()
+	_recuadro.hoja = _contenido
+	_recuadro.fondo = COLOR_DE_LA_PERSIANA
 	_recuadro.clip_contents = true
 	_recuadro.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_recuadro.position = _contenido.position
@@ -318,12 +481,14 @@ func _foto(textura: Texture2D, ficha: Dictionary, altura: float, ancho_de_leyend
 	var rectangulo := Rect2(Vector2(0, altura), ficha["tamano"])
 	_marco_de_foto(textura, rectangulo)
 	var posicion := Vector2(rectangulo.size.x + SEPARACION_HORIZONTAL, altura)
-	var titulo := _texto(ficha["titulo"], posicion, ancho_de_leyenda, 30, COLOR_DE_RESALTE)
+	var titulo := _texto(
+		ficha["titulo"], posicion, ancho_de_leyenda, LETRA_DE_LA_LEYENDA, COLOR_DE_RESALTE
+	)
 	_texto(
 		"-" + ficha["sector"],
 		posicion + Vector2(0, titulo.get_content_height() + SEPARACION_DEL_SECTOR),
 		ancho_de_leyenda,
-		30,
+		LETRA_DE_LA_LEYENDA,
 		COLOR_DE_SECTOR
 	)
 
@@ -351,11 +516,19 @@ func _fotos_en_fila(fotos: Array[Mensaje], altura: float) -> void:
 		posicion_de_foto.x = rectangulo.end.x + SEPARACION_HORIZONTAL
 		var ficha: Dictionary = FOTOS[mensaje.identidad]
 		var titulo := _texto(
-			ficha["titulo"], posicion_de_leyenda, ANCHO_DE_LA_LEYENDA, 30, COLOR_DE_RESALTE
+			ficha["titulo"],
+			posicion_de_leyenda,
+			ANCHO_DE_LA_LEYENDA,
+			LETRA_DE_LA_LEYENDA,
+			COLOR_DE_RESALTE
 		)
 		posicion_de_leyenda.y += titulo.get_content_height() + 12.0
 		var sector := _texto(
-			"-" + ficha["sector"], posicion_de_leyenda, ANCHO_DE_LA_LEYENDA, 30, COLOR_DE_SECTOR
+			"-" + ficha["sector"],
+			posicion_de_leyenda,
+			ANCHO_DE_LA_LEYENDA,
+			LETRA_DE_LA_LEYENDA,
+			COLOR_DE_SECTOR
 		)
 		posicion_de_leyenda.y += sector.get_content_height() + 12.0
 
@@ -377,13 +550,112 @@ func _marco_de_foto(textura: Texture2D, rectangulo: Rect2) -> void:
 	foto.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 
 
+func _recordar_el_apaisado() -> void:
+	for control: Control in [
+		_recuadro,
+		_contador,
+		_pie,
+		_botones,
+		_volver,
+		_siguiente,
+		_retrato,
+		_enrique.get_parent(),
+		_progreso,
+	]:
+		_lugares_apaisados[control] = Rect2(control.position, control.size)
+	for control: Control in [_volver, _siguiente, _pie, _contador]:
+		_letras_apaisadas[control] = control.get_theme_font_size("font_size")
+
+
+## Pone cada control en el lugar de la orientación. El contenido va adentro del recuadro.
+func _disponer() -> void:
+	var lugares := _lugares_apaisados
+	if _vertical:
+		var pie := _marco.size.y - MARGEN - ALTO_DEL_BOTON
+		var ancho := _marco.size.x - 2 * MARGEN
+		var busto := Vector2(_lugares_apaisados[_retrato].size.x, ALTO_DEL_BUSTO)
+		var abajo_del_busto := ARRIBA_DEL_RETRATO + ALTO_DEL_BUSTO * ESCALA_DEL_RETRATO_EN_VERTICAL
+		var x_del_nombre := MARGEN + busto.x * ESCALA_DEL_RETRATO_EN_VERTICAL + 40.0
+		var ancho_del_nombre := _marco.size.x - MARGEN - x_del_nombre
+		var inicio := abajo_del_busto + 40.0
+		var oficina := _enrique.get_parent() as Control
+		lugares = {
+			_recuadro: Rect2(MARGEN, inicio, ancho, pie - inicio - 32),
+			_pie: Rect2(x_del_nombre, ARRIBA_DEL_RETRATO + 8, ancho_del_nombre, 80),
+			_contador: Rect2(x_del_nombre, ARRIBA_DEL_RETRATO + 100, ancho_del_nombre, 64),
+			_progreso:
+			Rect2(
+				x_del_nombre,
+				abajo_del_busto - ALTO_DEL_PROGRESO,
+				ancho_del_nombre,
+				ALTO_DEL_PROGRESO
+			),
+			_botones: Rect2(MARGEN, pie, ancho, ALTO_DEL_BOTON),
+			_volver: Rect2(0, 0, ANCHO_DE_VOLVER, ALTO_DEL_BOTON),
+			_siguiente:
+			Rect2(ANCHO_DE_VOLVER + 24, 0, ancho - ANCHO_DE_VOLVER - 24, ALTO_DEL_BOTON),
+			_retrato: Rect2(Vector2(MARGEN, ARRIBA_DEL_RETRATO), busto),
+			oficina: Rect2(_lugares_apaisados[oficina].position, busto - Vector2(4, 0)),
+		}
+	_pie.text = _nombre_del_jefe.text if _vertical else _nota_del_celular
+	_contador.horizontal_alignment = (
+		HORIZONTAL_ALIGNMENT_LEFT if _vertical else HORIZONTAL_ALIGNMENT_RIGHT
+	)
+	_panel_de_mensajes.visible = not _vertical
+	_progreso.visible = _vertical
+	_recuadro.mouse_filter = Control.MOUSE_FILTER_STOP if _vertical else Control.MOUSE_FILTER_IGNORE
+	_recuadro.volver_al_inicio()
+	for control: Control in _letras_apaisadas:
+		var letra := _letras_apaisadas[control]
+		if _vertical:
+			letra = LETRA_DE_BOTON_EN_VERTICAL if control is Button else LETRA_EN_VERTICAL
+		if _vertical and control == _pie:
+			letra = LETRA_DEL_NOMBRE_EN_VERTICAL
+		control.add_theme_font_size_override("font_size", letra)
+	for control: Control in lugares:
+		control.position = lugares[control].position
+		# El ancho va primero: el alto mínimo de un texto partido sale de su ancho.
+		control.size = Vector2(lugares[control].size.x, 0.0)
+		control.update_minimum_size()
+		control.size = lugares[control].size
+	_contenido.size = _recuadro.size
+	_retrato.scale = Vector2.ONE * (ESCALA_DEL_RETRATO_EN_VERTICAL if _vertical else 1.0)
+
+
+## Vuelve a componer lo que está a la vista, sin tocar en qué paso ni en qué punto de su
+## movimiento está.
+func _recomponer() -> void:
+	for placa: Control in [_contenido, _saliente]:
+		for anterior in placa.get_children():
+			placa.remove_child(anterior)
+			anterior.queue_free()
+	var numero := _instrucciones.paso_actual()
+	if _deslizando:
+		_componer(_pasos[numero - _sentido - 1])
+		for anterior in _contenido.get_children():
+			anterior.reparent(_saliente, false)
+	_componer(_pasos[numero - 1])
+	if _deslizando:
+		_deslizar()
+
+
 func _ajustar() -> void:
 	var disponible := get_viewport().get_visible_rect().size
+	var diseno := LienzoDeManada.tamano_del_diseno(disponible)
+	var anterior := _marco.size
+	LienzoDeManada.ajustar_lectura(_marco, disponible)
+	if (
+		(diseno == LienzoDeManada.TAMANO_VERTICAL) != _vertical
+		or (_vertical and anterior != _marco.size)
+	):
+		_vertical = diseno == LienzoDeManada.TAMANO_VERTICAL
+		_disponer()
+		if _etapa != Etapa.OCULTA and _instrucciones != null:
+			_recomponer()
 	_fondo.size = disponible
 	_fondo.modulate.a = _avance if _etapa == Etapa.ENTRANDO else 1.0
 	if _etapa == Etapa.SALIENDO:
 		_fondo.modulate.a = minf(1.0, _avance_al_salir + _avance)
-	LienzoDeManada.ajustar(_marco, disponible)
 	var derecha := disponible.x - _marco.position.x
 	if _etapa == Etapa.ENTRANDO:
 		_marco.position.x += derecha * pow(1.0 - _avance, 2.0)

@@ -1,4 +1,4 @@
-## Controles: una pestaña por dispositivo, TECLADO Y MOUSE y JOYSTICK, con la lista de acciones.
+## Controles: una pestaña por dispositivo, TECLADO Y MOUSE, JOYSTICK y TÁCTIL.
 ##
 ## En TECLADO Y MOUSE cada acción tiene una celda PRINCIPAL y otra SECUNDARIA. Se elige una celda,
 ## y apretar una tecla o un botón del mouse se la asigna; SUPR vacía una secundaria. En JOYSTICK
@@ -15,6 +15,14 @@
 ## Abajo, a la izquierda de VOLVER, sólo se ve el mensaje de lo que pasa ahora: qué entrada espera
 ## la celda elegida, o el aviso de una asignación que no entró.
 ##
+## TÁCTIL sólo informa: muestra `PaginaTactil`, está siempre y en modo táctil es la de apertura.
+##
+## En vertical el marco llena el teléfono, con las medidas de Configuraciones, que se turna con
+## ésta: el título debajo de la franja de los controles táctiles, la lista en el medio, y al pie, en
+## la zona del pulgar, el mensaje, las pestañas y VOLVER. La lista se agranda para que su letra mida
+## lo que la de Configuraciones, y cada renglón parte en dos lo que no le entra: el nombre arriba y
+## sus teclas abajo. Lo que no entra se desplaza con el dedo.
+##
 ## Sin un joystick conectado no se ve ningún botón de joystick: la pestaña JOYSTICK queda apagada y,
 ## elegida, avisa que hay que conectar uno. Conectarlo o desconectarlo con la pantalla abierta la
 ## actualiza.
@@ -24,8 +32,8 @@
 ##
 ## Corre también con el árbol en pausa: se abre desde Configuraciones, que se abre desde la pausa.
 ## Mientras espera una entrada se come las teclas y los clics antes que nadie. Qué entrada cancela
-## la espera lo contesta `AsignacionDeControles`: la de Pausa. Sin esperar, L1 y R1 cambian de
-## pestaña.
+## la espera lo contesta `AsignacionDeControles`: la de Pausa. Sin esperar, L1 y R1 pasan a la
+## pestaña de al lado.
 class_name PantallaDeControles
 extends CanvasLayer
 
@@ -39,6 +47,7 @@ const TEXTO_DE_ESPERA := "¿QUÉ TECLA?"
 const TEXTO_DE_ESPERA_DEL_JOYSTICK := "¿QUÉ BOTÓN?"
 const TEXTO_DEL_TECLADO := "TECLADO Y MOUSE"
 const TEXTO_DEL_JOYSTICK := "JOYSTICK"
+const TEXTO_TACTIL := "TÁCTIL"
 const TEXTO_DEL_JOYSTICK_CONECTADO := "● JOYSTICK CONECTADO"
 const TEXTO_DE_PRINCIPAL := "PRINCIPAL"
 const TEXTO_DE_SECUNDARIA := "SECUNDARIA"
@@ -50,8 +59,12 @@ const TEXTO_DE_VISION := "VISIÓN"
 ## Cuánto sobresale de la tecla el recuadro de la elegida, para no taparle el borde.
 const SOBRESALE_EL_RECUADRO := 4.0
 const SEPARACION_DE_LAS_COLUMNAS := 64
-const ANCHO_DE_LA_PESTANA := 520.0
 const ALTO_DE_LA_PESTANA := 60.0
+## Lo que la pestaña deja a cada lado de su dibujo y su texto.
+const AIRE_DE_LA_PESTANA := 36.0
+const AIRE_DE_LA_PESTANA_VERTICAL := 20.0
+const LETRA_DE_LA_PESTANA_VERTICAL := 52
+const COLOR_DE_LA_PESTANA := Color("f0f4d1")
 const ALTO_DE_LA_FILA := 58.0
 ## La cabecera de las columnas es sólo texto: no necesita el alto de una tecla.
 const ALTO_DEL_ENCABEZADO := 40.0
@@ -62,10 +75,44 @@ const SEPARACION_DE_LAS_FILAS := 5
 const SEPARACION_DE_LA_CABECERA := 20
 ## En el lienzo de 1920x1080 del marco.
 const POSICION_DEL_MENSAJE := Vector2(140.0, 996.0)
+## La flecha de TÁCTIL, a la izquierda del celular. En vertical no está: las pestañas quedan a mano.
+const CAJA_DE_LA_FLECHA := Rect2(51.0, 440.0, 60.0, 60.0)
+## Dónde va cada pieza del marco en vertical, como márgenes izquierdo, de arriba, derecho y de
+## abajo. Uno negativo se mide desde el borde de enfrente. En apaisado quedan donde las pone la
+## escena. Son las de Configuraciones.
+const MARGENES_VERTICALES: Dictionary[String, Vector4] = {
+	"Cabecera": Vector4(40, 264, -40, 366),
+	"Titulo": Vector4(62, 271, -52, 355),
+	"Pie": Vector4(40, -60, -40, -18),
+	"Volver": Vector4(44, -192, -44, -48),
+}
+## El comienzo de la lista, debajo del título, y sus costados.
+const ARRIBA_DE_LA_LISTA_VERTICAL := 404.0
+const COSTADO_VERTICAL := 44.0
+const SEPARACION_DEL_PIE_VERTICAL := 24.0
+const ALTO_DEL_MENSAJE_VERTICAL := 80.0
+const TAMANO_DE_VOLVER_VERTICAL := Vector2(0, 144)
+const LETRA_DE_VOLVER_VERTICAL := 56
+const LETRA_DEL_TITULO_VERTICAL := 64
+const LETRA_DEL_MENSAJE_VERTICAL := 52
+## Con este aumento la letra de la lista mide lo que la de Configuraciones en vertical.
+const AUMENTO_VERTICAL := 52.0 / 36.0
+## El alto de una tecla en vertical, en píxeles de la lista: alcanza para un dedo en un teléfono
+## de 360 de ancho.
+const ALTO_DE_LA_CELDA_VERTICAL := 96.0
+const SEPARACION_DE_LAS_COLUMNAS_VERTICAL := 24
+## Entre una acción y la siguiente, que en vertical ocupa dos renglones.
+const SEPARACION_DE_LAS_ACCIONES_VERTICAL := 28
+const FLECHA_ANTERIOR := preload("res://assets/ui/manada/flecha_anterior.svg")
+## El orden en que se ven, que es el que recorren L1 y R1.
+const PESTANAS: Array[DibujoDeDispositivo.Dispositivo] = [
+	DibujoDeDispositivo.Dispositivo.TECLADO,
+	DibujoDeDispositivo.Dispositivo.MANDO,
+	DibujoDeDispositivo.Dispositivo.TACTIL,
+]
 const COLOR_DE_LA_CELDA_ELEGIDA := Color("d8b468")
 const OPACIDAD_DE_LA_MARCA := 0.7
 const OPACIDAD_DE_LO_FIJO := 0.55
-const OPACIDAD_DE_LA_PESTANA_APAGADA := 0.5
 const OPACIDAD_DE_LA_PESTANA_SIN_JOYSTICK := 0.3
 const NOMBRES_DE_LAS_TECLAS: Dictionary = {
 	KEY_ESCAPE: "ESC",
@@ -83,12 +130,18 @@ const NOMBRES_DE_LAS_TECLAS: Dictionary = {
 
 ## En la web, Esc no se asigna a otra acción que Pausa.
 var en_la_web: bool = OS.has_feature("web")
+var pagina_tactil: PaginaTactil
 
 var _asignacion := AsignacionDeControles.new()
 var _botones: Dictionary = {}
 var _celdas: Dictionary = {}
 var _glifos: Dictionary = {}
-var _con_el_joystick: bool = false
+var _elegida := DibujoDeDispositivo.Dispositivo.TECLADO
+var _vertical: bool = false
+var _cajas_en_apaisado: Dictionary[String, Rect2] = {}
+var _barra: HBoxContainer
+var _velo: ColorRect
+var _caja_de_la_lista := Rect2()
 var _joystick_conectado: bool = false
 var _familia: FamiliaDeJoystick.Familia = FamiliaDeJoystick.Familia.XBOX
 var _pagina_del_teclado: VBoxContainer
@@ -99,6 +152,8 @@ var _pildora_de_pausa: GlifoDeEntrada
 var _aviso_sin_joystick: Label
 var _pestana_del_teclado: Button
 var _pestana_del_joystick: Button
+var _pestana_tactil: Button
+var _flecha: Button
 var _aviso_del_joystick: Label
 var _mensaje: Label
 var _texto_del_aviso: String = ""
@@ -108,29 +163,41 @@ var _esperando_accion: StringName = &""
 var _esperando_ranura: int = -1
 var _celda_sin_elegir := StyleBoxEmpty.new()
 var _celda_elegida := StyleBoxFlat.new()
+var _pestana_suelta := _estilo_de_pestana(Color.TRANSPARENT)
+var _pestana_encima := _estilo_de_pestana(Color(COLOR_DE_LA_PESTANA, 0.14))
+var _pestana_marcada := _estilo_de_pestana(COLOR_DE_LA_PESTANA)
 
 
 func _ready() -> void:
 	visible = false
 	_familia = _familia_conectada()
+	for nombre: String in MARGENES_VERTICALES.keys() + ["Desplazador"]:
+		var pieza: Control = _marco.get_node(nombre)
+		_cajas_en_apaisado[nombre] = Rect2(pieza.position, pieza.size)
+	_velo = _marco.get_node("Velo")
 	_titulo.text = TEXTO_DEL_TITULO
 	_volver.text = TEXTO_DE_VOLVER
 	_volver.pressed.connect(cerrar)
 	_crear_los_estilos_de_la_celda()
 	_crear_las_teclas_de_referencia()
 	_filas.add_theme_constant_override("separation", SEPARACION_DE_LA_CABECERA)
-	_filas.add_child(_barra_de_pestanas())
+	_barra = _barra_de_pestanas()
+	_filas.add_child(_barra)
 	_pagina_del_teclado = _bloque_del_teclado()
 	_pagina_del_joystick = _bloque_del_joystick()
 	_filas.add_child(_pagina_del_teclado)
 	_filas.add_child(_pagina_del_joystick)
 	_filas.add_child(_aviso_sin_el_joystick())
+	pagina_tactil = PaginaTactil.new()
+	_filas.add_child(pagina_tactil)
+	_crear_la_flecha()
 	_crear_el_mensaje()
 	poner_joystick_conectado(not Input.get_connected_joypads().is_empty())
 	aplicar_la_prueba(PartidaDePrueba.desde_busqueda(ArranqueDePrueba.busqueda_de_la_pagina()))
 	Input.joy_connection_changed.connect(_al_cambiar_un_joystick)
 	_pintar()
-	elegir_pestana(false)
+	elegir_pestana(DibujoDeDispositivo.Dispositivo.TECLADO)
+	LienzoDeManada.admitir_vertical(_marco)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
 	_ajustar_al_viewport()
 
@@ -159,18 +226,19 @@ func preparar(asignacion: AsignacionDeControles) -> void:
 	_pintar()
 
 
-## Se abre en la pestaña del último dispositivo que el jugador usó, y lo decide quien la abre.
+## Se abre en la pestaña del último dispositivo que el jugador usó: quien la abre dice si fue el
+## joystick. Si no, en modo táctil es TÁCTIL.
 func abrir(con_el_joystick: bool = false) -> void:
 	_cancelar_la_espera()
-	elegir_pestana(con_el_joystick and _joystick_conectado)
+	var cual := DibujoDeDispositivo.Dispositivo.TECLADO
+	if con_el_joystick and _joystick_conectado:
+		cual = DibujoDeDispositivo.Dispositivo.MANDO
+	elif DetectorDeModoDeEntrada.tactil_activo():
+		cual = DibujoDeDispositivo.Dispositivo.TACTIL
+	elegir_pestana(cual)
 	_pintar()
 	visible = true
-	var primero := (
-		_primer_boton_del_joystick
-		if con_el_joystick and _joystick_conectado
-		else _primer_boton_del_teclado
-	)
-	primero.grab_focus(true)
+	_primer_foco_de(cual).grab_focus(true)
 
 
 func cerrar() -> void:
@@ -202,25 +270,33 @@ func elegir(accion: StringName, ranura: int) -> void:
 	_pintar()
 
 
-## Muestra una pestaña y esconde la otra. Sin joystick, JOYSTICK muestra su aviso y ninguna acción.
-## No toca el foco: eso es de quien la cambia.
-func elegir_pestana(del_joystick: bool) -> void:
-	_con_el_joystick = del_joystick
-	_pagina_del_teclado.visible = not del_joystick
+## Muestra una pestaña y esconde las otras. Sin joystick, JOYSTICK muestra su aviso y ninguna
+## acción. TÁCTIL no espera una entrada. No toca el foco: eso es de quien la cambia.
+func elegir_pestana(cual: DibujoDeDispositivo.Dispositivo) -> void:
+	_elegida = cual
+	var del_joystick := cual == DibujoDeDispositivo.Dispositivo.MANDO
+	var tactil := cual == DibujoDeDispositivo.Dispositivo.TACTIL
+	if tactil and capturando():
+		_cancelar_la_espera()
+		_pintar()
+	_pagina_del_teclado.visible = cual == DibujoDeDispositivo.Dispositivo.TECLADO
 	_pagina_del_joystick.visible = del_joystick and _joystick_conectado
 	_aviso_sin_joystick.visible = del_joystick and not _joystick_conectado
-	_pestana_del_teclado.set_pressed_no_signal(not del_joystick)
-	_pestana_del_joystick.set_pressed_no_signal(del_joystick)
-	_pestana_del_teclado.modulate.a = 1.0 if not del_joystick else OPACIDAD_DE_LA_PESTANA_APAGADA
-	if not _joystick_conectado:
-		_pestana_del_joystick.modulate.a = OPACIDAD_DE_LA_PESTANA_SIN_JOYSTICK
-	else:
-		_pestana_del_joystick.modulate.a = 1.0 if del_joystick else OPACIDAD_DE_LA_PESTANA_APAGADA
+	pagina_tactil.visible = tactil
+	_flecha.visible = tactil and not _vertical
+	(_filas.get_parent() as ScrollContainer).scroll_vertical = 0
+	_marcar_la_pestana(_pestana_del_teclado, cual == DibujoDeDispositivo.Dispositivo.TECLADO)
+	_marcar_la_pestana(_pestana_del_joystick, del_joystick)
+	_marcar_la_pestana(_pestana_tactil, tactil)
+	_pestana_del_joystick.modulate.a = (
+		1.0 if _joystick_conectado else OPACIDAD_DE_LA_PESTANA_SIN_JOYSTICK
+	)
 	_limpiar_el_aviso()
+	_acomodar_la_lista()
 
 
-func pestana_del_joystick() -> bool:
-	return _con_el_joystick
+func pestana() -> DibujoDeDispositivo.Dispositivo:
+	return _elegida
 
 
 ## Habilita o apaga la pestaña JOYSTICK y muestra u oculta L1 y R1. La pestaña elegida no cambia,
@@ -229,12 +305,12 @@ func poner_joystick_conectado(conectado: bool) -> void:
 	_joystick_conectado = conectado
 	_aviso_del_joystick.text = TEXTO_DEL_JOYSTICK_CONECTADO if conectado else ""
 	_ajustar_las_columnas(_pagina_del_joystick)
-	for pildora: GlifoDeEntrada in _pildoras_de_las_pestanas:
-		pildora.visible = conectado
-	if _con_el_joystick and not conectado and visible:
-		_cambiar_de_pestana(false)
+	_mostrar_las_pildoras()
+	var sin_mando := _elegida == DibujoDeDispositivo.Dispositivo.MANDO and not conectado
+	if sin_mando and visible:
+		_cambiar_de_pestana(DibujoDeDispositivo.Dispositivo.TECLADO)
 		return
-	elegir_pestana(_con_el_joystick and conectado)
+	elegir_pestana(DibujoDeDispositivo.Dispositivo.TECLADO if sin_mando else _elegida)
 
 
 ## Cambia la familia del joystick, de la que salen los rótulos y los glifos. Es lo que se llama
@@ -265,12 +341,12 @@ func aviso() -> String:
 
 
 ## Los renglones de una pestaña, con los dos bloques juntos. Los de lo fijo llevan `fijo` como meta.
-func filas(del_joystick: bool = false) -> Array[HBoxContainer]:
+func filas(del_joystick: bool = false) -> Array[HFlowContainer]:
 	var pagina := _pagina_del_joystick if del_joystick else _pagina_del_teclado
-	var todas: Array[HBoxContainer] = []
-	for nodo: Node in pagina.find_children("*", "HBoxContainer", true, false):
-		var fila := nodo as HBoxContainer
-		if fila.theme_type_variation == &"FilaDeConfiguraciones":
+	var todas: Array[HFlowContainer] = []
+	for nodo: Node in pagina.get_children():
+		var fila := nodo as HFlowContainer
+		if fila != null and fila.theme_type_variation == &"FilaDeConfiguraciones":
 			todas.append(fila)
 	return todas
 
@@ -340,22 +416,35 @@ func _input(evento: InputEvent) -> void:
 func _atender_sin_espera(entrada: Vector2i) -> bool:
 	var del_joystick := entrada.x == AsignacionDeControles.TipoDeEntrada.BOTON_DEL_JOYSTICK
 	if del_joystick and entrada.y == JOY_BUTTON_LEFT_SHOULDER:
-		_cambiar_de_pestana(false)
+		_cambiar_de_pestana(_vecina(-1))
 		return true
 	if del_joystick and entrada.y == JOY_BUTTON_RIGHT_SHOULDER:
-		_cambiar_de_pestana(true)
+		_cambiar_de_pestana(_vecina(1))
 		return true
 	if entrada == Vector2i(AsignacionDeControles.TipoDeEntrada.TECLA, KEY_DELETE):
 		return _vaciar_la_celda_con_el_foco()
 	return false
 
 
-func _cambiar_de_pestana(del_joystick: bool) -> void:
-	if del_joystick == _con_el_joystick:
+func _cambiar_de_pestana(cual: DibujoDeDispositivo.Dispositivo) -> void:
+	if cual == _elegida:
 		return
-	elegir_pestana(del_joystick)
-	var primero := _primer_boton_del_joystick if del_joystick else _primer_boton_del_teclado
-	primero.grab_focus(true)
+	elegir_pestana(cual)
+	_primer_foco_de(cual).grab_focus(true)
+
+
+## La pestaña de al lado, sin dar la vuelta.
+func _vecina(pasos: int) -> DibujoDeDispositivo.Dispositivo:
+	return PESTANAS[clampi(PESTANAS.find(_elegida) + pasos, 0, PESTANAS.size() - 1)]
+
+
+func _primer_foco_de(cual: DibujoDeDispositivo.Dispositivo) -> Button:
+	match cual:
+		DibujoDeDispositivo.Dispositivo.TECLADO:
+			return _primer_boton_del_teclado
+		DibujoDeDispositivo.Dispositivo.MANDO:
+			return _primer_boton_del_joystick if _joystick_conectado else _pestana_del_joystick
+	return _pestana_tactil
 
 
 func _vaciar_la_celda_con_el_foco() -> bool:
@@ -412,22 +501,33 @@ func _barra_de_pestanas() -> HBoxContainer:
 	)
 	_pildoras_de_las_pestanas = [izquierda, derecha]
 	barra.add_child(izquierda)
-	_pestana_del_teclado = _pestana(TEXTO_DEL_TECLADO, DibujoDeDispositivo.Dispositivo.TECLADO)
-	_pestana_del_joystick = _pestana(TEXTO_DEL_JOYSTICK, DibujoDeDispositivo.Dispositivo.MANDO)
-	_pestana_del_teclado.pressed.connect(elegir_pestana.bind(false))
-	_pestana_del_joystick.pressed.connect(elegir_pestana.bind(true))
+	_pestana_del_teclado = _boton_de_pestana(
+		TEXTO_DEL_TECLADO, DibujoDeDispositivo.Dispositivo.TECLADO
+	)
+	_pestana_del_joystick = _boton_de_pestana(
+		TEXTO_DEL_JOYSTICK, DibujoDeDispositivo.Dispositivo.MANDO
+	)
+	_pestana_tactil = _boton_de_pestana(TEXTO_TACTIL, DibujoDeDispositivo.Dispositivo.TACTIL)
 	barra.add_child(_pestana_del_teclado)
 	barra.add_child(_pestana_del_joystick)
+	barra.add_child(_pestana_tactil)
 	barra.add_child(derecha)
+	# La preferencia Textos cambia la letra con la pantalla ya armada.
+	for boton: Button in [_pestana_del_teclado, _pestana_del_joystick, _pestana_tactil]:
+		(boton.get_child(0) as Control).minimum_size_changed.connect(_acomodar_las_pestanas)
 	return barra
 
 
-func _pestana(texto: String, dispositivo: DibujoDeDispositivo.Dispositivo) -> Button:
-	var pestana := Button.new()
-	pestana.theme_type_variation = &"BotonDelMenu"
-	pestana.toggle_mode = true
-	pestana.custom_minimum_size = Vector2(ANCHO_DE_LA_PESTANA, ALTO_DE_LA_PESTANA)
-	var contenido := HBoxContainer.new()
+func _boton_de_pestana(texto: String, dispositivo: DibujoDeDispositivo.Dispositivo) -> Button:
+	var boton := Button.new()
+	boton.theme_type_variation = &"BotonDelMenu"
+	boton.toggle_mode = true
+	boton.add_theme_stylebox_override("normal", _pestana_suelta)
+	boton.add_theme_stylebox_override("hover", _pestana_encima)
+	boton.add_theme_stylebox_override("pressed", _pestana_marcada)
+	boton.add_theme_stylebox_override("hover_pressed", _pestana_marcada)
+	boton.pressed.connect(elegir_pestana.bind(dispositivo))
+	var contenido := BoxContainer.new()
 	contenido.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	contenido.alignment = BoxContainer.ALIGNMENT_CENTER
 	contenido.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -438,9 +538,41 @@ func _pestana(texto: String, dispositivo: DibujoDeDispositivo.Dispositivo) -> Bu
 	var rotulo := _etiqueta(texto)
 	rotulo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rotulo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	rotulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	contenido.add_child(rotulo)
-	pestana.add_child(contenido)
-	return pestana
+	boton.add_child(contenido)
+	return boton
+
+
+## La elegida va llena, con el dibujo y el texto oscuros.
+func _marcar_la_pestana(boton: Button, elegida: bool) -> void:
+	boton.set_pressed_no_signal(elegida)
+	var contenido := boton.get_child(0)
+	(contenido.get_child(0) as Control).modulate = Color.BLACK if elegida else Color.WHITE
+	var rotulo := contenido.get_child(1) as Label
+	if elegida:
+		rotulo.add_theme_color_override("font_color", Color.BLACK)
+	else:
+		rotulo.remove_theme_color_override("font_color")
+
+
+static func _estilo_de_pestana(fondo: Color) -> StyleBoxFlat:
+	var estilo := StyleBoxFlat.new()
+	estilo.bg_color = fondo
+	estilo.border_color = COLOR_DE_LA_PESTANA
+	estilo.set_border_width_all(2)
+	return estilo
+
+
+func _crear_la_flecha() -> void:
+	_flecha = Button.new()
+	_flecha.name = "Flecha"
+	_flecha.theme_type_variation = &"BotonDelMenu"
+	_flecha.flat = true
+	_flecha.icon = FLECHA_ANTERIOR
+	_flecha.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_flecha.pressed.connect(_cambiar_de_pestana.bind(DibujoDeDispositivo.Dispositivo.MANDO))
+	_marco.add_child(_flecha)
 
 
 ## En su lugar, la pestaña JOYSTICK sin joystick: sólo el aviso de conectar uno.
@@ -460,8 +592,7 @@ func _bloque(a_la_izquierda: Control, a_la_derecha: Array[Control] = []) -> VBox
 	bloque.theme_type_variation = &"ColumnaDelMenu"
 	bloque.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	bloque.add_theme_constant_override("separation", SEPARACION_DE_LAS_FILAS)
-	var encabezado := HBoxContainer.new()
-	encabezado.add_theme_constant_override("separation", SEPARACION_DE_LAS_COLUMNAS)
+	var encabezado := _renglon()
 	encabezado.custom_minimum_size.y = ALTO_DEL_ENCABEZADO
 	encabezado.add_child(a_la_izquierda)
 	for control: Control in a_la_derecha:
@@ -526,7 +657,7 @@ func _crear_el_mensaje() -> void:
 ## El renglón con el nombre a la izquierda y, a la derecha, lo que se muestra y no se elige: el
 ## glifo cae en la columna de las celdas, pegado a su borde izquierdo, y la marca en la de la
 ## secundaria.
-func _fila_fija(nombre: String, glifos: Array[GlifoDeEntrada]) -> HBoxContainer:
+func _fila_fija(nombre: String, glifos: Array[GlifoDeEntrada]) -> HFlowContainer:
 	var fila := _fila_con_nombre(nombre)
 	fila.set_meta(&"fijo", true)
 	var dibujos := HBoxContainer.new()
@@ -546,11 +677,18 @@ func _fila_fija(nombre: String, glifos: Array[GlifoDeEntrada]) -> HBoxContainer:
 	return fila
 
 
-func _fila_con_nombre(nombre: String) -> HBoxContainer:
-	var fila := HBoxContainer.new()
+## Un renglón parte en dos lo que no le entra: en vertical, el nombre queda arriba de sus teclas.
+func _renglon() -> HFlowContainer:
+	var renglon := HFlowContainer.new()
+	renglon.add_theme_constant_override("h_separation", SEPARACION_DE_LAS_COLUMNAS)
+	renglon.add_theme_constant_override("v_separation", SEPARACION_DE_LAS_FILAS)
+	return renglon
+
+
+func _fila_con_nombre(nombre: String) -> HFlowContainer:
+	var fila := _renglon()
 	fila.theme_type_variation = &"FilaDeConfiguraciones"
 	fila.custom_minimum_size.y = ALTO_DE_LA_FILA
-	fila.add_theme_constant_override("separation", SEPARACION_DE_LAS_COLUMNAS)
 	var etiqueta := _etiqueta(nombre)
 	etiqueta.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	fila.add_child(etiqueta)
@@ -586,6 +724,8 @@ func _celda(accion: StringName, ranura: int) -> HBoxContainer:
 	for estado: String in ["hover", "pressed", "hover_pressed", "focus"]:
 		boton.add_theme_stylebox_override(estado, _celda_elegida)
 	boton.pressed.connect(elegir.bind(accion, ranura))
+	# El arrastre que empieza sobre una tecla tiene que llegar a la lista.
+	boton.mouse_filter = Control.MOUSE_FILTER_PASS
 	_botones[_clave(accion, ranura)] = boton
 	_celdas[_clave(accion, ranura)] = [accion, ranura]
 	lugar.add_child(boton)
@@ -688,21 +828,23 @@ func _pintar() -> void:
 	_mostrar_el_mensaje()
 	_ajustar_las_columnas(_pagina_del_teclado)
 	_ajustar_las_columnas(_pagina_del_joystick)
+	_acomodar_la_lista()
 
 
 ## Cada columna de una pestaña mide lo mismo en todos sus renglones: la de los nombres, lo que mide
 ## el más largo; las de las celdas, el glifo más ancho de la pestaña, o la tecla de TECLADO Y MOUSE.
 ## Cada tecla arranca en el borde izquierdo de su columna y la llena. La
 ## lista queda del ancho de lo que dice. En JOYSTICK la segunda columna sólo lleva la marca FIJO.
+## En vertical el nombre ocupa el ancho de la lista, y las teclas se reparten el renglón de abajo.
 func _ajustar_las_columnas(pagina: VBoxContainer) -> void:
-	var renglones: Array[HBoxContainer] = [pagina.get_child(0) as HBoxContainer]
+	var renglones: Array[HFlowContainer] = []
 	for hijo: Node in pagina.get_children():
-		if hijo is HBoxContainer and hijo != renglones[0]:
-			renglones.append(hijo as HBoxContainer)
+		if hijo is HFlowContainer:
+			renglones.append(hijo as HFlowContainer)
 	var nombre := 0.0
 	var columna := _ancho_de_la_tecla()
 	var segunda := 0.0
-	for renglon: HBoxContainer in renglones:
+	for renglon: HFlowContainer in renglones:
 		nombre = maxf(nombre, (renglon.get_child(0) as Control).get_minimum_size().x)
 		for glifo: Node in renglon.find_children("*", "GlifoDeEntrada", true, false):
 			columna = maxf(columna, (glifo as GlifoDeEntrada).get_minimum_size().x)
@@ -710,10 +852,32 @@ func _ajustar_las_columnas(pagina: VBoxContainer) -> void:
 			segunda = maxf(segunda, (renglon.get_child(2) as Control).get_minimum_size().x)
 	if pagina == _pagina_del_teclado:
 		segunda = columna
-	for renglon: HBoxContainer in renglones:
+	var separacion := SEPARACION_DE_LAS_COLUMNAS
+	if _vertical:
+		separacion = SEPARACION_DE_LAS_COLUMNAS_VERTICAL
+		nombre = _ancho_de_la_lista()
+		columna = maxf(columna, (nombre - separacion) / 2.0)
+		segunda = columna
+	var encabezado := renglones[0].get_child(0) as Label
+	encabezado.visible = not (_vertical and encabezado.text.is_empty())
+	pagina.add_theme_constant_override(
+		"separation", SEPARACION_DE_LAS_ACCIONES_VERTICAL if _vertical else SEPARACION_DE_LAS_FILAS
+	)
+	for renglon: HFlowContainer in renglones:
+		renglon.add_theme_constant_override("h_separation", separacion)
 		(renglon.get_child(0) as Control).custom_minimum_size.x = nombre
+		var ancho := nombre
 		for i: int in range(1, renglon.get_child_count()):
-			(renglon.get_child(i) as Control).custom_minimum_size.x = columna if i == 1 else segunda
+			var de_la_columna := columna if i == 1 else segunda
+			(renglon.get_child(i) as Control).custom_minimum_size.x = de_la_columna
+			ancho += separacion + de_la_columna
+		# Sin esto la página toma el ancho de la celda más ancha y el renglón se parte también en
+		# apaisado.
+		renglon.custom_minimum_size.x = nombre if _vertical else ancho
+		for boton: Node in renglon.find_children("*", "Button", true, false):
+			(boton as Button).custom_minimum_size.y = (
+				ALTO_DE_LA_CELDA_VERTICAL if _vertical else GlifoDeEntrada.ALTO
+			)
 
 
 ## El ancho de una tecla de TECLADO Y MOUSE, que es también el de todo glifo en una tecla: el de la
@@ -740,4 +904,146 @@ func _quitar_el_glifo(clave: String, boton: Button) -> void:
 
 
 func _ajustar_al_viewport() -> void:
-	LienzoDeManada.ajustar(_marco, get_viewport().get_visible_rect().size)
+	var disponible := get_viewport().get_visible_rect().size
+	LienzoDeManada.ajustar(_marco, disponible)
+	_vertical = LienzoDeManada.tamano_del_diseno(disponible) == LienzoDeManada.TAMANO_VERTICAL
+	if _vertical:
+		_marco.size = disponible / _marco.scale
+		_marco.position = Vector2.ZERO
+	_velo.visible = _vertical
+	_velo.size = _marco.size
+	LienzoDeManada.agrandar_en_vertical(
+		_volver, disponible, TAMANO_DE_VOLVER_VERTICAL, LETRA_DE_VOLVER_VERTICAL
+	)
+	LienzoDeManada.agrandar_en_vertical(
+		_titulo, disponible, Vector2.ZERO, LETRA_DEL_TITULO_VERTICAL
+	)
+	LienzoDeManada.agrandar_en_vertical(
+		_mensaje, disponible, Vector2.ZERO, LETRA_DEL_MENSAJE_VERTICAL
+	)
+	for nombre: String in MARGENES_VERTICALES:
+		var caja := (
+			_caja_vertical(MARGENES_VERTICALES[nombre]) if _vertical else _cajas_en_apaisado[nombre]
+		)
+		_poner(_marco.get_node(nombre), caja)
+	_flecha.position = CAJA_DE_LA_FLECHA.position
+	_flecha.size = CAJA_DE_LA_FLECHA.size
+	_flecha.visible = pestana() == DibujoDeDispositivo.Dispositivo.TACTIL and not _vertical
+	_mostrar_las_pildoras()
+	_poner_la_barra()
+	_acomodar_las_pestanas()
+	_acomodar_el_pie()
+	pagina_tactil.poner_vertical(_vertical, _ancho_de_la_lista())
+	_ajustar_las_columnas(_pagina_del_teclado)
+	_ajustar_las_columnas(_pagina_del_joystick)
+	_acomodar_la_lista()
+
+
+## La caja de una pieza en el marco vertical, que mide lo que el teléfono.
+func _caja_vertical(margenes: Vector4) -> Rect2:
+	var tamano := _marco.size
+	var arriba := margenes.y if margenes.y >= 0.0 else tamano.y + margenes.y
+	var abajo := margenes.w if margenes.w > 0.0 else tamano.y + margenes.w
+	return Rect2(margenes.x, arriba, tamano.x + margenes.z - margenes.x, abajo - arriba)
+
+
+static func _poner(pieza: Control, caja: Rect2) -> void:
+	pieza.position = caja.position
+	pieza.size = caja.size
+
+
+## En vertical las pestañas salen de la lista y van al pie, quietas. En apaisado, arriba de la
+## lista.
+func _poner_la_barra() -> void:
+	var padre := _marco if _vertical else _filas
+	if _barra.get_parent() == padre:
+		return
+	_barra.reparent(padre, false)
+	if not _vertical:
+		_filas.move_child(_barra, 0)
+
+
+## Al pie, de abajo hacia arriba: VOLVER, las pestañas y el mensaje. La lista llena lo que queda.
+func _acomodar_el_pie() -> void:
+	if not _vertical:
+		_mensaje.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_mensaje.position = POSICION_DEL_MENSAJE
+		_mensaje.reset_size()
+		_caja_de_la_lista = _cajas_en_apaisado["Desplazador"]
+		return
+	var ancho := _marco.size.x - 2.0 * COSTADO_VERTICAL
+	var volver := _caja_vertical(MARGENES_VERTICALES["Volver"])
+	var alto := _barra.get_combined_minimum_size().y
+	var barra := Rect2(
+		COSTADO_VERTICAL, volver.position.y - SEPARACION_DEL_PIE_VERTICAL - alto, ancho, alto
+	)
+	_poner(_barra, barra)
+	var mensaje := Rect2(
+		COSTADO_VERTICAL,
+		barra.position.y - ALTO_DEL_MENSAJE_VERTICAL,
+		ancho,
+		ALTO_DEL_MENSAJE_VERTICAL
+	)
+	_mensaje.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_mensaje.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_poner(_mensaje, mensaje)
+	_caja_de_la_lista = Rect2(
+		COSTADO_VERTICAL,
+		ARRIBA_DE_LA_LISTA_VERTICAL,
+		ancho,
+		mensaje.position.y - ARRIBA_DE_LA_LISTA_VERTICAL
+	)
+
+
+## En apaisado cada pestaña mide lo que dice; en vertical se reparten el ancho, con el dibujo
+## sobre el texto, que se parte si no entra.
+func _acomodar_las_pestanas() -> void:
+	var pestanas: Array[Button] = [_pestana_del_teclado, _pestana_del_joystick, _pestana_tactil]
+	var separacion := _barra.get_theme_constant(&"separation")
+	var ancho := (_marco.size.x - 2.0 * COSTADO_VERTICAL - 2.0 * separacion) / pestanas.size()
+	for boton: Button in pestanas:
+		var contenido := boton.get_child(0) as BoxContainer
+		contenido.vertical = _vertical
+		var rotulo := contenido.get_child(1) as Label
+		if _vertical:
+			rotulo.add_theme_font_size_override("font_size", LETRA_DE_LA_PESTANA_VERTICAL)
+			rotulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			rotulo.custom_minimum_size.x = ancho - 2.0 * AIRE_DE_LA_PESTANA_VERTICAL
+			boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var alto := contenido.get_combined_minimum_size().y + 2.0 * AIRE_DE_LA_PESTANA_VERTICAL
+			boton.custom_minimum_size = Vector2(0.0, alto)
+		else:
+			rotulo.remove_theme_font_size_override("font_size")
+			rotulo.autowrap_mode = TextServer.AUTOWRAP_OFF
+			rotulo.custom_minimum_size.x = 0.0
+			boton.size_flags_horizontal = Control.SIZE_FILL
+			var minimo := contenido.get_combined_minimum_size().x
+			boton.custom_minimum_size = Vector2(
+				minimo + 2.0 * AIRE_DE_LA_PESTANA, ALTO_DE_LA_PESTANA
+			)
+	if _vertical and _barra.get_parent() == _marco:
+		_acomodar_el_pie()
+		_acomodar_la_lista()
+
+
+## L1 y R1 van al lado de las pestañas con un joystick conectado. En vertical no: el teléfono no
+## tiene hombros.
+func _mostrar_las_pildoras() -> void:
+	for pildora: GlifoDeEntrada in _pildoras_de_las_pestanas:
+		pildora.visible = _joystick_conectado and not _vertical
+
+
+## La lista llena su caja. En vertical se agranda: su letra mide lo que la de Configuraciones.
+func _acomodar_la_lista() -> void:
+	var desplazador := _filas.get_parent() as ScrollContainer
+	var factor := AUMENTO_VERTICAL if _vertical else 1.0
+	desplazador.scale = Vector2.ONE * factor
+	_poner(desplazador, Rect2(_caja_de_la_lista.position, _caja_de_la_lista.size / factor))
+
+
+## El ancho que la lista deja a lo suyo en vertical, en sus píxeles y sin la barra de
+## desplazamiento.
+func _ancho_de_la_lista() -> float:
+	var desplazador := _filas.get_parent() as ScrollContainer
+	var barra := desplazador.get_v_scroll_bar().get_combined_minimum_size().x
+	return _caja_de_la_lista.size.x / AUMENTO_VERTICAL - barra

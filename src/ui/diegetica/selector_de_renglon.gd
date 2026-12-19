@@ -224,6 +224,7 @@ func _armar_la_lista(catalogo: Array[Producto]) -> Panel:
 	desplazamiento.size = Vector2(ANCHO - 2.0, ALTO_DE_LA_LISTA - ALTO_DE_LA_CABECERA - 1.0)
 	desplazamiento.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	lista.add_child(desplazamiento)
+	ArrastreDeLista.en(desplazamiento)
 	var items := VBoxContainer.new()
 	items.name = "Items"
 	items.add_theme_constant_override("separation", 0)

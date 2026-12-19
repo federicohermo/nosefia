@@ -15,14 +15,21 @@ const ENTRANDO := "Entrando al local"
 const LADO_DEL_PUNTO := 0.2
 const DURACION_DEL_LATIDO := 0.9
 const DESFASE_DEL_PUNTO := 0.15
+const TAMANO_DE_LA_BARRA_VERTICAL := Vector2(972, 44)
+const LETRA_VERTICAL := 86
+const LETRA_DEL_DETALLE_VERTICAL := 52
+const SEPARACION_VERTICAL := 36
 
 @export var presentacion: Presentacion = Presentacion.INICIAL
 @export var _marco: Control
+@export var _centro: Control
 @export var _barra: ProgressBar
 @export var _texto: Label
 @export var _detalle: Label
 @export var _fondo: Control
 @export var _adornos: Array[Control]
+## El logo llena el alto que el vertical le sobra a la carga del arranque.
+@export var _marca: Control
 
 var _en_la_web := OS.has_feature("web")
 var _ubicacion_de_los_puntos := ""
@@ -34,7 +41,7 @@ var _tiempo_del_latido := 0.0
 
 func _notification(que: int) -> void:
 	if que == NOTIFICATION_RESIZED:
-		LienzoDeManada.ajustar(_marco, size)
+		_acomodar()
 
 
 func _ready() -> void:
@@ -55,6 +62,8 @@ func _ready() -> void:
 				punto.color = relleno.bg_color
 				_texto.add_child(punto)
 				_puntos.append(punto)
+	LienzoDeManada.admitir_vertical(_marco)
+	_acomodar()
 	set_process(false)
 
 
@@ -121,6 +130,24 @@ func _latir(prendido: bool) -> void:
 		JavaScriptBridge.eval(
 			"document.body.classList.toggle('cargando', %s)" % ("true" if prendido else "false")
 		)
+
+
+## En vertical la barra se agranda y el detalle se parte en renglones en vez de recortarse.
+func _acomodar() -> void:
+	MarcoDeMenu.ajustar(_marco, size)
+	var vertical := LienzoDeManada.tamano_del_diseno(size) == LienzoDeManada.TAMANO_VERTICAL
+	_marca.visible = vertical and presentacion == Presentacion.INICIAL
+	if vertical:
+		_centro.add_theme_constant_override(&"separation", SEPARACION_VERTICAL)
+	else:
+		_centro.remove_theme_constant_override(&"separation")
+	_detalle.autowrap_mode = (
+		TextServer.AUTOWRAP_WORD_SMART if vertical else TextServer.AUTOWRAP_OFF
+	)
+	_detalle.clip_text = not vertical
+	LienzoDeManada.agrandar_en_vertical(_barra, size, TAMANO_DE_LA_BARRA_VERTICAL, LETRA_VERTICAL)
+	LienzoDeManada.agrandar_en_vertical(_texto, size, Vector2.ZERO, LETRA_VERTICAL)
+	LienzoDeManada.agrandar_en_vertical(_detalle, size, Vector2.ZERO, LETRA_DEL_DETALLE_VERTICAL)
 
 
 ## Los puntos en fila desde `inicio`, cada uno latiendo un poco después del anterior.

@@ -25,7 +25,7 @@ extends CanvasLayer
 
 ## La letra del modo táctil, en puntos del diseño de los controles.
 const LETRA_TACTIL_DEL_SUBTITULO := 20.0
-const LETRA_TACTIL_DEL_COMPRADOR := 16.0
+const LETRA_TACTIL_DEL_COMPRADOR := 20.0
 
 @export var _subtitulo: Label
 
@@ -136,12 +136,14 @@ func mostrar_referencia(lineas: PackedStringArray) -> void:
 	_controles.text = "\n".join(lineas)
 
 
-## Modo táctil: la referencia nombra teclas y no se pinta, y el subtítulo y el diálogo dejan libre
-## lo que ocupan los controles. Los tres márgenes son desde los bordes de la pantalla. La letra se
-## mide como los controles: `unidad` son los píxeles de un punto de su diseño.
-func dejar_libres_los_controles(
-	izquierda: float, derecha: float, abajo: float, unidad: float
-) -> void:
+## Modo táctil: la referencia nombra teclas y no se pinta, y el subtítulo y el diálogo van en la
+## `zona` que dejan libre los controles de una `pantalla`. El subtítulo crece hacia arriba hasta el
+## borde de la zona. La letra se mide como los controles: `unidad` son los píxeles de un punto de
+## su diseño.
+func dejar_libres_los_controles(zona: Rect2, pantalla: Vector2, unidad: float) -> void:
+	var izquierda := zona.position.x
+	var derecha := pantalla.x - zona.end.x
+	var abajo := pantalla.y - zona.end.y
 	_controles.visible = false
 	_subtitulo.add_theme_font_size_override(
 		&"font_size", roundi(LETRA_TACTIL_DEL_SUBTITULO * unidad)
@@ -149,8 +151,7 @@ func dejar_libres_los_controles(
 	_texto_del_comprador.add_theme_font_size_override(
 		&"normal_font_size", roundi(LETRA_TACTIL_DEL_COMPRADOR * unidad)
 	)
-	var alto := _margenes_del_subtitulo.w - _margenes_del_subtitulo.y
-	_poner_margenes(_subtitulo, Vector4(izquierda, -abajo - alto, -derecha, -abajo))
+	_poner_margenes(_subtitulo, Vector4(izquierda, zona.position.y - pantalla.y, -derecha, -abajo))
 	_comprador.anchor_left = 0.0
 	_comprador.anchor_right = 1.0
 	_poner_margenes(_comprador, Vector4(izquierda, -abajo, -derecha, -abajo))

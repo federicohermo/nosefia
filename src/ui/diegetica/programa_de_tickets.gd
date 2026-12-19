@@ -7,6 +7,13 @@ signal impresion_pedida
 signal boton_pulsado
 signal eleccion_pedida(renglon: int, producto: Producto)
 
+## El panel en vertical ocupa el ancho de la pantalla: los renglones suben debajo del título y los
+## botones bajan al pie, donde llega el pulgar. Las medidas van en unidades del panel.
+const TITULO_EN_VERTICAL := 40.0
+const RENGLONES_EN_VERTICAL := 150.0
+const AIRE_BAJO_LOS_BOTONES := 40.0
+const ALTO_DE_LA_SALIDA := 60.0
+
 @export var marco: Control
 @export var interior: Control
 @export var selectores: Array[SelectorDeRenglon]
@@ -19,19 +26,34 @@ signal eleccion_pedida(renglon: int, producto: Producto)
 @export var renglon_vacio: StyleBox
 
 var _catalogo: Array[Producto] = Catalogo.en_orden_alfabetico(Catalogo.todos())
+var _posicion_del_panel := Vector2.ZERO
+var _escala_del_panel := Vector2.ONE
+var _pivote_del_panel := Vector2.ZERO
+var _alto_del_panel := 0.0
+var _alto_del_interior := 0.0
+## Dónde está cada hijo del panel en el diseño apaisado.
+var _en_el_panel: Dictionary[Control, Vector2] = {}
 
 
 func _ready() -> void:
 	for indice in selectores.size():
 		var selector := selectores[indice]
 		selector.armar(_catalogo)
-		selector.limitar_hasta(interior.position.y + interior.size.y)
 		selector.hide()
 		selector.producto_elegido.connect(_al_elegir.bind(indice))
 		selector.lista_abierta.connect(_al_abrir_una_lista.bind(selector))
 	borrar.pressed.connect(_al_borrar)
 	imprimir.pressed.connect(_al_imprimir)
 	salida.text = LienzoDeManada.TEXTO_DE_SALIDA
+	RotuloDeSalida.poner_en(salida)
+	var panel := interior.get_parent() as Control
+	_posicion_del_panel = panel.position
+	_escala_del_panel = panel.scale
+	_pivote_del_panel = panel.pivot_offset
+	_alto_del_panel = panel.size.y
+	_alto_del_interior = interior.size.y
+	for hijo: Control in panel.get_children():
+		_en_el_panel[hijo] = hijo.position
 	get_viewport().size_changed.connect(_ajustar)
 	_ajustar()
 	ocultar()
@@ -71,7 +93,44 @@ func ocultar() -> void:
 
 
 func _ajustar() -> void:
-	LienzoDeManada.ajustar(marco, get_viewport().get_visible_rect().size)
+	var pantalla := get_viewport().get_visible_rect().size
+	var vertical := LienzoDelTelefono.ajustar(marco, pantalla)
+	var libre := LienzoDelTelefono.libre(marco, pantalla)
+	LienzoDelTelefono.letra(salida, LienzoDelTelefono.LETRA_DE_LECTURA, vertical)
+	LienzoDelTelefono.colocar(
+		salida,
+		pantalla,
+		Rect2(libre.position.x, libre.end.y - ALTO_DE_LA_SALIDA, libre.size.x, ALTO_DE_LA_SALIDA)
+	)
+	libre.size.y -= ALTO_DE_LA_SALIDA + LienzoDelTelefono.SEPARACION
+	_ubicar_el_panel(libre if vertical else Rect2())
+
+
+## `libre` es el lugar del panel en vertical, y vacío en apaisado.
+func _ubicar_el_panel(libre: Rect2) -> void:
+	var panel := interior.get_parent() as Control
+	var vertical := libre.has_area()
+	var escala := libre.size.x / panel.size.x if vertical else 1.0
+	var alto := libre.size.y / escala if vertical else _alto_del_panel
+	panel.pivot_offset = Vector2.ZERO if vertical else _pivote_del_panel
+	panel.scale = Vector2.ONE * escala if vertical else _escala_del_panel
+	panel.position = libre.position if vertical else _posicion_del_panel
+	panel.size.y = alto
+	interior.size.y = alto - (_alto_del_panel - _alto_del_interior)
+	var primero := _en_el_panel[selectores[0]].y
+	var titulo := panel.get_node("Titulo")
+	for hijo: Control in _en_el_panel:
+		var desde := _en_el_panel[hijo]
+		var corrido := 0.0
+		if vertical and hijo == titulo:
+			corrido = TITULO_EN_VERTICAL - desde.y
+		elif vertical and (hijo == borrar or hijo == imprimir):
+			corrido = alto - AIRE_BAJO_LOS_BOTONES - (_en_el_panel[imprimir].y + imprimir.size.y)
+		elif vertical and hijo != interior:
+			corrido = RENGLONES_EN_VERTICAL - primero
+		hijo.position = desde + Vector2(0.0, corrido)
+	for selector in selectores:
+		selector.limitar_hasta(interior.position.y + interior.size.y)
 
 
 func _al_borrar() -> void:

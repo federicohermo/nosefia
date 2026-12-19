@@ -13,6 +13,12 @@ signal terminado
 
 const TEXTO_DEL_BOTON := "SIGUIENTE"
 
+## Las medidas del diseño vertical, en píxeles de su lienzo.
+const TAMANO_DEL_BOTON_VERTICAL := Vector2(992, 144)
+const LETRA_DEL_BOTON_VERTICAL := 48
+const LETRA_DEL_TEXTO_VERTICAL := 50
+const MARGEN_DEL_TEXTO_VERTICAL := 44.0
+
 @export var _placa: Control
 @export var _fondo: TextureRect
 @export var _marco: Control
@@ -24,6 +30,9 @@ const TEXTO_DEL_BOTON := "SIGUIENTE"
 
 var _recorrido: RecorridoDelEpilogo
 var _a_la_vista: EpilogosDeLosFinales.Placa = null
+## La letra y el margen del texto en apaisado, que son los que trae la escena.
+var _letra_apaisada: int
+var _margen_apaisado: float
 
 
 func _ready() -> void:
@@ -31,6 +40,9 @@ func _ready() -> void:
 	set_process(false)
 	_boton.text = TEXTO_DEL_BOTON
 	_boton.pressed.connect(_pasar_a_la_siguiente)
+	_letra_apaisada = _texto.get_theme_font_size("font_size")
+	_margen_apaisado = _contenido.offset_left
+	LienzoDeManada.admitir_vertical(_marco)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
 	_ajustar_al_viewport()
 
@@ -100,7 +112,31 @@ func _pintar() -> void:
 ## Acomoda el marco en `disponible`. La franja de lectura sale del marco hasta los dos bordes: con
 ## una ventana más ancha que el diseño, la sombra no se corta a los costados.
 func ajustar_a(disponible: Vector2) -> void:
-	LienzoDeManada.ajustar(_marco, disponible)
+	LienzoDeManada.ajustar_lectura(_marco, disponible)
+	var diseno := LienzoDeManada.tamano_del_diseno(disponible)
+	var vertical := diseno == LienzoDeManada.TAMANO_VERTICAL
+	_contenido.anchor_top = 0 if vertical else 0.5
+	_contenido.anchor_bottom = 1 if vertical else 0.5
+	_contenido.offset_top = maxf(254.0, _marco.size.y * 0.42) if vertical else -240.0
+	_contenido.offset_bottom = -44.0 if vertical else 300.0
+	_texto.size_flags_vertical = Control.SIZE_EXPAND_FILL if vertical else Control.SIZE_FILL
+	_texto.horizontal_alignment = (
+		HORIZONTAL_ALIGNMENT_LEFT if vertical else HORIZONTAL_ALIGNMENT_CENTER
+	)
+	_texto.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM if vertical else VERTICAL_ALIGNMENT_CENTER
+	_lectura.anchor_top = 0.28 if vertical else 0.5
+	_lectura.anchor_bottom = 1.0 if vertical else 0.5
+	_lectura.offset_top = 0.0 if vertical else -350.0
+	_lectura.offset_bottom = 380.0 if vertical else 410.0
+	var margen := MARGEN_DEL_TEXTO_VERTICAL if vertical else _margen_apaisado
+	_contenido.offset_left = margen
+	_contenido.offset_right = -margen
+	_texto.add_theme_font_size_override(
+		"font_size", LETRA_DEL_TEXTO_VERTICAL if vertical else _letra_apaisada
+	)
+	LienzoDeManada.agrandar_en_vertical(
+		_boton, disponible, TAMANO_DEL_BOTON_VERTICAL, LETRA_DEL_BOTON_VERTICAL
+	)
 	_lectura.offset_left = -_marco.position.x / _marco.scale.x
 	_lectura.offset_right = (disponible.x - _marco.position.x) / _marco.scale.x
 

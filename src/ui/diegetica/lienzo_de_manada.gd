@@ -11,6 +11,7 @@ const TEXTO_DE_SALIDA := "CLIC DERECHO / VOLVER AL LOCAL"
 
 const _CON_DISENO_VERTICAL := &"con_diseno_vertical"
 const _TAMANO_APAISADO := &"tamano_apaisado"
+const _LUGAR_APAISADO := &"lugar_apaisado"
 
 
 ## El diseño que le toca a `disponible`: el vertical sólo cuando es más alto que ancho.
@@ -37,6 +38,18 @@ static func ajustar(marco: Control, disponible: Vector2) -> void:
 	marco.position = (disponible - diseno * factor) / 2.0
 
 
+## Mientras `disponible` sea vertical, `control` ocupa `lugar`, en unidades del lienzo vertical.
+## Después vuelve a donde estaba.
+static func colocar_en_vertical(control: Control, disponible: Vector2, lugar: Rect2) -> void:
+	if not control.has_meta(_LUGAR_APAISADO):
+		control.set_meta(_LUGAR_APAISADO, Rect2(control.position, control.size))
+	var destino: Rect2 = control.get_meta(_LUGAR_APAISADO)
+	if tamano_del_diseno(disponible) == TAMANO_VERTICAL:
+		destino = lugar
+	control.position = destino.position
+	control.size = destino.size
+
+
 ## El lienzo vertical entra en un teléfono a menos de la mitad: con las medidas del apaisado, un
 ## dedo no le acierta a un botón. Mientras `disponible` sea vertical, `control` toma `tamano` y
 ## `letra`. Después recupera su tamaño mínimo y la letra del tema, así que no puede traer una
@@ -52,3 +65,12 @@ static func agrandar_en_vertical(
 		return
 	control.custom_minimum_size = control.get_meta(_TAMANO_APAISADO)
 	control.remove_theme_font_size_override(&"font_size")
+
+
+## Extiende el lienzo hasta el pie del teléfono. En una ventana casi cuadrada conserva
+## la altura mínima del diseño para que entren las acciones.
+static func ajustar_lectura(marco: Control, disponible: Vector2) -> void:
+	ajustar(marco, disponible)
+	if tamano_del_diseno(disponible) == TAMANO_VERTICAL:
+		marco.position.y = 0.0
+		marco.size.y = disponible.y / marco.scale.y

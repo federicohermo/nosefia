@@ -16,9 +16,9 @@ const TEXTO_DE_LOGROS := "LOGROS"
 const TEXTO_DE_VOLVER_AL_MENU := "VOLVER AL MENÚ"
 
 ## Las medidas del diseño vertical, en píxeles de su lienzo.
-const TAMANO_DEL_BOTON_VERTICAL := Vector2(880, 140)
+const TAMANO_DEL_BOTON_VERTICAL := Vector2(0, 150)
 const LETRA_DEL_BOTON_VERTICAL := 64
-const LETRA_DEL_TITULO_VERTICAL := 56
+const LETRA_DEL_TITULO_VERTICAL := 68
 
 @export var _marco: Control
 @export var _titulo: Label
@@ -111,7 +111,7 @@ func _al_cerrar_logros() -> void:
 
 func _ajustar_al_viewport() -> void:
 	var disponible := get_viewport().get_visible_rect().size
-	LienzoDeManada.ajustar(_marco, disponible)
+	MarcoDeMenu.ajustar(_marco, disponible)
 	for boton: Button in [_reanudar, _configuraciones, _logros, _volver_al_menu]:
 		LienzoDeManada.agrandar_en_vertical(
 			boton, disponible, TAMANO_DEL_BOTON_VERTICAL, LETRA_DEL_BOTON_VERTICAL
