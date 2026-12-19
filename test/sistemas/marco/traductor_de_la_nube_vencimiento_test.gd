@@ -86,6 +86,9 @@ class MenuSinCarga:
 	func _process(_delta: float) -> void:
 		pass
 
+	func _acomodar() -> void:
+		pass
+
 
 func before_test() -> void:
 	_ahora_actual = INICIO
