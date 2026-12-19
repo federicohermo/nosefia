@@ -451,6 +451,29 @@ func _buscar_caja_visible(almacen: Node3D) -> RigidBody3D:
 	return null
 
 
+func _agregar_anillo_de_muros(
+	centro: Vector3, radio_interno: float, espesor: float, y_inf: float, y_sup: float
+) -> void:
+	var lados := 16
+	var alto := y_sup - y_inf
+	var y_centro := (y_inf + y_sup) * 0.5
+	var radio_centro := radio_interno + espesor * 0.5
+	var largo_cara := 2.0 * (radio_interno + espesor) * tan(PI / lados) + 0.05
+	for i in lados:
+		var angulo := TAU * i / lados
+		var pared := StaticBody3D.new()
+		var forma := CollisionShape3D.new()
+		var caja := BoxShape3D.new()
+		caja.size = Vector3(espesor, alto, largo_cara)
+		forma.shape = caja
+		pared.add_child(forma)
+		pared.position = (
+			centro + Vector3(cos(angulo) * radio_centro, y_centro, sin(angulo) * radio_centro)
+		)
+		pared.rotation.y = -angulo
+		add_child(auto_free(pared))
+
+
 func test_caja_sin_pose_inicial_no_activa_forma_y_cancela_agarre() -> void:
 	var almacen := await _armar_almacen()
 	var jugador: CharacterBody3D = almacen.get_node("Jugador")
@@ -458,9 +481,12 @@ func test_caja_sin_pose_inicial_no_activa_forma_y_cancela_agarre() -> void:
 	var forma_caja: CollisionShape3D = jugador.get_node("FormaDeLaCaja")
 	jugador.set_physics_process(false)
 	jugador.set_process(false)
-	var origen := Vector3(50.0, 0.0, 50.0)
-	_agregar_pared(origen + Vector3(0.0, -0.1, 0.0), Vector3(8.0, 0.2, 8.0))
-	jugador.ubicar(Transform3D(Basis.IDENTITY, origen))
+
+	# Anillo de 16 muros a 0.41 m: la cápsula (0.40 m) cabe libre, pero el bidón no cabe en ningún
+	# ángulo ni altura en mano (0.90..2.40 m) mientras el piso y un apoyo alcanzable quedan libres.
+	var origen_bidon := Vector3(50.0, 0.0, 50.0)
+	_agregar_pared(origen_bidon + Vector3(0.0, -0.1, 0.0), Vector3(8.0, 0.2, 8.0))
+	_agregar_anillo_de_muros(origen_bidon, 0.41, 1.60, 0.90, 2.40)
 
 	var bidon: RigidBody3D = almacen.get_node("Objetos/JabonAzul")
 	var padre_bidon := bidon.get_parent()
@@ -468,11 +494,24 @@ func test_caja_sin_pose_inicial_no_activa_forma_y_cancela_agarre() -> void:
 	var limites_bidon: AABB = jugador.call("_limites_de", bidon, formas_bidon)
 	var pose_bidon := Transform3D(
 		Basis.IDENTITY,
-		origen + Vector3(2.2, ReglasDeLosObjetos.ROCE - limites_bidon.position.y, 0.0)
+		(
+			origen_bidon
+			+ Vector3(
+				0.65 - limites_bidon.get_center().x,
+				ReglasDeLosObjetos.ROCE - limites_bidon.position.y,
+				-limites_bidon.get_center().z
+			)
+		)
 	)
 	bidon.set("_origen_en_el_mundo", pose_bidon)
 	bidon.global_transform = pose_bidon
 	var pos_bidon := pose_bidon.origin
+
+	# Anillo de 16 muros a 0.41 m a la altura de FormaDeLaCaja (0.83..1.45 m): la cápsula cabe
+	# libre pero la caja no cabe en ningún ángulo (con el margen de Jolt) y el piso queda accesible.
+	var origen_caja := Vector3(72.0, 0.0, 50.0)
+	_agregar_pared(origen_caja + Vector3(0.0, -0.1, 0.0), Vector3(8.0, 0.2, 8.0))
+	_agregar_anillo_de_muros(origen_caja, 0.41, 1.60, 0.83, 1.45)
 
 	var caja := _buscar_caja_visible(almacen)
 	var padre_caja := caja.get_parent()
@@ -480,14 +519,19 @@ func test_caja_sin_pose_inicial_no_activa_forma_y_cancela_agarre() -> void:
 	var limites_caja: AABB = jugador.call("_limites_de", caja, formas_caja)
 	var pose_caja := Transform3D(
 		Basis.IDENTITY,
-		origen + Vector3(2.2, ReglasDeLosObjetos.ROCE - limites_caja.position.y, 1.5)
+		(
+			origen_caja
+			+ Vector3(
+				0.90 - limites_caja.get_center().x,
+				ReglasDeLosObjetos.ROCE - limites_caja.position.y,
+				-limites_caja.get_center().z
+			)
+		)
 	)
 	caja.call("declarar_origen", pose_caja)
 	caja.global_transform = pose_caja
 	caja.call("quedarse_quieta")
 	var pos_caja := pose_caja.origin
-	await get_tree().physics_frame
-	assert_bool(_capsula_libre_en(jugador, jugador.global_position)).is_true()
 
 	var eventos := [0, 0]
 	var al_agarrar := func(_n: Node3D) -> void: eventos[0] += 1
@@ -495,20 +539,38 @@ func test_caja_sin_pose_inicial_no_activa_forma_y_cancela_agarre() -> void:
 	agarre.objeto_agarrado.connect(al_agarrar)
 	agarre.objeto_soltado.connect(al_soltar)
 
+	jugador.ubicar(Transform3D(Basis.IDENTITY, origen_bidon))
+	await get_tree().physics_frame
+	assert_bool(_capsula_libre_en(jugador, jugador.global_position)).is_true()
 	eventos[0] = 0
 	eventos[1] = 0
 	assert_bool(agarre.pedir_agarrar(bidon.get("datos"), bidon)).is_true()
-	jugador.call("_cancelar_agarre_actual")
+	_avanzar_manos(jugador, 1)
 	_verificar_cancelacion_segura(
 		bidon, padre_bidon, pos_bidon, agarre, forma_caja, eventos[0], eventos[1], "bidón cancelado"
 	)
+	await _verificar_objeto_libre_y_apoyado(
+		bidon, jugador, pos_bidon, "bidón cancelado por flujo normal", false
+	)
+	await _enfocar_desde_puesto_alcanzable(
+		jugador, origen_bidon, bidon, "bidón cancelado por flujo normal"
+	)
 
+	jugador.ubicar(Transform3D(Basis.IDENTITY, origen_caja))
+	await get_tree().physics_frame
+	assert_bool(_capsula_libre_en(jugador, jugador.global_position)).is_true()
 	eventos[0] = 0
 	eventos[1] = 0
 	assert_bool(agarre.pedir_agarrar(caja.get("datos"), caja)).is_true()
-	jugador.call("_cancelar_agarre_actual")
+	jugador.ocupar_el_frente(true)
 	_verificar_cancelacion_segura(
 		caja, padre_caja, pos_caja, agarre, forma_caja, eventos[0], eventos[1], "caja cancelada"
+	)
+	await _verificar_objeto_libre_y_apoyado(
+		caja, jugador, pos_caja, "caja cancelada por flujo normal", false
+	)
+	await _enfocar_desde_puesto_alcanzable(
+		jugador, origen_caja, caja, "caja cancelada por flujo normal"
 	)
 	agarre.objeto_agarrado.disconnect(al_agarrar)
 	agarre.objeto_soltado.disconnect(al_soltar)
@@ -847,7 +909,9 @@ func test_cancelacion_por_interactuar_ajusta_base_al_apoyo_real() -> void:
 	jugador.set_process(false)
 	var base_escena := Vector3(64.0, 0.0, 64.0)
 	_agregar_pared(base_escena + Vector3(0.0, -0.1, 0.0), Vector3(10.0, 0.2, 10.0))
+	_agregar_anillo_de_muros(base_escena, 0.41, 1.60, 0.83, 1.45)
 	jugador.ubicar(Transform3D(Basis.IDENTITY, base_escena))
+	camara.position.y = ReglasDelJugador.ALTURA_AGACHADO
 
 	var caja := _buscar_caja_visible(almacen)
 	var capa_caja := caja.collision_layer
@@ -869,14 +933,20 @@ func test_cancelacion_por_interactuar_ajusta_base_al_apoyo_real() -> void:
 		var nombre: String = caso["nombre"]
 		var altura_base: float = caso["altura_base"]
 		var pos_caja := (
-			base_escena + Vector3(-limites.get_center().x, altura_base - limites.position.y, -1.5)
+			base_escena
+			+ Vector3(
+				0.90 - limites.get_center().x,
+				altura_base - limites.position.y,
+				-limites.get_center().z
+			)
 		)
 		caja.global_transform = Transform3D(Basis.IDENTITY, pos_caja)
 		caja.call("quedarse_quieta")
 		var centro_caja := caja.global_position + limites.get_center()
 		var dif := centro_caja - camara.global_position
+		var yaw := atan2(-dif.x, -dif.z)
 		var pitch := atan2(dif.y, Vector2(dif.x, dif.z).length())
-		_orientar_vista(jugador, 0.0, pitch)
+		_orientar_vista(jugador, yaw, pitch)
 		await get_tree().physics_frame
 		assert_bool(_capsula_libre_en(jugador, jugador.global_position)).is_true()
 		jugador.call("_leer_la_mira")
@@ -888,7 +958,7 @@ func test_cancelacion_por_interactuar_ajusta_base_al_apoyo_real() -> void:
 		eventos[0] = 0
 		eventos[1] = 0
 		jugador.call("_interactuar")
-		jugador.call("_cancelar_agarre_actual")
+		jugador.ocupar_el_frente(true)
 		assert_bool(forma_caja.disabled).is_true()
 		assert_object(agarre.manos().sostenido()).is_null()
 		assert_object(agarre.cuerpo_sostenido()).is_null()
@@ -1217,25 +1287,34 @@ func test_cancelacion_descarta_ruta_por_abertura_de_0_50m_y_elige_lado_accesible
 
 	var centro := Vector3(164.0, 0.0, 164.0)
 	_agregar_piso_con_admite(centro + Vector3(0.0, -0.1, 0.0), Vector3(16.0, 0.2, 16.0), false)
-	# Losa RigidBody3D bajo los pies: fuerza a _primer_inicio_bfs_libre a buscar inicio alternativo.
+	# Losa RigidBody3D de 1.50 x 1.50 m: cubre todo el primer anillo (0.65 m) para que
+	# _primer_inicio_bfs_libre llegue a probar +X a 1.00 m detrás de la abertura de 0.50 m.
 	var losa := RigidBody3D.new()
+	var script_losa := GDScript.new()
+	script_losa.source_code = "extends RigidBody3D\nvar datos: ObjetoDelAlmacen\n"
+	script_losa.reload()
+	losa.set_script(script_losa)
+	var datos_losa := ObjetoDelAlmacen.new()
+	datos_losa.admite_encima = false
+	losa.set("datos", datos_losa)
 	losa.freeze = true
 	losa.collision_layer = 1
 	losa.collision_mask = 1
 	var forma_losa := CollisionShape3D.new()
 	var caja_losa := BoxShape3D.new()
-	caja_losa.size = Vector3(0.8, 0.04, 0.8)
+	caja_losa.size = Vector3(1.5, 0.04, 1.5)
 	forma_losa.shape = caja_losa
 	losa.add_child(forma_losa)
 	add_child(auto_free(losa))
-	losa.global_position = centro + Vector3(0.0, 0.0, 0.0)
-	# Tabique con abertura de 0.50 m sobre +X: deja pasar rayos centrales pero bloquea la cápsula
-	# de 0.80 m del jugador.
-	var pared_x := centro.x + 0.55
-	_agregar_pared(Vector3(pared_x, 1.5, centro.z - 4.25), Vector3(0.1, 3.0, 8.0))
-	_agregar_pared(Vector3(pared_x, 1.5, centro.z + 4.25), Vector3(0.1, 3.0, 8.0))
-	# Apoyo bloqueado tras la abertura de 0.50 m y apoyo accesible en el lado -X.
-	var apoyo_bloqueado := centro + Vector3(1.8, 0.0, 0.0)
+	losa.global_position = centro
+	# Tabique de 0.08 m en +0.52 (x in [0.48, 0.56]) con abertura de 0.50 m sobre +X: deja pasar
+	# los dos rayos centrales, despeja al jugador (0.40) y al destino (1.00 - 0.40 = 0.60), y
+	# bloquea el barrido de la cápsula de 0.80 m.
+	var pared_x := centro.x + 0.52
+	_agregar_pared(Vector3(pared_x, 1.5, centro.z - 4.25), Vector3(0.08, 3.0, 8.0))
+	_agregar_pared(Vector3(pared_x, 1.5, centro.z + 4.25), Vector3(0.08, 3.0, 8.0))
+	# Apoyo bloqueado tras la abertura de 0.50 m y apoyo accesible fuera de la losa en -X.
+	var apoyo_bloqueado := centro + Vector3(2.0, 0.0, 0.0)
 	_agregar_pared(apoyo_bloqueado + Vector3(0.0, -0.09, 0.0), Vector3(1.0, 0.2, 1.0))
 	var apoyo_accesible := centro + Vector3(-2.4, 0.0, 0.0)
 	_agregar_pared(apoyo_accesible + Vector3(0.0, -0.09, 0.0), Vector3(1.0, 0.2, 1.0))
@@ -1258,22 +1337,42 @@ func test_cancelacion_descarta_ruta_por_abertura_de_0_50m_y_elige_lado_accesible
 	await get_tree().physics_frame
 
 	var espacio := jugador.get_world_3d().direct_space_state
+	var excluidos: Array[RID] = [caja.get_rid(), jugador.get_rid()]
 	assert_bool(_capsula_libre_en(jugador, pos_jugador)).is_true()
-	var punto_tras_abertura := centro + Vector3(1.4, 0.0, 0.0)
-	# Confirma que los dos rayos centrales pasan por la abertura de 0.50 m, pero la cápsula no.
+	# Todo el primer anillo (0.65 m) cae sobre la losa RigidBody3D.
+	for lado in 8:
+		var angulo := TAU * lado / 8.0
+		var prueba_anillo := Vector3(
+			pos_jugador.x + cos(angulo) * 0.65, pos_jugador.y, pos_jugador.z + sin(angulo) * 0.65
+		)
+		var piso_anillo: Dictionary = jugador.call(
+			"_piso_caminable_en", espacio, prueba_anillo, 0.6, 1.2, caja.collision_mask, excluidos
+		)
+		assert_bool(piso_anillo.is_empty()).is_false()
+		assert_object(piso_anillo["collider"]).is_same(losa)
+
+	# Confirma que +X a 1.00 m cumple todo lo que habría engañado a los rayos centrales
+	# (piso estático, cápsula libre y ambos rayos libres), pero falla el barrido de cápsula.
+	var punto_tras_abertura := centro + Vector3(1.0, 0.0, 0.0)
+	var piso_tras: Dictionary = jugador.call(
+		"_piso_caminable_en", espacio, punto_tras_abertura, 0.6, 1.2, caja.collision_mask, excluidos
+	)
+	assert_bool(piso_tras.is_empty()).is_false()
+	assert_bool(piso_tras["collider"] is RigidBody3D).is_false()
+	var pie_tras: Vector3 = piso_tras["position"]
+	assert_float(absf(pie_tras.y - pos_jugador.y)).is_less_equal(0.45)
+	assert_bool(jugador.call("_capsula_libre_para_cancelar", pie_tras, caja.get_rid())).is_true()
 	for altura: float in [0.25, 1.0]:
 		var rayo := PhysicsRayQueryParameters3D.create(
 			pos_jugador + Vector3.UP * altura,
-			punto_tras_abertura + Vector3.UP * altura,
+			pie_tras + Vector3.UP * altura,
 			jugador.collision_mask,
 			[jugador.get_rid(), caja.get_rid(), losa.get_rid()]
 		)
 		assert_bool(espacio.intersect_ray(rayo).is_empty()).is_true()
 	(
 		assert_bool(
-			jugador.call(
-				"_paso_capsula_libre", espacio, pos_jugador, punto_tras_abertura, caja.get_rid()
-			)
+			jugador.call("_paso_capsula_libre", espacio, pos_jugador, pie_tras, caja.get_rid())
 		)
 		. is_false()
 	)
@@ -1499,14 +1598,23 @@ func test_bidon_frente_a_tabique_fino_conserva_pose_valida() -> void:
 	assert_bool(jugador.call("_cabe_el_util", bidon)).is_true()
 	_limpiar_manos(jugador)
 
-	# Posición libre: cancela sin reagarre y devuelve al apoyo alcanzable desde global_position.
+	# Anillo de 16 muros a 0.41 m (0.90..2.40 m): la cápsula cabe libre, el bidón no cabe en ningún
+	# ángulo ni altura en mano, y el avance de las manos cancela hacia el apoyo en el piso.
 	var encierro := Vector3(60.0, 0.0, 60.0)
 	_agregar_pared(encierro + Vector3(0.0, -0.1, 0.0), Vector3(8.0, 0.2, 8.0))
+	_agregar_anillo_de_muros(encierro, 0.41, 1.60, 0.90, 2.40)
 	var formas_bidon: Array[CollisionShape3D] = jugador.call("_formas_de", bidon)
 	var limites_bidon: AABB = jugador.call("_limites_de", bidon, formas_bidon)
 	var pose_bidon_local := Transform3D(
 		Basis.IDENTITY,
-		encierro + Vector3(2.2, ReglasDeLosObjetos.ROCE - limites_bidon.position.y, 0.0)
+		(
+			encierro
+			+ Vector3(
+				0.65 - limites_bidon.get_center().x,
+				ReglasDeLosObjetos.ROCE - limites_bidon.position.y,
+				-limites_bidon.get_center().z
+			)
+		)
 	)
 	bidon.set("_origen_en_el_mundo", pose_bidon_local)
 	bidon.global_transform = pose_bidon_local
@@ -1520,7 +1628,7 @@ func test_bidon_frente_a_tabique_fino_conserva_pose_valida() -> void:
 	agarre.objeto_agarrado.connect(al_agarrar)
 	agarre.objeto_soltado.connect(al_soltar)
 	assert_bool(agarre.pedir_agarrar(bidon.get("datos"), bidon)).is_true()
-	jugador.call("_cancelar_agarre_actual")
+	_avanzar_manos(jugador, 1)
 	_verificar_cancelacion_segura(
 		bidon,
 		padre_bidon,
@@ -1531,6 +1639,10 @@ func test_bidon_frente_a_tabique_fino_conserva_pose_valida() -> void:
 		eventos[1],
 		"bidón cancelado sin reagarre"
 	)
+	await _verificar_objeto_libre_y_apoyado(
+		bidon, jugador, pos_bidon, "bidón cancelado sin reagarre", false
+	)
+	await _enfocar_desde_puesto_alcanzable(jugador, encierro, bidon, "bidón cancelado sin reagarre")
 	agarre.objeto_agarrado.disconnect(al_agarrar)
 	agarre.objeto_soltado.disconnect(al_soltar)
 
