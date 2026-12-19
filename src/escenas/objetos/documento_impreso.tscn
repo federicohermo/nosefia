@@ -11,11 +11,13 @@ size = Vector3(0.14, 0.019, 0.19)
 
 [sub_resource type="StandardMaterial3D" id="material_impreso"]
 transparency = 2
+cull_mode = 2
 albedo_texture = ExtResource("impreso")
 roughness = 1.0
 
 [sub_resource type="StandardMaterial3D" id="material_dorso"]
 transparency = 2
+cull_mode = 2
 albedo_texture = ExtResource("dorso")
 roughness = 1.0
 
