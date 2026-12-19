@@ -2,11 +2,13 @@ extends GdUnitTestSuite
 
 const JUGADOR := preload("res://src/escenas/jugador.tscn")
 const ALMACEN := preload("res://src/escenas/almacen.tscn")
+const BLOOM := preload("res://src/escenas/puestos/bloom_del_almacen.tscn")
 const AperturaConLugar := preload("res://test/escenas/apertura_con_lugar.gd")
 
 
 func test_capa_de_examen_y_camaras_tienen_cableado_y_owner_validos() -> void:
 	var jugador: CharacterBody3D = auto_free(JUGADOR.instantiate())
+	var bloom: CanvasLayer = auto_free(BLOOM.instantiate())
 	add_child(jugador)
 	var capa: CanvasLayer = jugador.get_node_or_null("CapaDeExamen")
 	var contenedor: SubViewportContainer = jugador.get_node_or_null(
@@ -24,7 +26,7 @@ func test_capa_de_examen_y_camaras_tienen_cableado_y_owner_validos() -> void:
 	assert_object(contenedor).is_not_null()
 	assert_object(vista).is_not_null()
 	assert_object(camara_examen).is_not_null()
-	assert_int(capa.layer).is_equal(0)
+	assert_int(capa.layer).is_less(bloom.layer)
 	assert_bool(contenedor.stretch).is_true()
 	assert_bool(contenedor.visible).is_false()
 	assert_int(contenedor.mouse_filter).is_equal(Control.MOUSE_FILTER_IGNORE)
@@ -34,10 +36,15 @@ func test_capa_de_examen_y_camaras_tienen_cableado_y_owner_validos() -> void:
 	assert_float(contenedor.anchor_bottom).is_equal(1.0)
 	assert_bool(vista.transparent_bg).is_true()
 	assert_bool(vista.own_world_3d).is_false()
+	assert_int(vista.msaa_3d).is_equal(Viewport.MSAA_2X)
 	assert_int(vista.render_target_update_mode).is_equal(SubViewport.UPDATE_DISABLED)
 	assert_int(camara_examen.cull_mask).is_equal(Examen.CAPA_VISUAL)
+	assert_int(camara_examen.physics_interpolation_mode).is_equal(
+		Node.PHYSICS_INTERPOLATION_MODE_OFF
+	)
+	assert_bool(camara_examen.is_physics_interpolated()).is_false()
 	assert_int(camara.cull_mask & Examen.CAPA_VISUAL).is_zero()
-	assert_int(camara.cull_mask).is_equal(Examen.CAPA_VISUAL - 1)
+	assert_int(camara.cull_mask).is_equal(1048575 & ~Examen.CAPA_VISUAL)
 	assert_object(capa.owner).is_same(jugador)
 	assert_object(contenedor.owner).is_same(jugador)
 	assert_object(vista.owner).is_same(jugador)
@@ -130,10 +137,17 @@ func test_examinar_mopa_balde_y_reiniciar_jornada_en_el_almacen() -> void:
 	var agarre: Agarre = almacen.get("_agarre")
 	var examen: Examen = jugador.get("examen")
 	var hud: CanvasLayer = almacen.get("_hud")
+	var bloom: CanvasLayer = almacen.get_node("Ambiente/Bloom")
 	var capa: CanvasLayer = jugador.get_node("CapaDeExamen")
 	var contenedor: SubViewportContainer = jugador.get_node("CapaDeExamen/ContenedorDeExamen")
 	var vista: SubViewport = jugador.get_node("CapaDeExamen/ContenedorDeExamen/VistaDeExamen")
+	assert_int(capa.layer).is_less(bloom.layer)
 	assert_int(hud.layer).is_greater(capa.layer)
+	var luces_interior: int = 0
+	for luz: Node in almacen.find_children("LuzInterior", "Light3D", true, false):
+		luces_interior += 1
+		assert_int((luz as Light3D).light_cull_mask & Examen.CAPA_VISUAL).is_zero()
+	assert_int(luces_interior).is_greater(0)
 
 	await get_tree().process_frame
 	await get_tree().process_frame

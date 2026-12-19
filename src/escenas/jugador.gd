@@ -184,6 +184,7 @@ func _ready() -> void:
 	# Examinar clava la cámara y la caminata. Se cablea acá y no adentro de `Examen` porque
 	# `sistemas/` no puede nombrar un nodo de `escenas/`: allá se emite lo que pasó, acá se
 	# traduce a lo que hay que hacer.
+	_vista_de_examen.msaa_3d = get_viewport().msaa_3d
 	examen.examen_iniciado.connect(_al_empezar_a_examinar)
 	examen.examen_terminado.connect(_al_terminar_de_examinar)
 	agarre.objeto_soltado.connect(_devolver_al_mundo)

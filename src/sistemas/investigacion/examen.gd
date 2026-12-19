@@ -18,9 +18,9 @@ signal objeto_revelado(datos: ObjetoDelAlmacen, es_nuevo: bool)
 ## La E con las manos vacías sobre algo con texto: el subtítulo de lo que se mira, sin examen.
 signal pensamiento_pedido(texto: String)
 
-## Capa visual exclusiva de lo examinado (capa 20). La cámara principal la excluye y la cámara
+## Capa visual exclusiva de lo examinado (capa 19). La cámara principal la excluye y la cámara
 ## del examen dibuja únicamente esta capa por encima del mundo.
-const CAPA_VISUAL := 1 << 19
+const CAPA_VISUAL := 1 << 18
 
 ## `Agarre` es de la misma capa, y entra por `@export` en vez de buscarse con `get_node()` hacia
 ## arriba: una escena que se reacomoda rompería la ruta sin que nada avise hasta correrla.
