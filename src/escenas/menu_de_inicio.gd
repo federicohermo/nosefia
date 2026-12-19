@@ -54,6 +54,9 @@ var _aviso: Label
 var _puntos: Array[ColorRect] = []
 var _latiendo: bool = false
 var _tiempo_del_latido: float = 0.0
+var _clave_del_latido: Array = []
+var _inicio_del_latido: Vector2 = Vector2.ZERO
+var _lado_del_latido: float = 0.0
 var _ajuste: AjusteDePreferencias
 var _botones: Dictionary[MenuDeInicio.Opcion, Button] = {}
 
@@ -184,7 +187,7 @@ func _preparar_la_nube(prueba: PartidaDePrueba) -> void:
 func _aviso_de_pendientes() -> Label:
 	var aviso := Label.new()
 	aviso.text = TEXTO_DEL_AVISO
-	aviso.theme_type_variation = &"TextoDelMenu"
+	aviso.theme_type_variation = &"DetalleDeCarga"
 	aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	aviso.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	aviso.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -232,38 +235,54 @@ func _pintar_los_botones() -> void:
 func _latir() -> void:
 	var letra := _aviso.get_theme_font_size("font_size")
 	var fuente := _aviso.get_theme_font("font")
-	var lado := letra * PantallaDeCarga.LADO_DEL_PUNTO
-	var ancho_puntos := (maxi(_puntos.size(), 1) - 1) * lado * 1.6 + lado
-	var parrafo := TextParagraph.new()
-	parrafo.alignment = _aviso.horizontal_alignment
-	parrafo.break_flags = _banderas_de_corte(_aviso.autowrap_mode)
-	var con_envoltura := _aviso.autowrap_mode != TextServer.AUTOWRAP_OFF and _aviso.size.x > 0.0
-	parrafo.width = _aviso.size.x if con_envoltura else -1.0
-	parrafo.add_string(_aviso.text, fuente, letra)
-	var renglones := parrafo.get_line_count()
-	if renglones == 0:
-		return
-	var ultimo := renglones - 1
-	var separacion := _aviso.get_theme_constant("line_spacing")
-	var alto_texto := 0.0
-	for indice: int in renglones:
-		if indice > 0:
-			alto_texto += separacion
-		alto_texto += parrafo.get_line_size(indice).y
-	var y_ultimo := _inicio_vertical(_aviso.vertical_alignment, _aviso.size.y, alto_texto)
-	for indice: int in ultimo:
-		y_ultimo += parrafo.get_line_size(indice).y + separacion
-	var tamano_ultimo := parrafo.get_line_size(ultimo)
-	var fin_del_ultimo := _fin_del_renglon(
-		_aviso.horizontal_alignment, _aviso.size.x, tamano_ultimo.x
-	)
-	var base := y_ultimo + parrafo.get_line_ascent(ultimo) - lado
-	var inicio := Vector2(fin_del_ultimo + lado * 0.6, base - lado / 2.0)
-	if inicio.x + ancho_puntos > _aviso.size.x:
-		inicio = Vector2(
-			maxf(0.0, (_aviso.size.x - ancho_puntos) / 2.0), y_ultimo + tamano_ultimo.y + lado * 0.4
+	var interlineado := _aviso.get_theme_constant("line_spacing")
+	var clave: Array = [
+		_aviso.text,
+		_aviso.size,
+		fuente,
+		letra,
+		interlineado,
+		_aviso.horizontal_alignment,
+		_aviso.vertical_alignment,
+		_aviso.autowrap_mode,
+	]
+	if clave != _clave_del_latido:
+		var lado := letra * PantallaDeCarga.LADO_DEL_PUNTO
+		var ancho_puntos := (maxi(_puntos.size(), 1) - 1) * lado * 1.6 + lado
+		var parrafo := TextParagraph.new()
+		parrafo.alignment = _aviso.horizontal_alignment
+		parrafo.break_flags = _banderas_de_corte(_aviso.autowrap_mode)
+		var con_envoltura := _aviso.autowrap_mode != TextServer.AUTOWRAP_OFF and _aviso.size.x > 0.0
+		parrafo.width = _aviso.size.x if con_envoltura else -1.0
+		parrafo.add_string(_aviso.text, fuente, letra)
+		var renglones := parrafo.get_line_count()
+		if renglones == 0:
+			_clave_del_latido = []
+			return
+		var ultimo := renglones - 1
+		var alto_texto := 0.0
+		for indice: int in renglones:
+			if indice > 0:
+				alto_texto += interlineado
+			alto_texto += parrafo.get_line_size(indice).y
+		var y_ultimo := _inicio_vertical(_aviso.vertical_alignment, _aviso.size.y, alto_texto)
+		for indice: int in ultimo:
+			y_ultimo += parrafo.get_line_size(indice).y + interlineado
+		var tamano_ultimo := parrafo.get_line_size(ultimo)
+		var fin_del_ultimo := _fin_del_renglon(
+			_aviso.horizontal_alignment, _aviso.size.x, tamano_ultimo.x
 		)
-	PantallaDeCarga.hacer_latir(_puntos, inicio, lado, _tiempo_del_latido)
+		var base := y_ultimo + parrafo.get_line_ascent(ultimo) - lado
+		var inicio := Vector2(fin_del_ultimo + lado * 0.6, base - lado / 2.0)
+		if inicio.x + ancho_puntos > _aviso.size.x:
+			inicio = Vector2(
+				maxf(0.0, (_aviso.size.x - ancho_puntos) / 2.0),
+				y_ultimo + tamano_ultimo.y + lado * 0.4
+			)
+		_clave_del_latido = clave
+		_inicio_del_latido = inicio
+		_lado_del_latido = lado
+	PantallaDeCarga.hacer_latir(_puntos, _inicio_del_latido, _lado_del_latido, _tiempo_del_latido)
 
 
 func _banderas_de_corte(envoltura: TextServer.AutowrapMode) -> int:

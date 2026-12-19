@@ -304,6 +304,7 @@ func test_aviso_esta_centrado_debajo_de_la_fila_y_encima_de_la_barra_inferior() 
 	nube.sesion_iniciada.emit("jugador@correo.com")
 	await get_tree().process_frame
 
+	assert_that(aviso.theme_type_variation).is_equal(&"DetalleDeCarga")
 	assert_int(aviso.horizontal_alignment).is_equal(HORIZONTAL_ALIGNMENT_CENTER)
 	assert_int(aviso.vertical_alignment).is_equal(VERTICAL_ALIGNMENT_CENTER)
 	assert_float(aviso.anchor_left).is_equal_approx(0.0, 0.01)
@@ -351,6 +352,37 @@ func test_en_una_linea_los_tres_puntos_quedan_a_la_derecha_del_centro_dentro_del
 		assert_float(punto.position.y + punto.size.y).is_less_equal(aviso.size.y)
 
 
+func _medir_ultimo_renglon(aviso: Label) -> Dictionary:
+	var parrafo := TextParagraph.new()
+	parrafo.alignment = aviso.horizontal_alignment
+	parrafo.break_flags = (
+		TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+	)
+	parrafo.width = aviso.size.x
+	parrafo.add_string(
+		aviso.text, aviso.get_theme_font("font"), aviso.get_theme_font_size("font_size")
+	)
+	var renglones := parrafo.get_line_count()
+	var ultimo := renglones - 1
+	var separacion := aviso.get_theme_constant("line_spacing")
+	var alto_texto := 0.0
+	for indice: int in renglones:
+		if indice > 0:
+			alto_texto += separacion
+		alto_texto += parrafo.get_line_size(indice).y
+	var y_ultimo := (aviso.size.y - alto_texto) / 2.0
+	for indice: int in ultimo:
+		y_ultimo += parrafo.get_line_size(indice).y + separacion
+	var tamano_ultimo := parrafo.get_line_size(ultimo)
+	var fin_x := (aviso.size.x + tamano_ultimo.x) / 2.0
+	return {
+		"renglones": renglones,
+		"fin_x": fin_x,
+		"y_arriba": y_ultimo,
+		"y_abajo": y_ultimo + tamano_ultimo.y,
+	}
+
+
 func test_con_autowrap_angosto_los_tres_puntos_no_se_salen_del_ancho_del_aviso() -> void:
 	var menu := await _abrir_el_menu(true)
 	var nube := _conectar_la_nube_falsa(menu, false)
@@ -361,13 +393,33 @@ func test_con_autowrap_angosto_los_tres_puntos_no_se_salen_del_ancho_del_aviso()
 	aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	aviso.anchor_left = 0.0
 	aviso.anchor_right = 0.0
-	for ancho: float in [360.0, 290.0]:
-		aviso.offset_left = 0.0
-		aviso.offset_right = ancho
-		aviso.size = Vector2(ancho, 150.0)
-		await get_tree().process_frame
-		menu._process(0.016)
 
-		for punto: ColorRect in puntos:
-			assert_float(punto.position.x).is_greater_equal(0.0)
-			assert_float(punto.position.x + punto.size.x).is_less_equal(aviso.size.x)
+	# 240 px envuelve a dos renglones y deja lugar para los puntos a la derecha del último.
+	aviso.offset_left = 0.0
+	aviso.offset_right = 240.0
+	aviso.size = Vector2(240.0, 150.0)
+	await get_tree().process_frame
+	menu._process(0.016)
+	var al_lado := _medir_ultimo_renglon(aviso)
+	assert_int(al_lado["renglones"]).is_greater(1)
+	for punto: ColorRect in puntos:
+		assert_float(punto.position.x).is_greater_equal(al_lado["fin_x"])
+		assert_float(punto.position.x + punto.size.x).is_less_equal(aviso.size.x)
+		assert_float(punto.position.y).is_greater_equal(al_lado["y_arriba"])
+		assert_float(punto.position.y + punto.size.y).is_less_equal(al_lado["y_abajo"])
+
+	# 200 px también envuelve a dos renglones, pero los puntos no caben al lado y bajan centrados.
+	aviso.offset_left = 0.0
+	aviso.offset_right = 200.0
+	aviso.size = Vector2(200.0, 150.0)
+	await get_tree().process_frame
+	menu._process(0.016)
+	var debajo := _medir_ultimo_renglon(aviso)
+	assert_int(debajo["renglones"]).is_greater(1)
+	var centro_grupo := (puntos[0].position.x + puntos[-1].position.x + puntos[-1].size.x) / 2.0
+	assert_float(centro_grupo).is_equal_approx(aviso.size.x / 2.0, 1.0)
+	for punto: ColorRect in puntos:
+		assert_float(punto.position.x).is_greater_equal(0.0)
+		assert_float(punto.position.x + punto.size.x).is_less_equal(aviso.size.x)
+		assert_float(punto.position.y).is_greater_equal(debajo["y_abajo"])
+		assert_float(punto.position.y + punto.size.y).is_less_equal(aviso.size.y)
