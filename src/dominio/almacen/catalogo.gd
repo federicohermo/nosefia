@@ -376,16 +376,6 @@ const CONSUMIBLES_DEL_TURNO: Array[Producto.Id] = [
 	Producto.Id.TERMINATOR,
 ]
 
-const LIQUIDOS_DERRAMABLES: Array[Producto.Id] = [
-	Producto.Id.FERNET_GOD,
-	Producto.Id.TERMINATOR,
-	Producto.Id.PURA_COLA,
-	Producto.Id.OAAAA,
-	Producto.Id.CINDOLOR,
-	Producto.Id.MAYONCHIS,
-	Producto.Id.POETICO,
-]
-
 
 static func mismo_rubro_sustituible(a: Producto.Id, b: Producto.Id) -> bool:
 	if a == b:
@@ -406,10 +396,6 @@ static func es_consumible(id: Producto.Id) -> bool:
 
 static func es_fragil_vidrio(id: Producto.Id) -> bool:
 	return id == Producto.Id.FERNET_GOD
-
-
-static func es_liquido_derramable(id: Producto.Id) -> bool:
-	return LIQUIDOS_DERRAMABLES.has(id)
 
 
 ## En el orden del enum, que es el orden en que el jugador los va a ver listados.

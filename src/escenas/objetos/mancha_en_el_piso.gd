@@ -67,11 +67,20 @@ func mostrar(
 	color: Color,
 	tipo: ReglasDeLaLimpieza.TipoDeMancha = ReglasDeLaLimpieza.TipoDeMancha.MOHO
 ) -> void:
-	(_mancha as SuperficieLiquida).configurar_mancha(tipo, acuosa)
-	(_mancha as SuperficieLiquida).presentar(sucia)
-	visible = sucia or (_mancha as SuperficieLiquida).esta_encogiendo()
+	var superficie := _mancha as SuperficieLiquida
+	if tipo == ReglasDeLaLimpieza.TipoDeMancha.DERRAME:
+		superficie.configurar_agua(true)
+		if superficie.material_override is ShaderMaterial:
+			(superficie.material_override as ShaderMaterial).set_shader_parameter(
+				"transparencia", 0.88
+			)
+	else:
+		superficie.configurar_mancha(tipo, acuosa)
+	superficie.presentar(sucia)
+	visible = sucia or superficie.esta_encogiendo()
 	_cuerpo.disabled = not sucia
-	(_mancha as SuperficieLiquida).pintar(Color(color, OPACIDAD))
+	var alfa: float = 0.92 if tipo == ReglasDeLaLimpieza.TipoDeMancha.DERRAME else OPACIDAD
+	superficie.pintar(Color(color, alfa))
 
 
 func encoger() -> void:

@@ -15,8 +15,8 @@ extends RefCounted
 ## esas dos reglas serían dos traducciones que se pueden separar sin que nada lo diga.
 enum Agua { NINGUNA, LIMPIA, AZUL, ROSA, AMARILLO }
 
-## Los tres tipos de mancha. Cada uno lo borra un solo jabón: ver `AGUA_QUE_BORRA`.
-enum TipoDeMancha { MOHO, CACA, POLVO }
+## Los tipos de mancha: los tres del local (cada uno pide su jabón) y derrames reales de líquido.
+enum TipoDeMancha { MOHO, CACA, POLVO, DERRAME }
 
 ## Cómo salió un uso. Los resultados nuevos se agregan al final para conservar los números
 ## anteriores de los gestos aceptados y los rechazos.
@@ -96,6 +96,7 @@ const COLOR_DE_LA_MANCHA: Dictionary[TipoDeMancha, Color] = {
 	TipoDeMancha.MOHO: Color(0.3, 0.46, 0.16),
 	TipoDeMancha.CACA: Color(0.38, 0.24, 0.1),
 	TipoDeMancha.POLVO: Color(0.07, 0.075, 0.07),
+	TipoDeMancha.DERRAME: Color(0.14, 0.06, 0.02),
 }
 
 

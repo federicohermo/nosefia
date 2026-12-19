@@ -1889,12 +1889,9 @@ func _al_golpear_unidad_3d(nodo: Node3D, rapidez: float) -> void:
 	if unidad == null or unidad.producto == null:
 		return
 	var id_prod: Producto.Id = unidad.producto.id
-	var es_vidrio: bool = Catalogo.es_fragil_vidrio(id_prod)
-	var es_liquido: bool = Catalogo.es_liquido_derramable(id_prod)
-	if not es_vidrio and not es_liquido:
+	if not Catalogo.es_fragil_vidrio(id_prod):
 		return
-	var umbral: float = 2.2 if es_vidrio else 3.6
-	if rapidez < umbral:
+	if rapidez < 2.2:
 		return
 	nodo.set_meta(&"rota", true)
 	var pos: Vector3 = nodo.global_position
@@ -1902,53 +1899,22 @@ func _al_golpear_unidad_3d(nodo: Node3D, rapidez: float) -> void:
 	if _repositor != null and _repositor.estante() != null:
 		_repositor.estante().desechar(unidad)
 	_reposicion_manual.retirar_cuerpo_suelto.call_deferred(nodo)
-	var tipo_mancha: ReglasDeLaLimpieza.TipoDeMancha = (
-		ReglasDeLaLimpieza.TipoDeMancha.CACA if es_vidrio else ReglasDeLaLimpieza.TipoDeMancha.MOHO
-	)
 	if _limpieza != null:
 		_limpieza.crear_derrame_en.call_deferred(
-			pos, tipo_mancha, es_vidrio, _color_derrame_de(id_prod)
+			pos, ReglasDeLaLimpieza.TipoDeMancha.DERRAME, true, Color(0.14, 0.06, 0.02)
 		)
 	_partida.memoria.registrar_local_sucio(true)
 	_partida.memoria.registrar_rotura(id_prod)
-	_hud.pensar(
-		(
-			(
-				"¡Se rompió la botella de %s! Ahora hay que limpiar el piso…"
-				if es_vidrio
-				else "¡Reventó el %s contra el piso! Quedó todo manchado…"
-			)
-			% nombre_p
-		)
-	)
+	_hud.pensar("¡Se rompió la botella de %s! Quedaron vidrios y fernet en el piso…" % nombre_p)
 	if _atenciones != null and _atenciones.atencion() != null:
 		var aten := _atenciones.atencion()
 		if not aten.despachada():
 			var reaccion_ruido: String = _partida.memoria.reaccion_a_ruido_rotura(
-				aten.comprador().personaje, es_vidrio
+				aten.comprador().personaje, true
 			)
 			if reaccion_ruido != "":
 				_decir_entrega(reaccion_ruido)
 	_volcar_indicios_al_celular()
-
-
-func _color_derrame_de(id_prod: Producto.Id) -> Color:
-	match id_prod:
-		Producto.Id.FERNET_GOD:
-			return Color(0.18, 0.09, 0.04)
-		Producto.Id.TERMINATOR:
-			return Color(0.42, 0.05, 0.12)
-		Producto.Id.PURA_COLA:
-			return Color(0.22, 0.10, 0.05)
-		Producto.Id.OAAAA:
-			return Color(0.95, 0.56, 0.10)
-		Producto.Id.CINDOLOR:
-			return Color(0.36, 0.18, 0.09)
-		Producto.Id.MAYONCHIS:
-			return Color(0.95, 0.90, 0.62)
-		Producto.Id.POETICO:
-			return Color(0.28, 0.54, 0.92)
-	return Color(0.25, 0.18, 0.12)
 
 
 func _al_rescatar_pista_memoria(identidad: String) -> void:
