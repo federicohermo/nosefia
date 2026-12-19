@@ -16,6 +16,22 @@ const SuperficieLiquida := preload("res://src/escenas/objetos/superficie_liquida
 const FibrasDeLaMopa := preload("res://src/escenas/objetos/fibras_de_la_mopa.gd")
 const Gotas := preload("res://src/escenas/objetos/gotas_del_balde.gd")
 
+## Margen delante del plano cercano de la cámara para evitar cortes por redondeo.
+const MARGEN_DELANTE_DE_CAMARA := 0.005
+
+## Alcance cómodo del útil vertical en espacio de cámara.
+const LIMITE_LATERAL_MIN := -0.65
+const LIMITE_LATERAL_MAX := 0.65
+const LIMITE_ALTURA_MIN := -0.95
+const LIMITE_ALTURA_MAX := 0.20
+const LIMITE_PROFUNDIDAD_MAX := -1.25
+
+## Radios crecientes para salir de un obstáculo por el camino más corto en espacio de cámara.
+const RADIOS_DE_EVASION: Array[float] = [0.04, 0.08, 0.14, 0.22, 0.32, 0.44, 0.58, 0.74, 0.92]
+const PASOS_BISECCION := 5
+
+static var _direcciones_de_evasion: Array[Vector3] = []
+
 ## El nodo del modelo que lo dibujaba fijo: su malla es la de este útil.
 @export var nodo_del_modelo: StringName
 
@@ -42,6 +58,8 @@ var _tamanos_originales: Dictionary[Node3D, Transform3D] = {}
 var _gotas: Gotas
 var _pintura_de_gotas: StandardMaterial3D
 var _resguardado := false
+var _tiene_pose_en_mano := false
+var _pose_en_camara := Vector3.ZERO
 
 
 ## El jugador lo empuja al caminar contra él. El balde pesa lo que una caja.
@@ -58,42 +76,177 @@ func empujar(desplazamiento: Vector3) -> void:
 
 ## Recupera la pose de transporte antes de comprobar si el paso vuelve a estar libre.
 func restaurar_pose_en_mano() -> void:
-	if not _resguardado:
+	if not _resguardado and not _tiene_pose_en_mano:
 		return
 	_resguardado = false
+	_tiene_pose_en_mano = false
+	_pose_en_camara = Vector3.ZERO
 	transform = Transform3D(orientacion_en_mano, Vector3.ZERO)
 	_mantener_vertical()
 
 
-## Recoge el útil conservando la cabeza a la vista: cruzar el ojo deforma su perspectiva.
-func resguardar_en_mano(camara: Camera3D, cabe: Callable) -> bool:
+## Acomoda de manera continua el útil vertical delante de la cámara sin atravesar sólidos.
+## Con `delta < 0.0` resuelve sin inercia; con `delta >= 0.0` vuelve suavizado hacia el reposo.
+func resguardar_en_mano(camara: Camera3D, cabe: Callable, delta: float = -1.0) -> bool:
 	if _bajada != null and _bajada.is_running():
 		return false
+	var ancla := get_parent() as Node3D
+	if ancla == null:
+		return false
+	var vertical := _base_vertical(camara)
+	var d_near := _distancia_minima_de_camara(camara, vertical)
+	var p_reposo := camara.to_local(ancla.global_position)
+	var p_reposo_seguro := Vector3(p_reposo.x, p_reposo.y, minf(p_reposo.z, -d_near))
+	var es_inicial := not _tiene_pose_en_mano
 	var anterior := global_transform
-	var derecha := camara.global_basis.x
-	derecha.y = 0.0
-	derecha = derecha.normalized()
-	var vertical := Basis(derecha, Vector3.UP, derecha.cross(Vector3.UP))
-	var es_mopa := datos.id == ReglasDeLaLimpieza.ID_DE_LA_MOPA
-	var referencia := carga.position if es_mopa else Vector3.ZERO
-	var orientaciones: Array[Basis] = [vertical]
-	if es_mopa:
-		orientaciones.append(camara.global_basis)
-	for recogida in orientaciones:
-		for giro: float in [0.0, 0.5, 1.0]:
-			var base := anterior.basis.orthonormalized().slerp(recogida, giro)
-			for bajada: float in [0.35, 0.65]:
-				for alcance: float in [0.9, 0.75, 0.55, 0.4, 0.28, 0.2, 1.1]:
-					for costado: float in [0.45, 0.0, -0.45]:
-						# Se recoge desde la cabeza, que debe seguir visible; centrar el mango
-						# dejaba toda la parte útil fuera de pantalla. No cambia la escala.
-						var punto := camara.to_global(Vector3(costado, -bajada, -1.0) * alcance)
-						global_transform = Transform3D(base, punto - base * referencia)
-						if cabe_delante_de_la_camara(camara) and cabe.call(self):
-							_resguardado = true
-							return true
+	var p_cand := (
+		p_reposo_seguro
+		if es_inicial or delta < 0.0
+		else RetornoDeLaMano.acercar(_pose_en_camara, p_reposo_seguro, delta)
+	)
+	p_cand.z = minf(p_cand.z, -d_near)
+	if _pose_cabe(camara, cabe, vertical, p_cand):
+		_aplicar_pose_en_mano(camara, vertical, p_cand, p_reposo, es_inicial)
+		return true
+	var alternativa := _pose_libre_alternativa(
+		camara, cabe, vertical, p_cand, p_reposo_seguro, d_near, es_inicial
+	)
+	if not alternativa.is_empty():
+		_aplicar_pose_en_mano(camara, vertical, alternativa[0], p_reposo, es_inicial)
+		return true
 	global_transform = anterior
 	return false
+
+
+func _pose_libre_alternativa(
+	camara: Camera3D,
+	cabe: Callable,
+	vertical: Basis,
+	p_cand: Vector3,
+	p_reposo_seguro: Vector3,
+	d_near: float,
+	es_inicial: bool
+) -> Array[Vector3]:
+	if not es_inicial:
+		var p_prev_seguro := Vector3(
+			_pose_en_camara.x, _pose_en_camara.y, minf(_pose_en_camara.z, -d_near)
+		)
+		if _pose_cabe(camara, cabe, vertical, p_prev_seguro):
+			var limite := _biseccionar_pose(camara, cabe, vertical, p_prev_seguro, p_cand)
+			return [_deslizar_hacia_reposo(camara, cabe, vertical, limite, p_cand)]
+		var hallado := _buscar_pose_libre_cercana(camara, cabe, vertical, p_prev_seguro, d_near)
+		if not hallado.is_empty():
+			return [_deslizar_hacia_reposo(camara, cabe, vertical, hallado[0], p_cand)]
+	return _buscar_pose_libre_cercana(camara, cabe, vertical, p_reposo_seguro, d_near)
+
+
+func _base_vertical(camara: Camera3D) -> Basis:
+	var derecha := camara.global_basis.x
+	derecha.y = 0.0
+	if derecha.length_squared() < 0.000001:
+		return global_basis.orthonormalized()
+	derecha = derecha.normalized()
+	return Basis(derecha, Vector3.UP, derecha.cross(Vector3.UP))
+
+
+func _distancia_minima_de_camara(camara: Camera3D, vertical: Basis) -> float:
+	if malla == null or malla.mesh == null:
+		return camara.near + MARGEN_DELANTE_DE_CAMARA
+	var limites := malla.get_aabb()
+	var inv_camara := camara.global_basis.inverse()
+	var max_z := -INF
+	for indice in 8:
+		var punto_local := malla.transform * limites.get_endpoint(indice)
+		max_z = maxf(max_z, (inv_camara * (vertical * punto_local)).z)
+	return camara.near + max_z + MARGEN_DELANTE_DE_CAMARA
+
+
+func _pose_cabe(camara: Camera3D, cabe: Callable, vertical: Basis, pose_cam: Vector3) -> bool:
+	global_transform = Transform3D(vertical, camara.to_global(pose_cam))
+	return cabe_delante_de_la_camara(camara) and cabe.call(self)
+
+
+func _biseccionar_pose(
+	camara: Camera3D, cabe: Callable, vertical: Basis, libre: Vector3, bloqueado: Vector3
+) -> Vector3:
+	var lo := libre
+	var hi := bloqueado
+	for _i in PASOS_BISECCION:
+		var medio := (lo + hi) * 0.5
+		if _pose_cabe(camara, cabe, vertical, medio):
+			lo = medio
+		else:
+			hi = medio
+	return lo
+
+
+func _deslizar_hacia_reposo(
+	camara: Camera3D, cabe: Callable, vertical: Basis, base: Vector3, meta: Vector3
+) -> Vector3:
+	var actual := base
+	for eje in 3:
+		if is_equal_approx(actual[eje], meta[eje]):
+			continue
+		var intento := actual
+		intento[eje] = meta[eje]
+		if _pose_cabe(camara, cabe, vertical, intento):
+			actual = intento
+		else:
+			actual = _biseccionar_pose(camara, cabe, vertical, actual, intento)
+	return actual
+
+
+func _buscar_pose_libre_cercana(
+	camara: Camera3D, cabe: Callable, vertical: Basis, origen: Vector3, d_near: float
+) -> Array[Vector3]:
+	var direcciones := _direcciones()
+	for radio: float in RADIOS_DE_EVASION:
+		var mejor_dist_sq := INF
+		var mejor := Vector3.ZERO
+		for dir: Vector3 in direcciones:
+			var cand := _acotar_en_camara(origen + dir * radio, d_near)
+			if cand.is_equal_approx(origen) or not _pose_cabe(camara, cabe, vertical, cand):
+				continue
+			var borde := _biseccionar_pose(camara, cabe, vertical, cand, origen)
+			var dist_sq := borde.distance_squared_to(origen)
+			if dist_sq < mejor_dist_sq:
+				mejor_dist_sq = dist_sq
+				mejor = borde
+		if mejor_dist_sq < INF:
+			return [mejor]
+	return []
+
+
+func _aplicar_pose_en_mano(
+	camara: Camera3D, vertical: Basis, pose_cam: Vector3, p_reposo: Vector3, es_inicial: bool
+) -> void:
+	global_transform = Transform3D(vertical, camara.to_global(pose_cam))
+	_pose_en_camara = pose_cam
+	_tiene_pose_en_mano = true
+	_resguardado = pose_cam.distance_squared_to(p_reposo) > 0.000001
+	if es_inicial:
+		reset_physics_interpolation()
+
+
+static func _acotar_en_camara(punto: Vector3, d_near: float) -> Vector3:
+	return Vector3(
+		clampf(punto.x, LIMITE_LATERAL_MIN, LIMITE_LATERAL_MAX),
+		clampf(punto.y, LIMITE_ALTURA_MIN, LIMITE_ALTURA_MAX),
+		clampf(punto.z, LIMITE_PROFUNDIDAD_MAX, -d_near)
+	)
+
+
+static func _direcciones() -> Array[Vector3]:
+	if not _direcciones_de_evasion.is_empty():
+		return _direcciones_de_evasion
+	# Primero los 6 ejes, luego diagonales de arista y esquina: favorece desplazamientos simples.
+	for rango: int in [1, 2, 3]:
+		for sx: int in [-1, 0, 1]:
+			for sy: int in [-1, 0, 1]:
+				for sz: int in [-1, 0, 1]:
+					if absi(sx) + absi(sy) + absi(sz) == rango:
+						_direcciones_de_evasion.append(Vector3(sx, sy, sz).normalized())
+	return _direcciones_de_evasion
 
 
 ## El origen solo no basta: el borde del balde o el extremo del mango pueden cruzar el ojo.
@@ -240,6 +393,8 @@ func _mover_la_mopa(
 func _notification(que: int) -> void:
 	if que == NOTIFICATION_UNPARENTED:
 		_resguardado = false
+		_tiene_pose_en_mano = false
+		_pose_en_camara = Vector3.ZERO
 	if que == NOTIFICATION_PARENTED:
 		_actualizar_tamano.call_deferred()
 	if que == NOTIFICATION_TRANSFORM_CHANGED:
