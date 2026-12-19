@@ -1070,8 +1070,11 @@ func _primer_inicio_bfs_libre(
 		not piso.is_empty()
 		and not (piso["collider"] is RigidBody3D)
 		and _capsula_libre_para_cancelar(piso["position"], rid_excluido)
+		and _paso_capsula_libre(espacio, semilla, piso["position"], rid_excluido)
 	):
 		return [piso["position"]]
+	if not _capsula_libre_para_cancelar(semilla, rid_excluido):
+		return []
 	for distancia: float in [0.65, 1.0, 1.4]:
 		for lado in 8:
 			var angulo := TAU * lado / 8.0
@@ -1086,32 +1089,9 @@ func _primer_inicio_bfs_libre(
 				continue
 			if not _capsula_libre_para_cancelar(pie, rid_excluido):
 				continue
-			if (
-				_sin_muro_estatico(espacio, semilla, pie, 0.25, mascara, excluidos)
-				and _sin_muro_estatico(espacio, semilla, pie, 1.0, mascara, excluidos)
-			):
+			if _paso_capsula_libre(espacio, semilla, pie, rid_excluido):
 				return [pie]
 	return []
-
-
-func _sin_muro_estatico(
-	espacio: PhysicsDirectSpaceState3D,
-	desde: Vector3,
-	hasta: Vector3,
-	altura: float,
-	mascara: int,
-	excluidos: Array[RID]
-) -> bool:
-	var excl := excluidos.duplicate()
-	var consulta := PhysicsRayQueryParameters3D.create(
-		desde + Vector3.UP * altura, hasta + Vector3.UP * altura, mascara, excl
-	)
-	var golpe := espacio.intersect_ray(consulta)
-	while not golpe.is_empty() and golpe["collider"] is RigidBody3D:
-		excl.append((golpe["collider"] as CollisionObject3D).get_rid())
-		consulta.exclude = excl
-		golpe = espacio.intersect_ray(consulta)
-	return golpe.is_empty()
 
 
 func _intentar_apoyo_accesible(
@@ -1151,7 +1131,10 @@ func _hay_puesto_de_mira_alcanzable(
 		return false
 	var excluidos: Array[RID] = [rid_cuerpo, get_rid()]
 	var inicio: Vector3 = estado_bfs["inicio"]
-	if _mira_despejada_desde(espacio, inicio, cuerpo, limites, excluidos):
+	if (
+		_paso_capsula_libre(espacio, global_position, inicio, rid_cuerpo)
+		and _mira_despejada_desde(espacio, inicio, cuerpo, limites, excluidos)
+	):
 		return true
 	var centro := cuerpo.global_position + limites.get_center()
 	for distancia: float in DISTANCIAS_DE_MIRA_CANCELACION:
