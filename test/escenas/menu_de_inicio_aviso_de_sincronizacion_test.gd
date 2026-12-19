@@ -10,17 +10,34 @@ var _pestana: ArchivoDeSesion.AlmacenDeLaPestana
 var _sesion: ArchivoDeSesion
 var _guardado: Guardado
 var _logros: ArchivoDeLogros
+var _transporte: TransporteFalso
 
 
 class TransporteFalso:
 	extends TransporteDeLaNube
 
+	var _respuestas: Array[Dictionary] = []
+
+	func responder(
+		metodo: HTTPClient.Method, fragmento: String, codigo: int, cuerpo: String = ""
+	) -> void:
+		(
+			_respuestas
+			. append(
+				{
+					"metodo": metodo,
+					"fragmento": fragmento,
+					"respuesta": RespuestaDeLaNube.con(codigo, cuerpo),
+				}
+			)
+		)
+
 	func pedir(
-		_metodo: HTTPClient.Method,
-		_url: String,
-		_cabeceras: PackedStringArray,
-		_cuerpo: String = ""
+		metodo: HTTPClient.Method, url: String, _cabeceras: PackedStringArray, _cuerpo: String = ""
 	) -> RespuestaDeLaNube:
+		for cargada: Dictionary in _respuestas:
+			if cargada["metodo"] == metodo and url.contains(cargada["fragmento"]):
+				return cargada["respuesta"]
 		return RespuestaDeLaNube.fallida()
 
 
@@ -45,8 +62,8 @@ func _abrir_el_menu(es_web: bool = true) -> Control:
 
 
 func _conectar_la_nube_falsa(menu: Control, pendiente: bool = false) -> TraductorDeLaNube:
-	var transporte := TransporteFalso.new()
-	menu.add_child(transporte)
+	_transporte = TransporteFalso.new()
+	menu.add_child(_transporte)
 	(
 		_sesion
 		. escribir(
@@ -67,7 +84,7 @@ func _conectar_la_nube_falsa(menu: Control, pendiente: bool = false) -> Traducto
 		)
 	)
 	var nube: TraductorDeLaNube = menu.get("_nube")
-	nube.preparar(transporte, _sesion, _guardado, _logros, true)
+	nube.preparar(_transporte, _sesion, _guardado, _logros, true)
 	return nube
 
 
@@ -79,18 +96,11 @@ func _puntos_del_aviso(aviso: Label) -> Array[ColorRect]:
 	return puntos
 
 
-func _foto_de_los_puntos(puntos: Array[ColorRect]) -> Array[Vector3]:
-	var foto: Array[Vector3] = []
-	for punto: ColorRect in puntos:
-		foto.append(Vector3(punto.scale.x, punto.scale.y, punto.modulate.a))
-	return foto
-
-
 func _botones_del_menu(menu: Control) -> Dictionary:
 	return menu.get("_botones")
 
 
-func test_sin_sesion_no_muestra_sincronizando_ni_anima_los_puntos() -> void:
+func test_sin_sesion_no_muestra_sincronizando_ni_los_puntos() -> void:
 	var menu := await _abrir_el_menu(false)
 	var aviso: Label = menu.get("_aviso")
 	var puntos := _puntos_del_aviso(aviso)
@@ -101,13 +111,8 @@ func test_sin_sesion_no_muestra_sincronizando_ni_anima_los_puntos() -> void:
 		assert_bool(punto.visible).is_false()
 		assert_int(punto.mouse_filter).is_equal(Control.MOUSE_FILTER_IGNORE)
 
-	var antes := _foto_de_los_puntos(puntos)
-	menu._process(0.25)
-	var despues := _foto_de_los_puntos(puntos)
-	assert_array(despues).is_equal(antes)
 
-
-func test_mientras_sincroniza_muestra_texto_y_puntos_latiendo_con_botones_correctos() -> void:
+func test_mientras_sincroniza_muestra_texto_y_puntos_con_botones_correctos() -> void:
 	var menu := await _abrir_el_menu(true)
 	var nube := _conectar_la_nube_falsa(menu, true)
 	var aviso: Label = menu.get("_aviso")
@@ -123,11 +128,6 @@ func test_mientras_sincroniza_muestra_texto_y_puntos_latiendo_con_botones_correc
 		assert_bool(punto.visible).is_true()
 		assert_int(punto.mouse_filter).is_equal(Control.MOUSE_FILTER_IGNORE)
 
-	var antes := _foto_de_los_puntos(puntos)
-	menu._process(0.25)
-	var despues := _foto_de_los_puntos(puntos)
-	assert_array(despues).is_not_equal(antes)
-
 	assert_bool(botones[MenuDeInicio.Opcion.CONTINUAR].disabled).is_true()
 	assert_bool(botones[MenuDeInicio.Opcion.NUEVO_JUEGO].disabled).is_true()
 	assert_bool(botones[MenuDeInicio.Opcion.LOGROS].disabled).is_false()
@@ -138,7 +138,7 @@ func test_mientras_sincroniza_muestra_texto_y_puntos_latiendo_con_botones_correc
 	assert_bool(botones[MenuDeInicio.Opcion.CONFIGURACIONES].disabled).is_false()
 
 
-func test_al_sincronizar_oculta_el_aviso_y_detiene_los_puntos() -> void:
+func test_al_sincronizar_oculta_el_aviso_y_los_puntos() -> void:
 	var menu := await _abrir_el_menu(true)
 	var nube := _conectar_la_nube_falsa(menu, true)
 	var aviso: Label = menu.get("_aviso")
@@ -157,9 +157,6 @@ func test_al_sincronizar_oculta_el_aviso_y_detiene_los_puntos() -> void:
 	assert_bool(aviso.visible).is_false()
 	for punto: ColorRect in puntos:
 		assert_bool(punto.visible).is_false()
-	var antes := _foto_de_los_puntos(puntos)
-	menu._process(0.3)
-	assert_array(_foto_de_los_puntos(puntos)).is_equal(antes)
 
 
 func test_si_falla_con_pendientes_muestra_aviso_sin_puntos_y_si_no_oculta() -> void:
@@ -169,16 +166,12 @@ func test_si_falla_con_pendientes_muestra_aviso_sin_puntos_y_si_no_oculta() -> v
 	var puntos := _puntos_del_aviso(aviso)
 
 	nube.sesion_iniciada.emit("jugador@correo.com")
-	menu._process(0.2)
 	nube.sincronizacion_fallida.emit()
 
 	assert_bool(aviso.visible).is_true()
 	assert_str(aviso.text).is_equal(TEXTO_PENDIENTES)
 	for punto: ColorRect in puntos:
 		assert_bool(punto.visible).is_false()
-	var antes := _foto_de_los_puntos(puntos)
-	menu._process(0.3)
-	assert_array(_foto_de_los_puntos(puntos)).is_equal(antes)
 
 	# Sin pendientes, el fallo deja el aviso oculto.
 	var datos := _sesion.cargar()
@@ -240,10 +233,6 @@ func test_cerrar_pantalla_de_cuenta_mientras_sincroniza_deja_visible_el_aviso() 
 	for punto: ColorRect in puntos:
 		assert_bool(punto.visible).is_true()
 
-	var antes := _foto_de_los_puntos(puntos)
-	menu._process(0.25)
-	assert_array(_foto_de_los_puntos(puntos)).is_not_equal(antes)
-
 
 func test_conflicto_resuelto_deja_el_indicador_apagado_al_volver_al_menu() -> void:
 	var menu := await _abrir_el_menu(true)
@@ -252,16 +241,34 @@ func test_conflicto_resuelto_deja_el_indicador_apagado_al_volver_al_menu() -> vo
 	var marco: Control = menu.get("_marco")
 	var aviso: Label = menu.get("_aviso")
 	var puntos := _puntos_del_aviso(aviso)
+	var local: Button = cuenta.get("_local")
+	var tabla := ConfiguracionDeLaNube.TABLA
+	var partida_local := PartidaSerializada.sanear(
+		{PartidaSerializada.clave(PartidaSerializada.Campo.JORNADA): 2}
+	)
+	var partida_nube := PartidaSerializada.sanear(
+		{PartidaSerializada.clave(PartidaSerializada.Campo.JORNADA): 3}
+	)
+	_guardado.escribir(partida_local)
+	var fila := JSON.stringify(
+		[{"partida": var_to_str(partida_nube), "logros": {}, "actualizada": "2026-01-01T00:00:00Z"}]
+	)
+	_transporte.responder(HTTPClient.METHOD_GET, "/rest/v1/" + tabla, 200, fila)
+	_transporte.responder(HTTPClient.METHOD_POST, "/rest/v1/" + tabla, 201)
 
 	nube.sesion_iniciada.emit("jugador@correo.com")
 	assert_bool(aviso.visible).is_true()
 	assert_str(aviso.text).is_equal(TEXTO_SINCRONIZANDO)
 	nube.conflicto_planteado.emit(2, 3)
 	assert_bool(marco.visible).is_false()
+	assert_bool(cuenta.visible).is_true()
+	assert_bool(local.visible).is_true()
 
-	nube.sincronizado.emit()
-	cuenta.cerrar()
+	monitor_signals(cuenta, false)
+	local.pressed.emit()
+	await assert_signal(cuenta).wait_until(2000).is_emitted("cerrada")
 
+	assert_bool(cuenta.visible).is_false()
 	assert_bool(marco.visible).is_true()
 	assert_bool(aviso.visible).is_false()
 	for punto: ColorRect in puntos:
