@@ -208,7 +208,8 @@ agua sola; y **jabón equivocado**.
 ### BR-CLN-020 — Cada uso contesta qué pasó
 
 CUANDO se usa lo que se lleva sobre una mancha, el balde, el lavatorio o el inodoro, el sistema
-DEBE contestar lo que hizo o por qué no hizo nada. SI el par no es uno de los gestos de limpiar
+DEBE contestar lo que hizo o por qué no hizo nada. Guardar la mopa en el balde vacío DEBE contestar
+un resultado de éxito inequívoco y no **sin efecto**. SI el par no es uno de los gestos de limpiar
 —otro objeto en la mano, o la mano vacía—, ENTONCES DEBE contestar **sin efecto** y no cambiar
 nada.
 
@@ -410,10 +411,10 @@ un teñido aceptado ni alterar agua, mopa, manchas, mano o inventario.
 
 ### BR-CLN-036 — El gesto del par ejecuta los pares de limpieza y el descarte de papel
 
-CUANDO el primario encuentra balde/lavatorio, jabón/balde, mopa/balde, mopa/inodoro o
-balde/inodoro, el sistema DEBE pedir respectivamente llenar, teñir, mojar, enjuagar o vaciar,
-conservando los resultados y rechazos de BR-CLN-015 a BR-CLN-023. El secundario NO DEBE
-ejecutar esos pares. CUANDO el secundario encuentra mopa/mancha, el sistema DEBE pedir limpiar,
+CUANDO el primario encuentra balde/lavatorio, jabón/balde, mopa/balde con agua, mopa/balde vacío,
+mopa/inodoro o balde/inodoro, el sistema DEBE pedir respectivamente llenar, teñir, mojar, meter,
+enjuagar o vaciar, conservando los resultados y rechazos de BR-CLN-015 a BR-CLN-023. El secundario
+NO DEBE ejecutar esos pares. CUANDO el secundario encuentra mopa/mancha, el sistema DEBE pedir limpiar,
 con los mismos resultados y rechazos; el primario sobre esa mancha NO DEBE limpiar ni soltar la
 mopa. Un rechazo DEBE conservar el útil en la mano, sin soltarlo ni cambiar el agua, carga o
 manchas por un efecto adicional.
@@ -521,23 +522,25 @@ rechazan al intentar agarrarlos.
 
 ### AC-CLN-019 — Llenar el balde *(verifica BR-CLN-015)*
 
-DADO el balde vacío CUANDO se usa sobre el lavatorio ENTONCES tiene agua sin jabón y el agua se ve
-celeste: el azul es su canal más alto y ninguno baja de 0,6. DADO el balde con agua, o teñido de
-azul, CUANDO se usa sobre el lavatorio ENTONCES el resultado es «balde ya lleno» y sigue igual: con
-agua, o azul.
+DADO el balde vacío sin la mopa adentro CUANDO se usa sobre el lavatorio ENTONCES tiene agua sin
+jabón y el agua se ve celeste: el azul es su canal más alto y ninguno baja de 0,6. DADO el balde
+con agua, o teñido de azul, CUANDO se usa sobre el lavatorio ENTONCES el resultado es «balde ya
+lleno» y sigue igual: con agua, o azul. Con la mopa adentro aplica AC-CLN-082.
 
 ### AC-CLN-020 — Teñir el balde *(verifica BR-CLN-016)*
 
 DADO el balde con agua sin jabón CUANDO se usa el jabón rosa ENTONCES el agua está teñida de rosa
-y se ve del color del jabón rosa. DADO el balde vacío CUANDO se usa un jabón ENTONCES el resultado
-es «balde vacío» y sigue vacío. DADO el balde teñido de rosa CUANDO se usa el amarillo, o el rosa
-otra vez, ENTONCES el resultado es «balde ya teñido» y sigue rosa.
+y se ve del color del jabón rosa. DADO el balde vacío sin la mopa adentro CUANDO se usa un jabón
+ENTONCES el resultado es «balde vacío» y sigue vacío. DADO el balde teñido de rosa CUANDO se usa el
+amarillo, o el rosa otra vez, ENTONCES el resultado es «balde ya teñido» y sigue rosa. Con la mopa
+adentro aplica AC-CLN-082.
 
 ### AC-CLN-021 — Vaciar el balde *(verifica BR-CLN-017)*
 
 DADO el balde teñido de rosa CUANDO se usa sobre el inodoro ENTONCES queda vacío; CUANDO después
-se lo llena y se usa el jabón amarillo ENTONCES el agua es amarilla. DADO el balde vacío CUANDO se
-usa sobre el inodoro ENTONCES el resultado es «balde vacío».
+se lo llena y se usa el jabón amarillo ENTONCES el agua es amarilla. DADO el balde vacío sin la
+mopa adentro CUANDO se usa sobre el inodoro ENTONCES el resultado es «balde vacío». Con la mopa
+adentro aplica AC-CLN-082.
 
 ### AC-CLN-022 — Mojar la mopa *(verifica BR-CLN-018)*
 
@@ -917,7 +920,8 @@ no tiñe en ninguna jornada. En jornada 4 lavatorio, inodoro y manchas no recibe
 
 ### AC-CLN-062 — Vacío y teñido rechazan sin caída *(verifica BR-CLN-033, BR-CLN-035)*
 
-DADO jornada 4 y Poético en mano CUANDO se usa sobre balde vacío ENTONCES responde «balde vacío»;
+DADO jornada 4 y Poético en mano CUANDO se usa sobre balde vacío sin la mopa adentro ENTONCES
+responde «balde vacío»; con la mopa adentro responde «sin efecto» sin cambiar el balde (AC-CLN-082);
 sobre agua azul, rosa o amarilla, «balde ya teñido». En todos los casos permanecen idénticos
 agua, mopa, manchas, mano y cantidades de mercadería, sin soltar ni publicar teñido aceptado.
 La consulta previa de controles no ejecuta el uso. Un clic aceptado publica una sola operación.
@@ -962,12 +966,12 @@ mancha con la mopa no borra ni suelta.
 
 ### AC-CLN-068 — El uso rechazado no suelta ni recarga *(verifica BR-CLN-036, BR-CLN-020, BR-CLN-024)*
 
-DADO balde ya lleno al llenar, balde vacío o teñido al teñir, balde vacío al vaciar,
-mopa seca, sin jabón o con jabón incorrecto al limpiar, y llenar, teñir o vaciar con la mopa
-adentro del balde CUANDO se hace el gesto del par ENTONCES se conservan los rechazos vigentes, el
-útil sigue sostenido y no hay soltado, recarga ni otro cambio de agua o manchas. DADO mopa con
-agua sola sobre piso despejado CUANDO se hace secundario ENTONCES conserva el charco temporal; el
-primario sin par declarado conserva dejar.
+DADO balde ya lleno al llenar, balde vacío sin la mopa adentro o teñido al teñir, balde vacío sin
+la mopa adentro al vaciar, mopa seca, sin jabón o con jabón incorrecto al limpiar, y llenar, teñir o
+vaciar con la mopa adentro del balde CUANDO se hace el gesto del par ENTONCES se conservan los
+rechazos vigentes, el útil sigue sostenido y no hay soltado, recarga ni otro cambio de agua o
+manchas. DADO mopa con agua sola sobre piso despejado CUANDO se hace secundario ENTONCES conserva el
+charco temporal; el primario sin par declarado conserva dejar.
 
 ### AC-CLN-069 — El papel se descarta una sola vez por primario *(verifica BR-CLN-036, BR-CLN-030)*
 
@@ -1027,8 +1031,8 @@ y dentro del balde, y la mopa permanece quieta sin salir expulsada ni atravesar 
 ### AC-CLN-081 — Usar la mopa sobre el balde vacío la mete sin cambiar su humedad *(verifica BR-CLN-018)*
 
 DADO la mopa en la mano (seca o mojada) y el balde vacío CUANDO se pulsa el primario sobre el balde
-ENTONCES la mopa queda dentro del balde, la mano queda vacía, no se rechaza por «balde vacío» y la
-mopa conserva su humedad. DADO un segundo primario con la mano vacía sobre la mopa adentro ENTONCES
+ENTONCES la mopa queda dentro del balde, la mano queda vacía, el uso responde un resultado de éxito
+inequívoco (ni «sin efecto» ni «balde vacío») y la mopa conserva su humedad. DADO un segundo primario con la mano vacía sobre la mopa adentro ENTONCES
 la mopa vuelve a la mano y el balde queda donde estaba, vacío. DADO la mopa en la mano y el balde
 con agua (sola o teñida) CUANDO se pulsa el primario sobre el balde ENTONCES la mopa se moja y no
 queda adentro.

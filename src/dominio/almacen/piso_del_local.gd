@@ -59,6 +59,8 @@ enum Superficie { PISO, PARED, TECHO }
 
 ## El script de las habitaciones no declara `class_name`: se preloadea para nombrar su `enum`.
 const ReglasDelCierre := preload("res://src/dominio/almacen/reglas_del_cierre.gd")
+## Resultado de éxito para guardar la mopa sin tocar `reglas_de_la_limpieza.gd` (sólo lectura).
+const MOPA_GUARDADA: int = ReglasDeLaLimpieza.Resultado.CHARCO_DEJADO + 1
 
 ## La habitación y la superficie de cada lugar: `[Habitacion, Superficie]`.
 const LUGARES: Dictionary[Lugar, Array] = {
@@ -282,7 +284,8 @@ func usar(en_la_mano: StringName, objetivo: StringName) -> ReglasDeLaLimpieza.Re
 		Uso.Efecto.MOJAR:
 			resultado = _mopa.mojar_en(_balde)
 		Uso.Efecto.GUARDAR:
-			_balde.meter_mopa()
+			if _balde.meter_mopa():
+				resultado = MOPA_GUARDADA as ReglasDeLaLimpieza.Resultado
 		Uso.Efecto.ENJUAGAR:
 			resultado = _mopa.enjuagar()
 	return resultado

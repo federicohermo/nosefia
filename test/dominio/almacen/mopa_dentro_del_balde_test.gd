@@ -20,7 +20,7 @@ func test_meter_mopa_en_balde_vacio_conserva_humedad_y_no_rechaza() -> void:
 	assert_bool(piso.balde().tiene_mopa()).is_false()
 	(
 		assert_int(piso.usar(ReglasDeLaLimpieza.ID_DE_LA_MOPA, ReglasDeLaLimpieza.ID_DEL_BALDE))
-		. is_not_equal(ReglasDeLaLimpieza.Resultado.BALDE_VACIO)
+		. is_equal(PisoDelLocal.MOPA_GUARDADA)
 	)
 	assert_bool(piso.balde().tiene_mopa()).is_true()
 	assert_bool(piso.mopa().esta_mojada()).is_false()
@@ -32,11 +32,16 @@ func test_meter_mopa_en_balde_vacio_conserva_humedad_y_no_rechaza() -> void:
 	assert_bool(piso.mopa().esta_mojada()).is_true()
 	(
 		assert_int(piso.usar(ReglasDeLaLimpieza.ID_DE_LA_MOPA, ReglasDeLaLimpieza.ID_DEL_BALDE))
-		. is_not_equal(ReglasDeLaLimpieza.Resultado.BALDE_VACIO)
+		. is_equal(PisoDelLocal.MOPA_GUARDADA)
 	)
 	assert_bool(piso.balde().tiene_mopa()).is_true()
 	assert_int(piso.mopa().agua()).is_equal(ReglasDeLaLimpieza.Agua.LIMPIA)
 	assert_float(piso.mopa().carga_restante()).is_equal(carga)
+	# Usar mopa sobre balde que ya la tiene adentro devuelve SIN_EFECTO.
+	(
+		assert_int(piso.usar(ReglasDeLaLimpieza.ID_DE_LA_MOPA, ReglasDeLaLimpieza.ID_DEL_BALDE))
+		. is_equal(ReglasDeLaLimpieza.Resultado.SIN_EFECTO)
+	)
 
 
 func test_meter_dos_veces_seguidas_no_cambia_estado() -> void:  # AC-CLN-081

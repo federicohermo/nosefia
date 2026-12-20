@@ -127,6 +127,8 @@ func test_meter_mopa_en_balde_vacio_conserva_humedad_y_no_rechaza() -> void:
 	var balde: Node3D = par[1]
 	var agarre: Agarre = almacen.get("_agarre")
 	var limpiador: Limpiador = almacen.get("_limpiador")
+	var guardadas: Array[int] = [0]
+	limpiador.mopa_guardada.connect(func() -> void: guardadas[0] += 1)
 	var rechazos: Array[ReglasDeLaLimpieza.Resultado] = []
 	limpiador.uso_rechazado.connect(
 		func(motivo: ReglasDeLaLimpieza.Resultado) -> void: rechazos.append(motivo)
@@ -141,9 +143,17 @@ func test_meter_mopa_en_balde_vacio_conserva_humedad_y_no_rechaza() -> void:
 	assert_object(agarre.cuerpo_sostenido()).is_null()
 	assert_bool(limpiador.piso().balde().tiene_mopa()).is_true()
 	assert_bool(balde.call("lleva_a", mopa)).is_true()
+	assert_int(guardadas[0]).is_equal(1)
 	assert_array(rechazos).is_empty()
 	assert_int(limpiador.piso().mopa().agua()).is_equal(ReglasDeLaLimpieza.Agua.LIMPIA)
 	assert_float(limpiador.piso().mopa().carga_restante()).is_equal(carga_antes)
+	# También por la vía directa de `Limpiador.usar()` emite `mopa_guardada` y no rechazo.
+	_clic(almacen, mopa)
+	assert_bool(limpiador.piso().balde().tiene_mopa()).is_false()
+	var resultado := limpiador.usar(mopa.get("datos").id, balde.get("datos").id)
+	assert_int(resultado).is_equal(PisoDelLocal.MOPA_GUARDADA)
+	assert_int(guardadas[0]).is_equal(2)
+	assert_array(rechazos).is_empty()
 
 
 func test_mojar_en_balde_con_agua_por_clic_no_la_mete() -> void:  # AC-CLN-081 AC-CLN-022
@@ -348,3 +358,138 @@ func test_foco_real_distingue_mango_de_mopa_y_cuerpo_de_balde() -> void:  # AC-P
 	await get_tree().physics_frame
 	jugador.call("_leer_la_mira")
 	assert_object(jugador.enfocado()).is_same(mopa)
+
+
+# AC-CLN-083 AC-CLN-084 AC-PLY-310
+func test_cancelar_agarre_restaura_foco_de_la_mopa_y_permite_llenar() -> void:
+	var almacen := await _abrir()
+	var par := _mopa_y_balde(almacen)
+	var mopa: RigidBody3D = par[0]
+	var balde: RigidBody3D = par[1]
+	var lavatorio: Node3D = almacen.get_node("Estructura/vanitory/StaticBody3D")
+	var jugador: CharacterBody3D = almacen.get("_jugador")
+	var camara: Camera3D = jugador.get_node("Giro/Camara")
+	var agarre: Agarre = almacen.get("_agarre")
+	var limpiador: Limpiador = almacen.get("_limpiador")
+	var limpieza: Node = almacen.get("_limpieza")
+	_clic(almacen, balde)
+	assert_object(agarre.cuerpo_sostenido()).is_same(balde)
+	assert_int(mopa.collision_layer).is_zero()
+	assert_bool(bool(balde.get("_contenido_oculto"))).is_true()
+	jugador.call("_cancelar_agarre_actual")
+	await get_tree().physics_frame
+	assert_object(agarre.cuerpo_sostenido()).is_null()
+	assert_int(mopa.collision_layer).is_not_equal(0)
+	assert_bool(bool(balde.get("_contenido_oculto"))).is_false()
+	var pie := Vector3(balde.global_position.x - 1.1, 0.09, balde.global_position.z)
+	jugador.ubicar(Transform3D(Basis.IDENTITY, pie))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	camara.look_at(balde.global_position + Vector3.UP * 0.90)
+	await get_tree().physics_frame
+	jugador.call("_leer_la_mira")
+	assert_object(jugador.enfocado()).is_same(mopa)
+	_clic(almacen, mopa)
+	assert_object(agarre.cuerpo_sostenido()).is_same(mopa)
+	assert_bool(limpiador.piso().balde().tiene_mopa()).is_false()
+	agarre.soltar(false)
+	assert_bool(agarre.pedir_agarrar(balde.get("datos"), balde)).is_true()
+	_clic(almacen, lavatorio)
+	assert_bool(limpiador.piso().balde().tiene_agua()).is_true()
+	# Reiniciar también limpia el indicador `_contenido_oculto`.
+	balde.set("_contenido_oculto", true)
+	limpieza.call("reiniciar")
+	assert_bool(bool(balde.get("_contenido_oculto"))).is_false()
+
+
+# AC-CLN-084
+func test_giro_retraccion_y_apoyo_respetan_el_mango_bajo_obstaculo() -> void:
+	var almacen := await _abrir()
+	var par := _mopa_y_balde(almacen)
+	var mopa: RigidBody3D = par[0]
+	var balde: RigidBody3D = par[1]
+	var jugador: CharacterBody3D = almacen.get("_jugador")
+	var camara: Camera3D = jugador.get_node("Giro/Camara")
+	var padre_mopa := mopa.get_parent()
+	_clic(almacen, balde)
+	jugador.ubicar(Transform3D(Basis.IDENTITY, Vector3(0.0, 0.09, 2.0)))
+	jugador.call("_acomodar_las_manos", DELTA)
+	await get_tree().physics_frame
+	assert_object(mopa.get_parent()).is_same(padre_mopa)
+	# Estante fino que solo corta el mango (muy arriba del borde del balde: +0.348 m).
+	var estante: StaticBody3D = auto_free(StaticBody3D.new())
+	estante.collision_layer = 1
+	var forma := CollisionShape3D.new()
+	var caja := BoxShape3D.new()
+	caja.size = Vector3(1.2, 0.08, 1.2)
+	forma.shape = caja
+	estante.add_child(forma)
+	almacen.add_child(estante)
+	estante.global_position = balde.global_position + Vector3(0.0, 0.85, 0.0)
+	await get_tree().physics_frame
+	assert_bool(jugador.call("_cabe_el_util", balde)).is_false()
+	(
+		assert_float(float(balde.call("distancia_minima_de_camara", camara, balde.global_basis)))
+		. is_greater(camara.near)
+	)
+	jugador.call("_acomodar_las_manos", DELTA)
+	await get_tree().physics_frame
+	assert_object(mopa.get_parent()).is_same(padre_mopa)
+	# Al apoyar debajo del estante, el balde cabe pero el mango golpea el estante.
+	estante.global_position = Vector3(0.0, 0.90, 0.6)
+	var piso_bajo := estante.global_position + Vector3(0.0, -0.89, 0.0)
+	jugador.ubicar(Transform3D(Basis.IDENTITY, Vector3(0.0, 0.09, 1.7)))
+	await get_tree().physics_frame
+	camara.look_at(piso_bajo)
+	await get_tree().physics_frame
+	assert_bool(jugador.call("_apoyar_derecho_sobre_lo_mirado", balde)).is_false()
+
+
+# AC-CLN-084
+func test_validar_devolucion_con_unico_apoyo_no_bloquea_por_la_mopa() -> void:
+	var almacen := await _abrir()
+	var par := _mopa_y_balde(almacen)
+	var mopa: RigidBody3D = par[0]
+	var balde: RigidBody3D = par[1]
+	var jugador: CharacterBody3D = almacen.get("_jugador")
+	var agarre: Agarre = almacen.get("_agarre")
+	assert_int(mopa.collision_layer).is_not_equal(0)
+	# Encerrar el balde con 4 paredes para que su propio lugar sea el único apoyo válido.
+	var centro := balde.global_position
+	for offset: Vector3 in [
+		Vector3(0.32, 0.4, 0.0),
+		Vector3(-0.32, 0.4, 0.0),
+		Vector3(0.0, 0.4, 0.32),
+		Vector3(0.0, 0.4, -0.32),
+	]:
+		var pared: StaticBody3D = auto_free(StaticBody3D.new())
+		pared.collision_layer = 1
+		var forma := CollisionShape3D.new()
+		var caja := BoxShape3D.new()
+		caja.size = Vector3(0.08, 1.2, 0.72) if absf(offset.x) > 0.1 else Vector3(0.72, 1.2, 0.08)
+		forma.shape = caja
+		pared.add_child(forma)
+		almacen.add_child(pared)
+		pared.global_position = centro + offset
+	await get_tree().physics_frame
+	assert_bool(jugador.call("_puede_devolver_sin_riesgo", balde)).is_true()
+	_clic(almacen, balde)
+	assert_object(agarre.cuerpo_sostenido()).is_same(balde)
+
+
+# AC-PLY-275
+func test_icono_tactil_de_meter_y_mojar_muestra_la_mopa() -> void:
+	var icono_meter := BotonesTactiles.icono(
+		BotonesTactiles.Boton.AGARRAR,
+		[ReferenciaDeControles.Linea.METER],
+		ReferenciaDeControles.Familia.MOPA,
+		ReferenciaDeControles.Familia.BALDE
+	)
+	var icono_mojar := BotonesTactiles.icono(
+		BotonesTactiles.Boton.AGARRAR,
+		[ReferenciaDeControles.Linea.MOJAR],
+		ReferenciaDeControles.Familia.MOPA,
+		ReferenciaDeControles.Familia.BALDE
+	)
+	assert_int(icono_meter).is_equal(BotonesTactiles.Icono.MOPA)
+	assert_int(icono_mojar).is_equal(BotonesTactiles.Icono.MOPA)

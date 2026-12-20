@@ -968,7 +968,7 @@ De arriba abajo, vale lo primero que se cumple:
 
 1. **Entregar:** una mano que entrega.
 2. **Una herramienta que la acción usa.** El balde y la mopa DEBEN mostrar su ícono al agarrarlos,
-   dejarlos, llenar, vaciar, mojar y limpiar. La de la mano gana sobre la de la mira.
+   dejarlos, llenar, vaciar, mojar, meter y limpiar. La de la mano gana sobre la de la mira.
 3. **Una persona en la mira:** un globo de diálogo, al hablar y mientras la conversación espera el
    gesto.
 4. **Una puerta en la mira:** la puerta. Las de las heladeras, el portón y la compuerta del
@@ -985,7 +985,7 @@ De arriba abajo, vale lo primero que se cumple:
 | router, un aparato que se acciona | una mano |
 | llave, palanca, colilla, computadora, tablero y lo demás | una mano |
 
-El objeto de la acción es lo que se lleva al dejar, llenar, vaciar, mojar y limpiar; el producto
+El objeto de la acción es lo que se lleva al dejar, llenar, vaciar, mojar, meter y limpiar; el producto
 al sacarlo de su caja y al meterlo; y lo que está en la mira al agarrar, abrir, cerrar, mirar y
 verter. El clic izquierdo que usa algo fijo —un aparato como el router, el lector o la puerta de
 salida— muestra lo mirado aunque haya algo en la mano. El que tira algo muestra lo que se tira, y
@@ -2436,7 +2436,7 @@ termina ENTONCES vuelve el ojo.
 ### AC-PLY-275 — La herramienta conserva su ícono *(verifica BR-PLY-097)*
 
 DADO el balde o la mopa en la mira con la mano vacía, o en la mano, ENTONCES agarrarla y dejarla
-muestran su ícono, igual que llenar, vaciar, verter, mojar y limpiar. DADO la mopa en la mano y el
+muestran su ícono, igual que llenar, vaciar, verter, mojar, meter y limpiar. DADO la mopa en la mano y el
 balde en la mira ENTONCES se ve la mopa. DADO un producto en la mano y el balde en la mira sin una
 acción que lo use ENTONCES se ve el producto.
 

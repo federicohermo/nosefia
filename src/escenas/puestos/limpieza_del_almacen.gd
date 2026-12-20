@@ -68,6 +68,7 @@ func _ready() -> void:
 	limpiador.balde_tenido.connect(_al_tenir_el_balde)
 	limpiador.balde_vaciado.connect(_al_vaciar_el_balde)
 	limpiador.mopa_mojada.connect(_al_mojar_la_mopa.unbind(1))
+	limpiador.mopa_guardada.connect(_al_guardar_la_mopa)
 	limpiador.pasada_dada.connect(_al_dar_pasada)
 	# **No se repinta acá.** El `_ready()` de un hijo corre ANTES que el de la raíz, así que el
 	# limpiador todavía no tiene piso y `repintar()` moriría con un `Nonexistent function … in
@@ -80,6 +81,12 @@ func _al_agarrar(nodo: Node3D) -> void:
 		balde.sacar_util(false)
 		if limpiador.piso() != null:
 			limpiador.piso().sacar_mopa()
+
+
+func _al_guardar_la_mopa() -> void:
+	if jugador.agarre.cuerpo_sostenido() == mopa:
+		jugador.agarre.entregar()
+	balde.guardar_util(mopa)
 
 
 func _al_mojar_la_mopa() -> void:
@@ -133,6 +140,7 @@ func reiniciar() -> void:
 	_cantidad_mostrada = -1.0
 	(balde.carga as SuperficieLiquida).reiniciar()
 	balde.sacar_util()
+	balde.restaurar_colision_del_contenido()
 	if limpiador.piso().balde().tiene_mopa():
 		balde.guardar_util(mopa)
 	repintar()
@@ -203,14 +211,6 @@ func _al_pedir_uso(objetivo: Node3D) -> void:
 		return
 	var destino := _destino_de(objetivo)
 	if destino != &"":
-		if (
-			limpiador.piso() != null
-			and limpiador.piso().efecto(jugador.id_en_la_mano(), destino) == Uso.Efecto.GUARDAR
-		):
-			if limpiador.piso().meter_mopa():
-				jugador.agarre.entregar()
-				balde.guardar_util(mopa)
-			return
 		_recipiente_de_la_mojada = objetivo
 		limpiador.usar(jugador.id_en_la_mano(), destino)
 		_recipiente_de_la_mojada = null

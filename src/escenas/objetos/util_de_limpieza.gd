@@ -79,6 +79,7 @@ func empujar(desplazamiento: Vector3) -> void:
 
 
 func volver_a_su_lugar() -> void:
+	_contenido_oculto = false
 	sacar_util()
 	super()
 
@@ -125,6 +126,7 @@ func sacar_util(restaurar_colision: bool = true) -> ObjetoAgarrable:
 	if util.oclusion != null:
 		util.oclusion.visible = true
 	if restaurar_colision:
+		_contenido_oculto = false
 		util.collision_layer = util._capa_de_origen
 		util.collision_mask = util._mascara_de_origen
 	return util
@@ -132,6 +134,25 @@ func sacar_util(restaurar_colision: bool = true) -> ObjetoAgarrable:
 
 func lleva_a(nodo: Node) -> bool:
 	return nodo != null and _util_guardado == nodo
+
+
+func formas_del_contenido() -> Array[CollisionShape3D]:
+	var formas: Array[CollisionShape3D] = []
+	if _util_guardado == null:
+		return formas
+	_sincronizar_util()
+	for forma: CollisionShape3D in _util_guardado.find_children(
+		"*", "CollisionShape3D", false, false
+	):
+		if not forma.disabled and forma.shape != null:
+			formas.append(forma)
+	return formas
+
+
+func rids_del_contenido() -> Array[RID]:
+	if _util_guardado == null:
+		return []
+	return [_util_guardado.get_rid()]
 
 
 func ocultar_colision_del_contenido() -> void:
@@ -146,6 +167,7 @@ func restaurar_colision_del_contenido() -> void:
 	if _util_guardado != null:
 		_util_guardado.collision_layer = _util_guardado._capa_de_origen
 		_sincronizar_util()
+		_util_guardado.reset_physics_interpolation()
 
 
 func _sincronizar_util() -> void:
@@ -154,6 +176,17 @@ func _sincronizar_util() -> void:
 	var destino := global_transform * Transform3D(Basis.IDENTITY, POSICION_DE_LA_MOPA)
 	if not _util_guardado.global_transform.is_equal_approx(destino):
 		_util_guardado.global_transform = destino
+
+
+func _mallas_del_conjunto() -> Array[MeshInstance3D]:
+	var lista: Array[MeshInstance3D] = []
+	if malla != null:
+		lista.append(malla)
+	if _util_guardado != null and "malla" in _util_guardado:
+		var otra := _util_guardado.get("malla") as MeshInstance3D
+		if otra != null:
+			lista.append(otra)
+	return lista
 
 
 ## Recupera la pose de transporte antes de comprobar si el paso vuelve a estar libre.
@@ -165,6 +198,7 @@ func restaurar_pose_en_mano() -> void:
 	_pose_en_camara = Vector3.ZERO
 	transform = Transform3D(orientacion_en_mano, Vector3.ZERO)
 	_mantener_vertical()
+	_sincronizar_util()
 
 
 ## Acomoda de manera continua el útil vertical delante de la cámara sin atravesar sólidos.
@@ -176,7 +210,7 @@ func resguardar_en_mano(camara: Camera3D, cabe: Callable, delta: float = -1.0) -
 	if ancla == null:
 		return false
 	var vertical := _base_vertical(camara)
-	var d_near := _distancia_minima_de_camara(camara, vertical)
+	var d_near := distancia_minima_de_camara(camara, vertical)
 	var p_reposo := camara.to_local(ancla.global_position)
 	var p_reposo_seguro := Vector3(p_reposo.x, p_reposo.y, minf(p_reposo.z, -d_near))
 	var es_inicial := not _tiene_pose_en_mano
@@ -198,6 +232,7 @@ func resguardar_en_mano(camara: Camera3D, cabe: Callable, delta: float = -1.0) -
 		_aplicar_pose_en_mano(camara, vertical, alternativa[0], p_reposo, es_inicial)
 		return true
 	global_transform = anterior
+	_sincronizar_util()
 	return false
 
 
@@ -235,20 +270,29 @@ func _base_vertical(camara: Camera3D) -> Basis:
 	return Basis(derecha, Vector3.UP, derecha.cross(Vector3.UP))
 
 
-func _distancia_minima_de_camara(camara: Camera3D, vertical: Basis) -> float:
-	if malla == null or malla.mesh == null:
-		return camara.near + MARGEN_DELANTE_DE_CAMARA
-	var limites := malla.get_aabb()
+func distancia_minima_de_camara(camara: Camera3D, vertical: Basis) -> float:
 	var inv_camara := camara.global_basis.inverse()
 	var max_z := -INF
-	for indice in 8:
-		var punto_local := malla.transform * limites.get_endpoint(indice)
-		max_z = maxf(max_z, (inv_camara * (vertical * punto_local)).z)
+	for parte: MeshInstance3D in _mallas_del_conjunto():
+		if parte == null or parte.mesh == null:
+			continue
+		var offset := (
+			Transform3D(Basis.IDENTITY, POSICION_DE_LA_MOPA) * parte.transform
+			if _util_guardado != null and parte != malla
+			else parte.transform
+		)
+		var limites := parte.get_aabb()
+		for indice in 8:
+			var punto_local := offset * limites.get_endpoint(indice)
+			max_z = maxf(max_z, (inv_camara * (vertical * punto_local)).z)
+	if max_z == -INF:
+		return camara.near + MARGEN_DELANTE_DE_CAMARA
 	return camara.near + max_z + MARGEN_DELANTE_DE_CAMARA
 
 
 func _pose_cabe(camara: Camera3D, cabe: Callable, vertical: Basis, pose_cam: Vector3) -> bool:
 	global_transform = Transform3D(vertical, camara.to_global(pose_cam))
+	_sincronizar_util()
 	return cabe_delante_de_la_camara(camara) and cabe.call(self)
 
 
@@ -348,10 +392,14 @@ static func _direcciones() -> Array[Vector3]:
 
 ## El origen solo no basta: el borde del balde o el extremo del mango pueden cruzar el ojo.
 func cabe_delante_de_la_camara(camara: Camera3D) -> bool:
-	var limites := malla.get_aabb()
-	for indice in 8:
-		if camara.to_local(malla.to_global(limites.get_endpoint(indice))).z >= -camara.near:
-			return false
+	_sincronizar_util()
+	for parte: MeshInstance3D in _mallas_del_conjunto():
+		if parte == null or parte.mesh == null:
+			continue
+		var limites := parte.get_aabb()
+		for indice in 8:
+			if camara.to_local(parte.to_global(limites.get_endpoint(indice))).z >= -camara.near:
+				return false
 	return true
 
 
