@@ -29,9 +29,10 @@ const TEXTOS: Dictionary[MenuDeInicio.Opcion, String] = {
 }
 
 const TEXTO_DEL_AVISO := "HAY CAMBIOS SIN SUBIR A LA NUBE"
+const TEXTO_DE_SINCRONIZANDO := "SINCRONIZANDO CON LA NUBE"
 
 const ANCHO_DEL_BOTON_APAISADO := 427.0
-## En vertical el título, el aviso, las opciones, la fila y el pie del marco van uno abajo del
+## En vertical el título, las opciones, la fila, el aviso y el pie del marco van uno abajo del
 ## otro, y la columna entera queda centrada en el área segura. Píxeles del lienzo.
 const AIRE_BAJO_EL_TITULO := 72.0
 const AIRE_SOBRE_LA_FILA := 20.0
@@ -59,6 +60,12 @@ var _guardado := Guardado.new()
 var _menu: MenuDeInicio
 var _nube: TraductorDeLaNube
 var _aviso: Label
+var _puntos: Array[ColorRect] = []
+var _latiendo: bool = false
+var _tiempo_del_latido: float = 0.0
+var _clave_del_latido: Array = []
+var _inicio_del_latido: Vector2 = Vector2.ZERO
+var _lado_del_latido: float = 0.0
 var _ajuste: AjusteDePreferencias
 var _botones: Dictionary[MenuDeInicio.Opcion, Button] = {}
 var _grilla: GridContainer
@@ -204,7 +211,9 @@ func _preparar_la_nube(prueba: PartidaDePrueba) -> void:
 func _aviso_de_pendientes() -> Label:
 	var aviso := Label.new()
 	aviso.text = TEXTO_DEL_AVISO
-	aviso.theme_type_variation = &"TextoDelMenu"
+	aviso.theme_type_variation = &"DetalleDeCarga"
+	aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	aviso.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	aviso.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_marco.add_child(aviso)
@@ -215,6 +224,14 @@ func _aviso_de_pendientes() -> Label:
 	aviso.offset_bottom = -130.0
 	aviso.set_meta(&"anclas_verticales", Vector4(0, 0, 1, 0))
 	aviso.set_meta(&"margenes_verticales", Vector4(44, 0, -44, ALTO_DEL_AVISO_VERTICAL))
+	var color := aviso.get_theme_color("font_color")
+	for indice: int in range(3):
+		var punto := ColorRect.new()
+		punto.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		punto.color = color
+		punto.hide()
+		aviso.add_child(punto)
+		_puntos.append(punto)
 	return aviso
 
 
@@ -248,6 +265,8 @@ func _acomodar() -> void:
 			_disponer_en_dos_columnas()
 		else:
 			MarcoDeMenu.centrar_la_columna(_marco)
+	if _latiendo:
+		_latir()
 
 
 ## En apaisado táctil las opciones principales van en una grilla de dos columnas dentro de
@@ -280,7 +299,7 @@ func _apilar_en_vertical() -> void:
 	var y := (_marco.get_node("Titulo") as Control).offset_bottom + AIRE_BAJO_EL_TITULO
 	var bloques: Array[Control] = [_opciones, _fila]
 	if _aviso != null and _aviso.visible:
-		bloques.push_front(_aviso)
+		bloques.append(_aviso)
 	for bloque: Control in bloques:
 		if bloque == _fila:
 			y += AIRE_SOBRE_LA_FILA
@@ -323,7 +342,7 @@ func _disponer_en_dos_columnas() -> void:
 	var izquierda_botones := corte + separacion + (libre_derecha - ancho_derecha) / 2.0
 	var bloques: Array[Control] = [_opciones, _fila]
 	if _aviso != null and _aviso.visible:
-		bloques.push_front(_aviso)
+		bloques.append(_aviso)
 	var y := 0.0
 	for indice: int in bloques.size():
 		var bloque := bloques[indice]
@@ -344,7 +363,7 @@ func _disponer_en_dos_columnas() -> void:
 
 
 ## Los botones muestran lo que contesta el menú: el texto de la sesión, qué está habilitado, y el
-## aviso de lo que falta subir.
+## aviso de sincronización o de lo que falta subir.
 func _pintar_los_botones() -> void:
 	for opcion: MenuDeInicio.Opcion in _botones:
 		var boton := _botones[opcion]
@@ -352,10 +371,111 @@ func _pintar_los_botones() -> void:
 			_menu.texto_de_la_sesion() if opcion == MenuDeInicio.Opcion.SESION else TEXTOS[opcion]
 		)
 		boton.disabled = not _menu.habilitada(opcion)
-	var con_aviso := _menu.muestra_el_aviso()
+	var aviso := _menu.aviso()
+	var sincronizando := aviso == MenuDeInicio.Aviso.SINCRONIZANDO
+	if sincronizando and not _latiendo:
+		_tiempo_del_latido = 0.0
+	_latiendo = sincronizando
+	var con_aviso := aviso != MenuDeInicio.Aviso.NINGUNO
+	_aviso.text = TEXTO_DE_SINCRONIZANDO if sincronizando else TEXTO_DEL_AVISO
+	for punto: ColorRect in _puntos:
+		punto.visible = sincronizando
 	if _aviso.visible != con_aviso:
 		_aviso.visible = con_aviso
 		_acomodar()
+	if sincronizando:
+		_latir()
+
+
+## Los puntos van al final del último renglón del aviso centrado; si no caben a la derecha en esa
+## línea (por ejemplo con texto envuelto en un ancho angosto), quedan centrados debajo del texto.
+func _latir() -> void:
+	var letra := _aviso.get_theme_font_size("font_size")
+	var fuente := _aviso.get_theme_font("font")
+	var interlineado := _aviso.get_theme_constant("line_spacing")
+	var clave: Array = [
+		_aviso.text,
+		_aviso.size,
+		fuente,
+		letra,
+		interlineado,
+		_aviso.horizontal_alignment,
+		_aviso.vertical_alignment,
+		_aviso.autowrap_mode,
+	]
+	if clave != _clave_del_latido:
+		var lado := letra * PantallaDeCarga.LADO_DEL_PUNTO
+		var ancho_puntos := (maxi(_puntos.size(), 1) - 1) * lado * 1.6 + lado
+		var parrafo := TextParagraph.new()
+		parrafo.alignment = _aviso.horizontal_alignment
+		parrafo.break_flags = _banderas_de_corte(_aviso.autowrap_mode)
+		var con_envoltura := _aviso.autowrap_mode != TextServer.AUTOWRAP_OFF and _aviso.size.x > 0.0
+		parrafo.width = _aviso.size.x if con_envoltura else -1.0
+		parrafo.add_string(_aviso.text, fuente, letra)
+		var renglones := parrafo.get_line_count()
+		if renglones == 0:
+			_clave_del_latido = []
+			return
+		var ultimo := renglones - 1
+		var alto_texto := 0.0
+		for indice: int in renglones:
+			if indice > 0:
+				alto_texto += interlineado
+			alto_texto += parrafo.get_line_size(indice).y
+		var y_ultimo := _inicio_vertical(_aviso.vertical_alignment, _aviso.size.y, alto_texto)
+		for indice: int in ultimo:
+			y_ultimo += parrafo.get_line_size(indice).y + interlineado
+		var tamano_ultimo := parrafo.get_line_size(ultimo)
+		var fin_del_ultimo := _fin_del_renglon(
+			_aviso.horizontal_alignment, _aviso.size.x, tamano_ultimo.x
+		)
+		var base := y_ultimo + parrafo.get_line_ascent(ultimo) - lado
+		var inicio := Vector2(fin_del_ultimo + lado * 0.6, base - lado / 2.0)
+		if inicio.x + ancho_puntos > _aviso.size.x:
+			inicio = Vector2(
+				maxf(0.0, (_aviso.size.x - ancho_puntos) / 2.0),
+				y_ultimo + tamano_ultimo.y + lado * 0.4
+			)
+		_clave_del_latido = clave
+		_inicio_del_latido = inicio
+		_lado_del_latido = lado
+	PantallaDeCarga.hacer_latir(_puntos, _inicio_del_latido, _lado_del_latido, _tiempo_del_latido)
+
+
+func _banderas_de_corte(envoltura: TextServer.AutowrapMode) -> int:
+	match envoltura:
+		TextServer.AUTOWRAP_ARBITRARY:
+			return TextServer.BREAK_MANDATORY | TextServer.BREAK_GRAPHEME_BOUND
+		TextServer.AUTOWRAP_WORD:
+			return TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND
+		TextServer.AUTOWRAP_WORD_SMART:
+			return (
+				TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+			)
+		_:
+			return TextServer.BREAK_MANDATORY
+
+
+func _fin_del_renglon(
+	alineacion: HorizontalAlignment, ancho_total: float, ancho_linea: float
+) -> float:
+	match alineacion:
+		HORIZONTAL_ALIGNMENT_CENTER:
+			return (ancho_total + ancho_linea) / 2.0
+		HORIZONTAL_ALIGNMENT_RIGHT:
+			return ancho_total
+		_:
+			return ancho_linea
+
+
+func _inicio_vertical(alineacion: VerticalAlignment, alto_total: float, alto_texto: float) -> float:
+	match alineacion:
+		VERTICAL_ALIGNMENT_CENTER:
+			return (alto_total - alto_texto) / 2.0
+		VERTICAL_ALIGNMENT_BOTTOM:
+			return alto_total - alto_texto
+		_:
+			return 0.0
 
 
 func _al_iniciar_la_sesion(_email: String) -> void:
@@ -416,6 +536,9 @@ func _sonar_el_tema() -> void:
 
 
 func _process(delta: float) -> void:
+	if _latiendo:
+		_tiempo_del_latido += delta
+		_latir()
 	if _fundiendo:
 		_pintar_el_fundido()
 		return
