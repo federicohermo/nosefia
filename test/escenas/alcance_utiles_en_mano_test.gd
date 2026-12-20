@@ -149,12 +149,15 @@ func _afirmar_util_en_alcance_y_valido(
 ) -> Vector3:
 	var camara: Camera3D = jugador.get("_camara")
 	var pos_cam := camara.to_local(util.global_position)
+	assert_float(UtilDeLimpieza.LIMITE_LATERAL_MIN).is_greater_equal(-0.15)
+	assert_float(UtilDeLimpieza.LIMITE_ALTURA_MAX).is_less_equal(0.0)
+	assert_float(UtilDeLimpieza.LIMITE_PROFUNDIDAD_MAX).is_greater_equal(-0.72)
 	(
 		assert_float(pos_cam.x)
 		. override_failure_message(
 			"%s fuera de limite lateral min en %s: %s" % [util.name, etiqueta, pos_cam]
 		)
-		. is_greater_equal(UtilDeLimpieza.LIMITE_LATERAL_MIN - TOLERANCIA_ALCANCE)
+		. is_greater_equal(maxf(UtilDeLimpieza.LIMITE_LATERAL_MIN, -0.15) - TOLERANCIA_ALCANCE)
 	)
 	(
 		assert_float(pos_cam.x)
@@ -175,14 +178,14 @@ func _afirmar_util_en_alcance_y_valido(
 		. override_failure_message(
 			"%s fuera de limite altura max en %s: %s" % [util.name, etiqueta, pos_cam]
 		)
-		. is_less_equal(UtilDeLimpieza.LIMITE_ALTURA_MAX + TOLERANCIA_ALCANCE)
+		. is_less_equal(minf(UtilDeLimpieza.LIMITE_ALTURA_MAX, 0.0) + TOLERANCIA_ALCANCE)
 	)
 	(
 		assert_float(pos_cam.z)
 		. override_failure_message(
 			"%s fuera de profundidad max en %s: %s" % [util.name, etiqueta, pos_cam]
 		)
-		. is_greater_equal(UtilDeLimpieza.LIMITE_PROFUNDIDAD_MAX - TOLERANCIA_ALCANCE)
+		. is_greater_equal(maxf(UtilDeLimpieza.LIMITE_PROFUNDIDAD_MAX, -0.72) - TOLERANCIA_ALCANCE)
 	)
 	(
 		assert_float(pos_cam.z)
@@ -221,7 +224,12 @@ func _afirmar_util_en_alcance_y_valido(
 
 
 func _recorrer_salida_de_cubiculo(
-	almacen: Node3D, util: RigidBody3D, rapidez: float, lateral_signo: float, etiqueta: String
+	almacen: Node3D,
+	util: RigidBody3D,
+	rapidez: float,
+	lateral_signo: float,
+	etiqueta: String,
+	giro_derecha_rad: float = 0.0
 ) -> void:
 	var jugador: CharacterBody3D = almacen.get_node("Jugador")
 	var camara: Camera3D = jugador.get("_camara")
@@ -260,15 +268,36 @@ func _recorrer_salida_de_cubiculo(
 		# Sale retrocediendo y desplazándose lateralmente rozando el marco de la puerta.
 		var mezcla_lat := 0.28 if paso < 20 else 0.55
 		var dir_paso := (dir_salida + dir_lateral * mezcla_lat).normalized()
-		# Sigue mirando hacia el inodoro a través del marco abierto mientras retrocede.
+		# Mira hacia el inodoro o gira gradualmente hacia el tacho/derecha del marco al salir.
 		var al_inodoro := inodoro.global_position - jugador.global_position
 		al_inodoro.y = 0.0
-		var yaw_actual := atan2(-al_inodoro.x, -al_inodoro.z)
+		var progreso_giro := clampf(float(paso) / 45.0, 0.0, 1.0)
+		var yaw_actual := atan2(-al_inodoro.x, -al_inodoro.z) - giro_derecha_rad * progreso_giro
 		_orientar_vista(jugador, yaw_actual, deg_to_rad(-12.0))
 		_avanzar_fisica(jugador, dir_paso * rapidez)
 		assert_object(agarre.manos().sostenido()).is_not_null()
 		var actual := _afirmar_util_en_alcance_y_valido(
 			jugador, util, "%s paso %d" % [etiqueta, paso]
+		)
+		(
+			assert_float(-actual.z)
+			. override_failure_message(
+				(
+					"%s se alejó más de 0.72 m de la cámara en %s paso %d: z=%.4f"
+					% [util.name, etiqueta, paso, actual.z]
+				)
+			)
+			. is_less_equal(0.72 + TOLERANCIA_ALCANCE)
+		)
+		(
+			assert_float(util.global_position.y)
+			. override_failure_message(
+				(
+					"%s quedó flotando a la altura de los ojos en %s paso %d: y=%.3f (cam=%.3f)"
+					% [util.name, etiqueta, paso, util.global_position.y, camara.global_position.y]
+				)
+			)
+			. is_less(camara.global_position.y)
 		)
 		var salto := actual.distance_to(anterior)
 		peor_salto = maxf(peor_salto, salto)
@@ -292,6 +321,24 @@ func _recorrer_salida_de_cubiculo(
 		)
 		. is_greater(1.0)
 	)
+	if giro_derecha_rad != 0.0:
+		var dist_util_inodoro := (
+			Vector2(
+				util.global_position.x - inodoro.global_position.x,
+				util.global_position.z - inodoro.global_position.z
+			)
+			. length()
+		)
+		(
+			assert_float(dist_util_inodoro)
+			. override_failure_message(
+				(
+					"%s quedó flotando sobre el inodoro tras salir (%s): dist=%.3f m"
+					% [util.name, etiqueta, dist_util_inodoro]
+				)
+			)
+			. is_greater(0.85)
+		)
 	_limpiar_manos(jugador)
 	util.global_transform = pose_origen
 	await get_tree().physics_frame
@@ -316,6 +363,22 @@ func test_salir_del_cubiculo_del_bano_con_balde_mantiene_alcance_sin_saltos() ->
 	)
 	await _recorrer_salida_de_cubiculo(
 		almacen, balde, vel_correr, 1.0, "balde vacio corriendo +lat"
+	)
+	await _recorrer_salida_de_cubiculo(
+		almacen,
+		balde,
+		vel_caminar,
+		-1.0,
+		"balde vacio caminando girando a derecha del marco",
+		deg_to_rad(55.0)
+	)
+	await _recorrer_salida_de_cubiculo(
+		almacen,
+		balde,
+		vel_correr,
+		1.0,
+		"balde vacio corriendo girando a derecha del marco",
+		deg_to_rad(55.0)
 	)
 	balde.set("con_agua", true)
 	await _recorrer_salida_de_cubiculo(
@@ -578,9 +641,23 @@ func test_resguardar_pose_valida_nunca_conserva_util_fuera_de_alcance() -> void:
 	await get_tree().physics_frame
 	jugador.call("_acomodar_las_manos", DELTA)
 
-	# Forzamos una pose previa en el mundo a 2.2 m adelante (fuera de alcance) e invocamos
+	# Las poses amplias heredadas (flotando a la izquierda, arriba o lejos) quedan fuera de alcance.
+	for pose_invalida: Vector3 in [
+		Vector3(-0.65, 0.15, -1.25),
+		Vector3(-0.20, -0.30, -0.60),
+		Vector3(0.30, 0.05, -0.60),
+		Vector3(0.30, -0.30, -0.75),
+	]:
+		(
+			assert_bool(UtilDeLimpieza._esta_en_alcance_de_camara(pose_invalida, camara.near))
+			. is_false()
+		)
+
+	# Forzamos una pose previa en el mundo flotando detrás del marco (fuera de alcance) e invocamos
 	# directamente `_resguardar_pose_valida_del_util` para ejercer la rama de resguardo.
-	var pose_lejana := Transform3D(balde.global_basis, camara.to_global(Vector3(0.0, -0.3, -2.2)))
+	var pose_lejana := Transform3D(
+		balde.global_basis, camara.to_global(Vector3(-0.65, 0.15, -1.25))
+	)
 	balde.global_transform = pose_lejana
 	jugador.set("_util_pose_valida", pose_lejana)
 	jugador.set("_tiene_pose_valida_del_util", true)
@@ -613,9 +690,9 @@ func test_retroceso_tras_marco_vertical_limita_paso_sin_salto_al_pecho() -> void
 
 	var zona := Vector3(240.0, 0.0, 240.0)
 	_agregar_pared(zona + Vector3(0.0, -0.1, 0.0), Vector3(14.0, 0.2, 14.0))
-	# Marco vertical de z = -0.62 a -0.46 con abertura en x = [0.235, 1.135].
-	_agregar_pared(zona + Vector3(-0.765, 1.5, -0.54), Vector3(2.0, 3.0, 0.16))
-	_agregar_pared(zona + Vector3(2.135, 1.5, -0.54), Vector3(2.0, 3.0, 0.16))
+	# Marco vertical de z = -0.49 a -0.41 con abertura en x = [0.27, 0.72].
+	_agregar_pared(zona + Vector3(-0.73, 1.5, -0.45), Vector3(2.0, 3.0, 0.08))
+	_agregar_pared(zona + Vector3(1.72, 1.5, -0.45), Vector3(2.0, 3.0, 0.08))
 	jugador.ubicar(Transform3D(Basis.IDENTITY, zona))
 	_orientar_vista(jugador, 0.0, 0.0)
 	await get_tree().physics_frame
@@ -626,8 +703,8 @@ func test_retroceso_tras_marco_vertical_limita_paso_sin_salto_al_pecho() -> void
 	jugador.call("_acomodar_la_caja", DELTA)
 	jugador.call("_acomodar_las_manos", DELTA)
 
-	# Pose válida previa detrás del marco en (0.64, -0.30, -1.23) en espacio de cámara.
-	var pos_previa_cam := Vector3(0.64, -0.30, -1.23)
+	# Pose válida previa detrás del marco en (0.48, -0.30, -0.71), dentro de la caja real.
+	var pos_previa_cam := Vector3(0.48, -0.30, -0.71)
 	balde.global_transform = Transform3D(Basis.IDENTITY, camara.to_global(pos_previa_cam))
 	balde.set("_pose_en_camara", pos_previa_cam)
 	balde.set("_tiene_pose_en_mano", true)
@@ -635,7 +712,7 @@ func test_retroceso_tras_marco_vertical_limita_paso_sin_salto_al_pecho() -> void
 	var antes := _afirmar_util_en_alcance_y_valido(jugador, balde, "pose previa detrás del marco")
 
 	# Paso rápido del jugador (-0.080, 0, +0.016) en un cuadro a 60 Hz: debe limitar el paso en vez
-	# de teletransportar el balde ~1.04 m al pecho delante del tabique.
+	# de teletransportar el balde al pecho delante del tabique.
 	var paso_rapido := Vector3(-0.080, 0.0, 0.016)
 	_avanzar_fisica(jugador, paso_rapido / DELTA)
 	assert_object(agarre.manos().sostenido()).is_not_null()

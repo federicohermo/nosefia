@@ -21,12 +21,12 @@ const PartesDeManija := preload("res://src/escenas/objetos/partes_de_manija.gd")
 const MARGEN_DELANTE_DE_CAMARA := 0.005
 const TOLERANCIA_DE_ALCANCE := 0.001
 
-## Alcance cómodo del útil vertical en espacio de cámara.
-const LIMITE_LATERAL_MIN := -0.65
-const LIMITE_LATERAL_MAX := 0.65
-const LIMITE_ALTURA_MIN := -0.95
-const LIMITE_ALTURA_MAX := 0.20
-const LIMITE_PROFUNDIDAD_MAX := -1.25
+## Alcance del útil vertical en cámara, ceñido a PuntoDeCarga (0.30, -0.30, -0.618).
+const LIMITE_LATERAL_MIN := -0.15
+const LIMITE_LATERAL_MAX := 0.50
+const LIMITE_ALTURA_MIN := -0.58
+const LIMITE_ALTURA_MAX := -0.05
+const LIMITE_PROFUNDIDAD_MAX := -0.72
 
 ## Radios crecientes para salir de un obstáculo por el camino más corto en espacio de cámara.
 const RADIOS_DE_EVASION: Array[float] = [0.04, 0.08, 0.14, 0.22, 0.32, 0.44, 0.58, 0.74, 0.92]
@@ -158,7 +158,7 @@ func _pose_libre_alternativa(
 			RADIO_DE_EVASION_CONTINUO,
 			p_reposo_seguro
 		)
-	if not es_inicial:
+	if not es_inicial and _esta_en_alcance_de_camara(p_actual, camara.near):
 		var desde_prev := _buscar_pose_libre_cercana(
 			camara, cabe, vertical, p_prev_seguro, d_near, INF, p_reposo_seguro
 		)
@@ -396,31 +396,111 @@ func _buscar_pose_libre_cercana(
 	radio_maximo: float = INF,
 	p_reposo_seguro: Vector3 = Vector3.INF
 ) -> Array[Vector3]:
-	var direcciones := _direcciones()
-	var penalizar_profundidad := p_reposo_seguro.is_finite() and origen.z < p_reposo_seguro.z
+	var z_min_preferido := (
+		minf(origen.z, p_reposo_seguro.z) if p_reposo_seguro.is_finite() else -INF
+	)
+	var preferida := _buscar_pose_en_radios(
+		camara, cabe, vertical, origen, d_near, radio_maximo, p_reposo_seguro, z_min_preferido
+	)
+	if not preferida.is_empty():
+		return preferida
+	if is_finite(z_min_preferido):
+		return _buscar_pose_en_radios(
+			camara, cabe, vertical, origen, d_near, radio_maximo, p_reposo_seguro, -INF
+		)
+	return []
+
+
+func _buscar_pose_en_radios(
+	camara: Camera3D,
+	cabe: Callable,
+	vertical: Basis,
+	origen: Vector3,
+	d_near: float,
+	radio_maximo: float,
+	p_reposo_seguro: Vector3,
+	z_min_permitido: float
+) -> Array[Vector3]:
+	var exigir_limpia := is_finite(z_min_permitido) and p_reposo_seguro.is_finite()
+	var mejor_costo := INF
+	var mejor := Vector3.ZERO
 	for radio: float in RADIOS_DE_EVASION:
 		if radio > radio_maximo:
 			break
-		var mejor_costo := INF
-		var mejor := Vector3.ZERO
-		for dir: Vector3 in direcciones:
-			var cand := _acotar_en_camara(origen + dir * radio, d_near)
+		for cand: Vector3 in _candidatos_de_evasion(origen, p_reposo_seguro, d_near, radio):
 			if (
-				cand.is_equal_approx(origen)
+				cand.z < z_min_permitido - TOLERANCIA_DE_ALCANCE
+				or cand.is_equal_approx(origen)
 				or cand.distance_to(origen) > radio_maximo
 				or not _pose_cabe(camara, cabe, vertical, cand)
 			):
 				continue
 			var borde := _biseccionar_pose(camara, cabe, vertical, cand, origen)
-			var costo := borde.distance_squared_to(origen)
-			if penalizar_profundidad and borde.z < origen.z:
-				costo += (origen.z - borde.z) * 0.25
+			if borde.z < z_min_permitido - TOLERANCIA_DE_ALCANCE:
+				continue
+			var costo := _costo_pose_de_evasion(borde, origen, p_reposo_seguro)
 			if costo < mejor_costo:
 				mejor_costo = costo
 				mejor = borde
-		if mejor_costo < INF:
+		if (
+			mejor_costo < INF
+			and (not exigir_limpia or _es_pose_de_evasion_limpia(mejor, origen, p_reposo_seguro))
+		):
 			return [mejor]
+	if mejor_costo < INF:
+		return [mejor]
 	return []
+
+
+static func _candidatos_de_evasion(
+	origen: Vector3, p_reposo_seguro: Vector3, d_near: float, radio: float
+) -> Array[Vector3]:
+	var candidatos: Array[Vector3] = []
+	if p_reposo_seguro.is_finite():
+		var metas: Array[Vector3] = [
+			p_reposo_seguro,
+			Vector3(p_reposo_seguro.x, p_reposo_seguro.y, -d_near),
+			Vector3(0.0, p_reposo_seguro.y, -d_near),
+		]
+		for meta: Vector3 in metas:
+			candidatos.append(_acotar_en_camara(origen.move_toward(meta, radio), d_near))
+	for dir: Vector3 in _direcciones():
+		candidatos.append(_acotar_en_camara(origen + dir * radio, d_near))
+	return candidatos
+
+
+static func _costo_pose_de_evasion(
+	borde: Vector3, origen: Vector3, p_reposo_seguro: Vector3
+) -> float:
+	var costo := borde.distance_squared_to(origen)
+	if not p_reposo_seguro.is_finite():
+		return costo
+	if borde.z < origen.z:
+		costo += (origen.z - borde.z) * 0.35
+	if borde.z < p_reposo_seguro.z:
+		costo += (p_reposo_seguro.z - borde.z) * 0.80
+	if borde.x < p_reposo_seguro.x:
+		var desv_izq := p_reposo_seguro.x - borde.x
+		costo += desv_izq * desv_izq * 0.25
+	if borde.x < 0.0:
+		costo += (-borde.x) * 0.45
+	if borde.y > p_reposo_seguro.y:
+		costo += (borde.y - p_reposo_seguro.y) * 0.35
+	var dx := borde.x - p_reposo_seguro.x
+	var dy := borde.y - p_reposo_seguro.y
+	costo += (dx * dx + dy * dy) * 0.08
+	return costo
+
+
+static func _es_pose_de_evasion_limpia(
+	pose: Vector3, origen: Vector3, p_reposo_seguro: Vector3
+) -> bool:
+	return (
+		pose.z >= origen.z - TOLERANCIA_DE_ALCANCE
+		and pose.z >= p_reposo_seguro.z - TOLERANCIA_DE_ALCANCE
+		and pose.x >= -TOLERANCIA_DE_ALCANCE
+		and pose.y <= p_reposo_seguro.y + 0.05
+	)
 
 
 func _aplicar_pose_en_mano(
