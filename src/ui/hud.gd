@@ -23,6 +23,10 @@
 class_name Hud
 extends CanvasLayer
 
+## La letra del modo táctil, en puntos del diseño de los controles.
+const LETRA_TACTIL_DEL_SUBTITULO := 20.0
+const LETRA_TACTIL_DEL_COMPRADOR := 20.0
+
 @export var _subtitulo: Label
 
 ## La referencia de controles, una línea por renglón.
@@ -38,10 +42,20 @@ var _linea := Subtitulo.new()
 
 var _es_de_un_comprador: bool = false
 
+## Los márgenes del subtítulo y del diálogo sin controles en pantalla, como los trae la escena.
+var _margenes_del_subtitulo := Vector4.ZERO
+var _margenes_del_comprador := Vector4.ZERO
+var _anclas_del_comprador := Vector2.ZERO
+var _letra_del_comprador := 0
+
 @onready var _mira: ColorRect = $Mira
 
 
 func _ready() -> void:
+	_margenes_del_subtitulo = _margenes_de(_subtitulo)
+	_margenes_del_comprador = _margenes_de(_comprador)
+	_anclas_del_comprador = Vector2(_comprador.anchor_left, _comprador.anchor_right)
+	_letra_del_comprador = _texto_del_comprador.get_theme_font_size(&"normal_font_size")
 	var mitad := IndicacionDelFoco.TAMANO_DE_MIRA / 2.0
 	_mira.offset_left = -mitad
 	_mira.offset_top = -mitad
@@ -122,6 +136,50 @@ func mostrar_referencia(lineas: PackedStringArray) -> void:
 	_controles.text = "\n".join(lineas)
 
 
+## Modo táctil: la referencia nombra teclas y no se pinta, y el subtítulo y el diálogo van en la
+## `zona` que dejan libre los controles de una `pantalla`. El subtítulo crece hacia arriba hasta el
+## borde de la zona. La letra se mide como los controles: `unidad` son los píxeles de un punto de
+## su diseño.
+func dejar_libres_los_controles(zona: Rect2, pantalla: Vector2, unidad: float) -> void:
+	var izquierda := zona.position.x
+	var derecha := pantalla.x - zona.end.x
+	var abajo := pantalla.y - zona.end.y
+	_controles.visible = false
+	_subtitulo.add_theme_font_size_override(
+		&"font_size", roundi(LETRA_TACTIL_DEL_SUBTITULO * unidad)
+	)
+	_texto_del_comprador.add_theme_font_size_override(
+		&"normal_font_size", roundi(LETRA_TACTIL_DEL_COMPRADOR * unidad)
+	)
+	_poner_margenes(_subtitulo, Vector4(izquierda, zona.position.y - pantalla.y, -derecha, -abajo))
+	_comprador.anchor_left = 0.0
+	_comprador.anchor_right = 1.0
+	_poner_margenes(_comprador, Vector4(izquierda, -abajo, -derecha, -abajo))
+
+
+func volver_a_lo_ancho() -> void:
+	_controles.visible = true
+	_subtitulo.remove_theme_font_size_override(&"font_size")
+	_texto_del_comprador.add_theme_font_size_override(&"normal_font_size", _letra_del_comprador)
+	_poner_margenes(_subtitulo, _margenes_del_subtitulo)
+	_comprador.anchor_left = _anclas_del_comprador.x
+	_comprador.anchor_right = _anclas_del_comprador.y
+	_poner_margenes(_comprador, _margenes_del_comprador)
+
+
+static func _margenes_de(control: Control) -> Vector4:
+	return Vector4(
+		control.offset_left, control.offset_top, control.offset_right, control.offset_bottom
+	)
+
+
+static func _poner_margenes(control: Control, margenes: Vector4) -> void:
+	control.offset_left = margenes.x
+	control.offset_top = margenes.y
+	control.offset_right = margenes.z
+	control.offset_bottom = margenes.w
+
+
 ## El nombre del control asignado al gesto: el primero de teclado o de mouse que tenga nombre. Un
 ## joystick no se lee. Sin ninguno, vacío.
 static func nombre_del_control(accion: StringName) -> String:
@@ -154,6 +212,12 @@ static func _nombre_del_evento(evento: InputEvent) -> String:
 	if codigo == KEY_NONE:
 		codigo = tecla.physical_keycode
 	return OS.get_keycode_string(codigo)
+
+
+## Con la pausa abierta no se ve nada del turno: el subtítulo o el diálogo del comprador
+## quedarían encima del juego, junto a los botones de la pausa. Al reanudar vuelven como estaban.
+func pausar(en_pausa: bool) -> void:
+	visible = not en_pausa
 
 
 ## Borra la línea en el acto. La llaman el fin del examen y la jornada que se abre.

@@ -423,3 +423,35 @@ func test_con_autowrap_angosto_los_tres_puntos_no_se_salen_del_ancho_del_aviso()
 		assert_float(punto.position.x + punto.size.x).is_less_equal(aviso.size.x)
 		assert_float(punto.position.y).is_greater_equal(debajo["y_abajo"])
 		assert_float(punto.position.y + punto.size.y).is_less_equal(aviso.size.y)
+
+
+func test_en_vertical_tactil_el_aviso_va_bajo_la_fila_con_puntos_adentro() -> void:
+	var ventana: SubViewport = auto_free(SubViewport.new())
+	ventana.size = Vector2i(390, 844)
+	add_child(ventana)
+	var menu: Control = load(RUTA_DEL_MENU).instantiate()
+	menu.set("_menu_de_la_web", true)
+	ventana.add_child(menu)
+	await get_tree().process_frame
+	var nube := _conectar_la_nube_falsa(menu, false)
+	var aviso: Label = menu.get("_aviso")
+	var fila: Control = menu.get("_fila")
+	var puntos := _puntos_del_aviso(aviso)
+
+	nube.sesion_iniciada.emit("jugador@correo.com")
+	await get_tree().process_frame
+	menu._process(0.016)
+
+	assert_int((menu.get("_menu") as MenuDeInicio).aviso()).is_equal(
+		MenuDeInicio.Aviso.SINCRONIZANDO
+	)
+	assert_bool(aviso.visible).is_true()
+	assert_str(aviso.text).is_equal(TEXTO_SINCRONIZANDO)
+	assert_float(aviso.position.y).is_greater_equal(fila.position.y + fila.size.y)
+	assert_int(puntos.size()).is_equal(3)
+	for punto: ColorRect in puntos:
+		assert_bool(punto.visible).is_true()
+		assert_float(punto.position.x).is_greater_equal(0.0)
+		assert_float(punto.position.x + punto.size.x).is_less_equal(aviso.size.x)
+		assert_float(punto.position.y).is_greater_equal(0.0)
+		assert_float(punto.position.y + punto.size.y).is_less_equal(aviso.size.y)

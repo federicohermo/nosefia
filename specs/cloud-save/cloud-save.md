@@ -3,7 +3,7 @@ schema_version: 1
 capability_id: CAP-CLD
 status: draft
 owner: por definir
-provenance: ficha «Cuenta y guardado en la nube» de «Features y sistemas»; decisiones de #953 y de #1012
+provenance: ficha «Cuenta y guardado en la nube» de «Features y sistemas»; decisiones de #953, #1012 y #1023
 ---
 
 # Capacidad: cuenta y guardado en la nube
@@ -46,12 +46,34 @@ código otra vez.
 SI el código es equivocado o está vencido, ENTONCES el sistema DEBE dejar al jugador sin sesión,
 mostrar un mensaje en la pantalla de cuenta y NO DEBE tocar lo local.
 
-### BR-CLD-004 — La sesión vive hasta cerrar la pestaña
+### BR-CLD-004 — La sesión vive hasta cerrar la pestaña o 24 horas sin actividad
 
 La sesión DEBE sobrevivir a recargar la página y a pasar del menú al almacén y volver. La sesión
 NO DEBE sobrevivir a cerrar la pestaña ni el navegador: una pestaña nueva DEBE arrancar sin
 sesión. Una pestaña duplicada arranca con la sesión de la original, porque el navegador le copia
 el almacenamiento de la pestaña.
+
+Además de perderse al cerrar la pestaña o el navegador, la sesión DEBE vencer tras 24 horas
+(`86400` segundos) sin actividad según el reloj del dispositivo, aunque la pestaña siga abierta.
+Al vencer, el jugador DEBE quedar sin sesión junto con las marcas de cambios pendientes y de
+decisión sin resolver, y la partida, los logros y las preferencias locales NO DEBEN cambiar. SI
+al volver a iniciar sesión la nube y el dispositivo difieren, ENTONCES decide BR-CLD-005.
+
+Se considera actividad iniciar sesión, sincronizar, empezar o continuar una partida, guardar una
+jornada, ganar un logro o realizar un gesto de entrada en el juego. Los gestos de entrada
+continuos DEBEN registrar actividad con un intervalo mínimo de 60 segundos entre escrituras. SI
+una sesión guardada no tiene registrada su última actividad (por ejemplo de una versión previa
+antes de recargar), ENTONCES el sistema DEBE inicializarla con el instante actual al primer uso
+mientras la nube esté activa. SI el reloj del dispositivo se atrasa respecto de la última
+actividad registrada, ENTONCES la diferencia negativa NO DEBE vencer la sesión. SI la nube está
+desactivada (BR-CLD-001, BR-CLD-017), ENTONCES el sistema NO DEBE leer ni escribir la marca de
+última actividad.
+
+SI la sesión vence mientras una jornada está en curso o en pausa, ENTONCES el sistema DEBE
+cerrarla sin interrumpir la jornada ni el cierre (BR-CLD-012): lo local se guarda igual y no sube
+a la nube. SI vence con el menú abierto sin recargar, ENTONCES al recuperar el foco de la ventana
+el sistema DEBE limpiar la sesión, avisar que se cerró y volver a mostrar la opción para iniciar
+sesión sin hacer pedidos a la nube.
 
 El acceso, la renovación y las marcas de la sesión DEBEN vivir en el almacenamiento de la
 pestaña, no en el permanente. SI el navegador bloquea el almacenamiento de la pestaña, ENTONCES
@@ -194,6 +216,15 @@ El sistema NO DEBE subir a la nube las preferencias del jugador.
 La pantalla de cuenta DEBE seguir el estilo de la pantalla de logros. SI no hay sesión, ENTONCES
 DEBE pedir el email y, después, el código. SI hay sesión, ENTONCES DEBE mostrar el email de la
 cuenta y dos botones: «Cerrar sesión» y «Borrar cuenta».
+
+### BR-CLD-020 — El teclado del sistema no tapa el campo
+
+MIENTRAS la pantalla de cuenta pide el email o el código, en vertical o en modo táctil, el campo y
+el botón principal DEBEN quedar enteros en la mitad de arriba de la pantalla, que es la que el
+teclado del sistema no tapa. En un teléfono de 390×844 puntos, cada paso de la pantalla DEBE entrar
+entero, el campo y cada botón DEBEN medir al menos 44×44 puntos, y el texto al menos 16 puntos.
+Nada DEBE quedar fuera del área segura del teléfono. CUANDO la pantalla gira, el
+campo DEBE conservar su texto y el foco.
 
 ## Criterios de aceptación
 
@@ -384,6 +415,61 @@ los logros locales quedan iguales, no se sube nada y se emite que la sincronizac
 recarga la página con la nube sana ENTONCES se decide como al iniciar sesión. CUANDO se cierra la
 pestaña antes ENTONCES la marca se pierde con la sesión, y al iniciar sesión de nuevo decide
 BR-CLD-005.
+
+### AC-CLD-032 — El campo queda sobre el teclado *(verifica BR-CLD-020)*
+
+DADO la pantalla de cuenta en 390×844, o en 844×390 en modo táctil, pidiendo el email o el código
+ENTONCES el campo y el botón principal quedan en la mitad de arriba. DADO 390×844 ENTONCES en cada
+paso —email, código, cuenta, borrado, conflicto y nube desactivada— nada se sale de la pantalla y
+el campo y cada botón miden al menos 44×44 puntos. El texto mide al menos 16 puntos y nada queda
+fuera del área segura. DADO un texto a medio escribir CUANDO la
+pantalla gira ENTONCES el campo lo conserva y sigue elegido.
+
+### AC-CLD-033 — La sesión vence tras 24 horas sin actividad *(verifica BR-CLD-004, BR-CLD-005)*
+
+DADA una sesión iniciada con cambios pendientes y una decisión sin resolver CUANDO pasan `86400`
+segundos sin actividad y se recarga la página, se vuelve al menú o se intenta sincronizar ENTONCES
+no hay sesión, las marcas de pendientes y de decisión sin resolver quedan limpias, el transporte
+recibe 0 pedidos, la pantalla de cuenta pide el email, y la partida, los logros y las preferencias
+locales quedan iguales. CUANDO el jugador vuelve a iniciar sesión con partidas distintas en los dos
+lados ENTONCES decide BR-CLD-005.
+
+DADA una sesión iniciada CUANDO pasan `86399` segundos sin actividad ENTONCES la sesión sigue
+iniciada.
+
+### AC-CLD-034 — La actividad reinicia el reloj de inactividad *(verifica BR-CLD-004, BR-CLD-012)*
+
+DADA una sesión iniciada CUANDO el jugador registra actividad a las 20 horas (`72000` segundos) de
+inactividad —iniciar sesión, sincronizar, empezar o continuar una partida, guardar una jornada,
+ganar un logro o realizar un gesto de entrada en el juego— ENTONCES el reloj se reinicia y la
+sesión sigue iniciada tras otras 20 horas (`72000` segundos), y vence al cumplirse `86400` segundos
+desde esa última actividad.
+
+DADOS gestos de entrada continuos en menos de 60 segundos ENTONCES el almacenamiento de la pestaña
+no se escribe más de una vez en ese intervalo.
+
+DADA una sesión ya vencida tras `86400` segundos en pausa CUANDO llega actividad tardía o se guarda
+una jornada ENTONCES la sesión no se reactiva: queda cerrada sin interrumpir la jornada ni el
+cierre, lo local se guarda igual y el transporte recibe 0 pedidos.
+
+### AC-CLD-035 — Vencimiento con el menú abierto al recuperar el foco *(verifica BR-CLD-004)*
+
+DADA una sesión iniciada con el menú abierto sin recargar CUANDO pasan `86400` segundos sin
+actividad y la ventana recupera el foco ENTONCES el menú limpia la sesión, emite que la sesión se
+cerró, cambia el botón a «INICIAR SESIÓN», el transporte recibe 0 pedidos y lo local queda igual.
+
+### AC-CLD-036 — Última actividad ausente, reloj atrasado y nube desactivada *(verifica BR-CLD-004, BR-CLD-017)*
+
+DADA una sesión guardada sin última actividad (`0`) CUANDO se consulta con la nube activa ENTONCES
+se inicializa con el instante actual y la sesión sigue iniciada.
+
+DADA una sesión cuya última actividad es posterior al reloj actual del dispositivo CUANDO se
+consulta o se revisa el vencimiento ENTONCES la diferencia negativa no vence la sesión ni rompe el
+saneo.
+
+DADO el arranque de prueba o fuera de la web (nube desactivada) CUANDO se consulta la sesión, se
+registra actividad o se revisa el vencimiento ENTONCES no se lee ni se escribe la marca de última
+actividad y el transporte recibe 0 pedidos.
 
 ## No objetivos
 

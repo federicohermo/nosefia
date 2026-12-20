@@ -65,6 +65,7 @@ var _animaciones: Dictionary[DialogosDeCompradores.Personaje, SpriteFrames] = {}
 
 
 func _ready() -> void:
+	add_to_group(BotonesTactiles.GRUPO_CON_SALIDA)
 	_posicion_de_espera = comprador_visible.position
 	_armar_el_hueco()
 	objetivo.atenciones = atenciones
@@ -320,6 +321,11 @@ func abrir() -> void:
 	jugador.asomarse(marco, tamano, profundidad)
 	jugador.suspender()
 	atenciones.pedir_abrir()
+	var atendida := atenciones.atencion()
+	var familia := ReferenciaDeControles.Familia.NINGUNA
+	if atendida != null:
+		familia = atendida.contexto_de_interaccion(null).familia
+	jugador.declarar_la_atencion(familia)
 
 
 ## Cierra una vez y devuelve el control.
@@ -329,8 +335,19 @@ func cerrar() -> void:
 	_abierta = false
 	panel.ocultar()
 	jugador.dejar_de_asomarse()
+	jugador.declarar_la_atencion(ReferenciaDeControles.Familia.NINGUNA)
 	if reloj.corriendo():
 		jugador.reanudar()
+
+
+## Si el clic derecho sale ahora. Con un comprador físico no hay salida, y ahí Esc pausa.
+func ofrece_salida() -> bool:
+	return _abierta and not atenciones.tarea().fisica() and atenciones.puede_abandonar()
+
+
+## Si el diálogo espera Agarrar/Soltar, que en la ventanilla es el clic que lo avanza.
+func ofrece_agarrar() -> bool:
+	return _abierta and atenciones.tarea().fisica()
 
 
 ## Atiende el cierre antes de que la interfaz reciba el gesto.
@@ -338,6 +355,9 @@ func _input(evento: InputEvent) -> void:
 	if not _abierta:
 		return
 	if atenciones.tarea().fisica():
+		# La copia de mouse de un toque es para la interfaz: pide la pista y no avanza.
+		if evento is InputEventMouse and evento.device == InputEvent.DEVICE_ID_EMULATION:
+			return
 		if evento is InputEventMouseButton and panel.fragmento_bajo_el_cursor():
 			return
 		if evento.is_action_pressed(ReglasDeLosObjetos.ACCION_AGARRAR):

@@ -31,6 +31,15 @@ const TEXTOS: Dictionary[MenuDeInicio.Opcion, String] = {
 const TEXTO_DEL_AVISO := "HAY CAMBIOS SIN SUBIR A LA NUBE"
 const TEXTO_DE_SINCRONIZANDO := "SINCRONIZANDO CON LA NUBE"
 
+const ANCHO_DEL_BOTON_APAISADO := 427.0
+## En vertical el título, las opciones, la fila, el aviso y el pie del marco van uno abajo del
+## otro, y la columna entera queda centrada en el área segura. Píxeles del lienzo.
+const AIRE_BAJO_EL_TITULO := 72.0
+const AIRE_SOBRE_LA_FILA := 20.0
+const AIRE_SOBRE_EL_PIE := 40.0
+const ALTO_DEL_AVISO_VERTICAL := 150.0
+const ALTO_DEL_PIE_VERTICAL := 38.0
+
 ## El frame de Figma pone estas dos en una fila debajo de la columna.
 const EN_LA_FILA: Array[MenuDeInicio.Opcion] = [
 	MenuDeInicio.Opcion.CONFIGURACIONES,
@@ -40,7 +49,7 @@ const EN_LA_FILA: Array[MenuDeInicio.Opcion] = [
 @export var _opciones: VBoxContainer
 @export var _pedidos: PedidosDelMenu
 @export var _marco: Control
-@export var _fila: HBoxContainer
+@export var _fila: BoxContainer
 @export var _configuraciones: PantallaDeConfiguraciones
 @export var _logros_pantalla: PantallaDeLogros
 @export var _cuenta_pantalla: PantallaDeCuenta
@@ -59,6 +68,7 @@ var _inicio_del_latido: Vector2 = Vector2.ZERO
 var _lado_del_latido: float = 0.0
 var _ajuste: AjusteDePreferencias
 var _botones: Dictionary[MenuDeInicio.Opcion, Button] = {}
+var _grilla: GridContainer
 
 var _carga: CargaEnSegundoPlano
 var _pantalla: PantallaDeCarga
@@ -72,12 +82,21 @@ var _musica: AudioStreamPlayer
 var _inicio_del_fundido: int = 0
 var _lectura_inicial := 0.0
 var _parte_de_la_lectura := PARTE_DE_LA_LECTURA
+var _inicio_de_la_barra: int = 0
+var _cuadro_de_la_barra: int = 0
 var _ahora: Callable = Time.get_ticks_usec
 
 
 func _notification(que: int) -> void:
 	if que == NOTIFICATION_RESIZED:
-		LienzoDeManada.ajustar(_marco, size)
+		_acomodar()
+	elif que == NOTIFICATION_APPLICATION_FOCUS_IN and _nube != null:
+		_nube.revisar_vencimiento()
+
+
+func _input(evento: InputEvent) -> void:
+	if _nube != null and TraductorDeLaNube.es_gesto_de_entrada(evento):
+		_nube.registrar_actividad()
 
 
 ## Las preferencias se aplican antes que nada: el menú no suena ni se dibuja con las de fábrica.
@@ -91,6 +110,8 @@ func _ready() -> void:
 	_configuraciones.cerrada.connect(_al_cerrar_las_configuraciones)
 	var caso := CasoDeInvestigacion.de_la_partida()
 	var prueba := PartidaDePrueba.desde_busqueda(ArranqueDePrueba.busqueda_de_la_pagina())
+	if prueba != null and prueba.con_zona_segura:
+		ZonaSeguraSimulada.mostrar_en(get_tree())
 	_logros_pantalla.preparar(
 		ArranqueDePrueba.logros_a_mostrar(prueba, ArchivoDeLogros.new().cargar(), caso), caso
 	)
@@ -113,12 +134,15 @@ func _ready() -> void:
 		boton.theme_type_variation = &"BotonDelMenu"
 		_botones[opcion] = boton
 		if opcion in EN_LA_FILA:
-			boton.custom_minimum_size.x = _opciones.size.x
+			boton.custom_minimum_size.x = ANCHO_DEL_BOTON_APAISADO
 			_fila.add_child(boton)
 		else:
 			_opciones.add_child(boton)
 	_aviso = _aviso_de_pendientes()
 	_pintar_los_botones()
+	LienzoDeManada.admitir_diseno_tactil(_marco)
+	get_viewport().size_changed.connect(_acomodar)
+	_acomodar()
 	# El menú arranca con un botón elegido: con joystick no hay otro modo de empezar.
 	FocoDeLaInterfaz.en_el_primero.bind(_marco).call_deferred()
 	_pedidos.nuevo_juego_pedido.connect(empezar_partida_nueva)
@@ -191,12 +215,15 @@ func _aviso_de_pendientes() -> Label:
 	aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	aviso.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	aviso.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_marco.add_child(aviso)
 	aviso.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	aviso.offset_left = 104.0
 	aviso.offset_right = -104.0
 	aviso.offset_top = -180.0
 	aviso.offset_bottom = -130.0
+	aviso.set_meta(&"anclas_verticales", Vector4(0, 0, 1, 0))
+	aviso.set_meta(&"margenes_verticales", Vector4(44, 0, -44, ALTO_DEL_AVISO_VERTICAL))
 	var color := aviso.get_theme_color("font_color")
 	for indice: int in range(3):
 		var punto := ColorRect.new()
@@ -206,6 +233,133 @@ func _aviso_de_pendientes() -> Label:
 		aviso.add_child(punto)
 		_puntos.append(punto)
 	return aviso
+
+
+## El lienzo vertical apila las opciones en el orden de siempre.
+func _acomodar() -> void:
+	MarcoDeMenu.ajustar(_marco, size, false)
+	var vertical := LienzoDelTelefono.con_diseno_tactil(size)
+	var apaisado := LienzoDelTelefono.es_apaisada_tactil(size)
+	_repartir_opciones_en_grilla(apaisado)
+	_opciones.alignment = (
+		BoxContainer.ALIGNMENT_END if vertical else BoxContainer.ALIGNMENT_CENTER
+	)
+	_fila.vertical = vertical and not apaisado
+	_fila.alignment = (
+		BoxContainer.ALIGNMENT_BEGIN
+		if (vertical and not apaisado)
+		else BoxContainer.ALIGNMENT_CENTER
+	)
+	var letra := LienzoDelTelefono.LETRA_DE_LECTURA
+	for opcion: MenuDeInicio.Opcion in _botones:
+		var boton := _botones[opcion]
+		LienzoDeManada.agrandar_al_tacto(
+			boton, size, Vector2(0, LienzoDelTelefono.LADO_TOCABLE), letra
+		)
+		boton.size_flags_horizontal = (Control.SIZE_EXPAND_FILL if apaisado else Control.SIZE_FILL)
+	if _aviso != null:
+		LienzoDeManada.agrandar_al_tacto(_aviso, size, Vector2.ZERO, letra)
+	if vertical:
+		_apilar_en_vertical()
+		if apaisado:
+			_disponer_en_dos_columnas()
+		else:
+			MarcoDeMenu.centrar_la_columna(_marco)
+	if _latiendo:
+		_latir()
+
+
+## En apaisado táctil las opciones principales van en una grilla de dos columnas dentro de
+## `_opciones`; en escritorio y vertical vuelven a ser hijas directas de la columna.
+func _repartir_opciones_en_grilla(en_grilla: bool) -> void:
+	if _grilla == null:
+		if not en_grilla:
+			return
+		_grilla = GridContainer.new()
+		_grilla.columns = 2
+		_grilla.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_grilla.add_theme_constant_override(&"h_separation", int(LienzoDelTelefono.SEPARACION))
+		_grilla.add_theme_constant_override(&"v_separation", int(LienzoDelTelefono.SEPARACION))
+		_opciones.add_child(_grilla)
+	var enfocado := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	var destino: Control = _grilla if en_grilla else _opciones
+	for opcion: MenuDeInicio.Opcion in _botones:
+		if opcion in EN_LA_FILA:
+			continue
+		var boton := _botones[opcion]
+		if boton.get_parent() != destino:
+			boton.reparent(destino, false)
+	_grilla.visible = en_grilla
+	if enfocado is Button and enfocado in _botones.values():
+		enfocado.grab_focus()
+
+
+## Cada bloque empieza donde termina el anterior, con lo que mide su contenido.
+func _apilar_en_vertical() -> void:
+	var y := (_marco.get_node("Titulo") as Control).offset_bottom + AIRE_BAJO_EL_TITULO
+	var bloques: Array[Control] = [_opciones, _fila]
+	if _aviso != null and _aviso.visible:
+		bloques.append(_aviso)
+	for bloque: Control in bloques:
+		if bloque == _fila:
+			y += AIRE_SOBRE_LA_FILA
+		var alto := maxf(
+			bloque.offset_bottom - bloque.offset_top, bloque.get_combined_minimum_size().y
+		)
+		bloque.offset_top = y
+		bloque.offset_bottom = y + alto
+		y += alto
+	var pie := _marco.get_node("BarraInferior") as Control
+	pie.offset_top = y + AIRE_SOBRE_EL_PIE
+	pie.offset_bottom = pie.offset_top + ALTO_DEL_PIE_VERTICAL
+
+
+## En apaisado táctil el título queda a la izquierda y los botones en dos columnas a la derecha,
+## centrados dentro del marco con aire entre sí y respecto de las barras superior e inferior.
+func _disponer_en_dos_columnas() -> void:
+	var barra_superior := _marco.get_node("BarraSuperior") as Control
+	var pie := _marco.get_node("BarraInferior") as Control
+	pie.anchor_top = 1.0
+	pie.anchor_bottom = 1.0
+	pie.offset_top = -ALTO_DEL_PIE_VERTICAL
+	pie.offset_bottom = 0.0
+	var tope_interior := barra_superior.offset_bottom
+	var piso_interior := _marco.size.y - ALTO_DEL_PIE_VERTICAL
+	var alto_interior := piso_interior - tope_interior
+	var separacion := LienzoDelTelefono.SEPARACION
+	var margen := LienzoDelTelefono.MARGEN_DEL_CONTENIDO
+	var corte := _marco.size.x * 0.44
+	var titulo := _marco.get_node("Titulo") as Control
+	var alto_del_titulo := titulo.offset_bottom - titulo.offset_top
+	titulo.anchor_left = 0.0
+	titulo.anchor_right = 0.0
+	titulo.offset_left = margen
+	titulo.offset_right = corte - separacion
+	titulo.offset_top = tope_interior + (alto_interior - alto_del_titulo) / 2.0
+	titulo.offset_bottom = titulo.offset_top + alto_del_titulo
+	var libre_derecha := _marco.size.x - corte - separacion - margen
+	var ancho_derecha := minf(libre_derecha, LienzoDelTelefono.ANCHO_DE_LECTURA)
+	var izquierda_botones := corte + separacion + (libre_derecha - ancho_derecha) / 2.0
+	var bloques: Array[Control] = [_opciones, _fila]
+	if _aviso != null and _aviso.visible:
+		bloques.append(_aviso)
+	var y := 0.0
+	for indice: int in bloques.size():
+		var bloque := bloques[indice]
+		var alto := bloque.get_combined_minimum_size().y
+		if indice > 0:
+			y += separacion
+		bloque.anchor_left = 0.0
+		bloque.anchor_right = 0.0
+		bloque.offset_left = izquierda_botones
+		bloque.offset_right = izquierda_botones + ancho_derecha
+		bloque.offset_top = y
+		bloque.offset_bottom = y + alto
+		y += alto
+	var corrimiento := tope_interior + (alto_interior - y) / 2.0
+	for bloque: Control in bloques:
+		bloque.offset_top += corrimiento
+		bloque.offset_bottom += corrimiento
 
 
 ## Los botones muestran lo que contesta el menú: el texto de la sesión, qué está habilitado, y el
@@ -222,10 +376,13 @@ func _pintar_los_botones() -> void:
 	if sincronizando and not _latiendo:
 		_tiempo_del_latido = 0.0
 	_latiendo = sincronizando
-	_aviso.visible = aviso != MenuDeInicio.Aviso.NINGUNO
+	var con_aviso := aviso != MenuDeInicio.Aviso.NINGUNO
 	_aviso.text = TEXTO_DE_SINCRONIZANDO if sincronizando else TEXTO_DEL_AVISO
 	for punto: ColorRect in _puntos:
 		punto.visible = sincronizando
+	if _aviso.visible != con_aviso:
+		_aviso.visible = con_aviso
+		_acomodar()
 	if sincronizando:
 		_latir()
 
@@ -389,7 +546,7 @@ func _process(delta: float) -> void:
 		return
 	if _lectura_inicial < 1.0:
 		var leido := (_carga.progreso() - _lectura_inicial) / (1.0 - _lectura_inicial)
-		_pantalla.pintar(_parte_de_la_lectura * clampf(leido, 0.0, 1.0))
+		_pintar_la_barra(_parte_de_la_lectura * clampf(leido, 0.0, 1.0))
 		_pantalla.contar_lectura(_carga.progreso())
 	_espera.avanzar(delta)
 	if _espera.puede_entrar():
@@ -436,6 +593,8 @@ func _abrir_las_configuraciones() -> void:
 
 ## Nuevo juego conserva el borrado y la confirmación de PedidosDelMenu antes de llegar acá.
 func empezar_partida_nueva() -> void:
+	if _nube != null:
+		_nube.registrar_actividad(true)
 	_nuevo_juego = true
 	_fundiendo = true
 	_inicio_del_fundido = _ahora.call()
@@ -445,6 +604,8 @@ func empezar_partida_nueva() -> void:
 
 ## Continuar conserva la entrada directa a la jornada del archivo.
 func entrar_al_almacen() -> void:
+	if _nube != null:
+		_nube.registrar_actividad(true)
 	_nuevo_juego = false
 	_preparar_la_entrada()
 
@@ -468,6 +629,17 @@ func _preparar_la_entrada() -> void:
 	else:
 		_carga.pedir(ESCENA_DEL_ALMACEN)
 	_pantalla.mostrar()
+	_inicio_de_la_barra = _ahora.call()
+	_cuadro_de_la_barra = Engine.get_process_frames()
+
+
+## La barra sale siempre de cero: lo ya hecho la recorre rápido, a lo sumo como el llenado final, y
+## no aparece como un tramo ya lleno.
+func _pintar_la_barra(objetivo: float) -> void:
+	var transcurrido: float = (_ahora.call() - _inicio_de_la_barra) / 1000000.0
+	var cuadros := Engine.get_process_frames() - _cuadro_de_la_barra
+	var tope := minf(transcurrido / LLENADO_FINAL, float(cuadros) / CUADROS_DEL_LLENADO)
+	_pantalla.pintar(minf(objetivo, tope))
 
 
 ## El almacén entra al árbol detenido, detrás de la pantalla de carga, y recién pasa a ser la
@@ -487,7 +659,7 @@ func _calentar_el_almacen() -> void:
 func _pintar_el_calentamiento(progreso: float, calentamiento: CalentamientoDeShaders) -> void:
 	if not _pantalla.visible:
 		return
-	_pantalla.pintar(_parte_de_la_lectura + progreso * (1.0 - _parte_de_la_lectura))
+	_pintar_la_barra(_parte_de_la_lectura + progreso * (1.0 - _parte_de_la_lectura))
 	var total := calentamiento.objetos_a_preparar()
 	var faltan := calentamiento.objetos_por_preparar()
 	var cola: int = calentamiento.programas_en_cola.call()
