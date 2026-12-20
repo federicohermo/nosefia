@@ -31,6 +31,14 @@ vec3 posicion_de_fibra(vec3 original, vec2 ancla) {
 	if (largo > largo_original && largo > 0.000001) {
 		vertice = raiz + hacia_punta * (largo_original / largo);
 	}
+	return vertice;
+}
+
+
+vec3 contener_en_balde(vec3 vertice) {
+	if (inmersion <= 0.0) {
+		return vertice;
+	}
 	vec3 relativo = vertice - centro_balde;
 	vec3 radial = relativo - vertical_balde * dot(relativo, vertical_balde);
 	float radio = length(radial);
@@ -57,6 +65,8 @@ void deformar_fibras(inout vec3 vertice, inout vec3 normal, mat4 modelo, vec2 an
 	}
 	vertice = (articulacion * vec4(posicion_de_fibra(vertice, ancla), 1.0)).xyz;
 	normal = normalize(mat3(articulacion) * normal);
+	// La contención va después de articular para no sacar puntas del cilindro al inclinar el palo.
+	vertice = contener_en_balde(vertice);
 	vec3 mundial = (modelo * vec4(vertice, 1.0)).xyz;
 	if (inmersion <= 0.0 && mundial.y < suelo_y + 0.002) {
 		vertice += (inverse(modelo) * vec4(0.0, suelo_y + 0.002 - mundial.y, 0.0, 0.0)).xyz;

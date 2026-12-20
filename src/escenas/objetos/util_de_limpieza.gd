@@ -32,16 +32,18 @@ const RADIO_DE_EVASION_CONTINUO := 0.18
 const PASOS_BISECCION := 5
 ## Pivote de la base de la mopa en su propio espacio (punta inferior de fibras = -0.851822)
 ## y dentro del balde (fondo interior = -0.1381, fondo exterior = -0.1560).
+## Con la cabeza articulada paralela al fondo del balde, y = -0.136 apoya las puntas al ras
+## (-0.1382 en reposo, -0.1370..-0.1402 en vaivén extremo), sin salir por debajo (-0.1560).
 const BASE_DE_LA_MOPA_EN_MOPA := Vector3(0.0, -0.851822, 0.0)
-const BASE_DE_LA_MOPA_EN_BALDE := Vector3(0.0, -0.095, -0.040)
+const BASE_DE_LA_MOPA_EN_BALDE := Vector3(0.0, -0.136, -0.040)
 
-## Inclinación de reposo alrededor de X (-12°): aleja el palo hacia -Z del plano z = 0 de la
-## manija levantada (agarre blanco en y = [0.301, 0.348], z = [-0.0139, +0.0139]).
+## Inclinación de reposo alrededor de X (-12° hacia -Z, o +12° hacia +Z según _lado_de_la_mopa):
+## aleja el palo del plano z = 0 de la manija levantada (agarre blanco en z = [-0.0139, +0.0139]).
 const INCLINACION_REPOSO_X := -0.209440
 
-## Límites seguros del vaivén en radianes (total X = [-16°, -8°], Z = [-5°, +5°]):
-## fibras >= -0.1327 (fondo interior -0.1381), palo en borde r <= 0.128 (interior 0.1778)
-## y en altura del agarre blanco z <= -0.080 (agarre en [-0.0139, +0.0139]).
+## Límites seguros del vaivén en radianes (total |X| = [8°, 16°], Z = [-5°, +5°]):
+## con articulación las fibras quedan en [-0.1402, -0.1370] y r <= 0.145, palo en borde r <= 0.152
+## (interior 0.1778) y en altura del agarre blanco |z| >= 0.082 (agarre en [-0.0139, +0.0139]).
 const VAIVEN_X_MIN := -0.069813
 const VAIVEN_X_MAX := 0.069813
 const VAIVEN_Z_MAX := 0.087266
@@ -95,6 +97,7 @@ var _acel_vaiven := Vector2.ZERO
 var _pos_previa_vaiven := Vector3.ZERO
 var _vel_previa_vaiven := Vector3.ZERO
 var _vaiven_muestreado := false
+var _lado_de_la_mopa := -1.0
 
 
 ## El jugador lo empuja al caminar contra él. El balde pesa lo que una caja.
@@ -148,6 +151,7 @@ func guardar_util(util: ObjetoAgarrable) -> bool:
 	add_collision_exception_with(util)
 	util.add_collision_exception_with(self)
 	_util_guardado = util
+	_lado_de_la_mopa = _elegir_lado_de_la_mopa()
 	_reiniciar_vaiven()
 	set_notify_transform(true)
 	_actualizar_proceso()
@@ -163,6 +167,7 @@ func sacar_util(restaurar_colision: bool = true) -> ObjetoAgarrable:
 	if util == null:
 		return null
 	_util_guardado = null
+	_lado_de_la_mopa = -1.0
 	_reiniciar_vaiven()
 	_actualizar_proceso()
 	if not _se_lleva_vertical():
@@ -186,6 +191,11 @@ func sacar_util(restaurar_colision: bool = true) -> ObjetoAgarrable:
 
 func lleva_a(nodo: Node) -> bool:
 	return nodo != null and _util_guardado == nodo
+
+
+## Signo en Z hacia el que se inclina el útil guardado (-1.0 o +1.0), o 0.0 si el balde va vacío.
+func lado_del_contenido() -> float:
+	return _lado_de_la_mopa if _util_guardado != null else 0.0
 
 
 func formas_del_contenido() -> Array[CollisionShape3D]:
@@ -222,11 +232,24 @@ func restaurar_colision_del_contenido() -> void:
 		_util_guardado.reset_physics_interpolation()
 
 
-func _pose_de_la_mopa(vaiven: Vector2 = _vaiven) -> Transform3D:
-	var giro := (
-		Basis(Vector3.BACK, vaiven.y) * Basis(Vector3.RIGHT, INCLINACION_REPOSO_X + vaiven.x)
+func _elegir_lado_de_la_mopa() -> float:
+	if malla != null and "_angulo" in malla and float(malla.get("_angulo")) < 0.0:
+		return 1.0
+	return -1.0
+
+
+func _base_de_la_mopa_en_balde() -> Vector3:
+	return Vector3(
+		BASE_DE_LA_MOPA_EN_BALDE.x,
+		BASE_DE_LA_MOPA_EN_BALDE.y,
+		absf(BASE_DE_LA_MOPA_EN_BALDE.z) * _lado_de_la_mopa
 	)
-	return Transform3D(giro, BASE_DE_LA_MOPA_EN_BALDE - giro * BASE_DE_LA_MOPA_EN_MOPA)
+
+
+func _pose_de_la_mopa(vaiven: Vector2 = _vaiven) -> Transform3D:
+	var inclinacion := absf(INCLINACION_REPOSO_X) * _lado_de_la_mopa
+	var giro := Basis(Vector3.BACK, vaiven.y) * Basis(Vector3.RIGHT, inclinacion + vaiven.x)
+	return Transform3D(giro, _base_de_la_mopa_en_balde() - giro * BASE_DE_LA_MOPA_EN_MOPA)
 
 
 func _reiniciar_vaiven() -> void:
@@ -242,7 +265,12 @@ func _avanzar_vaiven(delta: float) -> void:
 	if delta <= 0.0 or not is_inside_tree():
 		return
 	var paso := minf(delta, 0.1)
-	var punto := to_global(PUNTO_DE_VAIVEN_EN_BALDE)
+	var punto_local := Vector3(
+		PUNTO_DE_VAIVEN_EN_BALDE.x,
+		PUNTO_DE_VAIVEN_EN_BALDE.y,
+		absf(PUNTO_DE_VAIVEN_EN_BALDE.z) * _lado_de_la_mopa
+	)
+	var punto := to_global(punto_local)
 	var distancia := punto - _pos_previa_vaiven
 	if not _vaiven_muestreado or distancia.length() > SALTO_REINICIO_VAIVEN:
 		_reiniciar_vaiven()

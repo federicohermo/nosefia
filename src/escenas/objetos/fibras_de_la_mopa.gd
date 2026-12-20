@@ -7,6 +7,7 @@ const CONTORNO_DEL_UTIL := preload("res://src/escenas/objetos/contorno_del_util.
 const CONTORNO := preload("res://src/sistemas/marco/contorno.gdshader")
 const Raices := preload("res://src/escenas/objetos/raices_de_fibras.gd")
 const PASO := 1.0 / 120.0
+const PIVOTE_DE_ARTICULACION := Vector3(0.0, -0.752, 0.0)
 
 @export var observador: PhysicsBody3D
 
@@ -20,6 +21,7 @@ var _padre_previo: Node
 var _muestreada := false
 var _caida := Vector3.ZERO
 var _inmersion := 0.0
+var _balde: Node3D
 var _apoyo_ignorado: PhysicsBody3D
 var _rigidas: Array[ShaderMaterial] = []
 var _articulacion := Basis.IDENTITY
@@ -140,10 +142,15 @@ func _pintar(paso: float) -> void:
 	consulta.exclude = excluidos
 	var apoyo := get_world_3d().direct_space_state.intersect_ray(consulta)
 	var suelo := -1000.0 if apoyo.is_empty() else (apoyo.position as Vector3).y
-	var pivot := Vector3(0.0, -0.752, 0.0)
+	var pivot := PIVOTE_DE_ARTICULACION
 	var altura := to_global(pivot).y - suelo
 	var cuerpo := get_parent() as RigidBody3D
-	if cuerpo.freeze:
+	if _inmersion > 0.0 and is_instance_valid(_balde):
+		var vertical_balde := (global_basis.inverse() * _balde.global_basis.y).normalized()
+		_articulacion = Basis.IDENTITY.slerp(
+			Basis(Quaternion(Vector3.UP, vertical_balde)), _inmersion
+		)
+	elif cuerpo.freeze:
 		_articulacion = Basis.IDENTITY
 	else:
 		var vertical := (global_basis.inverse() * Vector3.UP).normalized()
@@ -151,21 +158,32 @@ func _pintar(paso: float) -> void:
 		var contacto := 1.0 - smoothstep(0.18, 0.35, altura)
 		var destino := Basis.IDENTITY.slerp(giro, contacto)
 		_articulacion = _articulacion.slerp(destino, 1.0 - exp(-paso / 0.1))
-	var pose := Transform3D(_articulacion, pivot - _articulacion * pivot)
-	for pintura: ShaderMaterial in _rigidas + _contornos_rigidos:
-		pintura.set_shader_parameter("articulacion", pose)
+	_aplicar_articulacion()
 	for pintura: ShaderMaterial in _pinturas + _contornos_fibra:
-		pintura.set_shader_parameter("articulacion", pose)
 		pintura.set_shader_parameter("flexion", _desvio)
 		pintura.set_shader_parameter("caida", _caida)
 		pintura.set_shader_parameter("suelo_y", suelo)
 
 
+func _aplicar_articulacion() -> void:
+	var pose := Transform3D(
+		_articulacion, PIVOTE_DE_ARTICULACION - _articulacion * PIVOTE_DE_ARTICULACION
+	)
+	for pintura: ShaderMaterial in _rigidas + _contornos_rigidos + _pinturas + _contornos_fibra:
+		pintura.set_shader_parameter("articulacion", pose)
+
+
 func limitar_en(balde: Node3D, progreso: float) -> void:
 	_apoyo_ignorado = null
 	_inmersion = smoothstep(0.55, 0.85, progreso)
+	_balde = balde if _inmersion > 0.0 else null
 	var centro := to_local(balde.to_global(Vector3(0.0, 0.07, 0.0)))
 	var vertical := (global_basis.inverse() * balde.global_basis.y).normalized()
+	if _inmersion > 0.0:
+		_articulacion = Basis.IDENTITY.slerp(Basis(Quaternion(Vector3.UP, vertical)), _inmersion)
+	elif (get_parent() as RigidBody3D).freeze:
+		_articulacion = Basis.IDENTITY
+	_aplicar_articulacion()
 	for pintura: ShaderMaterial in _pinturas + _contornos_fibra:
 		pintura.set_shader_parameter("centro_balde", centro)
 		pintura.set_shader_parameter("vertical_balde", vertical)
@@ -174,7 +192,11 @@ func limitar_en(balde: Node3D, progreso: float) -> void:
 
 func liberar() -> void:
 	_apoyo_ignorado = null
+	_balde = null
 	_inmersion = 0.0
+	if (get_parent() as RigidBody3D).freeze:
+		_articulacion = Basis.IDENTITY
+		_aplicar_articulacion()
 	for pintura: ShaderMaterial in _pinturas + _contornos_fibra:
 		pintura.set_shader_parameter("inmersion", 0.0)
 

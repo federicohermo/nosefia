@@ -4,12 +4,17 @@ extends GdUnitTestSuite
 const ESCENA := "res://src/escenas/almacen.tscn"
 const DELTA := 1.0 / 60.0
 const FONDO_INTERIOR_BALDE := -0.1381
+const FONDO_EXTERIOR_BALDE := -0.1560
+const TOPE_INFERIOR_FIBRAS := -0.150
+const HUELGO_MAX_FLOTACION := 0.004
+const RADIO_CONTENCION_FIBRAS := 0.145
 const RADIO_INTERIOR_BORDE := 0.1778
-const TOPE_Z_AGARRE_MANIJA := -0.0139
+const TOPE_Z_AGARRE_MANIJA := 0.0139
 const Y_AGARRE_MANIJA := 0.325
 const Y_BORDE_BALDE := 0.175
 const RADIO_MANGO_MAX := 0.023
 const PUNTA_BASE_MOPA := Vector3(0.0, -0.851822, 0.0)
+const PIVOTE_DE_ARTICULACION := Vector3(0.0, -0.752, 0.0)
 
 
 func before_test() -> void:
@@ -47,9 +52,12 @@ func _punto_del_eje_en_altura(balde: Node3D, mopa: Node3D, altura_local: float) 
 	return local.origin + eje * t
 
 
-func _minima_y_fibras_en_balde(balde: Node3D, mopa: Node3D) -> float:
+func _extremos_fibras_en_balde(balde: Node3D, mopa: Node3D) -> Vector2:
 	var malla := mopa.get("malla") as MeshInstance3D
+	var articulacion: Basis = malla.get("_articulacion")
+	var inmersion := float(malla.get("_inmersion"))
 	var min_y := INF
+	var max_r := 0.0
 	for superficie: int in malla.mesh.get_surface_count():
 		var mat := malla.mesh.surface_get_material(superficie)
 		if mat == null or not mat.resource_name.begins_with("util_fibra"):
@@ -58,18 +66,32 @@ func _minima_y_fibras_en_balde(balde: Node3D, mopa: Node3D) -> float:
 			Mesh.ARRAY_VERTEX
 		]
 		for v: Vector3 in vertices:
-			min_y = minf(min_y, balde.to_local(malla.to_global(v)).y)
-	return min_y
+			var articulado := PIVOTE_DE_ARTICULACION + articulacion * (v - PIVOTE_DE_ARTICULACION)
+			var en_balde := balde.to_local(malla.to_global(articulado))
+			var radio := Vector2(en_balde.x, en_balde.z).length()
+			if inmersion > 0.0 and radio > RADIO_CONTENCION_FIBRAS:
+				var factor := 1.0 - (1.0 - RADIO_CONTENCION_FIBRAS / radio) * inmersion
+				en_balde.x *= factor
+				en_balde.z *= factor
+				radio = Vector2(en_balde.x, en_balde.z).length()
+			min_y = minf(min_y, en_balde.y)
+			max_r = maxf(max_r, radio)
+	return Vector2(min_y, max_r)
 
 
 func _verificar_limites_fisicos(balde: Node3D, mopa: Node3D) -> void:
+	var lado := float(balde.call("lado_del_contenido"))
 	var en_agarre := _punto_del_eje_en_altura(balde, mopa, Y_AGARRE_MANIJA)
-	assert_float(en_agarre.z + RADIO_MANGO_MAX).is_less(TOPE_Z_AGARRE_MANIJA)
+	assert_float(en_agarre.z * lado - RADIO_MANGO_MAX).is_greater(TOPE_Z_AGARRE_MANIJA)
 	var en_borde := _punto_del_eje_en_altura(balde, mopa, Y_BORDE_BALDE)
 	assert_float(Vector2(en_borde.x, en_borde.z).length() + RADIO_MANGO_MAX).is_less(
 		RADIO_INTERIOR_BORDE
 	)
-	assert_float(_minima_y_fibras_en_balde(balde, mopa)).is_greater(FONDO_INTERIOR_BALDE)
+	var extremos := _extremos_fibras_en_balde(balde, mopa)
+	assert_float(extremos.x).is_greater(TOPE_INFERIOR_FIBRAS)
+	assert_float(extremos.x).is_greater(FONDO_EXTERIOR_BALDE)
+	assert_float(extremos.x).is_less_equal(FONDO_INTERIOR_BALDE + HUELGO_MAX_FLOTACION)
+	assert_float(extremos.y).is_less_equal(RADIO_CONTENCION_FIBRAS + 0.001)
 
 
 # AC-CLN-080 AC-CLN-084
@@ -81,6 +103,11 @@ func test_pose_inclinada_evita_manija_y_contiene_fibras_sobre_el_fondo() -> void
 	var fibras := mopa.get("malla") as MeshInstance3D
 	assert_bool(balde.call("lleva_a", mopa)).is_true()
 	assert_float(float(fibras.get("_inmersion"))).is_equal(1.0)
+	var articulacion: Basis = fibras.get("_articulacion")
+	(
+		assert_float((mopa.global_basis * articulacion * Vector3.UP).dot(balde.global_basis.y))
+		. is_greater(0.999)
+	)
 	_verificar_limites_fisicos(balde, mopa)
 	# También en la mano (con la manija levantada en z = 0) respeta el despeje y la contención.
 	var jugador: Node3D = almacen.get("_jugador")
@@ -95,9 +122,10 @@ func test_pose_inclinada_evita_manija_y_contiene_fibras_sobre_el_fondo() -> void
 	_verificar_limites_fisicos(balde, mopa)
 	# La base de la mopa mantiene la escala normal (1.0) mientras está guardada.
 	assert_vector(fibras.scale).is_equal_approx(Vector3.ONE, Vector3.ONE * 0.001)
-	# Al sacarla, libera la contención de fibras y restaura freeze_mode original.
+	# Al sacarla, libera la contención de fibras, la articulación y el freeze_mode original.
 	balde.call("sacar_util")
 	assert_float(float(fibras.get("_inmersion"))).is_equal(0.0)
+	assert_bool((fibras.get("_articulacion") as Basis).is_equal_approx(Basis.IDENTITY)).is_true()
 	assert_int(mopa.freeze_mode).is_equal(RigidBody3D.FREEZE_MODE_STATIC)
 
 
@@ -194,3 +222,68 @@ func test_empujar_balde_o_mopa_guardada_mueve_el_conjunto_sin_separarlo() -> voi
 	# Al sacar la mopa se limpia el vínculo con el contenedor.
 	balde.call("sacar_util")
 	assert_object(mopa.get("_contenedor")).is_null()
+	assert_float(float(balde.call("lado_del_contenido"))).is_equal(0.0)
+
+
+func test_manija_y_mopa_quedan_en_lados_opuestos_al_agarrar_y_apoyar_desde_ambos_lados() -> void:
+	var almacen := await _abrir()
+	var par := _mopa_y_balde(almacen)
+	var mopa := par[0]
+	var balde := par[1]
+	var manija: MeshInstance3D = balde.get_node("Malla")
+	var agarre: Agarre = almacen.get("_agarre")
+	var jugador: Node3D = almacen.get("_jugador")
+	# Por defecto la manija arranca en +PI/2 (+Z) y la mopa se inclina hacia -Z.
+	assert_float(float(balde.call("lado_del_contenido"))).is_equal(-1.0)
+	for signo_jugador: float in [1.0, -1.0]:
+		jugador.global_position = balde.to_global(Vector3(0.0, 0.0, signo_jugador * 0.8))
+		assert_bool(agarre.pedir_agarrar(balde.get("datos"), balde)).is_true()
+		for _i in 22:
+			await get_tree().physics_frame
+			var angulo := float(manija.get("_angulo"))
+			var z_palo := _punto_del_eje_en_altura(balde, mopa, Y_AGARRE_MANIJA).z
+			assert_float(angulo).is_greater_equal(0.0)
+			assert_float(z_palo).is_less(0.0)
+		agarre.soltar(true)
+		for _i in 22:
+			await get_tree().physics_frame
+			var angulo := float(manija.get("_angulo"))
+			var z_palo := _punto_del_eje_en_altura(balde, mopa, Y_AGARRE_MANIJA).z
+			assert_float(angulo).is_greater_equal(0.0)
+			assert_float(z_palo).is_less(0.0)
+		assert_float(float(manija.get("_angulo"))).is_greater(1.5)
+
+
+func test_meter_mopa_con_manija_en_menos_z_inclina_mopa_hacia_mas_z_sin_cruce() -> void:
+	var almacen := await _abrir()
+	var par := _mopa_y_balde(almacen)
+	var mopa := par[0]
+	var balde := par[1]
+	var manija: MeshInstance3D = balde.get_node("Malla")
+	var agarre: Agarre = almacen.get("_agarre")
+	var jugador: Node3D = almacen.get("_jugador")
+	var reposo := float(manija.get("REPOSO"))
+	balde.call("sacar_util")
+	manija.set("_angulo", -reposo)
+	manija.set("_reposo", -reposo)
+	manija.set("_desde", -reposo)
+	manija.set("_hasta", -reposo)
+	assert_bool(balde.call("guardar_util", mopa)).is_true()
+	assert_float(float(balde.call("lado_del_contenido"))).is_equal(1.0)
+	_verificar_limites_fisicos(balde, mopa)
+	var z_palo := _punto_del_eje_en_altura(balde, mopa, Y_AGARRE_MANIJA).z
+	assert_float(z_palo).is_greater(0.0)
+	for signo_jugador: float in [-1.0, 1.0]:
+		jugador.global_position = balde.to_global(Vector3(0.0, 0.0, signo_jugador * 0.8))
+		assert_bool(agarre.pedir_agarrar(balde.get("datos"), balde)).is_true()
+		for _i in 22:
+			await get_tree().physics_frame
+			assert_float(float(manija.get("_angulo"))).is_less_equal(0.0)
+			assert_float(_punto_del_eje_en_altura(balde, mopa, Y_AGARRE_MANIJA).z).is_greater(0.0)
+		agarre.soltar(true)
+		for _i in 22:
+			await get_tree().physics_frame
+			assert_float(float(manija.get("_angulo"))).is_less_equal(0.0)
+			assert_float(_punto_del_eje_en_altura(balde, mopa, Y_AGARRE_MANIJA).z).is_greater(0.0)
+		assert_float(float(manija.get("_angulo"))).is_less(-1.5)
+	_verificar_limites_fisicos(balde, mopa)
