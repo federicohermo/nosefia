@@ -30,7 +30,30 @@ const LIMITE_PROFUNDIDAD_MAX := -1.25
 const RADIOS_DE_EVASION: Array[float] = [0.04, 0.08, 0.14, 0.22, 0.32, 0.44, 0.58, 0.74, 0.92]
 const RADIO_DE_EVASION_CONTINUO := 0.18
 const PASOS_BISECCION := 5
-const POSICION_DE_LA_MOPA := Vector3(0.0, 0.72, 0.0)
+## Pivote de la base de la mopa en su propio espacio (punta inferior de fibras = -0.851822)
+## y dentro del balde (fondo interior = -0.1381, fondo exterior = -0.1560).
+const BASE_DE_LA_MOPA_EN_MOPA := Vector3(0.0, -0.851822, 0.0)
+const BASE_DE_LA_MOPA_EN_BALDE := Vector3(0.0, -0.095, -0.040)
+
+## Inclinación de reposo alrededor de X (-12°): aleja el palo hacia -Z del plano z = 0 de la
+## manija levantada (agarre blanco en y = [0.301, 0.348], z = [-0.0139, +0.0139]).
+const INCLINACION_REPOSO_X := -0.209440
+
+## Límites seguros del vaivén en radianes (total X = [-16°, -8°], Z = [-5°, +5°]):
+## fibras >= -0.1327 (fondo interior -0.1381), palo en borde r <= 0.128 (interior 0.1778)
+## y en altura del agarre blanco z <= -0.080 (agarre en [-0.0139, +0.0139]).
+const VAIVEN_X_MIN := -0.069813
+const VAIVEN_X_MAX := 0.069813
+const VAIVEN_Z_MAX := 0.087266
+
+## Punto superior de referencia en espacio local del balde para capturar aceleración lineal y giro.
+const PUNTO_DE_VAIVEN_EN_BALDE := Vector3(0.0, 0.90, -0.20)
+const RIGIDEZ_VAIVEN := 38.0
+const AMORTIGUACION_VAIVEN := 5.2
+const RESPUESTA_ACEL_VAIVEN := 0.014
+const ACELERACION_MAX_VAIVEN := 18.0
+const PASO_VAIVEN := 1.0 / 120.0
+const SALTO_REINICIO_VAIVEN := 0.5
 
 static var _direcciones_de_evasion: Array[Vector3] = []
 
@@ -64,10 +87,21 @@ var _tiene_pose_en_mano := false
 var _pose_en_camara := Vector3.ZERO
 var _util_guardado: ObjetoAgarrable
 var _contenido_oculto := false
+var _contenedor: ObjetoAgarrable
+var _modo_congelado_guardado: RigidBody3D.FreezeMode = RigidBody3D.FREEZE_MODE_STATIC
+var _vaiven := Vector2.ZERO
+var _vel_vaiven := Vector2.ZERO
+var _acel_vaiven := Vector2.ZERO
+var _pos_previa_vaiven := Vector3.ZERO
+var _vel_previa_vaiven := Vector3.ZERO
+var _vaiven_muestreado := false
 
 
 ## El jugador lo empuja al caminar contra él. El balde pesa lo que una caja.
 func empujar(desplazamiento: Vector3) -> void:
+	if _contenedor != null and is_instance_valid(_contenedor):
+		_contenedor.call("empujar", desplazamiento)
+		return
 	_correrse(
 		desplazamiento,
 		(
@@ -80,6 +114,8 @@ func empujar(desplazamiento: Vector3) -> void:
 
 func volver_a_su_lugar() -> void:
 	_contenido_oculto = false
+	_contenedor = null
+	_reiniciar_vaiven()
 	sacar_util()
 	super()
 
@@ -95,18 +131,26 @@ func guardar_util(util: ObjetoAgarrable) -> bool:
 		return false
 	if util._padre_de_origen != null and util.get_parent() != util._padre_de_origen:
 		util.reparent(util._padre_de_origen)
+	_modo_congelado_guardado = util.freeze_mode
 	util.top_level = false
+	util.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 	util.freeze = true
 	util.linear_velocity = Vector3.ZERO
 	util.angular_velocity = Vector3.ZERO
 	util.collision_mask = util._mascara_de_origen
 	util.collision_layer = 0 if _contenido_oculto else util._capa_de_origen
+	if util.has_method("_actualizar_tamano"):
+		util.call("_actualizar_tamano")
 	if util.oclusion != null:
 		util.oclusion.visible = false
+	if "_contenedor" in util:
+		util.set("_contenedor", self)
 	add_collision_exception_with(util)
 	util.add_collision_exception_with(self)
 	_util_guardado = util
+	_reiniciar_vaiven()
 	set_notify_transform(true)
+	_actualizar_proceso()
 	_sincronizar_util()
 	util.reset_physics_interpolation()
 	return true
@@ -119,8 +163,16 @@ func sacar_util(restaurar_colision: bool = true) -> ObjetoAgarrable:
 	if util == null:
 		return null
 	_util_guardado = null
+	_reiniciar_vaiven()
+	_actualizar_proceso()
 	if not _se_lleva_vertical():
 		set_notify_transform(false)
+	util.freeze_mode = _modo_congelado_guardado
+	if "_contenedor" in util and util.get("_contenedor") == self:
+		util.set("_contenedor", null)
+	var fibras := util.get("malla") as FibrasDeLaMopa
+	if fibras != null:
+		fibras.liberar()
 	remove_collision_exception_with(util)
 	util.remove_collision_exception_with(self)
 	if util.oclusion != null:
@@ -170,12 +222,76 @@ func restaurar_colision_del_contenido() -> void:
 		_util_guardado.reset_physics_interpolation()
 
 
+func _pose_de_la_mopa(vaiven: Vector2 = _vaiven) -> Transform3D:
+	var giro := (
+		Basis(Vector3.BACK, vaiven.y) * Basis(Vector3.RIGHT, INCLINACION_REPOSO_X + vaiven.x)
+	)
+	return Transform3D(giro, BASE_DE_LA_MOPA_EN_BALDE - giro * BASE_DE_LA_MOPA_EN_MOPA)
+
+
+func _reiniciar_vaiven() -> void:
+	_vaiven = Vector2.ZERO
+	_vel_vaiven = Vector2.ZERO
+	_acel_vaiven = Vector2.ZERO
+	_pos_previa_vaiven = Vector3.ZERO
+	_vel_previa_vaiven = Vector3.ZERO
+	_vaiven_muestreado = false
+
+
+func _avanzar_vaiven(delta: float) -> void:
+	if delta <= 0.0 or not is_inside_tree():
+		return
+	var paso := minf(delta, 0.1)
+	var punto := to_global(PUNTO_DE_VAIVEN_EN_BALDE)
+	var distancia := punto - _pos_previa_vaiven
+	if not _vaiven_muestreado or distancia.length() > SALTO_REINICIO_VAIVEN:
+		_reiniciar_vaiven()
+		_vaiven_muestreado = true
+		_pos_previa_vaiven = punto
+		return
+	var velocidad := distancia / paso
+	var aceleracion := global_basis.inverse() * ((velocidad - _vel_previa_vaiven) / paso)
+	_pos_previa_vaiven = punto
+	_vel_previa_vaiven = velocidad
+	_acel_vaiven = _acel_vaiven.lerp(
+		Vector2(aceleracion.x, aceleracion.z).limit_length(ACELERACION_MAX_VAIVEN),
+		1.0 - exp(-paso / 0.06)
+	)
+	var objetivo := Vector2(
+		clampf(-_acel_vaiven.y * RESPUESTA_ACEL_VAIVEN, VAIVEN_X_MIN, VAIVEN_X_MAX),
+		clampf(_acel_vaiven.x * RESPUESTA_ACEL_VAIVEN, -VAIVEN_Z_MAX, VAIVEN_Z_MAX)
+	)
+	var restante := paso
+	while restante > 0.0:
+		var subpaso := minf(PASO_VAIVEN, restante)
+		_vel_vaiven += (
+			((objetivo - _vaiven) * RIGIDEZ_VAIVEN - _vel_vaiven * AMORTIGUACION_VAIVEN) * subpaso
+		)
+		_vaiven += _vel_vaiven * subpaso
+		if _vaiven.x < VAIVEN_X_MIN or _vaiven.x > VAIVEN_X_MAX:
+			_vaiven.x = clampf(_vaiven.x, VAIVEN_X_MIN, VAIVEN_X_MAX)
+			_vel_vaiven.x = 0.0
+		if _vaiven.y < -VAIVEN_Z_MAX or _vaiven.y > VAIVEN_Z_MAX:
+			_vaiven.y = clampf(_vaiven.y, -VAIVEN_Z_MAX, VAIVEN_Z_MAX)
+			_vel_vaiven.y = 0.0
+		restante -= subpaso
+
+
+func _actualizar_proceso() -> void:
+	var activo := _util_guardado != null
+	set_physics_process(activo)
+	set_process(activo or _se_lleva_vertical())
+
+
 func _sincronizar_util() -> void:
 	if _util_guardado == null or not is_inside_tree() or not _util_guardado.is_inside_tree():
 		return
-	var destino := global_transform * Transform3D(Basis.IDENTITY, POSICION_DE_LA_MOPA)
+	var destino := global_transform * _pose_de_la_mopa(_vaiven)
 	if not _util_guardado.global_transform.is_equal_approx(destino):
 		_util_guardado.global_transform = destino
+	var fibras := _util_guardado.get("malla") as FibrasDeLaMopa
+	if fibras != null:
+		fibras.limitar_en(self, 1.0)
 
 
 func _mallas_del_conjunto() -> Array[MeshInstance3D]:
@@ -277,7 +393,7 @@ func distancia_minima_de_camara(camara: Camera3D, vertical: Basis) -> float:
 		if parte == null or parte.mesh == null:
 			continue
 		var offset := (
-			Transform3D(Basis.IDENTITY, POSICION_DE_LA_MOPA) * parte.transform
+			_pose_de_la_mopa(_vaiven) * parte.transform
 			if _util_guardado != null and parte != malla
 			else parte.transform
 		)
@@ -426,7 +542,7 @@ func _ready() -> void:
 		for parte: Node3D in [malla, carga, get_node("Forma")]:
 			_tamanos_originales[parte] = parte.transform
 		_actualizar_tamano()
-	set_process(_se_lleva_vertical())
+	_actualizar_proceso()
 	if _se_lleva_vertical():
 		set_notify_transform(true)
 
@@ -440,8 +556,27 @@ func _se_lleva_vertical() -> bool:
 	return datos.se_apoya_derecho or ReglasDeLaLimpieza.JABONES.has(datos.id)
 
 
+func _integrate_forces(estado: PhysicsDirectBodyState3D) -> void:
+	super(estado)
+	if _util_guardado == null or not is_inside_tree() or not _util_guardado.is_inside_tree():
+		return
+	var destino := estado.transform * _pose_de_la_mopa(_vaiven)
+	PhysicsServer3D.body_set_state(
+		_util_guardado.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, destino
+	)
+	_util_guardado.global_transform = destino
+
+
+func _physics_process(delta: float) -> void:
+	if _util_guardado == null:
+		return
+	_avanzar_vaiven(delta)
+	_sincronizar_util()
+
+
 func _process(_delta: float) -> void:
 	_mantener_vertical()
+	_sincronizar_util()
 
 
 ## Conserva el punto de carga y el giro horizontal, sin heredar el cabeceo de la vista.

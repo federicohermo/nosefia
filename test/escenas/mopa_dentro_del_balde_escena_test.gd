@@ -472,7 +472,7 @@ func test_cancelar_descarta_apoyo_con_solo_mango_visible_y_permite_reagarrar() -
 	assert_object(agarre.cuerpo_sostenido()).is_null()
 	assert_float(balde.global_position.distance_to(pose_encerrada.origin)).is_greater(0.35)
 	assert_bool(balde.call("lleva_a", mopa)).is_true()
-	camara.look_at(balde.global_position + Vector3.UP * 0.05)
+	camara.look_at(balde.to_global(Vector3(0.15, 0.0, 0.0)))
 	await get_tree().physics_frame
 	jugador.call("_leer_la_mira")
 	assert_object(jugador.enfocado()).is_same(balde)
