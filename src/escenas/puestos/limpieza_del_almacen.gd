@@ -61,17 +61,36 @@ func _physics_process(delta: float) -> void:
 
 func _ready() -> void:
 	jugador.uso_pedido.connect(_al_pedir_uso)
+	jugador.agarre.objeto_agarrado.connect(_al_agarrar)
 	jugador.consultar_interaccion_con(_contexto_de_limpiar)
 	jugador.uso_sobre_superficie_pedido.connect(_al_usar_la_superficie)
 	limpiador.balde_llenado.connect(_al_llenar_el_balde)
 	limpiador.balde_tenido.connect(_al_tenir_el_balde)
 	limpiador.balde_vaciado.connect(_al_vaciar_el_balde)
 	limpiador.mopa_mojada.connect(_al_mojar_la_mopa.unbind(1))
+	limpiador.mopa_guardada.connect(_al_guardar_la_mopa)
 	limpiador.pasada_dada.connect(_al_dar_pasada)
 	# **No se repinta acá.** El `_ready()` de un hijo corre ANTES que el de la raíz, así que el
 	# limpiador todavía no tiene piso y `repintar()` moriría con un `Nonexistent function … in
 	# base 'Nil'` que no nombra ni a este archivo ni al orden. Quien repinta es el cableado, al
 	# abrir la jornada.
+
+
+func _al_agarrar(nodo: Node3D) -> void:
+	if nodo == mopa and balde.lleva_a(mopa):
+		balde.sacar_util(false)
+		if limpiador.piso() != null:
+			limpiador.piso().sacar_mopa()
+
+
+func _al_guardar_la_mopa() -> void:
+	if not balde.guardar_util(mopa, true):
+		if limpiador.piso() != null:
+			limpiador.piso().sacar_mopa()
+		return
+	if jugador.agarre.cuerpo_sostenido() == mopa:
+		jugador.agarre.entregar()
+	balde.guardar_util(mopa)
 
 
 func _al_mojar_la_mopa() -> void:
@@ -124,6 +143,10 @@ func reiniciar() -> void:
 	_muestreada = false
 	_cantidad_mostrada = -1.0
 	(balde.carga as SuperficieLiquida).reiniciar()
+	balde.sacar_util()
+	balde.restaurar_colision_del_contenido()
+	if limpiador.piso().balde().tiene_mopa():
+		balde.guardar_util(mopa)
 	repintar()
 
 
@@ -197,8 +220,8 @@ func _al_pedir_uso(objetivo: Node3D) -> void:
 		_recipiente_de_la_mojada = null
 
 
-## El gesto de ese objetivo con lo que hay en la mano: el par declarado
-## alcanza, aunque el uso vaya a rechazarse. No toca el piso.
+## El gesto de ese objetivo con lo que hay en la mano: distingue balde vacío de balde con agua
+## sin revelar el color de la mezcla ni cambiar el piso.
 func _contexto_de_limpiar(
 	objetivo: Node3D, sostenido: ObjetoDelAlmacen
 ) -> ReferenciaDeControles.Contexto:
@@ -206,7 +229,12 @@ func _contexto_de_limpiar(
 	if destino == &"":
 		return null
 	var en_la_mano := ObjetoDelAlmacen.SIN_ID if sostenido == null else sostenido.id
-	return ReferenciaDeControles.contexto_del_uso(_pares.resolver(en_la_mano, destino))
+	var efecto := (
+		limpiador.piso().efecto(en_la_mano, destino)
+		if limpiador.piso() != null
+		else _pares.resolver(en_la_mano, destino)
+	)
+	return ReferenciaDeControles.contexto_del_uso(efecto)
 
 
 ## Qué es, para limpiar, lo que la mira tiene adelante: un artefacto del baño dice qué es, y un

@@ -19,6 +19,7 @@ enum Linea {
 	VACIAR,
 	VERTIR,
 	MOJAR,
+	METER,
 	LIMPIAR,
 	INTERACTUAR_PRIMARIO,
 	VOLVER,
@@ -69,6 +70,7 @@ const TEXTOS: Dictionary[Linea, String] = {
 	Linea.VACIAR: "Vaciar",
 	Linea.VERTIR: "Vertir",
 	Linea.MOJAR: "Mojar",
+	Linea.METER: "Meter",
 	Linea.LIMPIAR: "Limpiar",
 	Linea.INTERACTUAR_PRIMARIO: "Interactuar",
 	Linea.VOLVER: "Volver",
@@ -161,6 +163,7 @@ static func contexto_del_uso(efecto: Uso.Efecto) -> Contexto:
 		Uso.Efecto.VACIAR: Linea.VACIAR,
 		Uso.Efecto.TENIR: Linea.VERTIR,
 		Uso.Efecto.MOJAR: Linea.MOJAR,
+		Uso.Efecto.GUARDAR: Linea.METER,
 		Uso.Efecto.ENJUAGAR: Linea.MOJAR,
 		Uso.Efecto.LIMPIAR: Linea.LIMPIAR,
 	}

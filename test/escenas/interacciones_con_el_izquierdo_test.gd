@@ -92,6 +92,7 @@ func test_los_seis_pares_usan_su_gesto_y_el_otro_no() -> void:  # AC-CLN-067 AC-
 		func(_lugar: PisoDelLocal.Lugar) -> void: efectos.append("limpiar")
 	)
 	limpiador.balde_vaciado.connect(func() -> void: efectos.append("vaciar"))
+	_agarrar(almacen, mopa)
 	_un_uso(almacen, balde, lavatorio)
 	assert_int(limpiador.piso().balde().agua()).is_equal(ReglasDeLaLimpieza.Agua.LIMPIA)
 	_un_uso(almacen, almacen.get_node("Objetos/JabonAmarillo"), balde)
@@ -123,7 +124,7 @@ func test_rechazar_conserva_util_agua_y_carga() -> void:  # AC-CLN-068 AC-PLY-09
 	limpiador.uso_rechazado.connect(
 		func(motivo: ReglasDeLaLimpieza.Resultado) -> void: rechazos.append(motivo)
 	)
-	_un_uso(almacen, mopa, balde)
+	_agarrar(almacen, mopa)
 	_un_uso(almacen, balde, inodoro)
 	_un_uso(almacen, amarillo, balde)
 	_un_uso(almacen, mopa, _mancha(almacen), false)
@@ -141,7 +142,6 @@ func test_rechazar_conserva_util_agua_y_carga() -> void:  # AC-CLN-068 AC-PLY-09
 	assert_bool(limpiador.piso().mancha_de(PisoDelLocal.Lugar.ENTRADA).esta_limpia()).is_false()
 	assert_array(rechazos).contains_exactly(
 		[
-			ReglasDeLaLimpieza.Resultado.BALDE_VACIO,
 			ReglasDeLaLimpieza.Resultado.BALDE_VACIO,
 			ReglasDeLaLimpieza.Resultado.BALDE_VACIO,
 			ReglasDeLaLimpieza.Resultado.MOPA_SECA,
@@ -186,7 +186,9 @@ func test_reasignar_primario_cambia_el_gesto_y_el_corchete() -> void:  # AC-PLY-
 	var almacen := await _abrir()
 	var jugador: Node3D = almacen.get("_jugador")
 	var balde: Node3D = almacen.get_node("Objetos/Balde")
+	var mopa: Node3D = almacen.get_node("Objetos/Mopa")
 	var lavatorio: Node3D = almacen.get_node("Estructura/vanitory/StaticBody3D")
+	_agarrar(almacen, mopa)
 	_agarrar(almacen, balde)
 	_controles_originales.assign(InputMap.action_get_events(ReglasDeLosObjetos.ACCION_AGARRAR))
 	_reasignado = true

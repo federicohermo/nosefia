@@ -63,6 +63,7 @@ func test_cada_linea_toma_el_icono_de_lo_que_usa() -> void:  # AC-PLY-265
 		L.LLENAR: _de(mano),
 		L.VACIAR: _de(mano),
 		L.MOJAR: _de(mano),
+		L.METER: _de(mano),
 		L.LIMPIAR: _de(mano),
 		L.INTERACTUAR_PRIMARIO: _de(mano),
 		L.AGARRAR: _de(mira),
@@ -115,7 +116,8 @@ func test_la_herramienta_conserva_su_icono_en_todas_sus_acciones() -> void:  # A
 	assert_int(_icono(L.VACIAR, F.BALDE)).is_equal(_de(F.BALDE))
 	assert_int(_icono(L.VERTIR, F.PRODUCTO, F.BALDE)).is_equal(_de(F.BALDE))
 	assert_int(_icono(L.LIMPIAR, F.MOPA)).is_equal(_de(F.MOPA))
-	# Con la mopa sobre el balde, gana la de la mano.
+	# Con la mopa sobre el balde (vacío o con agua), gana la de la mano.
+	assert_int(_icono(L.METER, F.MOPA, F.BALDE)).is_equal(_de(F.MOPA))
 	assert_int(_icono(L.MOJAR, F.MOPA, F.BALDE)).is_equal(_de(F.MOPA))
 	assert_int(_icono(L.DEJAR, F.PRODUCTO, F.BALDE)).is_equal(_de(F.PRODUCTO))
 

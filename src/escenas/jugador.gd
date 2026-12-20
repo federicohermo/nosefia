@@ -779,6 +779,8 @@ func _devolver_objeto_cancelado(nodo: Node3D) -> void:
 		cuerpo.collision_mask = 0
 		cuerpo.visible = visible_origen
 		cuerpo.freeze = true
+		if "_contenido_oculto" in cuerpo:
+			cuerpo.set("_contenido_oculto", false)
 		cuerpo.reset_physics_interpolation()
 		return
 	cuerpo.collision_layer = capa
@@ -788,6 +790,8 @@ func _devolver_objeto_cancelado(nodo: Node3D) -> void:
 		cuerpo.call("quedarse_quieta")
 	else:
 		cuerpo.freeze = congelado_origen
+	if cuerpo.has_method("restaurar_colision_del_contenido"):
+		cuerpo.call("restaurar_colision_del_contenido")
 	cuerpo.reset_physics_interpolation()
 
 
@@ -827,6 +831,7 @@ func _puede_devolver_sin_riesgo(cuerpo: RigidBody3D) -> bool:
 		or _buscar_pose_libre_para_cancelar(cuerpo, origen, mascara, true, antes, estado_bfs, true)
 	)
 	cuerpo.global_transform = antes
+	_sincronizar_contenido(cuerpo)
 	return valida
 
 
@@ -867,6 +872,7 @@ func _pose_de_cancelacion_valida(
 	var formas := _formas_de(cuerpo)
 	if formas.is_empty():
 		cuerpo.global_transform = antes
+		_sincronizar_contenido(cuerpo)
 		return false
 	var limites := _limites_de(cuerpo, formas)
 	var base_centro := (
@@ -878,18 +884,27 @@ func _pose_de_cancelacion_valida(
 		base_centro + Vector3.UP * (ReglasDeLosObjetos.ROCE + 0.01),
 		base_centro + Vector3.DOWN * (ReglasDeLosObjetos.ROCE + 0.05),
 		mascara,
-		[cuerpo.get_rid(), get_rid()]
+		_rids_del_conjunto(cuerpo, [get_rid()])
 	)
 	var apoyo := espacio.intersect_ray(rayo)
 	if apoyo.is_empty() or not _soporta_cancelacion(apoyo, exigir_admite):
 		cuerpo.global_transform = antes
+		_sincronizar_contenido(cuerpo)
 		return false
 	cuerpo.global_position.y += (apoyo["position"].y + ReglasDeLosObjetos.ROCE) - base_centro.y
 	if not _volumen_libre_para_cancelar(cuerpo, formas, mascara):
 		cuerpo.global_transform = antes
+		_sincronizar_contenido(cuerpo)
 		return false
-	if not _hay_puesto_de_mira_alcanzable(cuerpo, limites, mascara, apoyo["position"], estado_bfs):
+	var formas_propias := _formas_de(cuerpo, false)
+	var limites_mira := (
+		_limites_de(cuerpo, formas_propias) if not formas_propias.is_empty() else limites
+	)
+	if not _hay_puesto_de_mira_alcanzable(
+		cuerpo, limites_mira, mascara, apoyo["position"], estado_bfs
+	):
 		cuerpo.global_transform = antes
+		_sincronizar_contenido(cuerpo)
 		return false
 	return true
 
@@ -904,8 +919,9 @@ func _soporta_cancelacion(apoyo: Dictionary, exigir_admite: bool) -> bool:
 func _volumen_libre_para_cancelar(
 	cuerpo: RigidBody3D, formas: Array[CollisionShape3D], mascara: int
 ) -> bool:
+	_sincronizar_contenido(cuerpo)
 	var espacio := get_world_3d().direct_space_state
-	var excluidos: Array[RID] = [cuerpo.get_rid()]
+	var excluidos := _rids_del_conjunto(cuerpo)
 	var mascara_consulta := mascara | ReglasDeLosObjetos.CAPA_DEL_CONTORNO
 	for forma: CollisionShape3D in formas:
 		var consulta := PhysicsShapeQueryParameters3D.new()
@@ -960,14 +976,18 @@ func _nuevo_estado_alcanzable() -> Dictionary:
 
 
 func _asegurar_inicio_alcanzable(
-	estado_bfs: Dictionary, espacio: PhysicsDirectSpaceState3D, mascara: int, rid_excluido: RID
+	estado_bfs: Dictionary,
+	espacio: PhysicsDirectSpaceState3D,
+	mascara: int,
+	rids_excluidos: Array[RID]
 ) -> bool:
 	if bool(estado_bfs["inicio_listo"]):
 		return bool(estado_bfs["tiene_inicio"])
 	estado_bfs["inicio_listo"] = true
-	var excluidos: Array[RID] = [rid_excluido, get_rid()]
+	var excluidos: Array[RID] = rids_excluidos.duplicate()
+	excluidos.append(get_rid())
 	var inicios := _primer_inicio_bfs_libre(
-		espacio, global_position, mascara, excluidos, rid_excluido
+		espacio, global_position, mascara, excluidos, rids_excluidos
 	)
 	if inicios.is_empty():
 		return false
@@ -977,15 +997,19 @@ func _asegurar_inicio_alcanzable(
 
 
 func _asegurar_bfs_alcanzable(
-	estado_bfs: Dictionary, espacio: PhysicsDirectSpaceState3D, mascara: int, rid_excluido: RID
+	estado_bfs: Dictionary,
+	espacio: PhysicsDirectSpaceState3D,
+	mascara: int,
+	rids_excluidos: Array[RID]
 ) -> bool:
 	if bool(estado_bfs["bfs_listo"]):
 		return bool(estado_bfs["ok"])
 	estado_bfs["bfs_listo"] = true
-	if not _asegurar_inicio_alcanzable(estado_bfs, espacio, mascara, rid_excluido):
+	if not _asegurar_inicio_alcanzable(estado_bfs, espacio, mascara, rids_excluidos):
 		return false
 	var inicio: Vector3 = estado_bfs["inicio"]
-	var excluidos: Array[RID] = [rid_excluido, get_rid()]
+	var excluidos: Array[RID] = rids_excluidos.duplicate()
+	excluidos.append(get_rid())
 	var cola: Array[Vector3] = [inicio]
 	var cola_celdas: Array[Vector2i] = [Vector2i.ZERO]
 	var celdas_pos: Dictionary[Vector2i, Vector3] = {Vector2i.ZERO: inicio}
@@ -1013,9 +1037,9 @@ func _asegurar_bfs_alcanzable(
 			var pos_vec: Vector3 = piso_vec["position"]
 			if absf(pos_vec.y - actual.y) > ESCALON_MAX_CANCELACION:
 				continue
-			if not _capsula_libre_para_cancelar(pos_vec, rid_excluido):
+			if not _capsula_libre_para_cancelar(pos_vec, rids_excluidos):
 				continue
-			if not _paso_capsula_libre(espacio, actual, pos_vec, rid_excluido):
+			if not _paso_capsula_libre(espacio, actual, pos_vec, rids_excluidos):
 				continue
 			celdas_pos[vecina] = pos_vec
 			cola.append(pos_vec)
@@ -1027,7 +1051,10 @@ func _asegurar_bfs_alcanzable(
 
 
 func _pie_conectado_a_alcanzables(
-	espacio: PhysicsDirectSpaceState3D, pie: Vector3, estado_bfs: Dictionary, rid_excluido: RID
+	espacio: PhysicsDirectSpaceState3D,
+	pie: Vector3,
+	estado_bfs: Dictionary,
+	rids_excluidos: Array[RID]
 ) -> bool:
 	if not bool(estado_bfs["ok"]):
 		return false
@@ -1043,7 +1070,7 @@ func _pie_conectado_a_alcanzables(
 			var pos_celda: Vector3 = celdas_pos[clave]
 			if absf(pie.y - pos_celda.y) > ESCALON_MAX_CANCELACION:
 				continue
-			if _paso_capsula_libre(espacio, pos_celda, pie, rid_excluido):
+			if _paso_capsula_libre(espacio, pos_celda, pie, rids_excluidos):
 				return true
 	return false
 
@@ -1064,7 +1091,7 @@ func _probar_anillos_locales(
 		Vector2(limites.size.x, limites.size.z).length() * 0.5 + ReglasDeLosObjetos.ROCE
 	)
 	var paso_radio := maxf(maxf(limites.size.x, limites.size.z) * 0.5, 0.25)
-	var excluidos: Array[RID] = [cuerpo.get_rid(), get_rid()]
+	var excluidos := _rids_del_conjunto(cuerpo, [get_rid()])
 	for centro: Vector3 in centros:
 		for anillo in range(1, anillos + 1):
 			var radio := radio_base + paso_radio * (anillo - 1)
@@ -1096,9 +1123,10 @@ func _buscar_en_grilla_alcanzable(
 	exigir_admite: bool
 ) -> bool:
 	var espacio := get_world_3d().direct_space_state
-	if not _asegurar_bfs_alcanzable(estado_bfs, espacio, mascara, cuerpo.get_rid()):
+	var rids_cuerpo := _rids_del_conjunto(cuerpo)
+	if not _asegurar_bfs_alcanzable(estado_bfs, espacio, mascara, rids_cuerpo):
 		return false
-	var excluidos: Array[RID] = [cuerpo.get_rid(), get_rid()]
+	var excluidos := _rids_del_conjunto(cuerpo, [get_rid()])
 	var inicio: Vector3 = estado_bfs["inicio"]
 	var lista: Array = estado_bfs["lista"]
 	var margen_inicio := 0.45 + Vector2(limites.size.x, limites.size.z).length() * 0.5
@@ -1120,17 +1148,17 @@ func _primer_inicio_bfs_libre(
 	semilla: Vector3,
 	mascara: int,
 	excluidos: Array[RID],
-	rid_excluido: RID
+	rids_excluidos: Array[RID]
 ) -> Array[Vector3]:
 	var piso := _piso_caminable_en(espacio, semilla, 0.6, 1.2, mascara, excluidos)
 	if (
 		not piso.is_empty()
 		and not (piso["collider"] is RigidBody3D)
-		and _capsula_libre_para_cancelar(piso["position"], rid_excluido)
-		and _paso_capsula_libre(espacio, semilla, piso["position"], rid_excluido)
+		and _capsula_libre_para_cancelar(piso["position"], rids_excluidos)
+		and _paso_capsula_libre(espacio, semilla, piso["position"], rids_excluidos)
 	):
 		return [piso["position"]]
-	if not _capsula_libre_para_cancelar(semilla, rid_excluido):
+	if not _capsula_libre_para_cancelar(semilla, rids_excluidos):
 		return []
 	for distancia: float in [0.65, 1.0, 1.4]:
 		for lado in 8:
@@ -1144,9 +1172,9 @@ func _primer_inicio_bfs_libre(
 			var pie: Vector3 = paso["position"]
 			if absf(pie.y - semilla.y) > ESCALON_MAX_CANCELACION:
 				continue
-			if not _capsula_libre_para_cancelar(pie, rid_excluido):
+			if not _capsula_libre_para_cancelar(pie, rids_excluidos):
 				continue
-			if _paso_capsula_libre(espacio, semilla, pie, rid_excluido):
+			if _paso_capsula_libre(espacio, semilla, pie, rids_excluidos):
 				return [pie]
 	return []
 
@@ -1176,20 +1204,26 @@ func _intentar_apoyo_accesible(
 	)
 	if not _volumen_libre_para_cancelar(cuerpo, formas, mascara):
 		return false
-	return _hay_puesto_de_mira_alcanzable(cuerpo, limites, mascara, golpe["position"], estado_bfs)
+	var formas_propias := _formas_de(cuerpo, false)
+	var limites_mira := (
+		_limites_de(cuerpo, formas_propias) if not formas_propias.is_empty() else limites
+	)
+	return _hay_puesto_de_mira_alcanzable(
+		cuerpo, limites_mira, mascara, golpe["position"], estado_bfs
+	)
 
 
 func _hay_puesto_de_mira_alcanzable(
 	cuerpo: RigidBody3D, limites: AABB, mascara: int, referencia: Vector3, estado_bfs: Dictionary
 ) -> bool:
 	var espacio := get_world_3d().direct_space_state
-	var rid_cuerpo := cuerpo.get_rid()
-	if not _asegurar_inicio_alcanzable(estado_bfs, espacio, mascara, rid_cuerpo):
+	var rids_cuerpo := _rids_del_conjunto(cuerpo)
+	if not _asegurar_inicio_alcanzable(estado_bfs, espacio, mascara, rids_cuerpo):
 		return false
-	var excluidos: Array[RID] = [rid_cuerpo, get_rid()]
+	var excluidos := _rids_del_conjunto(cuerpo, [get_rid()])
 	var inicio: Vector3 = estado_bfs["inicio"]
 	if (
-		_paso_capsula_libre(espacio, global_position, inicio, rid_cuerpo)
+		_paso_capsula_libre(espacio, global_position, inicio, rids_cuerpo)
 		and _mira_despejada_desde(espacio, inicio, cuerpo, limites, excluidos)
 	):
 		return true
@@ -1204,13 +1238,13 @@ func _hay_puesto_de_mira_alcanzable(
 			if piso.is_empty():
 				continue
 			var pie: Vector3 = piso["position"]
-			if not _capsula_libre_para_cancelar(pie, rid_cuerpo):
+			if not _capsula_libre_para_cancelar(pie, rids_cuerpo):
 				continue
 			if not _mira_despejada_desde(espacio, pie, cuerpo, limites, excluidos):
 				continue
-			if not _asegurar_bfs_alcanzable(estado_bfs, espacio, mascara, rid_cuerpo):
+			if not _asegurar_bfs_alcanzable(estado_bfs, espacio, mascara, rids_cuerpo):
 				return false
-			if _pie_conectado_a_alcanzables(espacio, pie, estado_bfs, rid_cuerpo):
+			if _pie_conectado_a_alcanzables(espacio, pie, estado_bfs, rids_cuerpo):
 				return true
 	return false
 
@@ -1266,7 +1300,7 @@ func _piso_caminable_en(
 	return golpe
 
 
-func _capsula_libre_para_cancelar(pie: Vector3, rid_excluido: RID) -> bool:
+func _capsula_libre_para_cancelar(pie: Vector3, rids_excluidos: Array[RID]) -> bool:
 	if _forma_del_cuerpo == null or _forma_del_cuerpo.shape == null:
 		return false
 	var consulta := PhysicsShapeQueryParameters3D.new()
@@ -1275,12 +1309,14 @@ func _capsula_libre_para_cancelar(pie: Vector3, rid_excluido: RID) -> bool:
 		Basis.IDENTITY, pie + _forma_del_cuerpo.position + Vector3.UP * 0.02
 	)
 	consulta.collision_mask = collision_mask
-	consulta.exclude = [get_rid(), rid_excluido]
+	var excluidos: Array[RID] = rids_excluidos.duplicate()
+	excluidos.append(get_rid())
+	consulta.exclude = excluidos
 	return get_world_3d().direct_space_state.intersect_shape(consulta, 1).is_empty()
 
 
 func _paso_capsula_libre(
-	espacio: PhysicsDirectSpaceState3D, desde: Vector3, hasta: Vector3, rid_excluido: RID
+	espacio: PhysicsDirectSpaceState3D, desde: Vector3, hasta: Vector3, rids_excluidos: Array[RID]
 ) -> bool:
 	if _forma_del_cuerpo == null or _forma_del_cuerpo.shape == null:
 		return false
@@ -1294,7 +1330,9 @@ func _paso_capsula_libre(
 	)
 	consulta.motion = desplazamiento
 	consulta.collision_mask = collision_mask
-	consulta.exclude = [get_rid(), rid_excluido]
+	var excluidos: Array[RID] = rids_excluidos.duplicate()
+	excluidos.append(get_rid())
+	consulta.exclude = excluidos
 	return espacio.cast_motion(consulta)[0] >= 0.999
 
 
@@ -1459,19 +1497,23 @@ func _aplicar_vista_temporal(yaw: float, pitch: float, pos: Vector3) -> void:
 
 
 func _largo_minimo_delante_de_la_camara(cuerpo: RigidBody3D, base: Basis) -> float:
-	var malla := cuerpo.get_node_or_null("Malla") as MeshInstance3D
-	if malla == null or malla.mesh == null:
-		return 0.0
 	var dir_z := _brazo_de_carga.basis.z.z
 	if dir_z >= -0.001:
 		return _largo_de_carga
-	var limites := malla.get_aabb()
-	var inv_camara := _camara.global_basis.inverse()
-	var max_z := -INF
-	for indice in 8:
-		var punto_local := malla.transform * limites.get_endpoint(indice)
-		max_z = maxf(max_z, (inv_camara * (base * punto_local)).z)
-	var z_necesario := -_camara.near - max_z - 0.005
+	var z_necesario := 0.0
+	if cuerpo.has_method("distancia_minima_de_camara"):
+		z_necesario = -float(cuerpo.call("distancia_minima_de_camara", _camara, base))
+	else:
+		var malla := cuerpo.get_node_or_null("Malla") as MeshInstance3D
+		if malla == null or malla.mesh == null:
+			return 0.0
+		var limites := malla.get_aabb()
+		var inv_camara := _camara.global_basis.inverse()
+		var max_z := -INF
+		for indice in 8:
+			var punto_local := malla.transform * limites.get_endpoint(indice)
+			max_z = maxf(max_z, (inv_camara * (base * punto_local)).z)
+		z_necesario = -_camara.near - max_z - 0.005
 	return clampf(
 		(z_necesario - _brazo_de_carga.position.z) / dir_z, 0.0, _brazo_de_carga.spring_length
 	)
@@ -1497,8 +1539,7 @@ func _acomodar_el_producto() -> void:
 
 
 func _cabe_el_util(cuerpo: RigidBody3D) -> bool:
-	var excluidos: Array[RID] = _excluidos.duplicate()
-	excluidos.append(cuerpo.get_rid())
+	var excluidos := _rids_del_conjunto(cuerpo, _excluidos)
 	if "contacto_del_movimiento" in cuerpo:
 		var recipiente: PhysicsBody3D = cuerpo.get("contacto_del_movimiento")
 		if is_instance_valid(recipiente):
@@ -1533,8 +1574,7 @@ func _retroceso_libre(cuerpo: RigidBody3D, brazo: SpringArm3D = null) -> float:
 		consulta.collision_mask = brazo.collision_mask
 		# Sin la malla de detalle de los muebles, igual que los brazos: probar una forma contra sus
 		# cientos de triángulos en cada cuadro es el costo que ignorar el detalle evita.
-		var excluidos: Array[RID] = _excluidos.duplicate()
-		excluidos.append(cuerpo.get_rid())
+		var excluidos := _rids_del_conjunto(cuerpo, _excluidos)
 		# Sólo el recipiente de la mojada admite contacto durante ese gesto.
 		if "contacto_del_movimiento" in cuerpo:
 			var recipiente: PhysicsBody3D = cuerpo.get("contacto_del_movimiento")
@@ -2292,7 +2332,7 @@ func _apoyar_derecho_sobre_lo_mirado(cuerpo: RigidBody3D) -> bool:
 	var espacio := get_world_3d().direct_space_state
 	var consulta := PhysicsRayQueryParameters3D.new()
 	consulta.collision_mask = cuerpo.collision_mask
-	consulta.exclude = [get_rid(), cuerpo.get_rid()]
+	consulta.exclude = _rids_del_conjunto(cuerpo, [get_rid()])
 	var antes := cuerpo.global_position
 	var punto: Vector3 = golpe["position"]
 	# El piso tiene malla y volumen superpuestos: se identifica el apoyo con el mismo rayo
@@ -2331,6 +2371,7 @@ func _apoyar_derecho_sobre_lo_mirado(cuerpo: RigidBody3D) -> bool:
 			if _entra_entero(cuerpo, formas):
 				return true
 	cuerpo.global_position = antes
+	_sincronizar_contenido(cuerpo)
 	return false
 
 
@@ -2424,7 +2465,7 @@ func _metido_en_el_cuerpo(cuerpo: RigidBody3D) -> bool:
 		consulta.shape = forma.shape
 		consulta.transform = forma.global_transform
 		consulta.collision_mask = collision_layer
-		var otros: Array[RID] = [cuerpo.get_rid()]
+		var otros := _rids_del_conjunto(cuerpo)
 		var lo_toca := false
 		for choque in espacio.intersect_shape(consulta, TOPE_DE_CHOQUES):
 			if choque["rid"] == get_rid():
@@ -2464,7 +2505,7 @@ func _dejar_al_lado(cuerpo: RigidBody3D) -> bool:
 		ReglasDeLosObjetos.CAIDA_HASTA_EL_PISO,
 		ReglasDeLosObjetos.LADOS_ALREDEDOR,
 		cuerpo.collision_mask,
-		[cuerpo.get_rid(), get_rid()]
+		_rids_del_conjunto(cuerpo, [get_rid()])
 	)
 	var centro := limites.get_center()
 	for punto in lugares:
@@ -2481,13 +2522,15 @@ func _dejar_al_lado(cuerpo: RigidBody3D) -> bool:
 ## Si lo soltado entra entero donde está, cuerpo del jugador incluido. El hueco comercial
 ## conserva su reserva lógica aunque los contornos físicos dejen ese aire libre.
 func _entra_entero(cuerpo: RigidBody3D, formas: Array[CollisionShape3D]) -> bool:
+	_sincronizar_contenido(cuerpo)
 	var espacio := get_world_3d().direct_space_state
+	var excluidos := _rids_del_conjunto(cuerpo)
 	for forma in formas:
 		var lugar := PhysicsShapeQueryParameters3D.new()
 		lugar.shape = forma.shape
 		lugar.transform = forma.global_transform
 		lugar.collision_mask = cuerpo.collision_mask | ReglasDeLosObjetos.CAPA_DEL_CONTORNO
-		lugar.exclude = [cuerpo.get_rid()]
+		lugar.exclude = excluidos
 		if not espacio.intersect_shape(lugar, 1).is_empty() or _ocupa_una_reserva(forma):
 			return false
 	return true
@@ -2523,13 +2566,34 @@ static func _derecho(base: Basis) -> Basis:
 	return Basis(costado, Vector3.UP, costado.cross(Vector3.UP))
 
 
-## Las formas con las que el cuerpo choca: las apagadas no cuentan.
-static func _formas_de(cuerpo: RigidBody3D) -> Array[CollisionShape3D]:
+## Las formas con las que el cuerpo choca: las apagadas no cuentan. Incluye el contenido guardado
+## salvo que se pida validar sólo el cuerpo propio (como el foco de la mira).
+static func _formas_de(
+	cuerpo: RigidBody3D, incluir_contenido: bool = true
+) -> Array[CollisionShape3D]:
 	var formas: Array[CollisionShape3D] = []
 	for forma: CollisionShape3D in cuerpo.find_children("*", "CollisionShape3D", false, false):
 		if not forma.disabled and forma.shape != null:
 			formas.append(forma)
+	if incluir_contenido and cuerpo.has_method("formas_del_contenido"):
+		for extra: CollisionShape3D in cuerpo.call("formas_del_contenido"):
+			if extra != null and not extra.disabled and extra.shape != null:
+				formas.append(extra)
 	return formas
+
+
+static func _rids_del_conjunto(cuerpo: RigidBody3D, base: Array[RID] = []) -> Array[RID]:
+	var excluidos: Array[RID] = base.duplicate()
+	excluidos.append(cuerpo.get_rid())
+	if cuerpo.has_method("rids_del_contenido"):
+		for rid: RID in cuerpo.call("rids_del_contenido"):
+			excluidos.append(rid)
+	return excluidos
+
+
+static func _sincronizar_contenido(cuerpo: RigidBody3D) -> void:
+	if cuerpo.has_method("sincronizar_contenido"):
+		cuerpo.call("sincronizar_contenido")
 
 
 ## Dónde toca la mira una superficie que admite lo soltado. Vacío si no toca nada o no lo admite.
@@ -2538,7 +2602,7 @@ func _golpe_de_la_mira(cuerpo: RigidBody3D) -> Dictionary:
 	var consulta := PhysicsRayQueryParameters3D.create(
 		ojo, ReglasDelJugador.fin_de_la_mira(ojo, -_camara.global_basis.z), cuerpo.collision_mask
 	)
-	consulta.exclude = [get_rid(), cuerpo.get_rid()]
+	consulta.exclude = _rids_del_conjunto(cuerpo, [get_rid()])
 	var golpe := get_world_3d().direct_space_state.intersect_ray(consulta)
 	if (
 		golpe.is_empty()
@@ -2561,7 +2625,7 @@ func _consulta_de(
 	consulta.transform.origin += corrimiento
 	consulta.margin = safe_margin
 	consulta.collision_mask = cuerpo.collision_mask
-	consulta.exclude = [get_rid(), cuerpo.get_rid()]
+	consulta.exclude = _rids_del_conjunto(cuerpo, [get_rid()])
 	return consulta
 
 
@@ -2572,6 +2636,12 @@ static func _limites_de(cuerpo: RigidBody3D, formas: Array[CollisionShape3D]) ->
 		var forma := formas[indice]
 		var suyos := (
 			Transform3D(cuerpo.global_basis) * forma.transform * LimitesDeForma.de(forma.shape)
+			if forma.get_parent() == cuerpo
+			else (
+				Transform3D(Basis.IDENTITY, -cuerpo.global_position)
+				* forma.global_transform
+				* LimitesDeForma.de(forma.shape)
+			)
 		)
 		limites = suyos if indice == 0 else limites.merge(suyos)
 	return limites

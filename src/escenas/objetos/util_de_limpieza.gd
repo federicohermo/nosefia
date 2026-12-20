@@ -30,6 +30,45 @@ const LIMITE_PROFUNDIDAD_MAX := -1.25
 const RADIOS_DE_EVASION: Array[float] = [0.04, 0.08, 0.14, 0.22, 0.32, 0.44, 0.58, 0.74, 0.92]
 const RADIO_DE_EVASION_CONTINUO := 0.18
 const PASOS_BISECCION := 5
+## Pivote de la base de la mopa en su propio espacio (punta inferior de fibras = -0.851822)
+## y dentro del balde (fondo interior = -0.1381, fondo exterior = -0.1560).
+## Con la cabeza articulada paralela al fondo del balde, y = -0.142 asienta las fibras contra
+## el fondo (el shader aplasta las puntas en y = -0.136, +2.1 mm sobre -0.1381 y +20 mm sobre
+## -0.1560; sin clamp las fibras llegan a -0.1442 en reposo y -0.1462 en vaivén extremo).
+## El collarín azul rígido (min_y = -0.788) queda en -0.0804..-0.0824 (+56 mm sobre -0.1381).
+const BASE_DE_LA_MOPA_EN_MOPA := Vector3(0.0, -0.851822, 0.0)
+const BASE_DE_LA_MOPA_EN_BALDE := Vector3(0.0, -0.142, -0.040)
+
+## Inclinación de reposo alrededor de X (-12° hacia -Z, o +12° hacia +Z según _lado_de_la_mopa):
+## aleja el palo del plano z = 0 de la manija levantada (agarre blanco en z = [-0.0139, +0.0139]).
+const INCLINACION_REPOSO_X := -0.209440
+
+## Límites seguros del vaivén en radianes (total |X| = [8°, 16°], Z = [-5°, +5°]):
+## con articulación las fibras quedan aplastadas en y = -0.136 y r <= 0.145, palo en borde
+## r <= 0.157 (interior 0.1778) y en altura del agarre blanco |z| >= 0.082 (agarre <= 0.0139).
+const VAIVEN_X_MIN := -0.069813
+const VAIVEN_X_MAX := 0.069813
+const VAIVEN_Z_MAX := 0.087266
+
+## Punto superior de referencia en espacio local del balde para capturar aceleración lineal y giro.
+const PUNTO_DE_VAIVEN_EN_BALDE := Vector3(0.0, 0.90, -0.20)
+const RIGIDEZ_VAIVEN := 38.0
+const AMORTIGUACION_VAIVEN := 5.2
+const RESPUESTA_ACEL_VAIVEN := 0.014
+const ACELERACION_MAX_VAIVEN := 18.0
+const PASO_VAIVEN := 1.0 / 120.0
+const SALTO_REINICIO_VAIVEN := 0.5
+const TOLERANCIA_VAIVEN_FIBRAS := 0.0005
+const HOLGURA_SUELO_DEL_BALDE := 0.015
+const HOLGURA_SUELO_DEL_CONJUNTO := 0.035
+const MARGEN_COLISION_DEL_CONJUNTO := 0.008
+const RADIOS_DE_SEPARACION_DEL_BALDE: Array[float] = [0.04, 0.08, 0.14, 0.20, 0.28, 0.38]
+const GIROS_DE_ACOMODO_EN_LUGAR: Array[float] = [
+	PI * 0.5, -PI * 0.5, PI * 0.25, -PI * 0.25, PI * 0.75, -PI * 0.75, PI
+]
+const GIROS_DE_SEPARACION: Array[float] = [0.0, PI * 0.5, -PI * 0.5]
+const RADIO_APOYO_DEL_BALDE := 0.18
+const PASOS_BISECCION_SEPARACION := 6
 
 static var _direcciones_de_evasion: Array[Vector3] = []
 
@@ -61,18 +100,876 @@ var _pintura_de_gotas: StandardMaterial3D
 var _resguardado := false
 var _tiene_pose_en_mano := false
 var _pose_en_camara := Vector3.ZERO
+var _util_guardado: ObjetoAgarrable
+var _formas_propias: Array[CollisionShape3D] = []
+var _formas_guardadas: Array[CollisionShape3D] = []
+var _rids_guardados: Array[RID] = []
+var _fibras_guardadas: FibrasDeLaMopa
+var _mallas_conjunto: Array[MeshInstance3D] = []
+var _contenido_oculto := false
+var _contenedor: ObjetoAgarrable
+var _modo_congelado_guardado: RigidBody3D.FreezeMode = RigidBody3D.FREEZE_MODE_STATIC
+var _vaiven := Vector2.ZERO
+var _vaiven_previo := Vector2.ZERO
+var _vel_vaiven := Vector2.ZERO
+var _acel_vaiven := Vector2.ZERO
+var _pos_previa_vaiven := Vector3.ZERO
+var _vel_previa_vaiven := Vector3.ZERO
+var _vaiven_muestreado := false
+var _lado_de_la_mopa := -1.0
+var _fibras_sincronizadas := false
+var _vaiven_de_fibras := Vector2.ZERO
+var _lado_de_fibras := 0.0
+var _resetear_interpolacion_pendiente := false
 
 
 ## El jugador lo empuja al caminar contra él. El balde pesa lo que una caja.
 func empujar(desplazamiento: Vector3) -> void:
-	_correrse(
-		desplazamiento,
-		(
-			ReglasDeLosObjetos.ARRASTRE_DE_LA_CAJA
-			if datos.se_apoya_derecho
-			else ReglasDeLosObjetos.ARRASTRE_DE_LO_SUELTO
-		)
+	if _contenedor != null and is_instance_valid(_contenedor):
+		_contenedor.call("empujar", desplazamiento)
+		return
+	var arrastre := (
+		ReglasDeLosObjetos.ARRASTRE_DE_LA_CAJA
+		if datos.se_apoya_derecho
+		else ReglasDeLosObjetos.ARRASTRE_DE_LO_SUELTO
 	)
+	if _util_guardado != null and not freeze and is_inside_tree():
+		var paso_h := Vector3(desplazamiento.x, 0.0, desplazamiento.z) * arrastre
+		var acotado := _acotar_paso_del_contenido(global_transform, paso_h)
+		desplazamiento = Vector3(acotado.x / arrastre, desplazamiento.y, acotado.z / arrastre)
+	_correrse(desplazamiento, arrastre)
+
+
+func volver_a_su_lugar() -> void:
+	_contenido_oculto = false
+	_contenedor = null
+	_reiniciar_vaiven()
+	sacar_util()
+	super()
+
+
+## Acopla otro útil adentro sin reparentarlo: el árbol y los `NodePath` del `.tscn` no cambian,
+## y la sincronización directa sigue funcionando cuando `Agarre` reparenta al balde.
+## Con `solo_probar = true` verifica si existe una pose libre sin mutar el balde ni el útil.
+func guardar_util(util: ObjetoAgarrable, solo_probar: bool = false) -> bool:
+	if util == null or util == self or (_util_guardado != null and _util_guardado != util):
+		return false
+	if _util_guardado == util:
+		return true
+	var formas := _formas_activas_de(util)
+	var lado_elegido := _elegir_lado_de_la_mopa()
+	var pose := {}
+	if is_inside_tree() and not _esta_en_mano():
+		pose = _buscar_pose_para_guardar(util, formas, lado_elegido)
+		if pose.is_empty():
+			return false
+		lado_elegido = float(pose["lado"])
+	if solo_probar:
+		return true
+	if not pose.is_empty():
+		_aplicar_pose_en_el_piso(pose["transform"] as Transform3D)
+	_acoplar_util(util, formas, lado_elegido)
+	return true
+
+
+func _formas_activas_de(util: ObjetoAgarrable) -> Array[CollisionShape3D]:
+	var formas: Array[CollisionShape3D] = []
+	for forma: CollisionShape3D in util.find_children("*", "CollisionShape3D", false, false):
+		if not forma.disabled and forma.shape != null:
+			formas.append(forma)
+	return formas
+
+
+func _transform_forma_guardada(util: ObjetoAgarrable, forma: CollisionShape3D) -> Transform3D:
+	if "_tamanos_originales" in util:
+		var originales: Dictionary = util.get("_tamanos_originales")
+		if originales.has(forma):
+			return originales[forma] as Transform3D
+	return forma.transform
+
+
+func _aplicar_pose_en_el_piso(transform_destino: Transform3D) -> void:
+	if global_transform.is_equal_approx(transform_destino):
+		return
+	global_transform = transform_destino
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	PhysicsServer3D.body_set_state(
+		get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, global_transform
+	)
+	PhysicsServer3D.body_set_state(
+		get_rid(), PhysicsServer3D.BODY_STATE_LINEAR_VELOCITY, Vector3.ZERO
+	)
+	PhysicsServer3D.body_set_state(
+		get_rid(), PhysicsServer3D.BODY_STATE_ANGULAR_VELOCITY, Vector3.ZERO
+	)
+	reset_physics_interpolation()
+
+
+func _acoplar_util(
+	util: ObjetoAgarrable, formas: Array[CollisionShape3D], lado_elegido: float
+) -> void:
+	if util._padre_de_origen != null and util.get_parent() != util._padre_de_origen:
+		util.reparent(util._padre_de_origen)
+	_modo_congelado_guardado = util.freeze_mode
+	util.top_level = false
+	util.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+	util.freeze = true
+	util.linear_velocity = Vector3.ZERO
+	util.angular_velocity = Vector3.ZERO
+	util.collision_mask = util._mascara_de_origen
+	util.collision_layer = 0 if _contenido_oculto else util._capa_de_origen
+	if util.has_method("_actualizar_tamano"):
+		util.call("_actualizar_tamano")
+	if util.oclusion != null:
+		util.oclusion.visible = false
+	if "_contenedor" in util:
+		util.set("_contenedor", self)
+	add_collision_exception_with(util)
+	util.add_collision_exception_with(self)
+	_util_guardado = util
+	_formas_guardadas = formas
+	_rids_guardados = [util.get_rid()]
+	_fibras_guardadas = util.get("malla") as FibrasDeLaMopa
+	_actualizar_mallas_conjunto()
+	_lado_de_la_mopa = lado_elegido
+	_alinear_manija_al_contenido()
+	_reiniciar_vaiven()
+	_fibras_sincronizadas = false
+	_sincronizar_interpolacion_del_util()
+	set_notify_transform(true)
+	_actualizar_proceso()
+	_sincronizar_transform_del_util()
+	_sincronizar_fibras_del_util(true)
+	util.reset_physics_interpolation()
+
+
+## Desacopla el útil guardado. Al sacarlo con la mano no restaura capa/máscara porque `Agarre`
+## ya las suspendió al tomarlo.
+func sacar_util(restaurar_colision: bool = true) -> ObjetoAgarrable:
+	var util := _util_guardado
+	if util == null:
+		return null
+	_util_guardado = null
+	_formas_guardadas.clear()
+	_rids_guardados.clear()
+	_fibras_guardadas = null
+	_fibras_sincronizadas = false
+	_lado_de_la_mopa = -1.0
+	_actualizar_mallas_conjunto()
+	_reiniciar_vaiven()
+	_actualizar_proceso()
+	if not _se_lleva_vertical():
+		set_notify_transform(false)
+	util.freeze_mode = _modo_congelado_guardado
+	util.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_INHERIT
+	if "_contenedor" in util and util.get("_contenedor") == self:
+		util.set("_contenedor", null)
+	var fibras := util.get("malla") as FibrasDeLaMopa
+	if fibras != null:
+		fibras.liberar()
+	remove_collision_exception_with(util)
+	util.remove_collision_exception_with(self)
+	if util.oclusion != null:
+		util.oclusion.visible = true
+	if restaurar_colision:
+		_contenido_oculto = false
+		util.collision_layer = util._capa_de_origen
+		util.collision_mask = util._mascara_de_origen
+	util.reset_physics_interpolation()
+	return util
+
+
+func lleva_a(nodo: Node) -> bool:
+	return nodo != null and _util_guardado == nodo
+
+
+## Signo en Z hacia el que se inclina el útil guardado (-1.0 o +1.0), o 0.0 si el balde va vacío.
+func lado_del_contenido() -> float:
+	return _lado_de_la_mopa if _util_guardado != null else 0.0
+
+
+func formas_del_contenido() -> Array[CollisionShape3D]:
+	if _util_guardado == null:
+		return []
+	_sincronizar_transform_del_util()
+	return _formas_guardadas
+
+
+func rids_del_contenido() -> Array[RID]:
+	if _util_guardado == null:
+		return []
+	return _rids_guardados
+
+
+func sincronizar_contenido() -> void:
+	_sincronizar_transform_del_util()
+
+
+func ocultar_colision_del_contenido() -> void:
+	_contenido_oculto = true
+	_mantener_vertical()
+	_resetear_interpolacion_pendiente = false
+	if is_inside_tree():
+		reset_physics_interpolation()
+	if _util_guardado != null:
+		_util_guardado.collision_layer = 0
+		_reiniciar_vaiven()
+		_sincronizar_interpolacion_del_util()
+		_sincronizar_transform_del_util()
+		_sincronizar_fibras_del_util(true)
+		_util_guardado.reset_physics_interpolation()
+
+
+func restaurar_colision_del_contenido() -> void:
+	_contenido_oculto = false
+	_resetear_interpolacion_pendiente = false
+	if is_inside_tree():
+		reset_physics_interpolation()
+	if _util_guardado != null:
+		_util_guardado.collision_layer = _util_guardado._capa_de_origen
+		_reiniciar_vaiven()
+		_sincronizar_interpolacion_del_util()
+		_sincronizar_transform_del_util()
+		_sincronizar_fibras_del_util(true)
+		_util_guardado.reset_physics_interpolation()
+
+
+func _elegir_lado_de_la_mopa() -> float:
+	if malla != null and "_angulo" in malla and float(malla.get("_angulo")) < 0.0:
+		return 1.0
+	return -1.0
+
+
+func _base_de_la_mopa_en_balde(lado: float = _lado_de_la_mopa) -> Vector3:
+	return Vector3(
+		BASE_DE_LA_MOPA_EN_BALDE.x,
+		BASE_DE_LA_MOPA_EN_BALDE.y,
+		absf(BASE_DE_LA_MOPA_EN_BALDE.z) * lado
+	)
+
+
+func _pose_de_la_mopa(vaiven: Vector2 = _vaiven, lado: float = _lado_de_la_mopa) -> Transform3D:
+	var inclinacion := absf(INCLINACION_REPOSO_X) * lado
+	var giro := Basis(Vector3.BACK, vaiven.y) * Basis(Vector3.RIGHT, inclinacion + vaiven.x)
+	return Transform3D(giro, _base_de_la_mopa_en_balde(lado) - giro * BASE_DE_LA_MOPA_EN_MOPA)
+
+
+func _excluidos_para(util: ObjetoAgarrable) -> Array[RID]:
+	var excluidos: Array[RID] = [get_rid()]
+	if util != null:
+		excluidos.append(util.get_rid())
+	var obs: Variant = malla.get("observador") if malla != null and "observador" in malla else null
+	if obs is CollisionObject3D and is_instance_valid(obs):
+		excluidos.append((obs as CollisionObject3D).get_rid())
+	elif util != null:
+		var fibras := util.get("malla") as FibrasDeLaMopa
+		if fibras != null and is_instance_valid(fibras.observador):
+			excluidos.append(fibras.observador.get_rid())
+	return excluidos
+
+
+func _excluidos_del_conjunto() -> Array[RID]:
+	return _excluidos_para(_util_guardado)
+
+
+func _mascara_de_solidos() -> int:
+	return collision_mask if collision_mask != 0 else _mascara_de_origen
+
+
+func _consulta_de_forma_en(
+	forma: CollisionShape3D,
+	transform_mundial: Transform3D,
+	excluidos: Array[RID],
+	margen: float = MARGEN_COLISION_DEL_CONJUNTO,
+	holgura_suelo: float = HOLGURA_SUELO_DEL_CONJUNTO
+) -> PhysicsShapeQueryParameters3D:
+	var consulta := PhysicsShapeQueryParameters3D.new()
+	consulta.shape = forma.shape
+	consulta.transform = transform_mundial
+	consulta.transform.origin += Vector3.UP * holgura_suelo
+	consulta.margin = margen
+	consulta.collision_mask = _mascara_de_solidos()
+	consulta.exclude = excluidos
+	return consulta
+
+
+func _conjunto_libre_en(
+	espacio: PhysicsDirectSpaceState3D,
+	transform_balde: Transform3D,
+	util: ObjetoAgarrable,
+	formas: Array[CollisionShape3D],
+	lado: float,
+	vaiven: Vector2,
+	incluir_balde: bool,
+	excluidos: Array[RID]
+) -> bool:
+	if incluir_balde:
+		for forma: CollisionShape3D in _formas_propias:
+			var consulta := _consulta_de_forma_en(
+				forma,
+				transform_balde * forma.transform,
+				excluidos,
+				MARGEN_COLISION_DEL_CONJUNTO,
+				HOLGURA_SUELO_DEL_BALDE
+			)
+			if not espacio.intersect_shape(consulta, 1).is_empty():
+				return false
+	var pose_mopa := transform_balde * _pose_de_la_mopa(vaiven, lado)
+	for forma: CollisionShape3D in formas:
+		var consulta := _consulta_de_forma_en(
+			forma, pose_mopa * _transform_forma_guardada(util, forma), excluidos
+		)
+		if not espacio.intersect_shape(consulta, 1).is_empty():
+			return false
+	return true
+
+
+func _contenido_libre_en(
+	transform_balde: Transform3D,
+	lado: float,
+	vaiven: Vector2,
+	incluir_balde: bool = false,
+	espacio: PhysicsDirectSpaceState3D = null
+) -> bool:
+	if _util_guardado == null or not is_inside_tree():
+		return true
+	var mundo := espacio if espacio != null else get_world_3d().direct_space_state
+	return _conjunto_libre_en(
+		mundo,
+		transform_balde,
+		_util_guardado,
+		_formas_guardadas,
+		lado,
+		vaiven,
+		incluir_balde,
+		_excluidos_del_conjunto()
+	)
+
+
+func _poses_libres_en(
+	transform_balde: Transform3D, vaiven: Vector2, espacio: PhysicsDirectSpaceState3D = null
+) -> bool:
+	if not _contenido_libre_en(transform_balde, _lado_de_la_mopa, Vector2.ZERO, false, espacio):
+		return false
+	if vaiven.is_zero_approx():
+		return true
+	return _contenido_libre_en(transform_balde, _lado_de_la_mopa, vaiven, false, espacio)
+
+
+func _fraccion_libre_del_contenido(
+	espacio: PhysicsDirectSpaceState3D,
+	pose_mopa: Transform3D,
+	movimiento: Vector3,
+	excluidos: Array[RID]
+) -> float:
+	var segura := 1.0
+	for forma: CollisionShape3D in _formas_guardadas:
+		var consulta := _consulta_de_forma_en(forma, pose_mopa * forma.transform, excluidos)
+		consulta.motion = movimiento
+		var res := espacio.cast_motion(consulta)
+		segura = minf(segura, res[0])
+		if segura <= 0.0:
+			return 0.0
+	return segura
+
+
+func _fraccion_libre_del_paso(
+	espacio: PhysicsDirectSpaceState3D,
+	transform_balde: Transform3D,
+	movimiento: Vector3,
+	vaiven: Vector2,
+	excluidos: Array[RID]
+) -> float:
+	var segura := _fraccion_libre_del_contenido(
+		espacio,
+		transform_balde * _pose_de_la_mopa(Vector2.ZERO, _lado_de_la_mopa),
+		movimiento,
+		excluidos
+	)
+	if segura > 0.0 and not vaiven.is_zero_approx():
+		segura = minf(
+			segura,
+			_fraccion_libre_del_contenido(
+				espacio,
+				transform_balde * _pose_de_la_mopa(vaiven, _lado_de_la_mopa),
+				movimiento,
+				excluidos
+			)
+		)
+	if segura <= 0.0:
+		return 0.0
+	var destino := Transform3D(transform_balde.basis, transform_balde.origin + movimiento * segura)
+	if _poses_libres_en(destino, vaiven, espacio):
+		return segura
+	if not _poses_libres_en(transform_balde, vaiven, espacio):
+		return 0.0
+	var lo := 0.0
+	var hi := segura
+	for _i in PASOS_BISECCION_SEPARACION:
+		var medio := (lo + hi) * 0.5
+		var prueba := Transform3D(
+			transform_balde.basis, transform_balde.origin + movimiento * medio
+		)
+		if _poses_libres_en(prueba, vaiven, espacio):
+			lo = medio
+		else:
+			hi = medio
+	return lo
+
+
+func _deslizar_contra_solido(
+	espacio: PhysicsDirectSpaceState3D,
+	transform_balde: Transform3D,
+	movimiento: Vector3,
+	vaiven: Vector2,
+	excluidos: Array[RID]
+) -> Vector3:
+	var resultado := movimiento
+	var sonda := movimiento.normalized() * 0.02
+	var poses: Array[Transform3D] = [
+		transform_balde * _pose_de_la_mopa(Vector2.ZERO, _lado_de_la_mopa)
+	]
+	if not vaiven.is_zero_approx():
+		poses.append(transform_balde * _pose_de_la_mopa(vaiven, _lado_de_la_mopa))
+	for pose_mopa: Transform3D in poses:
+		for forma: CollisionShape3D in _formas_guardadas:
+			var consulta := _consulta_de_forma_en(forma, pose_mopa * forma.transform, excluidos)
+			consulta.transform.origin += sonda
+			var info := espacio.get_rest_info(consulta)
+			if info.is_empty():
+				continue
+			var normal: Vector3 = info.get("normal", Vector3.ZERO)
+			normal.y = 0.0
+			if normal.length_squared() < 0.01:
+				continue
+			normal = normal.normalized()
+			var hacia_pared := resultado.dot(normal)
+			if hacia_pared < 0.0:
+				resultado -= normal * hacia_pared
+	resultado.y = 0.0
+	return resultado
+
+
+func _paso_desde_bloqueo(
+	mundo: PhysicsDirectSpaceState3D,
+	transform_balde: Transform3D,
+	paso_h: Vector3,
+	vaiven: Vector2,
+	excluidos: Array[RID]
+) -> Vector3:
+	var destino := Transform3D(transform_balde.basis, transform_balde.origin + paso_h)
+	if _poses_libres_en(destino, vaiven, mundo):
+		return paso_h
+	var deslize := _deslizar_contra_solido(mundo, transform_balde, paso_h, vaiven, excluidos)
+	if deslize.length_squared() <= 1e-10:
+		return Vector3.ZERO
+	var destino_deslize := Transform3D(transform_balde.basis, transform_balde.origin + deslize)
+	if _poses_libres_en(destino_deslize, vaiven, mundo):
+		return deslize
+	return deslize * _fraccion_libre_del_paso(mundo, transform_balde, deslize, vaiven, excluidos)
+
+
+func _acotar_paso_del_contenido(
+	transform_balde: Transform3D,
+	paso_h: Vector3,
+	vaiven: Vector2 = _vaiven,
+	espacio: PhysicsDirectSpaceState3D = null
+) -> Vector3:
+	paso_h.y = 0.0
+	if (
+		_util_guardado == null
+		or _formas_guardadas.is_empty()
+		or not is_inside_tree()
+		or paso_h.length_squared() < 1e-10
+	):
+		return paso_h
+	var mundo := espacio if espacio != null else get_world_3d().direct_space_state
+	var excluidos := _excluidos_del_conjunto()
+	var fraccion := _fraccion_libre_del_paso(mundo, transform_balde, paso_h, vaiven, excluidos)
+	if fraccion >= 0.999:
+		return paso_h
+	if fraccion <= 0.001:
+		return _paso_desde_bloqueo(mundo, transform_balde, paso_h, vaiven, excluidos)
+	var avance := paso_h * fraccion
+	var restante := paso_h - avance
+	var en_contacto := Transform3D(transform_balde.basis, transform_balde.origin + avance)
+	var deslize := _deslizar_contra_solido(mundo, en_contacto, restante, vaiven, excluidos)
+	if deslize.length_squared() > 1e-10:
+		avance += (
+			deslize * _fraccion_libre_del_paso(mundo, en_contacto, deslize, vaiven, excluidos)
+		)
+	return avance
+
+
+func _acotar_vaiven_contra_solidos() -> void:
+	if _contenido_libre_en(global_transform, _lado_de_la_mopa, _vaiven):
+		return
+	var libre := _vaiven_previo
+	if not _contenido_libre_en(global_transform, _lado_de_la_mopa, libre):
+		libre = Vector2.ZERO
+		if not _contenido_libre_en(global_transform, _lado_de_la_mopa, libre):
+			_vaiven = Vector2.ZERO
+			_vel_vaiven = Vector2.ZERO
+			return
+	var bloqueado := _vaiven
+	for _i in PASOS_BISECCION:
+		var medio := (libre + bloqueado) * 0.5
+		if _contenido_libre_en(global_transform, _lado_de_la_mopa, medio):
+			libre = medio
+		else:
+			bloqueado = medio
+	_vaiven = libre
+	_vel_vaiven = Vector2.ZERO
+
+
+func _buscar_pose_para_guardar(
+	util: ObjetoAgarrable, formas: Array[CollisionShape3D], lado_preferido: float
+) -> Dictionary:
+	var espacio := get_world_3d().direct_space_state
+	var lado_opuesto := -lado_preferido
+	var excluidos := _excluidos_para(util)
+	for lado: float in [lado_preferido, lado_opuesto]:
+		if _conjunto_libre_en(
+			espacio, global_transform, util, formas, lado, Vector2.ZERO, true, excluidos
+		):
+			return {"transform": global_transform, "lado": lado}
+	for angulo: float in GIROS_DE_ACOMODO_EN_LUGAR:
+		var girado := Transform3D(global_basis.rotated(Vector3.UP, angulo), global_position)
+		for lado: float in [lado_preferido, lado_opuesto]:
+			if _conjunto_libre_en(
+				espacio, girado, util, formas, lado, Vector2.ZERO, true, excluidos
+			):
+				return {"transform": girado, "lado": lado}
+	return _buscar_separacion_en_el_piso(espacio, util, formas, lado_preferido, excluidos)
+
+
+func _buscar_separacion_en_el_piso(
+	espacio: PhysicsDirectSpaceState3D,
+	util: ObjetoAgarrable,
+	formas: Array[CollisionShape3D],
+	lado_preferido: float,
+	excluidos: Array[RID]
+) -> Dictionary:
+	var lado_opuesto := -lado_preferido
+	var direcciones := _direcciones_de_separacion(espacio, util, formas, lado_preferido, excluidos)
+	for radio: float in RADIOS_DE_SEPARACION_DEL_BALDE:
+		var mejor_dist_sq := INF
+		var mejor_pose := {}
+		for dir: Vector3 in direcciones:
+			var destino := global_position + dir * radio
+			if not _destino_de_separacion_valido(espacio, destino, excluidos):
+				continue
+			for angulo: float in GIROS_DE_SEPARACION:
+				var base := (
+					global_basis
+					if is_zero_approx(angulo)
+					else global_basis.rotated(Vector3.UP, angulo)
+				)
+				var candidato := Transform3D(base, destino)
+				for lado: float in [lado_preferido, lado_opuesto]:
+					if not _conjunto_libre_en(
+						espacio, candidato, util, formas, lado, Vector2.ZERO, true, excluidos
+					):
+						continue
+					var borde := _biseccionar_separacion(
+						espacio, base, dir, radio, util, formas, lado, excluidos
+					)
+					var dist_sq := borde.distance_squared_to(global_position)
+					if dist_sq < mejor_dist_sq:
+						mejor_dist_sq = dist_sq
+						mejor_pose = {"transform": Transform3D(base, borde), "lado": lado}
+		if mejor_dist_sq < INF:
+			return mejor_pose
+	return {}
+
+
+func _direcciones_de_separacion(
+	espacio: PhysicsDirectSpaceState3D,
+	util: ObjetoAgarrable,
+	formas: Array[CollisionShape3D],
+	lado: float,
+	excluidos: Array[RID]
+) -> Array[Vector3]:
+	var direcciones: Array[Vector3] = []
+	for signo: float in [lado, -lado]:
+		var pose_mopa := global_transform * _pose_de_la_mopa(Vector2.ZERO, signo)
+		for forma: CollisionShape3D in formas:
+			var consulta := _consulta_de_forma_en(
+				forma, pose_mopa * _transform_forma_guardada(util, forma), excluidos
+			)
+			var info := espacio.get_rest_info(consulta)
+			if info.is_empty():
+				continue
+			var normal: Vector3 = info.get("normal", Vector3.ZERO)
+			normal.y = 0.0
+			if normal.length_squared() > 0.01:
+				direcciones.append(normal.normalized())
+	var frente := Vector3(global_basis.z.x, 0.0, global_basis.z.z)
+	if frente.length_squared() < 0.0001:
+		frente = Vector3.BACK
+	frente = frente.normalized()
+	for paso: int in 16:
+		direcciones.append(frente.rotated(Vector3.UP, paso * TAU / 16.0))
+	return direcciones
+
+
+func _destino_de_separacion_valido(
+	espacio: PhysicsDirectSpaceState3D, destino: Vector3, excluidos: Array[RID]
+) -> bool:
+	var rayo_paso := PhysicsRayQueryParameters3D.create(
+		global_position, destino, _mascara_de_solidos(), excluidos
+	)
+	if not espacio.intersect_ray(rayo_paso).is_empty():
+		return false
+	return _superficie_sostiene_al_balde(espacio, destino, excluidos)
+
+
+func _superficie_sostiene_al_balde(
+	espacio: PhysicsDirectSpaceState3D, destino: Vector3, excluidos: Array[RID]
+) -> bool:
+	var puntos: Array[Vector3] = [
+		Vector3.ZERO,
+		Vector3(RADIO_APOYO_DEL_BALDE, 0.0, 0.0),
+		Vector3(-RADIO_APOYO_DEL_BALDE, 0.0, 0.0),
+		Vector3(0.0, 0.0, RADIO_APOYO_DEL_BALDE),
+		Vector3(0.0, 0.0, -RADIO_APOYO_DEL_BALDE),
+	]
+	for desplazamiento: Vector3 in puntos:
+		var origen := destino + desplazamiento
+		var rayo := PhysicsRayQueryParameters3D.create(
+			origen, origen + Vector3.DOWN * 0.22, _mascara_de_solidos(), excluidos
+		)
+		var suelo := espacio.intersect_ray(rayo)
+		if suelo.is_empty() or (suelo["normal"] as Vector3).y < 0.7:
+			return false
+	return true
+
+
+func _biseccionar_separacion(
+	espacio: PhysicsDirectSpaceState3D,
+	base: Basis,
+	dir: Vector3,
+	radio_libre: float,
+	util: ObjetoAgarrable,
+	formas: Array[CollisionShape3D],
+	lado: float,
+	excluidos: Array[RID]
+) -> Vector3:
+	var lo := 0.0
+	var hi := radio_libre
+	for _i in PASOS_BISECCION_SEPARACION:
+		var medio := (lo + hi) * 0.5
+		var destino := global_position + dir * medio
+		if (
+			_destino_de_separacion_valido(espacio, destino, excluidos)
+			and _conjunto_libre_en(
+				espacio,
+				Transform3D(base, destino),
+				util,
+				formas,
+				lado,
+				Vector2.ZERO,
+				true,
+				excluidos
+			)
+		):
+			hi = medio
+		else:
+			lo = medio
+	return global_position + dir * hi
+
+
+func _alinear_manija_al_contenido() -> void:
+	if malla == null or not ("_reposo" in malla) or _util_guardado == null:
+		return
+	var reposo := float(malla.get("REPOSO"))
+	var objetivo := -_lado_de_la_mopa * reposo
+	if is_equal_approx(float(malla.get("_reposo")), objetivo):
+		return
+	malla.set("_reposo", objetivo)
+	if not _esta_en_mano():
+		malla.set("_desde", objetivo)
+		malla.set("_hasta", objetivo)
+		malla.set("_angulo", objetivo)
+		malla.set("_tiempo", float(malla.get("DURACION")))
+		if malla.has_method("_pintar"):
+			malla.call("_pintar")
+
+
+func _reiniciar_vaiven() -> void:
+	_vaiven = Vector2.ZERO
+	_vaiven_previo = Vector2.ZERO
+	_vel_vaiven = Vector2.ZERO
+	_acel_vaiven = Vector2.ZERO
+	_pos_previa_vaiven = Vector3.ZERO
+	_vel_previa_vaiven = Vector3.ZERO
+	_vaiven_muestreado = false
+
+
+func _avanzar_vaiven(delta: float) -> void:
+	if delta <= 0.0 or not is_inside_tree():
+		return
+	var paso := minf(delta, 0.1)
+	var punto_local := Vector3(
+		PUNTO_DE_VAIVEN_EN_BALDE.x,
+		PUNTO_DE_VAIVEN_EN_BALDE.y,
+		absf(PUNTO_DE_VAIVEN_EN_BALDE.z) * _lado_de_la_mopa
+	)
+	var punto := to_global(punto_local)
+	var distancia := punto - _pos_previa_vaiven
+	if not _vaiven_muestreado or distancia.length() > SALTO_REINICIO_VAIVEN:
+		_reiniciar_vaiven()
+		_vaiven_muestreado = true
+		_pos_previa_vaiven = punto
+		return
+	var velocidad := distancia / paso
+	var aceleracion := global_basis.inverse() * ((velocidad - _vel_previa_vaiven) / paso)
+	_pos_previa_vaiven = punto
+	_vel_previa_vaiven = velocidad
+	_acel_vaiven = _acel_vaiven.lerp(
+		Vector2(aceleracion.x, aceleracion.z).limit_length(ACELERACION_MAX_VAIVEN),
+		1.0 - exp(-paso / 0.06)
+	)
+	var objetivo := Vector2(
+		clampf(-_acel_vaiven.y * RESPUESTA_ACEL_VAIVEN, VAIVEN_X_MIN, VAIVEN_X_MAX),
+		clampf(_acel_vaiven.x * RESPUESTA_ACEL_VAIVEN, -VAIVEN_Z_MAX, VAIVEN_Z_MAX)
+	)
+	var restante := paso
+	while restante > 0.0:
+		var subpaso := minf(PASO_VAIVEN, restante)
+		_vel_vaiven += (
+			((objetivo - _vaiven) * RIGIDEZ_VAIVEN - _vel_vaiven * AMORTIGUACION_VAIVEN) * subpaso
+		)
+		_vaiven += _vel_vaiven * subpaso
+		if _vaiven.x < VAIVEN_X_MIN or _vaiven.x > VAIVEN_X_MAX:
+			_vaiven.x = clampf(_vaiven.x, VAIVEN_X_MIN, VAIVEN_X_MAX)
+			_vel_vaiven.x = 0.0
+		if _vaiven.y < -VAIVEN_Z_MAX or _vaiven.y > VAIVEN_Z_MAX:
+			_vaiven.y = clampf(_vaiven.y, -VAIVEN_Z_MAX, VAIVEN_Z_MAX)
+			_vel_vaiven.y = 0.0
+		restante -= subpaso
+
+
+func _actualizar_proceso() -> void:
+	var activo := _util_guardado != null
+	process_physics_priority = 2 if activo else 0
+	process_priority = 10 if activo else 0
+	set_physics_process(activo)
+	set_process(activo or _se_lleva_vertical())
+	_actualizar_escucha_fisica(activo)
+
+
+func _actualizar_escucha_fisica(activo: bool) -> void:
+	if not is_inside_tree():
+		return
+	var arbol := get_tree()
+	if arbol == null:
+		return
+	var conectado := arbol.physics_frame.is_connected(_al_iniciar_cuadro_fisico)
+	if activo and not conectado:
+		arbol.physics_frame.connect(_al_iniciar_cuadro_fisico)
+	elif not activo and conectado:
+		arbol.physics_frame.disconnect(_al_iniciar_cuadro_fisico)
+
+
+func _al_iniciar_cuadro_fisico() -> void:
+	if _util_guardado == null or not _esta_en_mano():
+		return
+	_consumir_reset_de_interpolacion()
+	_sincronizar_transform_del_util()
+
+
+func _consumir_reset_de_interpolacion() -> void:
+	if not _resetear_interpolacion_pendiente or not is_inside_tree():
+		return
+	_resetear_interpolacion_pendiente = false
+	reset_physics_interpolation()
+	if _util_guardado != null:
+		_util_guardado.reset_physics_interpolation()
+
+
+func _esta_en_mano() -> bool:
+	return (freeze and not top_level) or (is_inside_tree() and not is_physics_interpolated())
+
+
+func _sincronizar_interpolacion_del_util() -> void:
+	if _util_guardado == null:
+		return
+	var modo := (
+		Node.PHYSICS_INTERPOLATION_MODE_OFF
+		if _esta_en_mano()
+		else Node.PHYSICS_INTERPOLATION_MODE_INHERIT
+	)
+	if _util_guardado.physics_interpolation_mode != modo:
+		_util_guardado.physics_interpolation_mode = modo
+		_util_guardado.reset_physics_interpolation()
+
+
+func _util_esta_en_destino() -> bool:
+	if _util_guardado == null or not is_inside_tree() or not _util_guardado.is_inside_tree():
+		return true
+	return _util_guardado.global_transform.is_equal_approx(
+		global_transform * _pose_de_la_mopa(_vaiven)
+	)
+
+
+func _vaiven_dibujado() -> Vector2:
+	return _vaiven_previo.lerp(_vaiven, Engine.get_physics_interpolation_fraction())
+
+
+func _sincronizar_transform_del_util() -> void:
+	if _util_guardado == null or not is_inside_tree() or not _util_guardado.is_inside_tree():
+		return
+	var destino := global_transform * _pose_de_la_mopa(_vaiven)
+	if not _util_guardado.global_transform.is_equal_approx(destino):
+		_util_guardado.global_transform = destino
+
+
+func _sincronizar_pose_dibujada_del_util() -> void:
+	if _util_guardado == null or not is_inside_tree() or not _util_guardado.is_inside_tree():
+		return
+	var vaiven_visual := _vaiven_dibujado()
+	var balde_visual := get_global_transform_interpolated()
+	var destino := balde_visual * _pose_de_la_mopa(vaiven_visual)
+	if not _util_guardado.global_transform.is_equal_approx(destino):
+		_util_guardado.global_transform = destino
+	_sincronizar_fibras_en_pose(balde_visual, vaiven_visual)
+
+
+func _sincronizar_fibras_del_util(forzar: bool = false) -> void:
+	if _fibras_guardadas == null or not is_inside_tree():
+		return
+	_sincronizar_transform_del_util()
+	_sincronizar_fibras_en_pose(global_transform, _vaiven, forzar)
+
+
+func _sincronizar_fibras_en_pose(
+	transform_balde: Transform3D, vaiven: Vector2, forzar: bool = false
+) -> void:
+	if _fibras_guardadas == null or not is_inside_tree():
+		return
+	if (
+		not forzar
+		and _fibras_sincronizadas
+		and _lado_de_fibras == _lado_de_la_mopa
+		and vaiven.distance_to(_vaiven_de_fibras) < TOLERANCIA_VAIVEN_FIBRAS
+	):
+		return
+	_fibras_guardadas.limitar_en_pose(self, transform_balde, 1.0)
+	_vaiven_de_fibras = vaiven
+	_lado_de_fibras = _lado_de_la_mopa
+	_fibras_sincronizadas = true
+
+
+func _actualizar_mallas_conjunto() -> void:
+	_mallas_conjunto.clear()
+	if malla != null:
+		_mallas_conjunto.append(malla)
+	if _util_guardado != null and "malla" in _util_guardado:
+		var otra := _util_guardado.get("malla") as MeshInstance3D
+		if otra != null:
+			_mallas_conjunto.append(otra)
 
 
 ## Recupera la pose de transporte antes de comprobar si el paso vuelve a estar libre.
@@ -84,6 +981,7 @@ func restaurar_pose_en_mano() -> void:
 	_pose_en_camara = Vector3.ZERO
 	transform = Transform3D(orientacion_en_mano, Vector3.ZERO)
 	_mantener_vertical()
+	_sincronizar_transform_del_util()
 
 
 ## Acomoda de manera continua el útil vertical delante de la cámara sin atravesar sólidos.
@@ -95,7 +993,7 @@ func resguardar_en_mano(camara: Camera3D, cabe: Callable, delta: float = -1.0) -
 	if ancla == null:
 		return false
 	var vertical := _base_vertical(camara)
-	var d_near := _distancia_minima_de_camara(camara, vertical)
+	var d_near := distancia_minima_de_camara(camara, vertical)
 	var p_reposo := camara.to_local(ancla.global_position)
 	var p_reposo_seguro := Vector3(p_reposo.x, p_reposo.y, minf(p_reposo.z, -d_near))
 	var es_inicial := not _tiene_pose_en_mano
@@ -117,6 +1015,7 @@ func resguardar_en_mano(camara: Camera3D, cabe: Callable, delta: float = -1.0) -
 		_aplicar_pose_en_mano(camara, vertical, alternativa[0], p_reposo, es_inicial)
 		return true
 	global_transform = anterior
+	_sincronizar_transform_del_util()
 	return false
 
 
@@ -154,21 +1053,34 @@ func _base_vertical(camara: Camera3D) -> Basis:
 	return Basis(derecha, Vector3.UP, derecha.cross(Vector3.UP))
 
 
-func _distancia_minima_de_camara(camara: Camera3D, vertical: Basis) -> float:
-	if malla == null or malla.mesh == null:
-		return camara.near + MARGEN_DELANTE_DE_CAMARA
-	var limites := malla.get_aabb()
+func distancia_minima_de_camara(camara: Camera3D, vertical: Basis) -> float:
 	var inv_camara := camara.global_basis.inverse()
 	var max_z := -INF
-	for indice in 8:
-		var punto_local := malla.transform * limites.get_endpoint(indice)
-		max_z = maxf(max_z, (inv_camara * (vertical * punto_local)).z)
+	var pose_mopa := _pose_de_la_mopa(_vaiven) if _util_guardado != null else Transform3D.IDENTITY
+	for parte: MeshInstance3D in _mallas_conjunto:
+		if parte == null or parte.mesh == null:
+			continue
+		var offset := (
+			pose_mopa * parte.transform
+			if _util_guardado != null and parte != malla
+			else parte.transform
+		)
+		var limites := parte.get_aabb()
+		for indice in 8:
+			var punto_local := offset * limites.get_endpoint(indice)
+			max_z = maxf(max_z, (inv_camara * (vertical * punto_local)).z)
+	if max_z == -INF:
+		return camara.near + MARGEN_DELANTE_DE_CAMARA
 	return camara.near + max_z + MARGEN_DELANTE_DE_CAMARA
 
 
 func _pose_cabe(camara: Camera3D, cabe: Callable, vertical: Basis, pose_cam: Vector3) -> bool:
-	global_transform = Transform3D(vertical, camara.to_global(pose_cam))
-	return cabe_delante_de_la_camara(camara) and cabe.call(self)
+	var candidato := Transform3D(vertical, camara.to_global(pose_cam))
+	if not _cabe_en_transform(camara, candidato):
+		return false
+	global_transform = candidato
+	_sincronizar_transform_del_util()
+	return cabe.call(self)
 
 
 func _biseccionar_pose(
@@ -240,8 +1152,12 @@ func _aplicar_pose_en_mano(
 	_pose_en_camara = pose_cam
 	_tiene_pose_en_mano = true
 	_resguardado = pose_cam.distance_squared_to(p_reposo) > 0.000001
+	_sincronizar_transform_del_util()
 	if es_inicial:
+		_resetear_interpolacion_pendiente = false
 		reset_physics_interpolation()
+		if _util_guardado != null:
+			_util_guardado.reset_physics_interpolation()
 
 
 static func _acotar_en_camara(punto: Vector3, d_near: float) -> Vector3:
@@ -265,13 +1181,29 @@ static func _direcciones() -> Array[Vector3]:
 	return _direcciones_de_evasion
 
 
+func _cabe_en_transform(camara: Camera3D, base_global: Transform3D) -> bool:
+	var inv_camara := camara.global_transform.affine_inverse()
+	var pose_mopa := _pose_de_la_mopa(_vaiven) if _util_guardado != null else Transform3D.IDENTITY
+	var limite_z := -camara.near
+	for parte: MeshInstance3D in _mallas_conjunto:
+		if parte == null or parte.mesh == null:
+			continue
+		var local := (
+			pose_mopa * parte.transform
+			if _util_guardado != null and parte != malla
+			else parte.transform
+		)
+		var en_camara := inv_camara * base_global * local
+		var limites := parte.get_aabb()
+		for indice in 8:
+			if (en_camara * limites.get_endpoint(indice)).z >= limite_z:
+				return false
+	return true
+
+
 ## El origen solo no basta: el borde del balde o el extremo del mango pueden cruzar el ojo.
 func cabe_delante_de_la_camara(camara: Camera3D) -> bool:
-	var limites := malla.get_aabb()
-	for indice in 8:
-		if camara.to_local(malla.to_global(limites.get_endpoint(indice))).z >= -camara.near:
-			return false
-	return true
+	return _cabe_en_transform(camara, global_transform)
 
 
 func _ready() -> void:
@@ -283,6 +1215,11 @@ func _ready() -> void:
 	if datos.id == ReglasDeLaLimpieza.ID_DEL_BALDE:
 		sonoridad_vigente = EntradaSonora.sonoridad_del_balde(false)
 	malla.mesh = malla_del_modelo(nodo_del_modelo)
+	_actualizar_mallas_conjunto()
+	_formas_propias.clear()
+	for forma: CollisionShape3D in find_children("*", "CollisionShape3D", false, false):
+		if not forma.disabled and forma.shape != null:
+			_formas_propias.append(forma)
 	if datos.id == ReglasDeLaLimpieza.ID_DE_LA_MOPA:
 		# Un volumen rígido no acompaña la cabeza al apoyarse. La humedad ya tiñe las fibras;
 		# conservar este nodo como anclaje mantiene la mojada, el goteo y el color de la carga.
@@ -297,7 +1234,7 @@ func _ready() -> void:
 		for parte: Node3D in [malla, carga, get_node("Forma")]:
 			_tamanos_originales[parte] = parte.transform
 		_actualizar_tamano()
-	set_process(_se_lleva_vertical())
+	_actualizar_proceso()
 	if _se_lleva_vertical():
 		set_notify_transform(true)
 
@@ -311,8 +1248,62 @@ func _se_lleva_vertical() -> bool:
 	return datos.se_apoya_derecho or ReglasDeLaLimpieza.JABONES.has(datos.id)
 
 
+func _integrate_forces(estado: PhysicsDirectBodyState3D) -> void:
+	super(estado)
+	if _util_guardado == null or not is_inside_tree() or not _util_guardado.is_inside_tree():
+		return
+	if not freeze and estado.step > 0.0:
+		var espacio := estado.get_space_state()
+		var vel_h := Vector3(estado.linear_velocity.x, 0.0, estado.linear_velocity.z)
+		if vel_h.length_squared() > 1e-6:
+			var paso := vel_h * estado.step
+			var acotado := _acotar_paso_del_contenido(estado.transform, paso, _vaiven, espacio)
+			if not acotado.is_equal_approx(paso):
+				estado.linear_velocity.x = acotado.x / estado.step
+				estado.linear_velocity.z = acotado.z / estado.step
+		if absf(estado.angular_velocity.y) > 0.001:
+			var siguiente := Transform3D(
+				estado.transform.basis.rotated(Vector3.UP, estado.angular_velocity.y * estado.step),
+				estado.transform.origin
+			)
+			if not _poses_libres_en(siguiente, _vaiven, espacio):
+				estado.angular_velocity.y = 0.0
+	var destino := estado.transform * _pose_de_la_mopa(_vaiven)
+	if not _util_guardado.global_transform.is_equal_approx(destino):
+		PhysicsServer3D.body_set_state(
+			_util_guardado.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, destino
+		)
+		_util_guardado.global_transform = destino
+
+
+func _physics_process(delta: float) -> void:
+	if _util_guardado == null:
+		return
+	_consumir_reset_de_interpolacion()
+	_sincronizar_interpolacion_del_util()
+	if (
+		not _esta_en_mano()
+		and sleeping
+		and _vaiven.is_zero_approx()
+		and _vel_vaiven.is_zero_approx()
+		and _util_esta_en_destino()
+	):
+		return
+	_vaiven_previo = _vaiven
+	_avanzar_vaiven(delta)
+	if not _esta_en_mano() and not _vaiven.is_equal_approx(_vaiven_previo):
+		_acotar_vaiven_contra_solidos()
+	_sincronizar_transform_del_util()
+	_sincronizar_fibras_del_util()
+
+
 func _process(_delta: float) -> void:
 	_mantener_vertical()
+	_consumir_reset_de_interpolacion()
+	if _util_guardado == null or not _esta_en_mano():
+		return
+	_sincronizar_interpolacion_del_util()
+	_sincronizar_pose_dibujada_del_util()
 
 
 ## Conserva el punto de carga y el giro horizontal, sin heredar el cabeceo de la vista.
@@ -407,14 +1398,25 @@ func _mover_la_mopa(
 ## Agarre quita y vuelve a colgar el nodo tanto al soltar como al cambiar de mano.
 ## La orientacion mundial de ese instante la conserva Agarre antes de quitarlo.
 func _notification(que: int) -> void:
+	if que == NOTIFICATION_ENTER_TREE:
+		_actualizar_escucha_fisica(_util_guardado != null)
+	if que == NOTIFICATION_EXIT_TREE:
+		_actualizar_escucha_fisica(false)
 	if que == NOTIFICATION_UNPARENTED:
 		_resguardado = false
 		_tiene_pose_en_mano = false
 		_pose_en_camara = Vector3.ZERO
 	if que == NOTIFICATION_PARENTED:
+		_resetear_interpolacion_pendiente = true
 		_actualizar_tamano.call_deferred()
+		if _util_guardado != null:
+			_reiniciar_vaiven()
+			_sincronizar_interpolacion_del_util()
+			_sincronizar_transform_del_util()
 	if que == NOTIFICATION_TRANSFORM_CHANGED:
 		_mantener_vertical()
+		if _util_guardado != null and _esta_en_mano() and Engine.is_in_physics_frame():
+			_sincronizar_transform_del_util()
 	if que == NOTIFICATION_UNPARENTED and _bajada != null:
 		_bajada.kill()
 		_bajada = null

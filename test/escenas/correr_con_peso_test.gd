@@ -56,8 +56,11 @@ func test_el_balde_con_agua_frena_y_vacio_no() -> void:  # AC-PLY-193
 	var frenado := (
 		ReglasDelJugador.VELOCIDAD_DE_CAMINATA * ReglasDelJugador.MULTIPLICADOR_DE_CORRER_CON_PESO
 	)
-	_llevar(_balde())
+	var balde := _balde()
+	_llevar(balde)
 	assert_float(_rapidez_corriendo()).is_equal_approx(libre, 1e-3)
+	balde.call("sacar_util")
+	_limpiador.piso().sacar_mopa()
 	_limpiador.usar(ReglasDeLaLimpieza.ID_DEL_BALDE, ReglasDeLaLimpieza.ID_DEL_LAVATORIO)
 	assert_float(_rapidez_corriendo()).is_equal_approx(frenado, 1e-3)
 	_limpiador.usar(ReglasDeLaLimpieza.ID_DEL_BALDE, ReglasDeLaLimpieza.ID_DEL_INODORO)

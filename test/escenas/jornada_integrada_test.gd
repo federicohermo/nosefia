@@ -323,6 +323,9 @@ func _limpiar(almacen: Node3D) -> void:
 			AnomaliasDeLaJornada.id_de_poetico() if sustituto else jabon.get("datos").id
 		)
 		var pedida := ReglasDeLaLimpieza.agua_del_jabon(identidad, jornada)
+		if _piso(almacen).balde().tiene_mopa():
+			_agarrar(agarre, mopa)
+			_soltar_lejos(agarre)
 		_agarrar(agarre, balde)
 		_usar_sobre(jugador, inodoro)
 		_usar_sobre(jugador, lavatorio)

@@ -52,9 +52,9 @@ func test_el_viaje_seca_la_mopa_y_el_balde_cercano_permite_limpiar() -> void:  #
 	var limpiador: Limpiador = almacen.get("_limpiador")
 	var limpieza: Node = almacen.get("_limpieza")
 	var agarre: Agarre = almacen.get("_agarre")
+	assert_bool(agarre.pedir_agarrar(mopa.get("datos"), mopa)).is_true()
 	limpiador.usar(&"balde", &"lavatorio")
 	limpiador.usar(&"jabon_amarillo", &"balde")
-	assert_bool(agarre.pedir_agarrar(mopa.get("datos"), mopa)).is_true()
 	limpiador.usar(&"mopa", &"balde")
 	limpieza.call("_physics_process", 0.0)
 	jugador.global_position += Vector3.RIGHT * ReglasDeLaLimpieza.RECORRIDO_DE_LA_CARGA
@@ -80,6 +80,9 @@ func test_el_viaje_seca_la_mopa_y_el_balde_cercano_permite_limpiar() -> void:  #
 func test_dejar_la_mopa_en_el_piso_no_conserva_la_carga() -> void:  # AC-CLN-026
 	var almacen := await _almacen()
 	var limpiador: Limpiador = almacen.get("_limpiador")
+	almacen.get_node("Objetos/Balde").call("sacar_util")
+	(almacen.get_node("Objetos/Mopa") as ObjetoAgarrable).volver_a_su_lugar()
+	limpiador.piso().sacar_mopa()
 	limpiador.usar(&"balde", &"lavatorio")
 	limpiador.usar(&"jabon_amarillo", &"balde")
 	limpiador.usar(&"mopa", &"balde")
