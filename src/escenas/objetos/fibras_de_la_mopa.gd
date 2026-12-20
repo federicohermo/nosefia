@@ -27,7 +27,19 @@ var _rigidas: Array[ShaderMaterial] = []
 var _articulacion := Basis.IDENTITY
 var _contornos_fibra: Array[ShaderMaterial] = []
 var _contornos_rigidos: Array[ShaderMaterial] = []
+var _todos_articulados: Array[ShaderMaterial] = []
+var _todos_fibra: Array[ShaderMaterial] = []
 var _segundos_pases: Dictionary[Material, ShaderMaterial] = {}
+var _articulacion_aplicada := Basis.IDENTITY
+var _articulacion_sincronizada := false
+var _centro_balde := Vector3.ZERO
+var _vertical_balde := Vector3.UP
+var _inmersion_aplicada := 0.0
+var _contencion_sincronizada := false
+var _desvio_aplicado := Vector2.ZERO
+var _caida_aplicada := Vector3.ZERO
+var _suelo_aplicado := -1000.0
+var _fibras_pintadas := false
 
 
 func _ready() -> void:
@@ -79,6 +91,17 @@ func _preparar() -> void:
 			contorno.shader = CONTORNO
 		_segundos_pases[pintura] = contorno
 		set_surface_override_material(superficie, pintura)
+	_todos_fibra.assign(_pinturas)
+	_todos_fibra.append_array(_contornos_fibra)
+	_todos_articulados.assign(_rigidas)
+	_todos_articulados.append_array(_contornos_rigidos)
+	_todos_articulados.append_array(_todos_fibra)
+	_articulacion_sincronizada = false
+	_contencion_sincronizada = false
+	_fibras_pintadas = false
+	if _inmersion > 0.0 and is_instance_valid(_balde):
+		_aplicar_articulacion(true)
+		_aplicar_contencion(_centro_balde, _vertical_balde, _inmersion, true)
 	set_physics_process(not _pinturas.is_empty())
 
 
@@ -126,51 +149,96 @@ func _physics_process(delta: float) -> void:
 
 
 func _pintar(paso: float) -> void:
-	var cabeza := to_global(Vector3(0.0, -0.83, 0.0))
-	# El rayo nace a la altura del mango, nunca por encima de la mopa: con la cabeza hacia
-	# arriba, lo que tiene encima no es su apoyo.
-	var subida := 0.25 * maxf(global_basis.y.normalized().y, 0.0)
-	var consulta := PhysicsRayQueryParameters3D.create(
-		cabeza + Vector3.UP * subida, cabeza + Vector3.DOWN * 0.8, 9
-	)
-	var excluidos: Array[RID] = [(get_parent() as CollisionObject3D).get_rid()]
-	if is_instance_valid(observador):
-		# La cápsula que la lleva no es el piso sobre el que se flexionan las fibras.
-		excluidos.append(observador.get_rid())
-	if is_instance_valid(_apoyo_ignorado):
-		excluidos.append(_apoyo_ignorado.get_rid())
-	consulta.exclude = excluidos
-	var apoyo := get_world_3d().direct_space_state.intersect_ray(consulta)
-	var suelo := -1000.0 if apoyo.is_empty() else (apoyo.position as Vector3).y
-	var pivot := PIVOTE_DE_ARTICULACION
-	var altura := to_global(pivot).y - suelo
-	var cuerpo := get_parent() as RigidBody3D
+	var suelo := -1000.0
 	if _inmersion > 0.0 and is_instance_valid(_balde):
+		# El shader ignora `suelo_y` mientras `inmersion > 0.0`: evitamos el raycast de física.
 		var vertical_balde := (global_basis.inverse() * _balde.global_basis.y).normalized()
 		_articulacion = Basis.IDENTITY.slerp(
 			Basis(Quaternion(Vector3.UP, vertical_balde)), _inmersion
 		)
-	elif cuerpo.freeze:
-		_articulacion = Basis.IDENTITY
 	else:
-		var vertical := (global_basis.inverse() * Vector3.UP).normalized()
-		var giro := Basis(Quaternion(Vector3.UP, vertical))
-		var contacto := 1.0 - smoothstep(0.18, 0.35, altura)
-		var destino := Basis.IDENTITY.slerp(giro, contacto)
-		_articulacion = _articulacion.slerp(destino, 1.0 - exp(-paso / 0.1))
+		var cabeza := to_global(Vector3(0.0, -0.83, 0.0))
+		# El rayo nace a la altura del mango, nunca por encima de la mopa: con la cabeza hacia
+		# arriba, lo que tiene encima no es su apoyo.
+		var subida := 0.25 * maxf(global_basis.y.normalized().y, 0.0)
+		var consulta := PhysicsRayQueryParameters3D.create(
+			cabeza + Vector3.UP * subida, cabeza + Vector3.DOWN * 0.8, 9
+		)
+		var excluidos: Array[RID] = [(get_parent() as CollisionObject3D).get_rid()]
+		if is_instance_valid(observador):
+			# La cápsula que la lleva no es el piso sobre el que se flexionan las fibras.
+			excluidos.append(observador.get_rid())
+		if is_instance_valid(_apoyo_ignorado):
+			excluidos.append(_apoyo_ignorado.get_rid())
+		consulta.exclude = excluidos
+		var apoyo := get_world_3d().direct_space_state.intersect_ray(consulta)
+		suelo = -1000.0 if apoyo.is_empty() else (apoyo.position as Vector3).y
+		var cuerpo := get_parent() as RigidBody3D
+		if cuerpo.freeze:
+			_articulacion = Basis.IDENTITY
+		else:
+			var altura := to_global(PIVOTE_DE_ARTICULACION).y - suelo
+			var vertical := (global_basis.inverse() * Vector3.UP).normalized()
+			var giro := Basis(Quaternion(Vector3.UP, vertical))
+			var contacto := 1.0 - smoothstep(0.18, 0.35, altura)
+			var destino := Basis.IDENTITY.slerp(giro, contacto)
+			_articulacion = _articulacion.slerp(destino, 1.0 - exp(-paso / 0.1))
 	_aplicar_articulacion()
-	for pintura: ShaderMaterial in _pinturas + _contornos_fibra:
-		pintura.set_shader_parameter("flexion", _desvio)
-		pintura.set_shader_parameter("caida", _caida)
-		pintura.set_shader_parameter("suelo_y", suelo)
+	var cambio := (
+		not _fibras_pintadas
+		or not _desvio.is_equal_approx(_desvio_aplicado)
+		or not _caida.is_equal_approx(_caida_aplicada)
+		or not is_equal_approx(suelo, _suelo_aplicado)
+	)
+	if cambio:
+		for pintura: ShaderMaterial in _todos_fibra:
+			pintura.set_shader_parameter("flexion", _desvio)
+			pintura.set_shader_parameter("caida", _caida)
+			pintura.set_shader_parameter("suelo_y", suelo)
+		_desvio_aplicado = _desvio
+		_caida_aplicada = _caida
+		_suelo_aplicado = suelo
+		_fibras_pintadas = true
 
 
-func _aplicar_articulacion() -> void:
+func _aplicar_articulacion(forzar: bool = false) -> void:
+	if _todos_articulados.is_empty():
+		return
+	if (
+		not forzar
+		and _articulacion_sincronizada
+		and _articulacion.is_equal_approx(_articulacion_aplicada)
+	):
+		return
 	var pose := Transform3D(
 		_articulacion, PIVOTE_DE_ARTICULACION - _articulacion * PIVOTE_DE_ARTICULACION
 	)
-	for pintura: ShaderMaterial in _rigidas + _contornos_rigidos + _pinturas + _contornos_fibra:
+	for pintura: ShaderMaterial in _todos_articulados:
 		pintura.set_shader_parameter("articulacion", pose)
+	_articulacion_aplicada = _articulacion
+	_articulacion_sincronizada = true
+
+
+func _aplicar_contencion(
+	centro: Vector3, vertical: Vector3, inmersion: float, forzar: bool = false
+) -> void:
+	var cambio := (
+		forzar
+		or not _contencion_sincronizada
+		or not is_equal_approx(inmersion, _inmersion_aplicada)
+		or not centro.is_equal_approx(_centro_balde)
+		or not vertical.is_equal_approx(_vertical_balde)
+	)
+	_centro_balde = centro
+	_vertical_balde = vertical
+	if not cambio or _todos_fibra.is_empty():
+		return
+	for pintura: ShaderMaterial in _todos_fibra:
+		pintura.set_shader_parameter("centro_balde", centro)
+		pintura.set_shader_parameter("vertical_balde", vertical)
+		pintura.set_shader_parameter("inmersion", inmersion)
+	_inmersion_aplicada = inmersion
+	_contencion_sincronizada = true
 
 
 func limitar_en(balde: Node3D, progreso: float) -> void:
@@ -184,10 +252,7 @@ func limitar_en(balde: Node3D, progreso: float) -> void:
 	elif (get_parent() as RigidBody3D).freeze:
 		_articulacion = Basis.IDENTITY
 	_aplicar_articulacion()
-	for pintura: ShaderMaterial in _pinturas + _contornos_fibra:
-		pintura.set_shader_parameter("centro_balde", centro)
-		pintura.set_shader_parameter("vertical_balde", vertical)
-		pintura.set_shader_parameter("inmersion", _inmersion)
+	_aplicar_contencion(centro, vertical, _inmersion)
 
 
 func liberar() -> void:
@@ -197,8 +262,11 @@ func liberar() -> void:
 	if (get_parent() as RigidBody3D).freeze:
 		_articulacion = Basis.IDENTITY
 		_aplicar_articulacion()
-	for pintura: ShaderMaterial in _pinturas + _contornos_fibra:
-		pintura.set_shader_parameter("inmersion", 0.0)
+	if (not _contencion_sincronizada or _inmersion_aplicada != 0.0) and not _todos_fibra.is_empty():
+		for pintura: ShaderMaterial in _todos_fibra:
+			pintura.set_shader_parameter("inmersion", 0.0)
+		_inmersion_aplicada = 0.0
+		_contencion_sincronizada = true
 
 
 ## El asiento rodea la cabeza sumergida: no debe levantar sus fibras como un piso.

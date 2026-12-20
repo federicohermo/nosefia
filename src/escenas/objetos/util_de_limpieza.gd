@@ -56,6 +56,7 @@ const RESPUESTA_ACEL_VAIVEN := 0.014
 const ACELERACION_MAX_VAIVEN := 18.0
 const PASO_VAIVEN := 1.0 / 120.0
 const SALTO_REINICIO_VAIVEN := 0.5
+const TOLERANCIA_VAIVEN_FIBRAS := 0.0005
 
 static var _direcciones_de_evasion: Array[Vector3] = []
 
@@ -88,6 +89,10 @@ var _resguardado := false
 var _tiene_pose_en_mano := false
 var _pose_en_camara := Vector3.ZERO
 var _util_guardado: ObjetoAgarrable
+var _formas_guardadas: Array[CollisionShape3D] = []
+var _rids_guardados: Array[RID] = []
+var _fibras_guardadas: FibrasDeLaMopa
+var _mallas_conjunto: Array[MeshInstance3D] = []
 var _contenido_oculto := false
 var _contenedor: ObjetoAgarrable
 var _modo_congelado_guardado: RigidBody3D.FreezeMode = RigidBody3D.FREEZE_MODE_STATIC
@@ -98,6 +103,10 @@ var _pos_previa_vaiven := Vector3.ZERO
 var _vel_previa_vaiven := Vector3.ZERO
 var _vaiven_muestreado := false
 var _lado_de_la_mopa := -1.0
+var _fibras_sincronizadas := false
+var _vaiven_de_fibras := Vector2.ZERO
+var _lado_de_fibras := 0.0
+var _pasos_fisicos_sin_proceso := 0
 
 
 ## El jugador lo empuja al caminar contra él. El balde pesa lo que una caja.
@@ -151,11 +160,21 @@ func guardar_util(util: ObjetoAgarrable) -> bool:
 	add_collision_exception_with(util)
 	util.add_collision_exception_with(self)
 	_util_guardado = util
+	_formas_guardadas.clear()
+	for forma: CollisionShape3D in util.find_children("*", "CollisionShape3D", false, false):
+		if not forma.disabled and forma.shape != null:
+			_formas_guardadas.append(forma)
+	_rids_guardados = [util.get_rid()]
+	_fibras_guardadas = util.get("malla") as FibrasDeLaMopa
+	_actualizar_mallas_conjunto()
 	_lado_de_la_mopa = _elegir_lado_de_la_mopa()
 	_reiniciar_vaiven()
+	_fibras_sincronizadas = false
+	_sincronizar_interpolacion_del_util()
 	set_notify_transform(true)
 	_actualizar_proceso()
-	_sincronizar_util()
+	_sincronizar_transform_del_util()
+	_sincronizar_fibras_del_util(true)
 	util.reset_physics_interpolation()
 	return true
 
@@ -167,12 +186,18 @@ func sacar_util(restaurar_colision: bool = true) -> ObjetoAgarrable:
 	if util == null:
 		return null
 	_util_guardado = null
+	_formas_guardadas.clear()
+	_rids_guardados.clear()
+	_fibras_guardadas = null
+	_fibras_sincronizadas = false
 	_lado_de_la_mopa = -1.0
+	_actualizar_mallas_conjunto()
 	_reiniciar_vaiven()
 	_actualizar_proceso()
 	if not _se_lleva_vertical():
 		set_notify_transform(false)
 	util.freeze_mode = _modo_congelado_guardado
+	util.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_INHERIT
 	if "_contenedor" in util and util.get("_contenedor") == self:
 		util.set("_contenedor", null)
 	var fibras := util.get("malla") as FibrasDeLaMopa
@@ -186,6 +211,7 @@ func sacar_util(restaurar_colision: bool = true) -> ObjetoAgarrable:
 		_contenido_oculto = false
 		util.collision_layer = util._capa_de_origen
 		util.collision_mask = util._mascara_de_origen
+	util.reset_physics_interpolation()
 	return util
 
 
@@ -199,36 +225,38 @@ func lado_del_contenido() -> float:
 
 
 func formas_del_contenido() -> Array[CollisionShape3D]:
-	var formas: Array[CollisionShape3D] = []
 	if _util_guardado == null:
-		return formas
-	_sincronizar_util()
-	for forma: CollisionShape3D in _util_guardado.find_children(
-		"*", "CollisionShape3D", false, false
-	):
-		if not forma.disabled and forma.shape != null:
-			formas.append(forma)
-	return formas
+		return []
+	_sincronizar_transform_del_util()
+	return _formas_guardadas
 
 
 func rids_del_contenido() -> Array[RID]:
 	if _util_guardado == null:
 		return []
-	return [_util_guardado.get_rid()]
+	return _rids_guardados
+
+
+func sincronizar_contenido() -> void:
+	_sincronizar_transform_del_util()
 
 
 func ocultar_colision_del_contenido() -> void:
 	_contenido_oculto = true
 	if _util_guardado != null:
 		_util_guardado.collision_layer = 0
-		_sincronizar_util()
+		_sincronizar_interpolacion_del_util()
+		_sincronizar_transform_del_util()
+		_sincronizar_fibras_del_util()
 
 
 func restaurar_colision_del_contenido() -> void:
 	_contenido_oculto = false
 	if _util_guardado != null:
 		_util_guardado.collision_layer = _util_guardado._capa_de_origen
-		_sincronizar_util()
+		_sincronizar_interpolacion_del_util()
+		_sincronizar_transform_del_util()
+		_sincronizar_fibras_del_util()
 		_util_guardado.reset_physics_interpolation()
 
 
@@ -311,26 +339,64 @@ func _actualizar_proceso() -> void:
 	set_process(activo or _se_lleva_vertical())
 
 
-func _sincronizar_util() -> void:
+func _esta_en_mano() -> bool:
+	return (freeze and not top_level) or (is_inside_tree() and not is_physics_interpolated())
+
+
+func _sincronizar_interpolacion_del_util() -> void:
+	if _util_guardado == null:
+		return
+	var modo := (
+		Node.PHYSICS_INTERPOLATION_MODE_OFF
+		if _esta_en_mano()
+		else Node.PHYSICS_INTERPOLATION_MODE_INHERIT
+	)
+	if _util_guardado.physics_interpolation_mode != modo:
+		_util_guardado.physics_interpolation_mode = modo
+		_util_guardado.reset_physics_interpolation()
+
+
+func _util_esta_en_destino() -> bool:
+	if _util_guardado == null or not is_inside_tree() or not _util_guardado.is_inside_tree():
+		return true
+	return _util_guardado.global_transform.is_equal_approx(
+		global_transform * _pose_de_la_mopa(_vaiven)
+	)
+
+
+func _sincronizar_transform_del_util() -> void:
 	if _util_guardado == null or not is_inside_tree() or not _util_guardado.is_inside_tree():
 		return
 	var destino := global_transform * _pose_de_la_mopa(_vaiven)
 	if not _util_guardado.global_transform.is_equal_approx(destino):
 		_util_guardado.global_transform = destino
-	var fibras := _util_guardado.get("malla") as FibrasDeLaMopa
-	if fibras != null:
-		fibras.limitar_en(self, 1.0)
 
 
-func _mallas_del_conjunto() -> Array[MeshInstance3D]:
-	var lista: Array[MeshInstance3D] = []
+func _sincronizar_fibras_del_util(forzar: bool = false) -> void:
+	if _fibras_guardadas == null or not is_inside_tree():
+		return
+	if (
+		not forzar
+		and _fibras_sincronizadas
+		and _lado_de_fibras == _lado_de_la_mopa
+		and _vaiven.distance_to(_vaiven_de_fibras) < TOLERANCIA_VAIVEN_FIBRAS
+	):
+		return
+	_sincronizar_transform_del_util()
+	_fibras_guardadas.limitar_en(self, 1.0)
+	_vaiven_de_fibras = _vaiven
+	_lado_de_fibras = _lado_de_la_mopa
+	_fibras_sincronizadas = true
+
+
+func _actualizar_mallas_conjunto() -> void:
+	_mallas_conjunto.clear()
 	if malla != null:
-		lista.append(malla)
+		_mallas_conjunto.append(malla)
 	if _util_guardado != null and "malla" in _util_guardado:
 		var otra := _util_guardado.get("malla") as MeshInstance3D
 		if otra != null:
-			lista.append(otra)
-	return lista
+			_mallas_conjunto.append(otra)
 
 
 ## Recupera la pose de transporte antes de comprobar si el paso vuelve a estar libre.
@@ -342,7 +408,7 @@ func restaurar_pose_en_mano() -> void:
 	_pose_en_camara = Vector3.ZERO
 	transform = Transform3D(orientacion_en_mano, Vector3.ZERO)
 	_mantener_vertical()
-	_sincronizar_util()
+	_sincronizar_transform_del_util()
 
 
 ## Acomoda de manera continua el útil vertical delante de la cámara sin atravesar sólidos.
@@ -376,7 +442,7 @@ func resguardar_en_mano(camara: Camera3D, cabe: Callable, delta: float = -1.0) -
 		_aplicar_pose_en_mano(camara, vertical, alternativa[0], p_reposo, es_inicial)
 		return true
 	global_transform = anterior
-	_sincronizar_util()
+	_sincronizar_transform_del_util()
 	return false
 
 
@@ -417,11 +483,12 @@ func _base_vertical(camara: Camera3D) -> Basis:
 func distancia_minima_de_camara(camara: Camera3D, vertical: Basis) -> float:
 	var inv_camara := camara.global_basis.inverse()
 	var max_z := -INF
-	for parte: MeshInstance3D in _mallas_del_conjunto():
+	var pose_mopa := _pose_de_la_mopa(_vaiven) if _util_guardado != null else Transform3D.IDENTITY
+	for parte: MeshInstance3D in _mallas_conjunto:
 		if parte == null or parte.mesh == null:
 			continue
 		var offset := (
-			_pose_de_la_mopa(_vaiven) * parte.transform
+			pose_mopa * parte.transform
 			if _util_guardado != null and parte != malla
 			else parte.transform
 		)
@@ -435,9 +502,12 @@ func distancia_minima_de_camara(camara: Camera3D, vertical: Basis) -> float:
 
 
 func _pose_cabe(camara: Camera3D, cabe: Callable, vertical: Basis, pose_cam: Vector3) -> bool:
-	global_transform = Transform3D(vertical, camara.to_global(pose_cam))
-	_sincronizar_util()
-	return cabe_delante_de_la_camara(camara) and cabe.call(self)
+	var candidato := Transform3D(vertical, camara.to_global(pose_cam))
+	if not _cabe_en_transform(camara, candidato):
+		return false
+	global_transform = candidato
+	_sincronizar_transform_del_util()
+	return cabe.call(self)
 
 
 func _biseccionar_pose(
@@ -534,17 +604,29 @@ static func _direcciones() -> Array[Vector3]:
 	return _direcciones_de_evasion
 
 
-## El origen solo no basta: el borde del balde o el extremo del mango pueden cruzar el ojo.
-func cabe_delante_de_la_camara(camara: Camera3D) -> bool:
-	_sincronizar_util()
-	for parte: MeshInstance3D in _mallas_del_conjunto():
+func _cabe_en_transform(camara: Camera3D, base_global: Transform3D) -> bool:
+	var inv_camara := camara.global_transform.affine_inverse()
+	var pose_mopa := _pose_de_la_mopa(_vaiven) if _util_guardado != null else Transform3D.IDENTITY
+	var limite_z := -camara.near
+	for parte: MeshInstance3D in _mallas_conjunto:
 		if parte == null or parte.mesh == null:
 			continue
+		var local := (
+			pose_mopa * parte.transform
+			if _util_guardado != null and parte != malla
+			else parte.transform
+		)
+		var en_camara := inv_camara * base_global * local
 		var limites := parte.get_aabb()
 		for indice in 8:
-			if camara.to_local(parte.to_global(limites.get_endpoint(indice))).z >= -camara.near:
+			if (en_camara * limites.get_endpoint(indice)).z >= limite_z:
 				return false
 	return true
+
+
+## El origen solo no basta: el borde del balde o el extremo del mango pueden cruzar el ojo.
+func cabe_delante_de_la_camara(camara: Camera3D) -> bool:
+	return _cabe_en_transform(camara, global_transform)
 
 
 func _ready() -> void:
@@ -556,6 +638,7 @@ func _ready() -> void:
 	if datos.id == ReglasDeLaLimpieza.ID_DEL_BALDE:
 		sonoridad_vigente = EntradaSonora.sonoridad_del_balde(false)
 	malla.mesh = malla_del_modelo(nodo_del_modelo)
+	_actualizar_mallas_conjunto()
 	if datos.id == ReglasDeLaLimpieza.ID_DE_LA_MOPA:
 		# Un volumen rígido no acompaña la cabeza al apoyarse. La humedad ya tiñe las fibras;
 		# conservar este nodo como anclaje mantiene la mojada, el goteo y el color de la carga.
@@ -589,22 +672,49 @@ func _integrate_forces(estado: PhysicsDirectBodyState3D) -> void:
 	if _util_guardado == null or not is_inside_tree() or not _util_guardado.is_inside_tree():
 		return
 	var destino := estado.transform * _pose_de_la_mopa(_vaiven)
-	PhysicsServer3D.body_set_state(
-		_util_guardado.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, destino
-	)
-	_util_guardado.global_transform = destino
+	if not _util_guardado.global_transform.is_equal_approx(destino):
+		PhysicsServer3D.body_set_state(
+			_util_guardado.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, destino
+		)
+		_util_guardado.global_transform = destino
 
 
 func _physics_process(delta: float) -> void:
 	if _util_guardado == null:
 		return
+	_sincronizar_interpolacion_del_util()
+	if _esta_en_mano():
+		_pasos_fisicos_sin_proceso += 1
+		if _pasos_fisicos_sin_proceso >= 2:
+			_avanzar_vaiven(delta)
+		# Como la interpolación de _util_guardado está en OFF en mano, mantener su
+		# transform al día en física no compite con la interpolación y evita lag de 1 tick
+		# cuando corren varios pasos físicos sin cuadro de render entre medio.
+		_sincronizar_transform_del_util()
+		if _pasos_fisicos_sin_proceso >= 2:
+			_sincronizar_fibras_del_util()
+		return
+	if (
+		sleeping
+		and _vaiven.is_zero_approx()
+		and _vel_vaiven.is_zero_approx()
+		and _util_esta_en_destino()
+	):
+		return
 	_avanzar_vaiven(delta)
-	_sincronizar_util()
+	_sincronizar_transform_del_util()
+	_sincronizar_fibras_del_util()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_mantener_vertical()
-	_sincronizar_util()
+	if _util_guardado == null or not _esta_en_mano():
+		return
+	_pasos_fisicos_sin_proceso = 0
+	_sincronizar_interpolacion_del_util()
+	_avanzar_vaiven(delta)
+	_sincronizar_transform_del_util()
+	_sincronizar_fibras_del_util()
 
 
 ## Conserva el punto de carga y el giro horizontal, sin heredar el cabeceo de la vista.
@@ -705,10 +815,13 @@ func _notification(que: int) -> void:
 		_pose_en_camara = Vector3.ZERO
 	if que == NOTIFICATION_PARENTED:
 		_actualizar_tamano.call_deferred()
-		_sincronizar_util()
+		if _util_guardado != null:
+			_sincronizar_interpolacion_del_util()
+			_sincronizar_transform_del_util()
 	if que == NOTIFICATION_TRANSFORM_CHANGED:
 		_mantener_vertical()
-		_sincronizar_util()
+		if _util_guardado != null and _esta_en_mano():
+			_sincronizar_transform_del_util()
 	if que == NOTIFICATION_UNPARENTED and _bajada != null:
 		_bajada.kill()
 		_bajada = null

@@ -287,3 +287,35 @@ func test_meter_mopa_con_manija_en_menos_z_inclina_mopa_hacia_mas_z_sin_cruce() 
 			assert_float(_punto_del_eje_en_altura(balde, mopa, Y_AGARRE_MANIJA).z).is_greater(0.0)
 		assert_float(float(manija.get("_angulo"))).is_less(-1.5)
 	_verificar_limites_fisicos(balde, mopa)
+
+
+func test_interpolacion_y_vaiven_en_process_siguen_al_balde_en_mano() -> void:  # AC-CLN-084
+	var almacen := await _abrir()
+	var par := _mopa_y_balde(almacen)
+	var mopa := par[0]
+	var balde := par[1]
+	var agarre: Agarre = almacen.get("_agarre")
+	# En el piso la mopa hereda la interpolación física normal.
+	assert_int(mopa.physics_interpolation_mode).is_equal(Node.PHYSICS_INTERPOLATION_MODE_INHERIT)
+	# Al levantar el balde, la mopa pasa a OFF para acompañar el giro suave sin vibrar ni atrasarse.
+	assert_bool(agarre.pedir_agarrar(balde.get("datos"), balde)).is_true()
+	assert_int(mopa.physics_interpolation_mode).is_equal(Node.PHYSICS_INTERPOLATION_MODE_OFF)
+	# El vaivén avanza en _process(delta) sin necesidad de avanzar un tick de _physics_process.
+	balde.call("_reiniciar_vaiven")
+	var origen := balde.global_position
+	balde.call("_process", 1.0 / 60.0)
+	for paso in 6:
+		var t := float(paso + 1)
+		balde.global_position = origen + Vector3(0.01 * t * t, 0.0, -0.01 * t * t)
+		balde.rotate_y(0.08)
+		balde.call("_process", 1.0 / 60.0)
+	assert_float((balde.get("_vaiven") as Vector2).length()).is_greater(0.005)
+	_verificar_limites_fisicos(balde, mopa)
+	# Al soltar/apoyar el balde en el piso, la mopa vuelve a INHERIT.
+	agarre.soltar(true)
+	assert_int(mopa.physics_interpolation_mode).is_equal(Node.PHYSICS_INTERPOLATION_MODE_INHERIT)
+	# Al volver a agarrar y luego sacar la mopa, también restaura INHERIT.
+	assert_bool(agarre.pedir_agarrar(balde.get("datos"), balde)).is_true()
+	assert_int(mopa.physics_interpolation_mode).is_equal(Node.PHYSICS_INTERPOLATION_MODE_OFF)
+	balde.call("sacar_util")
+	assert_int(mopa.physics_interpolation_mode).is_equal(Node.PHYSICS_INTERPOLATION_MODE_INHERIT)

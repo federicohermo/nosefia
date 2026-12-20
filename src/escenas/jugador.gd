@@ -2564,8 +2564,8 @@ static func _rids_del_conjunto(cuerpo: RigidBody3D, base: Array[RID] = []) -> Ar
 
 
 static func _sincronizar_contenido(cuerpo: RigidBody3D) -> void:
-	if cuerpo.has_method("formas_del_contenido"):
-		cuerpo.call("formas_del_contenido")
+	if cuerpo.has_method("sincronizar_contenido"):
+		cuerpo.call("sincronizar_contenido")
 
 
 ## Dónde toca la mira una superficie que admite lo soltado. Vacío si no toca nada o no lo admite.
