@@ -32,4 +32,28 @@ static func siguiente(actual: float, libre: float, delta: float) -> float:
 		return actual
 	if libre <= actual:
 		return libre
-	return lerpf(actual, libre, 1.0 - exp(-delta / TIEMPO_DE_VUELTA))
+	return lerpf(actual, libre, peso(delta))
+
+
+## Variante para la caja donde `0.0` es un largo válido y `delta < 0.0` coloca de inmediato.
+static func siguiente_acotado(actual: float, libre: float, delta: float) -> float:
+	var objetivo := maxf(libre, 0.0)
+	if delta < 0.0 or objetivo <= actual:
+		return objetivo
+	return lerpf(actual, objetivo, peso(delta))
+
+
+## Factor de interpolación exponencial independiente del `delta`.
+static func peso(delta: float, tiempo: float = TIEMPO_DE_VUELTA) -> float:
+	if delta < 0.0 or tiempo <= 0.0:
+		return 1.0
+	if delta == 0.0:
+		return 0.0
+	return 1.0 - exp(-delta / tiempo)
+
+
+## Acerca una posición hacia su destino con suavizado exponencial independiente del `delta`.
+static func acercar(
+	actual: Vector3, destino: Vector3, delta: float, tiempo: float = TIEMPO_DE_VUELTA
+) -> Vector3:
+	return actual.lerp(destino, peso(delta, tiempo))
