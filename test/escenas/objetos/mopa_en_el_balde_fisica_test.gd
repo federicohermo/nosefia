@@ -264,7 +264,14 @@ func test_manija_y_mopa_quedan_en_lados_opuestos_al_agarrar_y_apoyar_desde_ambos
 	assert_float(float(balde.call("lado_del_contenido"))).is_equal(-1.0)
 	for signo_jugador: float in [1.0, -1.0]:
 		jugador.global_position = balde.to_global(Vector3(0.0, 0.0, signo_jugador * 0.8))
+		jugador.reset_physics_interpolation()
 		assert_bool(agarre.pedir_agarrar(balde.get("datos"), balde)).is_true()
+		(
+			assert_bool(
+				balde.get_global_transform_interpolated().is_equal_approx(balde.global_transform)
+			)
+			. is_true()
+		)
 		for _i in 22:
 			await get_tree().physics_frame
 			var angulo := float(manija.get("_angulo"))
@@ -272,6 +279,12 @@ func test_manija_y_mopa_quedan_en_lados_opuestos_al_agarrar_y_apoyar_desde_ambos
 			assert_float(angulo).is_greater_equal(0.0)
 			assert_float(z_palo).is_less(0.0)
 		agarre.soltar(true)
+		(
+			assert_bool(
+				balde.get_global_transform_interpolated().is_equal_approx(balde.global_transform)
+			)
+			. is_true()
+		)
 		for _i in 22:
 			await get_tree().physics_frame
 			var angulo := float(manija.get("_angulo"))
@@ -302,6 +315,7 @@ func test_meter_mopa_con_manija_en_menos_z_inclina_mopa_hacia_mas_z_sin_cruce() 
 	assert_float(z_palo).is_greater(0.0)
 	for signo_jugador: float in [-1.0, 1.0]:
 		jugador.global_position = balde.to_global(Vector3(0.0, 0.0, signo_jugador * 0.8))
+		jugador.reset_physics_interpolation()
 		assert_bool(agarre.pedir_agarrar(balde.get("datos"), balde)).is_true()
 		for _i in 22:
 			await get_tree().physics_frame
@@ -331,6 +345,12 @@ func test_interpolacion_y_vaiven_siguen_al_balde_sin_desfase_ni_flotar() -> void
 	# Al levantar el balde, la mopa pasa a OFF y en _process copia el transform interpolado.
 	assert_bool(agarre.pedir_agarrar(balde.get("datos"), balde)).is_true()
 	assert_int(mopa.physics_interpolation_mode).is_equal(Node.PHYSICS_INTERPOLATION_MODE_OFF)
+	(
+		assert_bool(
+			balde.get_global_transform_interpolated().is_equal_approx(balde.global_transform)
+		)
+		. is_true()
+	)
 	# _process(delta) NO debe avanzar el vaivén (evita picos de 2ª derivada sobre el jugador).
 	balde.call("_reiniciar_vaiven")
 	var origen := balde.global_position
@@ -348,6 +368,11 @@ func test_interpolacion_y_vaiven_siguen_al_balde_sin_desfase_ni_flotar() -> void
 		var t := float(paso + 1)
 		jugador.global_position = pos_jugador + Vector3(0.012 * t * t, 0.0, -0.01 * t * t)
 		await get_tree().physics_frame
+		# Al abrir el cuadro de física la mopa ya vuelve a la pose física del balde.
+		var esperado_fisico: Transform3D = (
+			balde.global_transform * balde.call("_pose_de_la_mopa", balde.get("_vaiven"))
+		)
+		assert_float(mopa.global_position.distance_to(esperado_fisico.origin)).is_less(0.0005)
 		await get_tree().process_frame
 		# Comprobar la pose en el mismo instante de fracción de interpolación que `_process`.
 		balde.call("_process", 1.0 / 60.0)
@@ -373,9 +398,15 @@ func test_interpolacion_y_vaiven_siguen_al_balde_sin_desfase_ni_flotar() -> void
 			assert_vector(pintura.get_shader_parameter("caida") as Vector3).is_equal(Vector3.ZERO)
 	assert_float((balde.get("_vaiven") as Vector2).length()).is_greater(0.005)
 	_verificar_limites_fisicos(balde, mopa)
-	# Al soltar/apoyar el balde en el piso, la mopa vuelve a INHERIT.
+	# Al soltar/apoyar el balde en el piso, la mopa vuelve a INHERIT y el balde resetea.
 	agarre.soltar(true)
 	assert_int(mopa.physics_interpolation_mode).is_equal(Node.PHYSICS_INTERPOLATION_MODE_INHERIT)
+	(
+		assert_bool(
+			balde.get_global_transform_interpolated().is_equal_approx(balde.global_transform)
+		)
+		. is_true()
+	)
 	# Al volver a agarrar y luego sacar la mopa, también restaura INHERIT y prioridades en 0.
 	assert_bool(agarre.pedir_agarrar(balde.get("datos"), balde)).is_true()
 	assert_int(mopa.physics_interpolation_mode).is_equal(Node.PHYSICS_INTERPOLATION_MODE_OFF)

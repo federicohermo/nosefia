@@ -109,6 +109,7 @@ var _lado_de_la_mopa := -1.0
 var _fibras_sincronizadas := false
 var _vaiven_de_fibras := Vector2.ZERO
 var _lado_de_fibras := 0.0
+var _resetear_interpolacion_pendiente := false
 
 
 ## El jugador lo empuja al caminar contra él. El balde pesa lo que una caja.
@@ -245,20 +246,30 @@ func sincronizar_contenido() -> void:
 
 func ocultar_colision_del_contenido() -> void:
 	_contenido_oculto = true
+	_mantener_vertical()
+	_resetear_interpolacion_pendiente = false
+	if is_inside_tree():
+		reset_physics_interpolation()
 	if _util_guardado != null:
 		_util_guardado.collision_layer = 0
+		_reiniciar_vaiven()
 		_sincronizar_interpolacion_del_util()
 		_sincronizar_transform_del_util()
-		_sincronizar_fibras_del_util()
+		_sincronizar_fibras_del_util(true)
+		_util_guardado.reset_physics_interpolation()
 
 
 func restaurar_colision_del_contenido() -> void:
 	_contenido_oculto = false
+	_resetear_interpolacion_pendiente = false
+	if is_inside_tree():
+		reset_physics_interpolation()
 	if _util_guardado != null:
 		_util_guardado.collision_layer = _util_guardado._capa_de_origen
+		_reiniciar_vaiven()
 		_sincronizar_interpolacion_del_util()
 		_sincronizar_transform_del_util()
-		_sincronizar_fibras_del_util()
+		_sincronizar_fibras_del_util(true)
 		_util_guardado.reset_physics_interpolation()
 
 
@@ -342,6 +353,36 @@ func _actualizar_proceso() -> void:
 	process_priority = 10 if activo else 0
 	set_physics_process(activo)
 	set_process(activo or _se_lleva_vertical())
+	_actualizar_escucha_fisica(activo)
+
+
+func _actualizar_escucha_fisica(activo: bool) -> void:
+	if not is_inside_tree():
+		return
+	var arbol := get_tree()
+	if arbol == null:
+		return
+	var conectado := arbol.physics_frame.is_connected(_al_iniciar_cuadro_fisico)
+	if activo and not conectado:
+		arbol.physics_frame.connect(_al_iniciar_cuadro_fisico)
+	elif not activo and conectado:
+		arbol.physics_frame.disconnect(_al_iniciar_cuadro_fisico)
+
+
+func _al_iniciar_cuadro_fisico() -> void:
+	if _util_guardado == null or not _esta_en_mano():
+		return
+	_consumir_reset_de_interpolacion()
+	_sincronizar_transform_del_util()
+
+
+func _consumir_reset_de_interpolacion() -> void:
+	if not _resetear_interpolacion_pendiente or not is_inside_tree():
+		return
+	_resetear_interpolacion_pendiente = false
+	reset_physics_interpolation()
+	if _util_guardado != null:
+		_util_guardado.reset_physics_interpolation()
 
 
 func _esta_en_mano() -> bool:
@@ -607,8 +648,12 @@ func _aplicar_pose_en_mano(
 	_pose_en_camara = pose_cam
 	_tiene_pose_en_mano = true
 	_resguardado = pose_cam.distance_squared_to(p_reposo) > 0.000001
+	_sincronizar_transform_del_util()
 	if es_inicial:
+		_resetear_interpolacion_pendiente = false
 		reset_physics_interpolation()
+		if _util_guardado != null:
+			_util_guardado.reset_physics_interpolation()
 
 
 static func _acotar_en_camara(punto: Vector3, d_near: float) -> Vector3:
@@ -710,6 +755,7 @@ func _integrate_forces(estado: PhysicsDirectBodyState3D) -> void:
 func _physics_process(delta: float) -> void:
 	if _util_guardado == null:
 		return
+	_consumir_reset_de_interpolacion()
 	_sincronizar_interpolacion_del_util()
 	if (
 		not _esta_en_mano()
@@ -727,6 +773,7 @@ func _physics_process(delta: float) -> void:
 
 func _process(_delta: float) -> void:
 	_mantener_vertical()
+	_consumir_reset_de_interpolacion()
 	if _util_guardado == null or not _esta_en_mano():
 		return
 	_sincronizar_interpolacion_del_util()
@@ -825,13 +872,19 @@ func _mover_la_mopa(
 ## Agarre quita y vuelve a colgar el nodo tanto al soltar como al cambiar de mano.
 ## La orientacion mundial de ese instante la conserva Agarre antes de quitarlo.
 func _notification(que: int) -> void:
+	if que == NOTIFICATION_ENTER_TREE:
+		_actualizar_escucha_fisica(_util_guardado != null)
+	if que == NOTIFICATION_EXIT_TREE:
+		_actualizar_escucha_fisica(false)
 	if que == NOTIFICATION_UNPARENTED:
 		_resguardado = false
 		_tiene_pose_en_mano = false
 		_pose_en_camara = Vector3.ZERO
 	if que == NOTIFICATION_PARENTED:
+		_resetear_interpolacion_pendiente = true
 		_actualizar_tamano.call_deferred()
 		if _util_guardado != null:
+			_reiniciar_vaiven()
 			_sincronizar_interpolacion_del_util()
 			_sincronizar_transform_del_util()
 	if que == NOTIFICATION_TRANSFORM_CHANGED:
