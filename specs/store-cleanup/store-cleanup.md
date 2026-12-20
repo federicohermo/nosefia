@@ -169,9 +169,9 @@ transición. El agua está disponible desde la aceptación; repintar no reinicia
 CUANDO se usa un jabón sobre el balde, SI la mopa está adentro del balde, ENTONCES el sistema DEBE
 rechazarlo sin efecto y dejar el balde como estaba y el jabón en la mano, sin sonido ni subtítulo
 nuevo. SI la mopa no está adentro y el balde tiene agua sin jabón, ENTONCES el sistema DEBE
-teñirla de ese jabón, y el agua DEBE verse del color del jabón. SI el balde está vacío, ENTONCES
-DEBE rechazarlo por **balde vacío**. SI el agua ya está teñida —del mismo jabón o de otro—,
-ENTONCES DEBE rechazarlo por **balde ya teñido** y dejar el color que tenía.
+teñirla de ese jabón, y el agua DEBE verse del color del jabón. SI la mopa no está adentro y el
+balde está vacío, ENTONCES DEBE rechazarlo por **balde vacío**. SI el agua ya está teñida —del
+mismo jabón o de otro—, ENTONCES DEBE rechazarlo por **balde ya teñido** y dejar el color que tenía.
 La incorporación aceptada de jabón DEBE verse como una mezcla gradual de líquidos, sin un salto
 de color. La animación no retrasa la disponibilidad del jabón ni se reinicia al actualizar el
 dibujo; vaciar el balde o abrir otra jornada la cancela.
@@ -181,8 +181,8 @@ dibujo; vaciar el balde o abrir otra jornada la cancela.
 CUANDO se usa el balde sobre el inodoro, SI la mopa está adentro del balde, ENTONCES el sistema DEBE
 rechazarlo sin efecto y dejar el balde como estaba y en la mano, sin sonido ni subtítulo nuevo.
 SI la mopa no está adentro y tiene agua, ENTONCES el sistema DEBE vaciarlo, con
-jabón o sin él. SI está vacío, ENTONCES DEBE rechazarlo por **balde vacío**. Cambiar de jabón es
-vaciar el balde y volver a llenarlo.
+jabón o sin él. SI la mopa no está adentro y está vacío, ENTONCES DEBE rechazarlo por **balde
+vacío**. Cambiar de jabón es vaciar el balde y volver a llenarlo.
 El vaciado aceptado DEBE mostrar el nivel bajando rápidamente antes de ocultar el agua,
 conservando su color durante la descarga. El balde queda vacío desde la aceptación. Una
 nueva carga parte del nivel visible actual; abrir otra jornada cancela estas transiciones.
@@ -956,7 +956,7 @@ no se publica teñido aceptado ni cambian mano o estados de limpieza.
 
 ### AC-CLN-067 — Los seis pares usan su gesto y conservan su efecto *(verifica BR-CLN-036, BR-CLN-015, BR-CLN-016, BR-CLN-017, BR-CLN-018, BR-CLN-019, BR-CLN-023)*
 
-DADO balde vacío sobre lavatorio, jabón sobre agua sola, mopa sobre balde con agua,
+DADO balde vacío sin la mopa adentro sobre lavatorio, jabón sobre agua sola, mopa sobre balde con agua,
 mopa sobre inodoro, mopa del jabón correcto sobre mancha y balde lleno sobre inodoro,
 por turno CUANDO se hace el gesto del par —primario, salvo la mopa sobre mancha, que es el
 secundario— ENTONCES ocurre exactamente llenar, teñir, mojar, enjuagar, borrar o vaciar

@@ -402,6 +402,84 @@ func test_cancelar_agarre_restaura_foco_de_la_mopa_y_permite_llenar() -> void:
 	assert_bool(bool(balde.get("_contenido_oculto"))).is_false()
 
 
+func _mallas_delante_de_camara(camara: Camera3D, mallas: Array[MeshInstance3D]) -> bool:
+	for parte: MeshInstance3D in mallas:
+		if parte == null or parte.mesh == null:
+			continue
+		var limites := parte.get_aabb()
+		for indice in 8:
+			if camara.to_local(parte.to_global(limites.get_endpoint(indice))).z >= -camara.near:
+				return false
+	return true
+
+
+# AC-CLN-084 AC-PLY-310
+func test_cancelar_descarta_apoyo_con_solo_mango_visible_y_permite_reagarrar() -> void:
+	var almacen := await _abrir()
+	var par := _mopa_y_balde(almacen)
+	var mopa: RigidBody3D = par[0]
+	var balde: RigidBody3D = par[1]
+	var jugador: CharacterBody3D = almacen.get("_jugador")
+	var camara: Camera3D = jugador.get_node("Giro/Camara")
+	var agarre: Agarre = almacen.get("_agarre")
+	var centro := balde.global_position
+	var pose_encerrada := balde.global_transform
+	var pie := Vector3(centro.x, 0.103, centro.z - 1.0)
+	jugador.ubicar(Transform3D(Basis.IDENTITY, pie))
+	await get_tree().physics_frame
+	var mascara := int(jugador.call("_mascara_de_cancelacion", balde))
+	_clic(almacen, balde)
+	assert_object(agarre.cuerpo_sostenido()).is_same(balde)
+	# Rodear la pose original con paredes de ~1.17 m que tapan el balde (tope ~0.61 m)
+	# desde todo puesto alcanzable, pero dejan asomar el mango de la mopa (tope ~1.38 m).
+	for offset: Vector3 in [
+		Vector3(0.30, 0.39, 0.0),
+		Vector3(-0.30, 0.39, 0.0),
+		Vector3(0.0, 0.39, 0.30),
+		Vector3(0.0, 0.39, -0.30),
+	]:
+		var pared: StaticBody3D = auto_free(StaticBody3D.new())
+		pared.collision_layer = 1
+		var forma := CollisionShape3D.new()
+		var caja := BoxShape3D.new()
+		caja.size = Vector3(0.08, 1.05, 0.68) if absf(offset.x) > 0.1 else Vector3(0.68, 1.05, 0.08)
+		forma.shape = caja
+		pared.add_child(forma)
+		almacen.add_child(pared)
+		pared.global_position = centro + offset
+	await get_tree().physics_frame
+	# El mango queda visible por encima de la barrera.
+	var ojo := camara.global_position
+	var punta_mango := centro + Vector3(0.0, 1.05, 0.0)
+	var rayo_mango := PhysicsRayQueryParameters3D.create(
+		ojo, punta_mango, 1, [jugador.get_rid(), balde.get_rid(), mopa.get_rid()]
+	)
+	(
+		assert_bool(jugador.get_world_3d().direct_space_state.intersect_ray(rayo_mango).is_empty())
+		. is_true()
+	)
+	var estado_bfs: Dictionary = jugador.call("_nuevo_estado_alcanzable")
+	(
+		assert_bool(
+			jugador.call(
+				"_pose_de_cancelacion_valida", balde, pose_encerrada, mascara, estado_bfs, true
+			)
+		)
+		. is_false()
+	)
+	jugador.call("_cancelar_agarre_actual")
+	await get_tree().physics_frame
+	assert_object(agarre.cuerpo_sostenido()).is_null()
+	assert_float(balde.global_position.distance_to(pose_encerrada.origin)).is_greater(0.35)
+	assert_bool(balde.call("lleva_a", mopa)).is_true()
+	camara.look_at(balde.global_position + Vector3.UP * 0.05)
+	await get_tree().physics_frame
+	jugador.call("_leer_la_mira")
+	assert_object(jugador.enfocado()).is_same(balde)
+	_clic(almacen, balde)
+	assert_object(agarre.cuerpo_sostenido()).is_same(balde)
+
+
 # AC-CLN-084
 func test_giro_retraccion_y_apoyo_respetan_el_mango_bajo_obstaculo() -> void:
 	var almacen := await _abrir()
@@ -410,7 +488,12 @@ func test_giro_retraccion_y_apoyo_respetan_el_mango_bajo_obstaculo() -> void:
 	var balde: RigidBody3D = par[1]
 	var jugador: CharacterBody3D = almacen.get("_jugador")
 	var camara: Camera3D = jugador.get_node("Giro/Camara")
+	var control: ControlDelJugador = jugador.get("_control")
+	var agarre: Agarre = almacen.get("_agarre")
 	var padre_mopa := mopa.get_parent()
+	var mallas: Array[MeshInstance3D] = [
+		balde.get("malla") as MeshInstance3D, mopa.get("malla") as MeshInstance3D
+	]
 	_clic(almacen, balde)
 	jugador.ubicar(Transform3D(Basis.IDENTITY, Vector3(0.0, 0.09, 2.0)))
 	jugador.call("_acomodar_las_manos", DELTA)
@@ -421,28 +504,54 @@ func test_giro_retraccion_y_apoyo_respetan_el_mango_bajo_obstaculo() -> void:
 	estante.collision_layer = 1
 	var forma := CollisionShape3D.new()
 	var caja := BoxShape3D.new()
-	caja.size = Vector3(1.2, 0.08, 1.2)
+	caja.size = Vector3(1.6, 0.08, 1.4)
 	forma.shape = caja
 	estante.add_child(forma)
 	almacen.add_child(estante)
 	estante.global_position = balde.global_position + Vector3(0.0, 0.85, 0.0)
 	await get_tree().physics_frame
 	assert_bool(jugador.call("_cabe_el_util", balde)).is_false()
-	(
-		assert_float(float(balde.call("distancia_minima_de_camara", camara, balde.global_basis)))
-		. is_greater(camara.near)
-	)
+	# Con base vertical y la mirada abajo, el mango se acerca más al near que el balde solo.
+	camara.rotation.x = -0.45
+	camara.force_update_transform()
+	var vertical: Basis = balde.call("_base_vertical", camara)
+	var d_con_mopa := float(balde.call("distancia_minima_de_camara", camara, vertical))
+	balde.call("sacar_util", false)
+	var d_sin_mopa := float(balde.call("distancia_minima_de_camara", camara, vertical))
+	assert_bool(balde.call("guardar_util", mopa)).is_true()
+	assert_float(d_con_mopa).is_greater(d_sin_mopa)
+	camara.rotation.x = 0.0
+	camara.force_update_transform()
+	# Girar con el obstáculo: conserva agarre, ambas mallas delante del near y sin penetración.
+	control.girar(Vector2(180.0, 0.0))
+	control.avanzar_el_dibujo(1.0)
+	jugador.call("_aplicar_la_rotacion")
 	jugador.call("_acomodar_las_manos", DELTA)
 	await get_tree().physics_frame
+	assert_object(agarre.cuerpo_sostenido()).is_same(balde)
+	assert_bool(balde.call("lleva_a", mopa)).is_true()
 	assert_object(mopa.get_parent()).is_same(padre_mopa)
-	# Al apoyar debajo del estante, el balde cabe pero el mango golpea el estante.
+	assert_bool(balde.call("cabe_delante_de_la_camara", camara)).is_true()
+	assert_bool(_mallas_delante_de_camara(camara, mallas)).is_true()
+	assert_bool(jugador.call("_cabe_el_util", balde)).is_true()
+	# Al apoyar debajo del estante con la máscara restaurada, mirar bajo el borde al mismo piso.
 	estante.global_position = Vector3(0.0, 0.90, 0.6)
-	var piso_bajo := estante.global_position + Vector3(0.0, -0.89, 0.0)
-	jugador.ubicar(Transform3D(Basis.IDENTITY, Vector3(0.0, 0.09, 1.7)))
+	var piso_bajo := Vector3(0.0, 0.102, 0.6)
+	jugador.ubicar(Transform3D(Basis.IDENTITY, Vector3(0.0, 0.103, 1.8)))
+	camara.position.y = 0.60
 	await get_tree().physics_frame
 	camara.look_at(piso_bajo)
 	await get_tree().physics_frame
+	var mascara_previa := balde.collision_mask
+	balde.collision_mask = int(balde.get("_mascara_de_origen"))
+	var golpe: Dictionary = jugador.call("_golpe_de_la_mira", balde)
+	assert_bool(golpe.is_empty()).is_false()
+	assert_float(float(golpe["position"].y)).is_less(estante.global_position.y)
 	assert_bool(jugador.call("_apoyar_derecho_sobre_lo_mirado", balde)).is_false()
+	# Sin la mopa adentro, el balde solo cabe sobre el mismo piso enfocado.
+	balde.call("sacar_util", false)
+	assert_bool(jugador.call("_apoyar_derecho_sobre_lo_mirado", balde)).is_true()
+	balde.collision_mask = mascara_previa
 
 
 # AC-CLN-084
@@ -452,29 +561,55 @@ func test_validar_devolucion_con_unico_apoyo_no_bloquea_por_la_mopa() -> void:
 	var mopa: RigidBody3D = par[0]
 	var balde: RigidBody3D = par[1]
 	var jugador: CharacterBody3D = almacen.get("_jugador")
-	var agarre: Agarre = almacen.get("_agarre")
 	assert_int(mopa.collision_layer).is_not_equal(0)
-	# Encerrar el balde con 4 paredes para que su propio lugar sea el único apoyo válido.
-	var centro := balde.global_position
-	for offset: Vector3 in [
-		Vector3(0.32, 0.4, 0.0),
-		Vector3(-0.32, 0.4, 0.0),
-		Vector3(0.0, 0.4, 0.32),
-		Vector3(0.0, 0.4, -0.32),
-	]:
-		var pared: StaticBody3D = auto_free(StaticBody3D.new())
-		pared.collision_layer = 1
-		var forma := CollisionShape3D.new()
-		var caja := BoxShape3D.new()
-		caja.size = Vector3(0.08, 1.2, 0.72) if absf(offset.x) > 0.1 else Vector3(0.72, 1.2, 0.08)
-		forma.shape = caja
-		pared.add_child(forma)
-		almacen.add_child(pared)
-		pared.global_position = centro + offset
+	var pose_origen := balde.global_transform
+	var mascara := int(jugador.call("_mascara_de_cancelacion", balde))
+	var pie := Vector3(balde.global_position.x, 0.103, balde.global_position.z - 1.0)
+	jugador.ubicar(Transform3D(Basis.IDENTITY, pie))
 	await get_tree().physics_frame
-	assert_bool(jugador.call("_puede_devolver_sin_riesgo", balde)).is_true()
-	_clic(almacen, balde)
-	assert_object(agarre.cuerpo_sostenido()).is_same(balde)
+	# Con la mopa enfocable y el apoyo libre, la pose original se acepta.
+	var estado_libre: Dictionary = jugador.call("_nuevo_estado_alcanzable")
+	(
+		assert_bool(
+			jugador.call(
+				"_pose_de_cancelacion_valida", balde, pose_origen, mascara, estado_libre, true
+			)
+		)
+		. is_true()
+	)
+	# Al bloquear directamente el apoyo original, se rechaza aunque existan otros lugares.
+	var bloqueo: StaticBody3D = auto_free(StaticBody3D.new())
+	bloqueo.collision_layer = 1
+	var forma := CollisionShape3D.new()
+	var caja := BoxShape3D.new()
+	caja.size = Vector3(0.50, 0.80, 0.50)
+	forma.shape = caja
+	bloqueo.add_child(forma)
+	almacen.add_child(bloqueo)
+	bloqueo.global_position = pose_origen.origin + Vector3(0.0, 0.20, 0.0)
+	await get_tree().physics_frame
+	var estado_bloqueado: Dictionary = jugador.call("_nuevo_estado_alcanzable")
+	(
+		assert_bool(
+			jugador.call(
+				"_pose_de_cancelacion_valida", balde, pose_origen, mascara, estado_bloqueado, true
+			)
+		)
+		. is_false()
+	)
+	# Al liberar el apoyo original, vuelve a aceptarse con la mopa enfocable.
+	forma.disabled = true
+	await get_tree().physics_frame
+	assert_int(mopa.collision_layer).is_not_equal(0)
+	var estado_restaurado: Dictionary = jugador.call("_nuevo_estado_alcanzable")
+	(
+		assert_bool(
+			jugador.call(
+				"_pose_de_cancelacion_valida", balde, pose_origen, mascara, estado_restaurado, true
+			)
+		)
+		. is_true()
+	)
 
 
 # AC-PLY-275

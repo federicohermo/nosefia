@@ -887,7 +887,13 @@ func _pose_de_cancelacion_valida(
 		cuerpo.global_transform = antes
 		_sincronizar_contenido(cuerpo)
 		return false
-	if not _hay_puesto_de_mira_alcanzable(cuerpo, limites, mascara, apoyo["position"], estado_bfs):
+	var formas_propias := _formas_de(cuerpo, false)
+	var limites_mira := (
+		_limites_de(cuerpo, formas_propias) if not formas_propias.is_empty() else limites
+	)
+	if not _hay_puesto_de_mira_alcanzable(
+		cuerpo, limites_mira, mascara, apoyo["position"], estado_bfs
+	):
 		cuerpo.global_transform = antes
 		_sincronizar_contenido(cuerpo)
 		return false
@@ -1189,7 +1195,13 @@ func _intentar_apoyo_accesible(
 	)
 	if not _volumen_libre_para_cancelar(cuerpo, formas, mascara):
 		return false
-	return _hay_puesto_de_mira_alcanzable(cuerpo, limites, mascara, golpe["position"], estado_bfs)
+	var formas_propias := _formas_de(cuerpo, false)
+	var limites_mira := (
+		_limites_de(cuerpo, formas_propias) if not formas_propias.is_empty() else limites
+	)
+	return _hay_puesto_de_mira_alcanzable(
+		cuerpo, limites_mira, mascara, golpe["position"], estado_bfs
+	)
 
 
 func _hay_puesto_de_mira_alcanzable(
@@ -2526,13 +2538,16 @@ static func _derecho(base: Basis) -> Basis:
 	return Basis(costado, Vector3.UP, costado.cross(Vector3.UP))
 
 
-## Las formas con las que el cuerpo choca: las apagadas no cuentan. Incluye el contenido guardado.
-static func _formas_de(cuerpo: RigidBody3D) -> Array[CollisionShape3D]:
+## Las formas con las que el cuerpo choca: las apagadas no cuentan. Incluye el contenido guardado
+## salvo que se pida validar sólo el cuerpo propio (como el foco de la mira).
+static func _formas_de(
+	cuerpo: RigidBody3D, incluir_contenido: bool = true
+) -> Array[CollisionShape3D]:
 	var formas: Array[CollisionShape3D] = []
 	for forma: CollisionShape3D in cuerpo.find_children("*", "CollisionShape3D", false, false):
 		if not forma.disabled and forma.shape != null:
 			formas.append(forma)
-	if cuerpo.has_method("formas_del_contenido"):
+	if incluir_contenido and cuerpo.has_method("formas_del_contenido"):
 		for extra: CollisionShape3D in cuerpo.call("formas_del_contenido"):
 			if extra != null and not extra.disabled and extra.shape != null:
 				formas.append(extra)
