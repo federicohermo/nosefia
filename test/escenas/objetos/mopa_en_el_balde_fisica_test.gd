@@ -5,7 +5,7 @@ const ESCENA := "res://src/escenas/almacen.tscn"
 const DELTA := 1.0 / 60.0
 const FONDO_INTERIOR_BALDE := -0.1381
 const FONDO_EXTERIOR_BALDE := -0.1560
-const TOPE_INFERIOR_FIBRAS := -0.150
+const ALTURA_APOYO_FIBRAS := -0.136
 const HUELGO_MAX_FLOTACION := 0.004
 const RADIO_CONTENCION_FIBRAS := 0.145
 const RADIO_INTERIOR_BORDE := 0.1778
@@ -52,11 +52,12 @@ func _punto_del_eje_en_altura(balde: Node3D, mopa: Node3D, altura_local: float) 
 	return local.origin + eje * t
 
 
-func _extremos_fibras_en_balde(balde: Node3D, mopa: Node3D) -> Vector2:
+func _extremos_fibras_en_balde(balde: Node3D, mopa: Node3D) -> Vector3:
 	var malla := mopa.get("malla") as MeshInstance3D
 	var articulacion: Basis = malla.get("_articulacion")
 	var inmersion := float(malla.get("_inmersion"))
 	var min_y := INF
+	var min_y_crudo := INF
 	var max_r := 0.0
 	for superficie: int in malla.mesh.get_surface_count():
 		var mat := malla.mesh.surface_get_material(superficie)
@@ -68,15 +69,39 @@ func _extremos_fibras_en_balde(balde: Node3D, mopa: Node3D) -> Vector2:
 		for v: Vector3 in vertices:
 			var articulado := PIVOTE_DE_ARTICULACION + articulacion * (v - PIVOTE_DE_ARTICULACION)
 			var en_balde := balde.to_local(malla.to_global(articulado))
+			min_y_crudo = minf(min_y_crudo, en_balde.y)
 			var radio := Vector2(en_balde.x, en_balde.z).length()
 			if inmersion > 0.0 and radio > RADIO_CONTENCION_FIBRAS:
 				var factor := 1.0 - (1.0 - RADIO_CONTENCION_FIBRAS / radio) * inmersion
 				en_balde.x *= factor
 				en_balde.z *= factor
 				radio = Vector2(en_balde.x, en_balde.z).length()
+			if inmersion > 0.0 and en_balde.y < ALTURA_APOYO_FIBRAS:
+				en_balde.y += (ALTURA_APOYO_FIBRAS - en_balde.y) * inmersion
 			min_y = minf(min_y, en_balde.y)
 			max_r = maxf(max_r, radio)
-	return Vector2(min_y, max_r)
+	return Vector3(min_y, max_r, min_y_crudo)
+
+
+func _min_y_collarin_en_balde(balde: Node3D, mopa: Node3D) -> float:
+	var malla := mopa.get("malla") as MeshInstance3D
+	var articulacion: Basis = malla.get("_articulacion")
+	var min_y := INF
+	for superficie: int in malla.mesh.get_surface_count():
+		var mat := malla.mesh.surface_get_material(superficie)
+		if mat == null or mat.resource_name != "util_plastico_azul":
+			continue
+		var vertices: PackedVector3Array = malla.mesh.surface_get_arrays(superficie)[
+			Mesh.ARRAY_VERTEX
+		]
+		for v: Vector3 in vertices:
+			var articulado := (
+				PIVOTE_DE_ARTICULACION + articulacion * (v - PIVOTE_DE_ARTICULACION)
+				if v.y < -0.748
+				else v
+			)
+			min_y = minf(min_y, balde.to_local(malla.to_global(articulado)).y)
+	return min_y
 
 
 func _verificar_limites_fisicos(balde: Node3D, mopa: Node3D) -> void:
@@ -88,10 +113,12 @@ func _verificar_limites_fisicos(balde: Node3D, mopa: Node3D) -> void:
 		RADIO_INTERIOR_BORDE
 	)
 	var extremos := _extremos_fibras_en_balde(balde, mopa)
-	assert_float(extremos.x).is_greater(TOPE_INFERIOR_FIBRAS)
+	assert_float(extremos.x).is_greater(FONDO_INTERIOR_BALDE)
 	assert_float(extremos.x).is_greater(FONDO_EXTERIOR_BALDE)
 	assert_float(extremos.x).is_less_equal(FONDO_INTERIOR_BALDE + HUELGO_MAX_FLOTACION)
 	assert_float(extremos.y).is_less_equal(RADIO_CONTENCION_FIBRAS + 0.001)
+	assert_float(extremos.z).is_greater(FONDO_EXTERIOR_BALDE)
+	assert_float(_min_y_collarin_en_balde(balde, mopa)).is_greater(FONDO_INTERIOR_BALDE)
 
 
 # AC-CLN-080 AC-CLN-084
@@ -289,18 +316,22 @@ func test_meter_mopa_con_manija_en_menos_z_inclina_mopa_hacia_mas_z_sin_cruce() 
 	_verificar_limites_fisicos(balde, mopa)
 
 
-func test_interpolacion_y_vaiven_en_process_siguen_al_balde_en_mano() -> void:  # AC-CLN-084
+func test_interpolacion_y_vaiven_siguen_al_balde_sin_desfase_ni_flotar() -> void:  # AC-CLN-084
 	var almacen := await _abrir()
 	var par := _mopa_y_balde(almacen)
 	var mopa := par[0]
 	var balde := par[1]
 	var agarre: Agarre = almacen.get("_agarre")
+	var jugador: Node3D = almacen.get("_jugador")
+	var fibras := mopa.get("malla") as MeshInstance3D
 	# En el piso la mopa hereda la interpolación física normal.
 	assert_int(mopa.physics_interpolation_mode).is_equal(Node.PHYSICS_INTERPOLATION_MODE_INHERIT)
-	# Al levantar el balde, la mopa pasa a OFF para acompañar el giro suave sin vibrar ni atrasarse.
+	assert_int(balde.process_physics_priority).is_equal(2)
+	assert_int(balde.process_priority).is_equal(10)
+	# Al levantar el balde, la mopa pasa a OFF y en _process copia el transform interpolado.
 	assert_bool(agarre.pedir_agarrar(balde.get("datos"), balde)).is_true()
 	assert_int(mopa.physics_interpolation_mode).is_equal(Node.PHYSICS_INTERPOLATION_MODE_OFF)
-	# El vaivén avanza en _process(delta) sin necesidad de avanzar un tick de _physics_process.
+	# _process(delta) NO debe avanzar el vaivén (evita picos de 2ª derivada sobre el jugador).
 	balde.call("_reiniciar_vaiven")
 	var origen := balde.global_position
 	balde.call("_process", 1.0 / 60.0)
@@ -309,13 +340,46 @@ func test_interpolacion_y_vaiven_en_process_siguen_al_balde_en_mano() -> void:  
 		balde.global_position = origen + Vector3(0.01 * t * t, 0.0, -0.01 * t * t)
 		balde.rotate_y(0.08)
 		balde.call("_process", 1.0 / 60.0)
+	assert_vector(balde.get("_vaiven") as Vector2).is_equal(Vector2.ZERO)
+	# Al mover al jugador en física, _process ubica la mopa exactamente en la pose interpolada.
+	balde.call("_reiniciar_vaiven")
+	var pos_jugador := jugador.global_position
+	for paso in 6:
+		var t := float(paso + 1)
+		jugador.global_position = pos_jugador + Vector3(0.012 * t * t, 0.0, -0.01 * t * t)
+		await get_tree().physics_frame
+		await get_tree().process_frame
+		# Comprobar la pose en el mismo instante de fracción de interpolación que `_process`.
+		balde.call("_process", 1.0 / 60.0)
+		var vaiven_dibujado: Vector2 = balde.call("_vaiven_dibujado")
+		var esperado: Transform3D = (
+			balde.get_global_transform_interpolated()
+			* balde.call("_pose_de_la_mopa", vaiven_dibujado)
+		)
+		assert_float(mopa.global_position.distance_to(esperado.origin)).is_less(0.0005)
+		(
+			assert_float(
+				mopa.global_basis.get_rotation_quaternion().angle_to(
+					esperado.basis.get_rotation_quaternion()
+				)
+			)
+			. is_less(0.001)
+		)
+		# Con inmersion = 1.0 las fibras apoyadas en el fondo no tienen flexion ni caida.
+		var pinturas: Array = fibras.get("_todos_fibra")
+		assert_bool(pinturas.is_empty()).is_false()
+		for pintura: ShaderMaterial in pinturas:
+			assert_vector(pintura.get_shader_parameter("flexion") as Vector2).is_equal(Vector2.ZERO)
+			assert_vector(pintura.get_shader_parameter("caida") as Vector3).is_equal(Vector3.ZERO)
 	assert_float((balde.get("_vaiven") as Vector2).length()).is_greater(0.005)
 	_verificar_limites_fisicos(balde, mopa)
 	# Al soltar/apoyar el balde en el piso, la mopa vuelve a INHERIT.
 	agarre.soltar(true)
 	assert_int(mopa.physics_interpolation_mode).is_equal(Node.PHYSICS_INTERPOLATION_MODE_INHERIT)
-	# Al volver a agarrar y luego sacar la mopa, también restaura INHERIT.
+	# Al volver a agarrar y luego sacar la mopa, también restaura INHERIT y prioridades en 0.
 	assert_bool(agarre.pedir_agarrar(balde.get("datos"), balde)).is_true()
 	assert_int(mopa.physics_interpolation_mode).is_equal(Node.PHYSICS_INTERPOLATION_MODE_OFF)
 	balde.call("sacar_util")
 	assert_int(mopa.physics_interpolation_mode).is_equal(Node.PHYSICS_INTERPOLATION_MODE_INHERIT)
+	assert_int(balde.process_physics_priority).is_equal(0)
+	assert_int(balde.process_priority).is_equal(0)

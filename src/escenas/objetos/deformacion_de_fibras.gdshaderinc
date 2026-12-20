@@ -45,6 +45,12 @@ vec3 contener_en_balde(vec3 vertice) {
 	if (radio > 0.145) {
 		vertice -= radial * (1.0 - 0.145 / radio) * inmersion;
 	}
+	float altura = dot(relativo, vertical_balde);
+	// centro_balde está en y = +0.07 del balde; fondo interior en y = -0.1381 (relativo = -0.2081).
+	// Apoyamos las puntas en -0.206 (y = -0.136, +2.1 mm sobre fondo interior, +20 mm sobre exterior).
+	if (altura < -0.206) {
+		vertice += vertical_balde * (-0.206 - altura) * inmersion;
+	}
 	return vertice;
 }
 

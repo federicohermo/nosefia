@@ -110,6 +110,14 @@ func _physics_process(delta: float) -> void:
 		_muestreada = false
 		return
 	var paso := minf(delta, 0.1)
+	if _inmersion >= 1.0:
+		_caida = Vector3.ZERO
+		_desvio = Vector2.ZERO
+		_rapidez = Vector2.ZERO
+		_aceleracion = Vector2.ZERO
+		_muestreada = false
+		_pintar(paso)
+		return
 	var gravedad_local := (
 		_articulacion.inverse() * global_basis.orthonormalized().inverse() * Vector3.DOWN
 	)
@@ -133,9 +141,7 @@ func _physics_process(delta: float) -> void:
 	)
 	_posicion_previa = punto
 	_velocidad_previa = velocidad
-	_aceleracion = _aceleracion.lerp(
-		Vector2(aceleracion.x, aceleracion.z).limit_length(24.0), 1.0 - exp(-paso / 0.06)
-	)
+	_aceleracion = _acel_siguiente(_aceleracion, aceleracion, paso)
 	var gravedad := gravedad_local
 	var objetivo := Vector2(gravedad.x, gravedad.z) * 0.045 - _aceleracion * 0.008
 	objetivo = objetivo.limit_length(0.065)
@@ -146,6 +152,10 @@ func _physics_process(delta: float) -> void:
 		_desvio = (_desvio + _rapidez * subpaso).limit_length(0.075)
 		restante -= subpaso
 	_pintar(paso)
+
+
+func _acel_siguiente(previa: Vector2, actual: Vector3, paso: float) -> Vector2:
+	return previa.lerp(Vector2(actual.x, actual.z).limit_length(24.0), 1.0 - exp(-paso / 0.06))
 
 
 func _pintar(paso: float) -> void:
@@ -184,19 +194,24 @@ func _pintar(paso: float) -> void:
 			var destino := Basis.IDENTITY.slerp(giro, contacto)
 			_articulacion = _articulacion.slerp(destino, 1.0 - exp(-paso / 0.1))
 	_aplicar_articulacion()
+	var suelta := 1.0 - _inmersion
+	_enviar_deformacion(_desvio * suelta, _caida * suelta, suelo)
+
+
+func _enviar_deformacion(flexion: Vector2, caida: Vector3, suelo: float) -> void:
 	var cambio := (
 		not _fibras_pintadas
-		or not _desvio.is_equal_approx(_desvio_aplicado)
-		or not _caida.is_equal_approx(_caida_aplicada)
+		or not flexion.is_equal_approx(_desvio_aplicado)
+		or not caida.is_equal_approx(_caida_aplicada)
 		or not is_equal_approx(suelo, _suelo_aplicado)
 	)
 	if cambio:
 		for pintura: ShaderMaterial in _todos_fibra:
-			pintura.set_shader_parameter("flexion", _desvio)
-			pintura.set_shader_parameter("caida", _caida)
+			pintura.set_shader_parameter("flexion", flexion)
+			pintura.set_shader_parameter("caida", caida)
 			pintura.set_shader_parameter("suelo_y", suelo)
-		_desvio_aplicado = _desvio
-		_caida_aplicada = _caida
+		_desvio_aplicado = flexion
+		_caida_aplicada = caida
 		_suelo_aplicado = suelo
 		_fibras_pintadas = true
 
@@ -242,13 +257,24 @@ func _aplicar_contencion(
 
 
 func limitar_en(balde: Node3D, progreso: float) -> void:
+	limitar_en_pose(balde, balde.global_transform, progreso)
+
+
+func limitar_en_pose(balde: Node3D, transform_balde: Transform3D, progreso: float) -> void:
 	_apoyo_ignorado = null
 	_inmersion = smoothstep(0.55, 0.85, progreso)
 	_balde = balde if _inmersion > 0.0 else null
-	var centro := to_local(balde.to_global(Vector3(0.0, 0.07, 0.0)))
-	var vertical := (global_basis.inverse() * balde.global_basis.y).normalized()
+	var centro := to_local(transform_balde * Vector3(0.0, 0.07, 0.0))
+	var vertical := (global_basis.inverse() * transform_balde.basis.y).normalized()
 	if _inmersion > 0.0:
 		_articulacion = Basis.IDENTITY.slerp(Basis(Quaternion(Vector3.UP, vertical)), _inmersion)
+		if _inmersion >= 1.0:
+			_desvio = Vector2.ZERO
+			_rapidez = Vector2.ZERO
+			_caida = Vector3.ZERO
+			_aceleracion = Vector2.ZERO
+			_muestreada = false
+			_enviar_deformacion(Vector2.ZERO, Vector3.ZERO, -1000.0)
 	elif (get_parent() as RigidBody3D).freeze:
 		_articulacion = Basis.IDENTITY
 	_aplicar_articulacion()

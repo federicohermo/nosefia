@@ -32,18 +32,20 @@ const RADIO_DE_EVASION_CONTINUO := 0.18
 const PASOS_BISECCION := 5
 ## Pivote de la base de la mopa en su propio espacio (punta inferior de fibras = -0.851822)
 ## y dentro del balde (fondo interior = -0.1381, fondo exterior = -0.1560).
-## Con la cabeza articulada paralela al fondo del balde, y = -0.136 apoya las puntas al ras
-## (-0.1382 en reposo, -0.1370..-0.1402 en vaivén extremo), sin salir por debajo (-0.1560).
+## Con la cabeza articulada paralela al fondo del balde, y = -0.142 asienta las fibras contra
+## el fondo (el shader aplasta las puntas en y = -0.136, +2.1 mm sobre -0.1381 y +20 mm sobre
+## -0.1560; sin clamp las fibras llegan a -0.1442 en reposo y -0.1462 en vaivén extremo).
+## El collarín azul rígido (min_y = -0.788) queda en -0.0804..-0.0824 (+56 mm sobre -0.1381).
 const BASE_DE_LA_MOPA_EN_MOPA := Vector3(0.0, -0.851822, 0.0)
-const BASE_DE_LA_MOPA_EN_BALDE := Vector3(0.0, -0.136, -0.040)
+const BASE_DE_LA_MOPA_EN_BALDE := Vector3(0.0, -0.142, -0.040)
 
 ## Inclinación de reposo alrededor de X (-12° hacia -Z, o +12° hacia +Z según _lado_de_la_mopa):
 ## aleja el palo del plano z = 0 de la manija levantada (agarre blanco en z = [-0.0139, +0.0139]).
 const INCLINACION_REPOSO_X := -0.209440
 
 ## Límites seguros del vaivén en radianes (total |X| = [8°, 16°], Z = [-5°, +5°]):
-## con articulación las fibras quedan en [-0.1402, -0.1370] y r <= 0.145, palo en borde r <= 0.152
-## (interior 0.1778) y en altura del agarre blanco |z| >= 0.082 (agarre en [-0.0139, +0.0139]).
+## con articulación las fibras quedan aplastadas en y = -0.136 y r <= 0.145, palo en borde
+## r <= 0.157 (interior 0.1778) y en altura del agarre blanco |z| >= 0.082 (agarre <= 0.0139).
 const VAIVEN_X_MIN := -0.069813
 const VAIVEN_X_MAX := 0.069813
 const VAIVEN_Z_MAX := 0.087266
@@ -97,6 +99,7 @@ var _contenido_oculto := false
 var _contenedor: ObjetoAgarrable
 var _modo_congelado_guardado: RigidBody3D.FreezeMode = RigidBody3D.FREEZE_MODE_STATIC
 var _vaiven := Vector2.ZERO
+var _vaiven_previo := Vector2.ZERO
 var _vel_vaiven := Vector2.ZERO
 var _acel_vaiven := Vector2.ZERO
 var _pos_previa_vaiven := Vector3.ZERO
@@ -106,7 +109,6 @@ var _lado_de_la_mopa := -1.0
 var _fibras_sincronizadas := false
 var _vaiven_de_fibras := Vector2.ZERO
 var _lado_de_fibras := 0.0
-var _pasos_fisicos_sin_proceso := 0
 
 
 ## El jugador lo empuja al caminar contra él. El balde pesa lo que una caja.
@@ -282,6 +284,7 @@ func _pose_de_la_mopa(vaiven: Vector2 = _vaiven) -> Transform3D:
 
 func _reiniciar_vaiven() -> void:
 	_vaiven = Vector2.ZERO
+	_vaiven_previo = Vector2.ZERO
 	_vel_vaiven = Vector2.ZERO
 	_acel_vaiven = Vector2.ZERO
 	_pos_previa_vaiven = Vector3.ZERO
@@ -335,6 +338,8 @@ func _avanzar_vaiven(delta: float) -> void:
 
 func _actualizar_proceso() -> void:
 	var activo := _util_guardado != null
+	process_physics_priority = 2 if activo else 0
+	process_priority = 10 if activo else 0
 	set_physics_process(activo)
 	set_process(activo or _se_lleva_vertical())
 
@@ -364,6 +369,10 @@ func _util_esta_en_destino() -> bool:
 	)
 
 
+func _vaiven_dibujado() -> Vector2:
+	return _vaiven_previo.lerp(_vaiven, Engine.get_physics_interpolation_fraction())
+
+
 func _sincronizar_transform_del_util() -> void:
 	if _util_guardado == null or not is_inside_tree() or not _util_guardado.is_inside_tree():
 		return
@@ -372,19 +381,38 @@ func _sincronizar_transform_del_util() -> void:
 		_util_guardado.global_transform = destino
 
 
+func _sincronizar_pose_dibujada_del_util() -> void:
+	if _util_guardado == null or not is_inside_tree() or not _util_guardado.is_inside_tree():
+		return
+	var vaiven_visual := _vaiven_dibujado()
+	var balde_visual := get_global_transform_interpolated()
+	var destino := balde_visual * _pose_de_la_mopa(vaiven_visual)
+	if not _util_guardado.global_transform.is_equal_approx(destino):
+		_util_guardado.global_transform = destino
+	_sincronizar_fibras_en_pose(balde_visual, vaiven_visual)
+
+
 func _sincronizar_fibras_del_util(forzar: bool = false) -> void:
+	if _fibras_guardadas == null or not is_inside_tree():
+		return
+	_sincronizar_transform_del_util()
+	_sincronizar_fibras_en_pose(global_transform, _vaiven, forzar)
+
+
+func _sincronizar_fibras_en_pose(
+	transform_balde: Transform3D, vaiven: Vector2, forzar: bool = false
+) -> void:
 	if _fibras_guardadas == null or not is_inside_tree():
 		return
 	if (
 		not forzar
 		and _fibras_sincronizadas
 		and _lado_de_fibras == _lado_de_la_mopa
-		and _vaiven.distance_to(_vaiven_de_fibras) < TOLERANCIA_VAIVEN_FIBRAS
+		and vaiven.distance_to(_vaiven_de_fibras) < TOLERANCIA_VAIVEN_FIBRAS
 	):
 		return
-	_sincronizar_transform_del_util()
-	_fibras_guardadas.limitar_en(self, 1.0)
-	_vaiven_de_fibras = _vaiven
+	_fibras_guardadas.limitar_en_pose(self, transform_balde, 1.0)
+	_vaiven_de_fibras = vaiven
 	_lado_de_fibras = _lado_de_la_mopa
 	_fibras_sincronizadas = true
 
@@ -683,38 +711,26 @@ func _physics_process(delta: float) -> void:
 	if _util_guardado == null:
 		return
 	_sincronizar_interpolacion_del_util()
-	if _esta_en_mano():
-		_pasos_fisicos_sin_proceso += 1
-		if _pasos_fisicos_sin_proceso >= 2:
-			_avanzar_vaiven(delta)
-		# Como la interpolación de _util_guardado está en OFF en mano, mantener su
-		# transform al día en física no compite con la interpolación y evita lag de 1 tick
-		# cuando corren varios pasos físicos sin cuadro de render entre medio.
-		_sincronizar_transform_del_util()
-		if _pasos_fisicos_sin_proceso >= 2:
-			_sincronizar_fibras_del_util()
-		return
 	if (
-		sleeping
+		not _esta_en_mano()
+		and sleeping
 		and _vaiven.is_zero_approx()
 		and _vel_vaiven.is_zero_approx()
 		and _util_esta_en_destino()
 	):
 		return
+	_vaiven_previo = _vaiven
 	_avanzar_vaiven(delta)
 	_sincronizar_transform_del_util()
 	_sincronizar_fibras_del_util()
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	_mantener_vertical()
 	if _util_guardado == null or not _esta_en_mano():
 		return
-	_pasos_fisicos_sin_proceso = 0
 	_sincronizar_interpolacion_del_util()
-	_avanzar_vaiven(delta)
-	_sincronizar_transform_del_util()
-	_sincronizar_fibras_del_util()
+	_sincronizar_pose_dibujada_del_util()
 
 
 ## Conserva el punto de carga y el giro horizontal, sin heredar el cabeceo de la vista.
@@ -820,7 +836,7 @@ func _notification(que: int) -> void:
 			_sincronizar_transform_del_util()
 	if que == NOTIFICATION_TRANSFORM_CHANGED:
 		_mantener_vertical()
-		if _util_guardado != null and _esta_en_mano():
+		if _util_guardado != null and _esta_en_mano() and Engine.is_in_physics_frame():
 			_sincronizar_transform_del_util()
 	if que == NOTIFICATION_UNPARENTED and _bajada != null:
 		_bajada.kill()
