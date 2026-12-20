@@ -217,6 +217,15 @@ La pantalla de cuenta DEBE seguir el estilo de la pantalla de logros. SI no hay 
 DEBE pedir el email y, después, el código. SI hay sesión, ENTONCES DEBE mostrar el email de la
 cuenta y dos botones: «Cerrar sesión» y «Borrar cuenta».
 
+### BR-CLD-020 — El teclado del sistema no tapa el campo
+
+MIENTRAS la pantalla de cuenta pide el email o el código, en vertical o en modo táctil, el campo y
+el botón principal DEBEN quedar enteros en la mitad de arriba de la pantalla, que es la que el
+teclado del sistema no tapa. En un teléfono de 390×844 puntos, cada paso de la pantalla DEBE entrar
+entero, el campo y cada botón DEBEN medir al menos 44×44 puntos, y el texto al menos 16 puntos.
+Nada DEBE quedar fuera del área segura del teléfono. CUANDO la pantalla gira, el
+campo DEBE conservar su texto y el foco.
+
 ## Criterios de aceptación
 
 ### AC-CLD-001 — Sin sesión, ningún pedido *(verifica BR-CLD-001)*
@@ -406,6 +415,15 @@ los logros locales quedan iguales, no se sube nada y se emite que la sincronizac
 recarga la página con la nube sana ENTONCES se decide como al iniciar sesión. CUANDO se cierra la
 pestaña antes ENTONCES la marca se pierde con la sesión, y al iniciar sesión de nuevo decide
 BR-CLD-005.
+
+### AC-CLD-032 — El campo queda sobre el teclado *(verifica BR-CLD-020)*
+
+DADO la pantalla de cuenta en 390×844, o en 844×390 en modo táctil, pidiendo el email o el código
+ENTONCES el campo y el botón principal quedan en la mitad de arriba. DADO 390×844 ENTONCES en cada
+paso —email, código, cuenta, borrado, conflicto y nube desactivada— nada se sale de la pantalla y
+el campo y cada botón miden al menos 44×44 puntos. El texto mide al menos 16 puntos y nada queda
+fuera del área segura. DADO un texto a medio escribir CUANDO la
+pantalla gira ENTONCES el campo lo conserva y sigue elegido.
 
 ### AC-CLD-033 — La sesión vence tras 24 horas sin actividad *(verifica BR-CLD-004, BR-CLD-005)*
 

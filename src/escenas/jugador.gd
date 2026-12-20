@@ -1,3 +1,4 @@
+# gdlint:ignore=max-public-methods
 ## La cáscara del jugador: traduce el motor al dominio y de vuelta.
 extends CharacterBody3D
 
@@ -11,7 +12,11 @@ signal uso_sobre_superficie_pedido(punto: Vector3, normal: Vector3, cuerpo: Phys
 ## Las líneas de la referencia de controles, cuando cambian. Se arman una vez por paso de física
 ## con la mano y la mira de ese momento: un cambio de los dos en el mismo cuadro no publica una
 ## combinación intermedia.
-signal referencia_cambiada(lineas: Array[ReferenciaDeControles.Linea])
+signal referencia_cambiada(
+	lineas: Array[ReferenciaDeControles.Linea],
+	mano: ReferenciaDeControles.Familia,
+	mira: ReferenciaDeControles.Familia
+)
 
 ## Cuando la cadencia dice que toca un paso. No se emite por cuadro: ver `CadenciaDePasos`.
 signal paso_dado
@@ -63,6 +68,8 @@ const TapaDelContenedorLocal := preload("res://src/escenas/puestos/tapa_del_cont
 ## puerta cruzaría capas sin dejar rastro.
 @export var agarre: Agarre
 @export var examen: Examen
+## Los controles del modo táctil. Sin ellos se juega igual con teclado, mouse o joystick.
+@export var _controles_tactiles: ControlesTactiles
 
 ## Lo que un puesto cuenta de lo que se mira, antes de lo que el objeto dice de sí: la caja del
 ## depósito dice cuántas tiene, y eso lo sabe el puesto de esta noche. Lo cablea la escena; sin
@@ -101,6 +108,10 @@ var _en_pausa := false
 
 ## Lo último publicado: sólo se vuelve a publicar si cambia.
 var _referencia: Array[ReferenciaDeControles.Linea] = []
+## Las familias de la mano y de la mira publicadas junto con las líneas.
+var _familias := Vector2i.ZERO
+## Lo que se atiende mientras el control está suspendido; la mira no lo ve.
+var _atendiendo := ReferenciaDeControles.Familia.NINGUNA
 
 ## Lo que la mira tiene adelante ahora mismo. Se guarda el nodo y no el `id` porque agarrar
 ## necesita el `Node3D`; el dominio sigue viendo sólo el `int` que le pasa `_leer_la_mira()`.
@@ -201,6 +212,10 @@ func _ready() -> void:
 	examen.examen_terminado.connect(_al_terminar_de_examinar)
 	agarre.objeto_agarrado.connect(_al_agarrar)
 	agarre.objeto_soltado.connect(_devolver_al_mundo)
+	if _controles_tactiles != null:
+		referencia_cambiada.connect(_controles_tactiles.pintar_referencia)
+		_controles_tactiles.mirada_deslizada.connect(_al_deslizar_la_mirada)
+		_controles_tactiles.seguir_al_jugador(suspendido, examen.esta_examinando)
 
 
 ## Deja de chocar con el detalle de un mueble: el cuerpo y los brazos chocan con su contorno.
@@ -224,6 +239,9 @@ func ignorar_el_detalle(cuerpo: PhysicsBody3D) -> void:
 
 
 func _unhandled_input(evento: InputEvent) -> void:
+	# En modo táctil un mouse es la copia de un toque: la interfaz ya lo atendió, y sobre el local
+	# no toma el cursor, no agarra, no usa y no gira. Lo examinado sí se gira arrastrando.
+	var tactil := DetectorDeModoDeEntrada.tactil_activo()
 	# El giro se descarta con el cursor suelto porque en `MOUSE_MODE_VISIBLE` el motor sigue
 	# entregando el `relative` del mouse: sin este filtro, mover el mouse hasta el botón de la
 	# pausa gira la cámara todo el camino.
@@ -234,7 +252,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 	if evento is InputEventMouseMotion:
 		var movimiento := evento as InputEventMouseMotion
 		if (
-			_el_cursor_esta_tomado()
+			not tactil
+			and _el_cursor_esta_tomado()
 			and (not _en_web or _leer_cursor.call() == Input.MOUSE_MODE_CAPTURED)
 		):
 			_control.girar(movimiento.relative)
@@ -242,6 +261,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 		else:
 			var con_el_clic := movimiento.button_mask & MOUSE_BUTTON_MASK_LEFT != 0
 			examen.arrastrar(movimiento.relative, con_el_clic)
+		return
+	if tactil and evento is InputEventMouseButton:
 		return
 	if (
 		_en_web
@@ -387,7 +408,7 @@ func _velocidad_horizontal() -> Vector3:
 		and cuerpo.call(ReglasDeLosObjetos.METODO_ES_GRANDE) == true
 	)
 	return _control.velocidad(
-		_entrada(),
+		_entrada_al_caminar(),
 		Input.is_action_pressed(ReglasDelJugador.ACCION_CORRER),
 		id_en_la_mano(),
 		balde_con_agua,
@@ -421,6 +442,7 @@ func _process(delta: float) -> void:
 	# dibujaría a saltos.
 	examen.girar(_entrada(), delta)
 	_mirar_con_el_joystick(delta)
+	_seguir_el_paso(delta)
 	_acomodar_la_vista(delta)
 	_control.avanzar_el_dibujo(delta)
 	var atrasado := _control.giro_atrasado()
@@ -430,6 +452,32 @@ func _process(delta: float) -> void:
 	_retomando_la_vista = _retomando_la_vista and atrasado
 	if _asomado:
 		_camara.global_transform = _vista_asomada
+
+
+## El dedo en la mitad derecha gira como el mouse: con la sensibilidad vigente y sumándose a él.
+func _al_deslizar_la_mirada(recorrido: Vector2) -> void:
+	_control.girar(recorrido)
+	_aplicar_la_rotacion()
+
+
+## Con el joystick de la pantalla, la vista sigue al paso. Cuánto gira lo decide el dominio.
+func _seguir_el_paso(delta: float) -> void:
+	if _controles_tactiles == null:
+		return
+	var paso := _controles_tactiles.paso_tactil()
+	if paso.is_zero_approx():
+		return
+	_control.girar_al_paso(paso, delta)
+	_aplicar_la_rotacion()
+
+
+## Con el joystick de la pantalla el paso va en curva: hacia adelante de la vista, que gira hacia
+## el lado de la perilla. Con teclado, mouse o mando, el paso es el de la entrada.
+func _entrada_al_caminar() -> Vector2:
+	var entrada := _entrada()
+	if _controles_tactiles != null and _controles_tactiles.camina_con_el_joystick():
+		return ReglasDelJugador.paso_en_curva(entrada)
+	return entrada
 
 
 ## `Input.get_vector` ya devuelve `x` a la derecha e `y` adelante, que es la convención con la
@@ -1870,6 +1918,12 @@ func declarar_la_pausa(pausada: bool) -> void:
 	_publicar_la_referencia()
 
 
+## Quien atiende al jugador con el control suspendido declara aquí a quién; `NINGUNA` al soltarlo.
+func declarar_la_atencion(familia: ReferenciaDeControles.Familia) -> void:
+	_atendiendo = familia
+	_publicar_la_referencia()
+
+
 ## Arma la referencia con la mano y la mira de este momento, y la publica si cambió. Qué líneas
 ## valen lo decide `ReferenciaDeControles`; acá se traduce lo enfocado a su clase.
 func _publicar_la_referencia() -> void:
@@ -1886,10 +1940,28 @@ func _publicar_la_referencia() -> void:
 	var lineas := ReferenciaDeControles.lineas(
 		sostenido != null, mira, contexto, suspendido, examinando
 	)
-	if lineas == _referencia:
+	var mano := ReferenciaDeControles.familia_de(sostenido)
+	var familias := Vector2i(mano, _familia_de_la_mira(contexto, suspendido))
+	if lineas == _referencia and familias == _familias:
 		return
 	_referencia = lineas
-	referencia_cambiada.emit(lineas)
+	_familias = familias
+	referencia_cambiada.emit(lineas, mano, familias.y)
+
+
+## Lo fijo lo declara quien lo atiende; lo levantable se conoce por sus datos.
+func _familia_de_la_mira(
+	contexto: ReferenciaDeControles.Contexto, suspendido: bool
+) -> ReferenciaDeControles.Familia:
+	if _en_pausa:
+		return ReferenciaDeControles.Familia.NINGUNA
+	if suspendido:
+		return _atendiendo
+	if contexto.familia != ReferenciaDeControles.Familia.NINGUNA:
+		return contexto.familia
+	if _enfocado is Casillero:
+		return ReferenciaDeControles.Familia.PRODUCTO
+	return ReferenciaDeControles.familia_de(_datos_de(_enfocado))
 
 
 func _mira_sobre(cuerpo: Node3D) -> ReferenciaDeControles.Mira:
@@ -1974,7 +2046,7 @@ func tomar_el_cursor_desde_entrada() -> void:
 
 
 func _aplicar_el_modo_del_cursor(desde_entrada: bool = false) -> void:
-	var tomado := _el_cursor_esta_tomado()
+	var tomado := _el_cursor_esta_tomado() and not DetectorDeModoDeEntrada.tactil_activo()
 	var modo := Input.MOUSE_MODE_CAPTURED if tomado else Input.MOUSE_MODE_VISIBLE
 	if _leer_cursor.call() == modo:
 		return

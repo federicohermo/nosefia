@@ -101,9 +101,10 @@ mopa = NodePath("../Objetos/Mopa")
 suelo = NodePath("../Estructura/SueloSolido")
 casco_del_local = NodePath("../Estructura/almacen/StaticBody3D")
 
-[node name="Jugador" parent="." unique_id=2126157413 instance=ExtResource("1_jugador")]
+[node name="Jugador" parent="." unique_id=2126157413 node_paths=PackedStringArray("_controles_tactiles") instance=ExtResource("1_jugador")]
 transform = Transform3D(1,  0,  0,  0,  1,  0,  0,  0,  1, 5.71, 0.112, 5.3)
 editor_description = "Donde el jugador arranca cada noche: frente a la puerta de entrada, del lado de adentro. Mira hacia -Z, que es el local."
+_controles_tactiles = NodePath("../Interfaz/ControlesTactiles")
 
 [node name="LightmapGI" type="LightmapGI" parent="." unique_id=2127617826]
 quality = 2

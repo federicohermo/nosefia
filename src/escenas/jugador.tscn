@@ -1,8 +1,9 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" uid="uid://clrretmx7rboi" path="res://src/escenas/jugador.gd" id="1_jugador"]
 [ext_resource type="Script" uid="uid://yepsvg67ynpy" path="res://src/sistemas/marco/agarre.gd" id="2_agarre"]
 [ext_resource type="Script" uid="uid://b0u36rf5cultk" path="res://src/sistemas/investigacion/examen.gd" id="3_examen"]
+[ext_resource type="Script" uid="uid://b2elwr8s4wlrm" path="res://src/sistemas/marco/camara_segun_la_pantalla.gd" id="7_camara"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_cuerpo"]
 radius = 0.4
@@ -44,6 +45,7 @@ physics_interpolation_mode = 2
 
 [node name="Camara" type="Camera3D" parent="Giro"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
+script = ExtResource("7_camara")
 
 [node name="CampoDeInteraccion" type="Area3D" parent="Giro/Camara"]
 collision_layer = 0

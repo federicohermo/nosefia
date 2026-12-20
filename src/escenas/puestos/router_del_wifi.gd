@@ -56,6 +56,10 @@ func texto_al_examinar() -> String:
 	return SubtitulosAlExaminar.de_lo_fijo(SubtitulosAlExaminar.ROUTER)
 
 
-## Qué hace el clic depende del estado y todavía no tiene una línea en la referencia de controles.
+## El clic vale en todo estado: cuando no cambia el wifi, el empleado piensa algo.
 func contexto_de_interaccion(_sostenido: ObjetoDelAlmacen) -> ReferenciaDeControles.Contexto:
-	return ReferenciaDeControles.Contexto.new()
+	var contexto := ReferenciaDeControles.contexto_primario(
+		ReferenciaDeControles.Linea.INTERACTUAR_PRIMARIO, ReferenciaDeControles.Ruta.ACCIONAR
+	)
+	contexto.familia = ReferenciaDeControles.Familia.APARATO
+	return contexto
