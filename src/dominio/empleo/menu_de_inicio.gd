@@ -3,6 +3,7 @@ class_name MenuDeInicio
 extends RefCounted
 
 enum Opcion { NUEVO_JUEGO, CONTINUAR, CONFIGURACIONES, LOGROS, SALIR, SESION }
+enum Aviso { NINGUNO, SINCRONIZANDO, PENDIENTES }
 
 const TEXTO_DE_INICIAR_SESION := "INICIAR SESIÓN"
 const TEXTO_DE_CERRAR_SESION := "CERRAR SESIÓN"
@@ -46,6 +47,15 @@ func opciones() -> Array[Opcion]:
 
 func texto_de_la_sesion() -> String:
 	return TEXTO_DE_CERRAR_SESION if hay_sesion else TEXTO_DE_INICIAR_SESION
+
+
+## Qué aviso corresponde mostrar abajo a la izquierda del menú.
+func aviso() -> Aviso:
+	if sincronizando:
+		return Aviso.SINCRONIZANDO
+	if hay_sesion and hay_cambios_pendientes:
+		return Aviso.PENDIENTES
+	return Aviso.NINGUNO
 
 
 ## El aviso chico de que hay cambios sin subir. Sin cuenta no hay a dónde subirlos.
