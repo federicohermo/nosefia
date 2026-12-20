@@ -609,7 +609,10 @@ func test_balde_vacia_y_mopa_enjuaga_en_ambos_inodoros_sin_descarte() -> void:
 	var avisos: Array[int] = []
 	_caja(almacen).ticket_desechado.connect(func() -> void: avisos.append(1))
 	var balde: Node3D = almacen.get_node("Objetos/Balde")
-	var mopa: Node3D = almacen.get_node("Objetos/Mopa")
+	var mopa: ObjetoAgarrable = almacen.get_node("Objetos/Mopa")
+	balde.call("sacar_util")
+	mopa.volver_a_su_lugar()
+	piso.sacar_mopa()
 	for nombre: String in ["inodoro", "bano_inodoro_2"]:
 		limpiador.usar(ReglasDeLaLimpieza.ID_DEL_BALDE, ReglasDeLaLimpieza.ID_DEL_LAVATORIO)
 		assert_bool(piso.balde().tiene_agua()).is_true()

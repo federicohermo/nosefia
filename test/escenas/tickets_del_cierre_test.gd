@@ -116,6 +116,9 @@ func test_un_ticket_y_dos_en_otra_noche_suman_un_medio_cada_vez() -> void:  # AC
 func test_balde_y_mopa_en_el_inodoro_no_anotan_papel() -> void:  # AC-CLN-047
 	_abrir()
 	var limpiador: Limpiador = _almacen.get("_limpiador")
+	_almacen.get_node("Objetos/Balde").call("sacar_util")
+	(_almacen.get_node("Objetos/Mopa") as ObjetoAgarrable).volver_a_su_lugar()
+	limpiador.piso().sacar_mopa()
 	limpiador.usar(ReglasDeLaLimpieza.ID_DEL_BALDE, ReglasDeLaLimpieza.ID_DEL_LAVATORIO)
 	limpiador.usar(ReglasDeLaLimpieza.ID_DEL_BALDE, ReglasDeLaLimpieza.ID_DEL_INODORO)
 	limpiador.usar(ReglasDeLaLimpieza.ID_DE_LA_MOPA, ReglasDeLaLimpieza.ID_DEL_INODORO)

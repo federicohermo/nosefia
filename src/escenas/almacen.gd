@@ -1137,7 +1137,10 @@ func _estados_del_cierre() -> Array[ReglasDelCierre.Estado]:
 			clase = ReglasDelCierre.Clase.UTIL_DE_LIMPIEZA
 		elif nodo.get("datos") is UnidadDeProducto:
 			clase = ReglasDelCierre.Clase.UNIDAD_SUELTA
-		var en_mano := nodo == sostenido
+		var en_mano: bool = (
+			nodo == sostenido
+			or (sostenido is UtilDeLimpieza and (sostenido as UtilDeLimpieza).lleva_a(nodo))
+		)
 		var datos := nodo.get("datos") as ObjetoDelAlmacen
 		estados.append(
 			ReglasDelCierre.Estado.new(

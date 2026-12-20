@@ -30,6 +30,7 @@ const LIMITE_PROFUNDIDAD_MAX := -1.25
 const RADIOS_DE_EVASION: Array[float] = [0.04, 0.08, 0.14, 0.22, 0.32, 0.44, 0.58, 0.74, 0.92]
 const RADIO_DE_EVASION_CONTINUO := 0.18
 const PASOS_BISECCION := 5
+const POSICION_DE_LA_MOPA := Vector3(0.0, 0.72, 0.0)
 
 static var _direcciones_de_evasion: Array[Vector3] = []
 
@@ -61,6 +62,8 @@ var _pintura_de_gotas: StandardMaterial3D
 var _resguardado := false
 var _tiene_pose_en_mano := false
 var _pose_en_camara := Vector3.ZERO
+var _util_guardado: ObjetoAgarrable
+var _contenido_oculto := false
 
 
 ## El jugador lo empuja al caminar contra él. El balde pesa lo que una caja.
@@ -73,6 +76,84 @@ func empujar(desplazamiento: Vector3) -> void:
 			else ReglasDeLosObjetos.ARRASTRE_DE_LO_SUELTO
 		)
 	)
+
+
+func volver_a_su_lugar() -> void:
+	sacar_util()
+	super()
+
+
+## Acopla otro útil adentro sin reparentarlo: el árbol y los `NodePath` del `.tscn` no cambian,
+## y la sincronización directa sigue funcionando cuando `Agarre` reparenta al balde.
+func guardar_util(util: ObjetoAgarrable) -> bool:
+	if util == null or util == self:
+		return false
+	if _util_guardado == util:
+		return true
+	if _util_guardado != null:
+		return false
+	if util._padre_de_origen != null and util.get_parent() != util._padre_de_origen:
+		util.reparent(util._padre_de_origen)
+	util.top_level = false
+	util.freeze = true
+	util.linear_velocity = Vector3.ZERO
+	util.angular_velocity = Vector3.ZERO
+	util.collision_mask = util._mascara_de_origen
+	util.collision_layer = 0 if _contenido_oculto else util._capa_de_origen
+	if util.oclusion != null:
+		util.oclusion.visible = false
+	add_collision_exception_with(util)
+	util.add_collision_exception_with(self)
+	_util_guardado = util
+	set_notify_transform(true)
+	_sincronizar_util()
+	util.reset_physics_interpolation()
+	return true
+
+
+## Desacopla el útil guardado. Al sacarlo con la mano no restaura capa/máscara porque `Agarre`
+## ya las suspendió al tomarlo.
+func sacar_util(restaurar_colision: bool = true) -> ObjetoAgarrable:
+	var util := _util_guardado
+	if util == null:
+		return null
+	_util_guardado = null
+	if not _se_lleva_vertical():
+		set_notify_transform(false)
+	remove_collision_exception_with(util)
+	util.remove_collision_exception_with(self)
+	if util.oclusion != null:
+		util.oclusion.visible = true
+	if restaurar_colision:
+		util.collision_layer = util._capa_de_origen
+		util.collision_mask = util._mascara_de_origen
+	return util
+
+
+func lleva_a(nodo: Node) -> bool:
+	return nodo != null and _util_guardado == nodo
+
+
+func ocultar_colision_del_contenido() -> void:
+	_contenido_oculto = true
+	if _util_guardado != null:
+		_util_guardado.collision_layer = 0
+		_sincronizar_util()
+
+
+func restaurar_colision_del_contenido() -> void:
+	_contenido_oculto = false
+	if _util_guardado != null:
+		_util_guardado.collision_layer = _util_guardado._capa_de_origen
+		_sincronizar_util()
+
+
+func _sincronizar_util() -> void:
+	if _util_guardado == null or not is_inside_tree() or not _util_guardado.is_inside_tree():
+		return
+	var destino := global_transform * Transform3D(Basis.IDENTITY, POSICION_DE_LA_MOPA)
+	if not _util_guardado.global_transform.is_equal_approx(destino):
+		_util_guardado.global_transform = destino
 
 
 ## Recupera la pose de transporte antes de comprobar si el paso vuelve a estar libre.
@@ -413,8 +494,10 @@ func _notification(que: int) -> void:
 		_pose_en_camara = Vector3.ZERO
 	if que == NOTIFICATION_PARENTED:
 		_actualizar_tamano.call_deferred()
+		_sincronizar_util()
 	if que == NOTIFICATION_TRANSFORM_CHANGED:
 		_mantener_vertical()
+		_sincronizar_util()
 	if que == NOTIFICATION_UNPARENTED and _bajada != null:
 		_bajada.kill()
 		_bajada = null
