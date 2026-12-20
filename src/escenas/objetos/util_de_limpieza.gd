@@ -63,6 +63,11 @@ const HOLGURA_SUELO_DEL_BALDE := 0.015
 const HOLGURA_SUELO_DEL_CONJUNTO := 0.035
 const MARGEN_COLISION_DEL_CONJUNTO := 0.008
 const RADIOS_DE_SEPARACION_DEL_BALDE: Array[float] = [0.04, 0.08, 0.14, 0.20, 0.28, 0.38]
+const GIROS_DE_ACOMODO_EN_LUGAR: Array[float] = [
+	PI * 0.5, -PI * 0.5, PI * 0.25, -PI * 0.25, PI * 0.75, -PI * 0.75, PI
+]
+const GIROS_DE_SEPARACION: Array[float] = [0.0, PI * 0.5, -PI * 0.5]
+const RADIO_APOYO_DEL_BALDE := 0.18
 const PASOS_BISECCION_SEPARACION := 6
 
 static var _direcciones_de_evasion: Array[Vector3] = []
@@ -145,13 +150,65 @@ func volver_a_su_lugar() -> void:
 
 ## Acopla otro útil adentro sin reparentarlo: el árbol y los `NodePath` del `.tscn` no cambian,
 ## y la sincronización directa sigue funcionando cuando `Agarre` reparenta al balde.
-func guardar_util(util: ObjetoAgarrable) -> bool:
-	if util == null or util == self:
+## Con `solo_probar = true` verifica si existe una pose libre sin mutar el balde ni el útil.
+func guardar_util(util: ObjetoAgarrable, solo_probar: bool = false) -> bool:
+	if util == null or util == self or (_util_guardado != null and _util_guardado != util):
 		return false
 	if _util_guardado == util:
 		return true
-	if _util_guardado != null:
-		return false
+	var formas := _formas_activas_de(util)
+	var lado_elegido := _elegir_lado_de_la_mopa()
+	var pose := {}
+	if is_inside_tree() and not _esta_en_mano():
+		pose = _buscar_pose_para_guardar(util, formas, lado_elegido)
+		if pose.is_empty():
+			return false
+		lado_elegido = float(pose["lado"])
+	if solo_probar:
+		return true
+	if not pose.is_empty():
+		_aplicar_pose_en_el_piso(pose["transform"] as Transform3D)
+	_acoplar_util(util, formas, lado_elegido)
+	return true
+
+
+func _formas_activas_de(util: ObjetoAgarrable) -> Array[CollisionShape3D]:
+	var formas: Array[CollisionShape3D] = []
+	for forma: CollisionShape3D in util.find_children("*", "CollisionShape3D", false, false):
+		if not forma.disabled and forma.shape != null:
+			formas.append(forma)
+	return formas
+
+
+func _transform_forma_guardada(util: ObjetoAgarrable, forma: CollisionShape3D) -> Transform3D:
+	if "_tamanos_originales" in util:
+		var originales: Dictionary = util.get("_tamanos_originales")
+		if originales.has(forma):
+			return originales[forma] as Transform3D
+	return forma.transform
+
+
+func _aplicar_pose_en_el_piso(transform_destino: Transform3D) -> void:
+	if global_transform.is_equal_approx(transform_destino):
+		return
+	global_transform = transform_destino
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	PhysicsServer3D.body_set_state(
+		get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, global_transform
+	)
+	PhysicsServer3D.body_set_state(
+		get_rid(), PhysicsServer3D.BODY_STATE_LINEAR_VELOCITY, Vector3.ZERO
+	)
+	PhysicsServer3D.body_set_state(
+		get_rid(), PhysicsServer3D.BODY_STATE_ANGULAR_VELOCITY, Vector3.ZERO
+	)
+	reset_physics_interpolation()
+
+
+func _acoplar_util(
+	util: ObjetoAgarrable, formas: Array[CollisionShape3D], lado_elegido: float
+) -> void:
 	if util._padre_de_origen != null and util.get_parent() != util._padre_de_origen:
 		util.reparent(util._padre_de_origen)
 	_modo_congelado_guardado = util.freeze_mode
@@ -171,17 +228,13 @@ func guardar_util(util: ObjetoAgarrable) -> bool:
 	add_collision_exception_with(util)
 	util.add_collision_exception_with(self)
 	_util_guardado = util
-	_formas_guardadas.clear()
-	for forma: CollisionShape3D in util.find_children("*", "CollisionShape3D", false, false):
-		if not forma.disabled and forma.shape != null:
-			_formas_guardadas.append(forma)
+	_formas_guardadas = formas
 	_rids_guardados = [util.get_rid()]
 	_fibras_guardadas = util.get("malla") as FibrasDeLaMopa
 	_actualizar_mallas_conjunto()
-	_lado_de_la_mopa = _elegir_lado_de_la_mopa()
+	_lado_de_la_mopa = lado_elegido
+	_alinear_manija_al_contenido()
 	_reiniciar_vaiven()
-	if is_inside_tree() and not _esta_en_mano():
-		_acomodar_conjunto_en_el_piso()
 	_fibras_sincronizadas = false
 	_sincronizar_interpolacion_del_util()
 	set_notify_transform(true)
@@ -189,7 +242,6 @@ func guardar_util(util: ObjetoAgarrable) -> bool:
 	_sincronizar_transform_del_util()
 	_sincronizar_fibras_del_util(true)
 	util.reset_physics_interpolation()
-	return true
 
 
 ## Desacopla el útil guardado. Al sacarlo con la mano no restaura capa/máscara porque `Agarre`
@@ -303,16 +355,22 @@ func _pose_de_la_mopa(vaiven: Vector2 = _vaiven, lado: float = _lado_de_la_mopa)
 	return Transform3D(giro, _base_de_la_mopa_en_balde(lado) - giro * BASE_DE_LA_MOPA_EN_MOPA)
 
 
-func _excluidos_del_conjunto() -> Array[RID]:
+func _excluidos_para(util: ObjetoAgarrable) -> Array[RID]:
 	var excluidos: Array[RID] = [get_rid()]
-	if _util_guardado != null:
-		excluidos.append(_util_guardado.get_rid())
+	if util != null:
+		excluidos.append(util.get_rid())
 	var obs: Variant = malla.get("observador") if malla != null and "observador" in malla else null
 	if obs is CollisionObject3D and is_instance_valid(obs):
 		excluidos.append((obs as CollisionObject3D).get_rid())
-	elif _fibras_guardadas != null and is_instance_valid(_fibras_guardadas.observador):
-		excluidos.append(_fibras_guardadas.observador.get_rid())
+	elif util != null:
+		var fibras := util.get("malla") as FibrasDeLaMopa
+		if fibras != null and is_instance_valid(fibras.observador):
+			excluidos.append(fibras.observador.get_rid())
 	return excluidos
+
+
+func _excluidos_del_conjunto() -> Array[RID]:
+	return _excluidos_para(_util_guardado)
 
 
 func _mascara_de_solidos() -> int:
@@ -336,6 +394,37 @@ func _consulta_de_forma_en(
 	return consulta
 
 
+func _conjunto_libre_en(
+	espacio: PhysicsDirectSpaceState3D,
+	transform_balde: Transform3D,
+	util: ObjetoAgarrable,
+	formas: Array[CollisionShape3D],
+	lado: float,
+	vaiven: Vector2,
+	incluir_balde: bool,
+	excluidos: Array[RID]
+) -> bool:
+	if incluir_balde:
+		for forma: CollisionShape3D in _formas_propias:
+			var consulta := _consulta_de_forma_en(
+				forma,
+				transform_balde * forma.transform,
+				excluidos,
+				MARGEN_COLISION_DEL_CONJUNTO,
+				HOLGURA_SUELO_DEL_BALDE
+			)
+			if not espacio.intersect_shape(consulta, 1).is_empty():
+				return false
+	var pose_mopa := transform_balde * _pose_de_la_mopa(vaiven, lado)
+	for forma: CollisionShape3D in formas:
+		var consulta := _consulta_de_forma_en(
+			forma, pose_mopa * _transform_forma_guardada(util, forma), excluidos
+		)
+		if not espacio.intersect_shape(consulta, 1).is_empty():
+			return false
+	return true
+
+
 func _contenido_libre_en(
 	transform_balde: Transform3D,
 	lado: float,
@@ -346,24 +435,16 @@ func _contenido_libre_en(
 	if _util_guardado == null or not is_inside_tree():
 		return true
 	var mundo := espacio if espacio != null else get_world_3d().direct_space_state
-	var excluidos := _excluidos_del_conjunto()
-	if incluir_balde:
-		for forma: CollisionShape3D in _formas_propias:
-			var consulta := _consulta_de_forma_en(
-				forma,
-				transform_balde * forma.transform,
-				excluidos,
-				MARGEN_COLISION_DEL_CONJUNTO,
-				HOLGURA_SUELO_DEL_BALDE
-			)
-			if not mundo.intersect_shape(consulta, 1).is_empty():
-				return false
-	var pose_mopa := transform_balde * _pose_de_la_mopa(vaiven, lado)
-	for forma: CollisionShape3D in _formas_guardadas:
-		var consulta := _consulta_de_forma_en(forma, pose_mopa * forma.transform, excluidos)
-		if not mundo.intersect_shape(consulta, 1).is_empty():
-			return false
-	return true
+	return _conjunto_libre_en(
+		mundo,
+		transform_balde,
+		_util_guardado,
+		_formas_guardadas,
+		lado,
+		vaiven,
+		incluir_balde,
+		_excluidos_del_conjunto()
+	)
 
 
 func _poses_libres_en(
@@ -542,58 +623,81 @@ func _acotar_vaiven_contra_solidos() -> void:
 	_vel_vaiven = Vector2.ZERO
 
 
-func _acomodar_conjunto_en_el_piso() -> void:
+func _buscar_pose_para_guardar(
+	util: ObjetoAgarrable, formas: Array[CollisionShape3D], lado_preferido: float
+) -> Dictionary:
 	var espacio := get_world_3d().direct_space_state
-	var lado_preferido := _lado_de_la_mopa
-	if _contenido_libre_en(global_transform, lado_preferido, Vector2.ZERO, false, espacio):
-		return
 	var lado_opuesto := -lado_preferido
-	if _contenido_libre_en(global_transform, lado_opuesto, Vector2.ZERO, false, espacio):
-		_lado_de_la_mopa = lado_opuesto
-		_alinear_manija_al_contenido()
-		return
-	var direcciones := _direcciones_de_separacion(espacio, lado_preferido)
+	var excluidos := _excluidos_para(util)
+	for lado: float in [lado_preferido, lado_opuesto]:
+		if _conjunto_libre_en(
+			espacio, global_transform, util, formas, lado, Vector2.ZERO, true, excluidos
+		):
+			return {"transform": global_transform, "lado": lado}
+	for angulo: float in GIROS_DE_ACOMODO_EN_LUGAR:
+		var girado := Transform3D(global_basis.rotated(Vector3.UP, angulo), global_position)
+		for lado: float in [lado_preferido, lado_opuesto]:
+			if _conjunto_libre_en(
+				espacio, girado, util, formas, lado, Vector2.ZERO, true, excluidos
+			):
+				return {"transform": girado, "lado": lado}
+	return _buscar_separacion_en_el_piso(espacio, util, formas, lado_preferido, excluidos)
+
+
+func _buscar_separacion_en_el_piso(
+	espacio: PhysicsDirectSpaceState3D,
+	util: ObjetoAgarrable,
+	formas: Array[CollisionShape3D],
+	lado_preferido: float,
+	excluidos: Array[RID]
+) -> Dictionary:
+	var lado_opuesto := -lado_preferido
+	var direcciones := _direcciones_de_separacion(espacio, util, formas, lado_preferido, excluidos)
 	for radio: float in RADIOS_DE_SEPARACION_DEL_BALDE:
 		var mejor_dist_sq := INF
-		var mejor_pos := global_position
-		var mejor_lado := lado_preferido
-		for lado: float in [lado_preferido, lado_opuesto]:
-			for dir: Vector3 in direcciones:
-				var destino := global_position + dir * radio
-				if not _balde_y_contenido_caben_en(espacio, destino, lado):
-					continue
-				var borde := _biseccionar_separacion(espacio, dir, radio, lado)
-				var dist_sq := borde.distance_squared_to(global_position)
-				if dist_sq < mejor_dist_sq:
-					mejor_dist_sq = dist_sq
-					mejor_pos = borde
-					mejor_lado = lado
+		var mejor_pose := {}
+		for dir: Vector3 in direcciones:
+			var destino := global_position + dir * radio
+			if not _destino_de_separacion_valido(espacio, destino, excluidos):
+				continue
+			for angulo: float in GIROS_DE_SEPARACION:
+				var base := (
+					global_basis
+					if is_zero_approx(angulo)
+					else global_basis.rotated(Vector3.UP, angulo)
+				)
+				var candidato := Transform3D(base, destino)
+				for lado: float in [lado_preferido, lado_opuesto]:
+					if not _conjunto_libre_en(
+						espacio, candidato, util, formas, lado, Vector2.ZERO, true, excluidos
+					):
+						continue
+					var borde := _biseccionar_separacion(
+						espacio, base, dir, radio, util, formas, lado, excluidos
+					)
+					var dist_sq := borde.distance_squared_to(global_position)
+					if dist_sq < mejor_dist_sq:
+						mejor_dist_sq = dist_sq
+						mejor_pose = {"transform": Transform3D(base, borde), "lado": lado}
 		if mejor_dist_sq < INF:
-			global_position = mejor_pos
-			linear_velocity = Vector3.ZERO
-			angular_velocity = Vector3.ZERO
-			PhysicsServer3D.body_set_state(
-				get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, global_transform
-			)
-			PhysicsServer3D.body_set_state(
-				get_rid(), PhysicsServer3D.BODY_STATE_LINEAR_VELOCITY, Vector3.ZERO
-			)
-			PhysicsServer3D.body_set_state(
-				get_rid(), PhysicsServer3D.BODY_STATE_ANGULAR_VELOCITY, Vector3.ZERO
-			)
-			_lado_de_la_mopa = mejor_lado
-			_alinear_manija_al_contenido()
-			reset_physics_interpolation()
-			return
+			return mejor_pose
+	return {}
 
 
-func _direcciones_de_separacion(espacio: PhysicsDirectSpaceState3D, lado: float) -> Array[Vector3]:
+func _direcciones_de_separacion(
+	espacio: PhysicsDirectSpaceState3D,
+	util: ObjetoAgarrable,
+	formas: Array[CollisionShape3D],
+	lado: float,
+	excluidos: Array[RID]
+) -> Array[Vector3]:
 	var direcciones: Array[Vector3] = []
-	var excluidos := _excluidos_del_conjunto()
 	for signo: float in [lado, -lado]:
 		var pose_mopa := global_transform * _pose_de_la_mopa(Vector2.ZERO, signo)
-		for forma: CollisionShape3D in _formas_guardadas:
-			var consulta := _consulta_de_forma_en(forma, pose_mopa * forma.transform, excluidos)
+		for forma: CollisionShape3D in formas:
+			var consulta := _consulta_de_forma_en(
+				forma, pose_mopa * _transform_forma_guardada(util, forma), excluidos
+			)
 			var info := espacio.get_rest_info(consulta)
 			if info.is_empty():
 				continue
@@ -610,34 +714,66 @@ func _direcciones_de_separacion(espacio: PhysicsDirectSpaceState3D, lado: float)
 	return direcciones
 
 
-func _balde_y_contenido_caben_en(
-	espacio: PhysicsDirectSpaceState3D, destino: Vector3, lado: float
+func _destino_de_separacion_valido(
+	espacio: PhysicsDirectSpaceState3D, destino: Vector3, excluidos: Array[RID]
 ) -> bool:
-	var excluidos := _excluidos_del_conjunto()
 	var rayo_paso := PhysicsRayQueryParameters3D.create(
 		global_position, destino, _mascara_de_solidos(), excluidos
 	)
 	if not espacio.intersect_ray(rayo_paso).is_empty():
 		return false
-	var rayo_suelo := PhysicsRayQueryParameters3D.create(
-		destino, destino + Vector3.DOWN * 0.22, _mascara_de_solidos(), excluidos
-	)
-	var suelo := espacio.intersect_ray(rayo_suelo)
-	if suelo.is_empty() or (suelo["normal"] as Vector3).y < 0.7:
-		return false
-	return _contenido_libre_en(
-		Transform3D(global_basis, destino), lado, Vector2.ZERO, true, espacio
-	)
+	return _superficie_sostiene_al_balde(espacio, destino, excluidos)
+
+
+func _superficie_sostiene_al_balde(
+	espacio: PhysicsDirectSpaceState3D, destino: Vector3, excluidos: Array[RID]
+) -> bool:
+	var puntos: Array[Vector3] = [
+		Vector3.ZERO,
+		Vector3(RADIO_APOYO_DEL_BALDE, 0.0, 0.0),
+		Vector3(-RADIO_APOYO_DEL_BALDE, 0.0, 0.0),
+		Vector3(0.0, 0.0, RADIO_APOYO_DEL_BALDE),
+		Vector3(0.0, 0.0, -RADIO_APOYO_DEL_BALDE),
+	]
+	for desplazamiento: Vector3 in puntos:
+		var origen := destino + desplazamiento
+		var rayo := PhysicsRayQueryParameters3D.create(
+			origen, origen + Vector3.DOWN * 0.22, _mascara_de_solidos(), excluidos
+		)
+		var suelo := espacio.intersect_ray(rayo)
+		if suelo.is_empty() or (suelo["normal"] as Vector3).y < 0.7:
+			return false
+	return true
 
 
 func _biseccionar_separacion(
-	espacio: PhysicsDirectSpaceState3D, dir: Vector3, radio_libre: float, lado: float
+	espacio: PhysicsDirectSpaceState3D,
+	base: Basis,
+	dir: Vector3,
+	radio_libre: float,
+	util: ObjetoAgarrable,
+	formas: Array[CollisionShape3D],
+	lado: float,
+	excluidos: Array[RID]
 ) -> Vector3:
 	var lo := 0.0
 	var hi := radio_libre
 	for _i in PASOS_BISECCION_SEPARACION:
 		var medio := (lo + hi) * 0.5
-		if _balde_y_contenido_caben_en(espacio, global_position + dir * medio, lado):
+		var destino := global_position + dir * medio
+		if (
+			_destino_de_separacion_valido(espacio, destino, excluidos)
+			and _conjunto_libre_en(
+				espacio,
+				Transform3D(base, destino),
+				util,
+				formas,
+				lado,
+				Vector2.ZERO,
+				true,
+				excluidos
+			)
+		):
 			hi = medio
 		else:
 			lo = medio

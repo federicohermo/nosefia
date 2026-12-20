@@ -69,7 +69,11 @@ func _min_y_collarin_en_balde(balde: Node3D, mopa: Node3D) -> float:
 
 
 func _solapamientos_con_solidos(
-	almacen: Node3D, balde: RigidBody3D, mopa: RigidBody3D, cuerpo: RigidBody3D
+	almacen: Node3D,
+	balde: RigidBody3D,
+	mopa: RigidBody3D,
+	cuerpo: RigidBody3D,
+	soporte_extra: Array[RID] = []
 ) -> Array[Dictionary]:
 	var espacio := balde.get_world_3d().direct_space_state
 	var suelo: CollisionObject3D = almacen.get_node("Estructura/SueloSolido")
@@ -77,6 +81,7 @@ func _solapamientos_con_solidos(
 	var excluidos: Array[RID] = [
 		balde.get_rid(), mopa.get_rid(), jugador.get_rid(), suelo.get_rid()
 	]
+	excluidos.append_array(soporte_extra)
 	var mascara := int(balde.get("_mascara_de_origen"))
 	var choques: Array[Dictionary] = []
 	for forma: CollisionShape3D in cuerpo.find_children("*", "CollisionShape3D", false, false):
@@ -514,19 +519,20 @@ func test_guardar_mopa_en_balde_cerca_de_pared_evita_penetrar_solidos() -> void:
 	assert_array(_solapamientos_con_solidos(almacen, balde, mopa, balde)).is_empty()
 	assert_array(_solapamientos_con_solidos(almacen, balde, mopa, mopa)).is_empty()
 	_verificar_limites_fisicos(balde, mopa)
-	# 2) Si ambos lados quedan obstruidos contra la pared, separa el balde lo mínimo necesario.
+	# 2) En pasillo angosto de 49 cm, gira el conjunto en el lugar sin desplazar ni penetrar.
 	balde.call("sacar_util")
 	mopa.global_position = Vector3(9.20, 1.0, -13.50)
 	var obstaculo: StaticBody3D = auto_free(StaticBody3D.new())
 	obstaculo.collision_layer = 1
 	var forma := CollisionShape3D.new()
 	var caja := BoxShape3D.new()
-	caja.size = Vector3(0.10, 1.60, 0.40)
+	caja.size = Vector3(0.10, 1.60, 1.20)
 	forma.shape = caja
 	obstaculo.add_child(forma)
 	almacen.add_child(obstaculo)
-	obstaculo.global_position = Vector3(10.22, 0.90, -13.50)
-	balde.global_transform = Transform3D(Basis(Vector3.UP, -PI / 2.0), pos_cerca)
+	obstaculo.global_position = Vector3(10.26, 0.90, -13.50)
+	var base_inicial := Basis(Vector3.UP, -PI / 2.0)
+	balde.global_transform = Transform3D(base_inicial, pos_cerca)
 	balde.linear_velocity = Vector3.ZERO
 	balde.angular_velocity = Vector3.ZERO
 	await get_tree().physics_frame
@@ -535,8 +541,98 @@ func test_guardar_mopa_en_balde_cerca_de_pared_evita_penetrar_solidos() -> void:
 	assert_array(_solapamientos_con_solidos(almacen, balde, mopa, balde)).is_empty()
 	assert_bool(balde.call("guardar_util", mopa)).is_true()
 	await get_tree().physics_frame
+	assert_float(balde.global_position.distance_to(pos_cerca)).is_less(0.02)
+	assert_bool(balde.global_basis.is_equal_approx(base_inicial)).is_false()
+	assert_array(_solapamientos_con_solidos(almacen, balde, mopa, balde)).is_empty()
+	assert_array(_solapamientos_con_solidos(almacen, balde, mopa, mopa)).is_empty()
+	_verificar_limites_fisicos(balde, mopa)
+	# 3) Si ningún giro en el lugar cabe, desplaza el balde lo mínimo manteniendo el apoyo.
+	balde.call("sacar_util")
+	mopa.global_position = Vector3(9.20, 1.0, -13.50)
+	var dintel: StaticBody3D = auto_free(StaticBody3D.new())
+	dintel.collision_layer = 1
+	var forma_dintel := CollisionShape3D.new()
+	var caja_dintel := BoxShape3D.new()
+	caja_dintel.size = Vector3(0.44, 0.16, 0.64)
+	forma_dintel.shape = caja_dintel
+	dintel.add_child(forma_dintel)
+	almacen.add_child(dintel)
+	dintel.global_position = Vector3(10.56, 1.00, -13.50)
+	balde.global_transform = Transform3D(base_inicial, pos_cerca)
+	balde.linear_velocity = Vector3.ZERO
+	balde.angular_velocity = Vector3.ZERO
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_bool(balde.call("guardar_util", mopa)).is_true()
+	await get_tree().physics_frame
 	assert_float(balde.global_position.distance_to(pos_cerca)).is_greater(0.01)
 	assert_float(balde.global_position.distance_to(pos_cerca)).is_less(0.40)
 	assert_array(_solapamientos_con_solidos(almacen, balde, mopa, balde)).is_empty()
 	assert_array(_solapamientos_con_solidos(almacen, balde, mopa, mopa)).is_empty()
 	_verificar_limites_fisicos(balde, mopa)
+
+
+# AC-PLY-152 AC-CLN-081
+func test_guardar_mopa_bajo_estante_bajo_se_rechaza_sin_penetrar_ni_soltar() -> void:
+	var almacen := await _abrir()
+	var par := _mopa_y_balde(almacen)
+	var mopa := par[0]
+	var balde := par[1]
+	var agarre: Agarre = almacen.get("_agarre")
+	var limpiador: Limpiador = almacen.get("_limpiador")
+	# Despejar el pallet central derecho 1_0 y apoyar el balde centrado bajo la tabla superior.
+	var objetos := almacen.get_node("Objetos")
+	for hijo: Node in objetos.get_children():
+		if (
+			hijo is RigidBody3D
+			and (
+				str(hijo.get_meta("soporte_del_modelo", ""))
+				== "gondola_deposito03/deposito_pallet_central_derecho_1_0"
+			)
+		):
+			var caja := hijo as RigidBody3D
+			caja.freeze = true
+			caja.global_position = Vector3(0.0, 0.4, 2.0)
+	balde.call("sacar_util")
+	if limpiador.piso() != null:
+		limpiador.piso().sacar_mopa()
+	var pose_estante := Transform3D(Basis.IDENTITY, Vector3(3.52, 1.516, -9.13425))
+	balde.global_transform = pose_estante
+	balde.linear_velocity = Vector3.ZERO
+	balde.angular_velocity = Vector3.ZERO
+	mopa.global_position = Vector3(2.20, 1.0, -9.13)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var tabla_apoyo: CollisionObject3D = almacen.get_node(
+		"Estructura/gondola_deposito03/deposito_pallet_central_derecho_1_0/StaticBody3D"
+	)
+	var balde_antes := balde.global_transform
+	var mopa_antes := mopa.global_transform
+	(
+		assert_array(
+			_solapamientos_con_solidos(almacen, balde, mopa, balde, [tabla_apoyo.get_rid()])
+		)
+		. is_empty()
+	)
+	# 1) Directo vía guardar_util: rechaza sin mutar el balde ni la mopa.
+	assert_bool(balde.call("guardar_util", mopa, true)).is_false()
+	assert_bool(balde.call("guardar_util", mopa)).is_false()
+	assert_bool(balde.call("lleva_a", mopa)).is_false()
+	assert_bool(balde.global_transform.is_equal_approx(balde_antes)).is_true()
+	assert_bool(mopa.global_transform.is_equal_approx(mopa_antes)).is_true()
+	# 2) Con la mopa en mano vía limpiador.usar / _al_guardar_la_mopa: no suelta ni desincroniza.
+	assert_bool(agarre.pedir_agarrar(mopa.get("datos"), mopa)).is_true()
+	assert_object(agarre.cuerpo_sostenido()).is_same(mopa)
+	assert_bool(limpiador.piso().balde().tiene_mopa()).is_false()
+	limpiador.usar(mopa.get("datos").id, balde.get("datos").id)
+	await get_tree().physics_frame
+	assert_object(agarre.cuerpo_sostenido()).is_same(mopa)
+	assert_bool(limpiador.piso().balde().tiene_mopa()).is_false()
+	assert_bool(balde.call("lleva_a", mopa)).is_false()
+	assert_float(balde.global_position.distance_to(balde_antes.origin)).is_less(0.01)
+	(
+		assert_array(
+			_solapamientos_con_solidos(almacen, balde, mopa, balde, [tabla_apoyo.get_rid()])
+		)
+		. is_empty()
+	)

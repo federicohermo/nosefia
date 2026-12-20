@@ -84,6 +84,10 @@ func _al_agarrar(nodo: Node3D) -> void:
 
 
 func _al_guardar_la_mopa() -> void:
+	if not balde.guardar_util(mopa, true):
+		if limpiador.piso() != null:
+			limpiador.piso().sacar_mopa()
+		return
 	if jugador.agarre.cuerpo_sostenido() == mopa:
 		jugador.agarre.entregar()
 	balde.guardar_util(mopa)
