@@ -29,6 +29,7 @@ const HOLGURA_DE_LA_CAIDA := 0.01
 
 ## Resolución de la búsqueda del volumen libre para un útil largo junto a una pared.
 const PASOS_DEL_UTIL_EN_LA_MANO := 64
+const SALTO_MAXIMO_DEL_UTIL := 0.25
 
 ## Tramo máximo frente al torso que se explora cuando la esquina de la caja (0.431 m) solapa
 ## una pared lateral o trasera al girar a 45° con la cápsula (0.40 m). Es menor que el ancho de
@@ -561,11 +562,14 @@ func _patear_lo_que_pisa(horizontal: Vector3) -> void:
 ## escritura sobre ellos es ésta. Colgarlos del brazo sería más corto, pero entonces el motor
 ## les escribiría la posición entera cada cuadro y el suavizado no tendría dónde entrar.
 func _acomodar_las_manos(delta: float) -> void:
-	if _tiene_util_vertical_en_mano():
+	var util := _util_vertical_en_mano()
+	if util != null:
+		var pose_antes := util.global_transform
 		_largo_de_carga = _brazo_de_carga.spring_length
 		agarre.punto_de_carga.position = (
 			_brazo_de_carga.transform * Vector3(0.0, 0.0, _largo_de_carga)
 		)
+		util.global_transform = pose_antes
 	else:
 		_largo_de_carga = _acomodar(_brazo_de_carga, agarre.punto_de_carga, _largo_de_carga, delta)
 	_acomodar_lo_largo(delta)
@@ -631,13 +635,24 @@ func _acomodar_lo_largo(delta: float = -1.0) -> void:
 			if nodo != _util_en_mano:
 				_limpiar_pose_valida_del_util()
 				_util_en_mano = nodo
+			var exigir_continuidad := _exigir_continuidad_del_util(nodo, delta)
+			var pos_cam_antes := _camara.to_local(nodo.global_position)
+			var anterior := nodo.global_transform
 			if (
 				nodo.call("resguardar_en_mano", _camara, _cabe_el_util, delta)
 				and _util_cabe_todo(nodo)
+				and (
+					not exigir_continuidad
+					or (
+						_camara.to_local(nodo.global_position).distance_to(pos_cam_antes)
+						<= SALTO_MAXIMO_DEL_UTIL
+					)
+				)
 			):
 				_guardar_pose_valida_del_util(nodo)
 				return
-			if _resguardar_pose_valida_del_util(nodo):
+			nodo.global_transform = anterior
+			if _resguardar_pose_valida_del_util(nodo, delta):
 				return
 			_resolver_o_cancelar_util_bloqueado(nodo)
 			return
@@ -663,11 +678,24 @@ func _guardar_pose_valida_del_util(cuerpo: RigidBody3D) -> void:
 	_tiene_pose_valida_del_util = true
 
 
+func _util_en_alcance_en_camara(cuerpo: RigidBody3D) -> bool:
+	return not cuerpo.has_method("esta_al_alcance") or cuerpo.call("esta_al_alcance", _camara)
+
+
+func _exigir_continuidad_del_util(cuerpo: RigidBody3D, delta: float) -> bool:
+	return (
+		delta >= 0.0
+		and _tiene_pose_valida_del_util
+		and cuerpo == _util_en_mano
+		and _util_en_alcance_en_camara(cuerpo)
+	)
+
+
 func _util_cabe_todo(cuerpo: RigidBody3D) -> bool:
 	return (
 		cuerpo.has_method("cabe_delante_de_la_camara")
 		and cuerpo.call("cabe_delante_de_la_camara", _camara)
-		and (not cuerpo.has_method("esta_al_alcance") or cuerpo.call("esta_al_alcance", _camara))
+		and _util_en_alcance_en_camara(cuerpo)
 		and _cabe_el_util(cuerpo)
 	)
 
@@ -681,19 +709,23 @@ func _base_vertical_de_camara(cuerpo: RigidBody3D) -> Basis:
 	return Basis(derecha, Vector3.UP, derecha.cross(Vector3.UP))
 
 
-func _resguardar_pose_valida_del_util(cuerpo: RigidBody3D) -> bool:
+func _resguardar_pose_valida_del_util(cuerpo: RigidBody3D, delta: float = -1.0) -> bool:
 	var resuelto := false
+	var exigir_continuidad := _exigir_continuidad_del_util(cuerpo, delta)
+	var pos_cam_antes := _camara.to_local(cuerpo.global_position)
 	if _tiene_pose_valida_del_util and cuerpo == _util_en_mano:
-		var pos_cam_antes := _camara.to_local(cuerpo.global_position)
+		var anterior := cuerpo.global_transform
 		cuerpo.global_transform = _util_pose_valida
 		var salto_cam := _camara.to_local(cuerpo.global_position).distance_to(pos_cam_antes)
 		resuelto = (
-			(salto_cam <= 0.25 and _util_cabe_todo(cuerpo))
-			or _limitar_vista_para_el_util(cuerpo, false)
-			or _retroceder_util_valido(cuerpo)
-			or _limitar_vista_para_el_util(cuerpo, true)
+			(salto_cam <= SALTO_MAXIMO_DEL_UTIL and _util_cabe_todo(cuerpo))
+			or _limitar_vista_para_el_util(cuerpo, false, pos_cam_antes)
+			or _retroceder_util_valido(cuerpo, pos_cam_antes, SALTO_MAXIMO_DEL_UTIL)
+			or _limitar_vista_para_el_util(cuerpo, true, pos_cam_antes)
 		)
-	if not resuelto:
+		if not resuelto:
+			cuerpo.global_transform = anterior
+	if not resuelto and not exigir_continuidad:
 		resuelto = (
 			_retroceder_util_valido(cuerpo)
 			or (
@@ -1333,23 +1365,41 @@ func _acomodar_util_en_vista_actual(delta: float = -1.0) -> bool:
 	var util := _util_vertical_en_mano()
 	if util == null:
 		return true
-	if _util_cabe_todo(util):
-		_guardar_pose_valida_del_util(util)
-		return true
-	if _tiene_pose_valida_del_util and util == _util_en_mano:
-		var anterior := util.global_transform
+	var exigir_continuidad := _exigir_continuidad_del_util(util, delta)
+	var pos_cam_antes := _camara.to_local(util.global_position)
+	var anterior := util.global_transform
+	var resuelto := _util_cabe_todo(util)
+	if not resuelto and _tiene_pose_valida_del_util and util == _util_en_mano:
 		util.global_transform = _util_pose_valida
-		if _util_cabe_todo(util):
-			_guardar_pose_valida_del_util(util)
-			return true
-		util.global_transform = anterior
-	if util.call("resguardar_en_mano", _camara, _cabe_el_util, delta) and _util_cabe_todo(util):
+		var salto_cam := _camara.to_local(util.global_position).distance_to(pos_cam_antes)
+		resuelto = (
+			(not exigir_continuidad or salto_cam <= SALTO_MAXIMO_DEL_UTIL) and _util_cabe_todo(util)
+		)
+		if not resuelto:
+			util.global_transform = anterior
+	if not resuelto:
+		resuelto = (
+			util.call("resguardar_en_mano", _camara, _cabe_el_util, delta)
+			and _util_cabe_todo(util)
+			and (
+				not exigir_continuidad
+				or (
+					_camara.to_local(util.global_position).distance_to(pos_cam_antes)
+					<= SALTO_MAXIMO_DEL_UTIL
+				)
+			)
+		)
+		if not resuelto:
+			util.global_transform = anterior
+	if not resuelto:
+		var salto_max := SALTO_MAXIMO_DEL_UTIL if exigir_continuidad else INF
+		var ref_cam := pos_cam_antes if exigir_continuidad else Vector3.INF
+		resuelto = _retroceder_util_valido(util, ref_cam, salto_max) and _util_cabe_todo(util)
+		if not resuelto:
+			util.global_transform = anterior
+	if resuelto:
 		_guardar_pose_valida_del_util(util)
-		return true
-	if _retroceder_util_valido(util) and _util_cabe_todo(util):
-		_guardar_pose_valida_del_util(util)
-		return true
-	return false
+	return resuelto
 
 
 func _mover_y_probar_util(cuerpo: RigidBody3D, pos: Vector3, yaw: float) -> bool:
@@ -1374,28 +1424,30 @@ func _mover_y_probar_util(cuerpo: RigidBody3D, pos: Vector3, yaw: float) -> bool
 	return false
 
 
-func _retroceder_util_valido(cuerpo: RigidBody3D) -> bool:
-	var punto_antes := agarre.punto_de_carga.position
-	var largo_antes := _largo_de_carga
+func _retroceder_util_valido(
+	cuerpo: RigidBody3D, pos_cam_referencia: Vector3 = Vector3.INF, salto_maximo: float = INF
+) -> bool:
 	var util_antes := cuerpo.global_transform
 	var vertical := _base_vertical_de_camara(cuerpo)
 	var largo_min := _largo_minimo_delante_de_la_camara(cuerpo, vertical)
-	var largo_inicio := maxf(largo_antes, largo_min)
+	var largo_inicio := maxf(_brazo_de_carga.spring_length, largo_min)
+	var limitar_salto := pos_cam_referencia.is_finite() and is_finite(salto_maximo)
 	for paso in PASOS_DEL_UTIL_EN_LA_MANO + 1:
 		var largo := lerpf(largo_inicio, largo_min, float(paso) / PASOS_DEL_UTIL_EN_LA_MANO)
-		agarre.punto_de_carga.position = _brazo_de_carga.transform * Vector3(0.0, 0.0, largo)
-		cuerpo.global_transform = Transform3D(vertical, agarre.punto_de_carga.global_position)
+		var pos_cam := _brazo_de_carga.transform * Vector3(0.0, 0.0, largo)
+		if limitar_salto and pos_cam.distance_to(pos_cam_referencia) > salto_maximo:
+			continue
+		cuerpo.global_transform = Transform3D(vertical, _camara.to_global(pos_cam))
 		if _util_cabe_todo(cuerpo):
-			_largo_de_carga = largo
 			return true
-	agarre.punto_de_carga.position = punto_antes
-	_largo_de_carga = largo_antes
 	cuerpo.global_transform = util_antes
 	return false
 
 
 func _limitar_vista_para_el_util(
-	cuerpo: RigidBody3D, permitir_retroceso_posicion: bool = true
+	cuerpo: RigidBody3D,
+	permitir_retroceso_posicion: bool = true,
+	pos_cam_referencia: Vector3 = Vector3.INF
 ) -> bool:
 	var yaw_actual := _giro.rotation.y
 	var pitch_actual := _camara.rotation.x
@@ -1408,7 +1460,8 @@ func _limitar_vista_para_el_util(
 		pos_actual,
 		yaw_actual,
 		pitch_actual,
-		pos_actual
+		pos_actual,
+		pos_cam_referencia
 	):
 		return true
 	if (
@@ -1420,7 +1473,8 @@ func _limitar_vista_para_el_util(
 			_util_posicion_valida,
 			yaw_actual,
 			pitch_actual,
-			pos_actual
+			pos_actual,
+			pos_cam_referencia
 		)
 	):
 		return true
@@ -1436,13 +1490,22 @@ func _intentar_limitar_vista(
 	pos_ok: Vector3,
 	yaw_meta: float,
 	pitch_meta: float,
-	pos_meta: Vector3
+	pos_meta: Vector3,
+	pos_cam_referencia: Vector3 = Vector3.INF
 ) -> bool:
 	_aplicar_vista_temporal(yaw_ok, pitch_ok, pos_ok)
 	cuerpo.global_transform = _util_pose_valida
-	if not _util_cabe_todo(cuerpo) or not _caja_libre_en_vista_actual():
+	var pos_cam_ok := (
+		pos_cam_referencia
+		if pos_cam_referencia.is_finite()
+		else _camara.to_local(_util_pose_valida.origin)
+	)
+	if (
+		_camara.to_local(_util_pose_valida.origin).distance_to(pos_cam_ok) > SALTO_MAXIMO_DEL_UTIL
+		or not _util_cabe_todo(cuerpo)
+		or not _caja_libre_en_vista_actual()
+	):
 		return false
-	var pos_cam_ok := _camara.to_local(_util_pose_valida.origin)
 	var lo := 0.0
 	var hi := 1.0
 	for _i in PASOS_DE_LA_CAJA:
@@ -1454,7 +1517,10 @@ func _intentar_limitar_vista(
 		)
 		cuerpo.global_transform = _util_pose_valida
 		if (
-			_camara.to_local(_util_pose_valida.origin).distance_to(pos_cam_ok) <= 0.25
+			(
+				_camara.to_local(_util_pose_valida.origin).distance_to(pos_cam_ok)
+				<= SALTO_MAXIMO_DEL_UTIL
+			)
 			and _util_cabe_todo(cuerpo)
 			and _caja_libre_en_vista_actual()
 		):
@@ -1466,7 +1532,11 @@ func _intentar_limitar_vista(
 	var pos := pos_ok.lerp(pos_meta, lo)
 	_aplicar_vista_temporal(yaw, pitch, pos)
 	cuerpo.global_transform = _util_pose_valida
-	if not _util_cabe_todo(cuerpo) or not _caja_libre_en_vista_actual():
+	if (
+		_camara.to_local(_util_pose_valida.origin).distance_to(pos_cam_ok) > SALTO_MAXIMO_DEL_UTIL
+		or not _util_cabe_todo(cuerpo)
+		or not _caja_libre_en_vista_actual()
+	):
 		return false
 	_ajustar_caja_en_vista_actual()
 	_control.orientar(yaw)
@@ -2040,6 +2110,8 @@ func _contexto_sobre(cuerpo: Node3D, sostenido: ObjetoDelAlmacen) -> ReferenciaD
 ## Pone al jugador en `lugar`, quieto y con la vista horizontal hacia donde mira `lugar`.
 func ubicar(lugar: Transform3D) -> void:
 	_vista_de_salida = false
+	_limpiar_pose_valida_de_la_caja()
+	_limpiar_pose_valida_del_util()
 	global_position = lugar.origin
 	velocity = Vector3.ZERO
 	_control.orientar(lugar.basis.get_euler().y)
@@ -2231,6 +2303,13 @@ func _al_terminar_de_examinar() -> void:
 	if _forma_de_la_caja != null and (_frente_ocupado or not _forma_de_la_caja.disabled):
 		_acomodar_la_caja(-1.0)
 	if agarre.punto_de_carga != null:
+		var util := _util_vertical_en_mano()
+		if util != null and _tiene_pose_valida_del_util and util == _util_en_mano:
+			util.global_transform = _util_pose_valida
+			if _util_cabe_todo(util):
+				util.reset_physics_interpolation()
+				_guardar_pose_valida_del_util(util)
+				return
 		_acomodar_lo_largo(-1.0)
 
 

@@ -15,6 +15,7 @@ const MODELO := preload("res://assets/models/SEPT_JUEGOS_PROTOTIPO.glb")
 const SuperficieLiquida := preload("res://src/escenas/objetos/superficie_liquida.gd")
 const FibrasDeLaMopa := preload("res://src/escenas/objetos/fibras_de_la_mopa.gd")
 const Gotas := preload("res://src/escenas/objetos/gotas_del_balde.gd")
+const PartesDeManija := preload("res://src/escenas/objetos/partes_de_manija.gd")
 
 ## Margen delante del plano cercano de la cámara para evitar cortes por redondeo.
 const MARGEN_DELANTE_DE_CAMARA := 0.005
@@ -64,6 +65,9 @@ var _tiene_pose_en_mano := false
 var _pose_en_camara := Vector3.ZERO
 var _malla_medida: Mesh
 var _transform_malla_medida := Transform3D.IDENTITY
+var _angulo_malla_medida := NAN
+var _puntos_fijos := PackedVector3Array()
+var _vertices_manija := PackedVector3Array()
 var _puntos_envolvente := PackedVector3Array()
 
 
@@ -202,23 +206,148 @@ func _max_z_malla_en_camara(camara: Camera3D, base_util: Basis) -> float:
 func _actualizar_envolvente_de_malla() -> void:
 	if malla == null or malla.mesh == null:
 		_malla_medida = null
+		_angulo_malla_medida = NAN
+		_puntos_fijos = PackedVector3Array()
+		_vertices_manija = PackedVector3Array()
 		_puntos_envolvente = PackedVector3Array()
 		return
-	if (
+	var tiene_manija := "_angulo" in malla
+	var angulo_actual: float = float(malla.get("_angulo")) if tiene_manija else 0.0
+	var malla_igual := (
 		malla.mesh == _malla_medida
 		and malla.transform.is_equal_approx(_transform_malla_medida)
 		and not _puntos_envolvente.is_empty()
-	):
+	)
+	if malla_igual and (not tiene_manija or is_equal_approx(angulo_actual, _angulo_malla_medida)):
 		return
-	_malla_medida = malla.mesh
-	_transform_malla_medida = malla.transform
+	if not malla_igual:
+		_malla_medida = malla.mesh
+		_transform_malla_medida = malla.transform
+		_extraer_envolvente_base(tiene_manija)
+	_angulo_malla_medida = angulo_actual
+	_reconstruir_envolvente(tiene_manija, angulo_actual)
+
+
+func _extraer_envolvente_base(tiene_manija: bool) -> void:
+	_puntos_fijos = PackedVector3Array()
+	_vertices_manija = PackedVector3Array()
+	if not tiene_manija:
+		_puntos_fijos = _puntos_convexos_de(malla.mesh)
+		return
+	var origen := malla.mesh
+	if not _tiene_marcas_de_manija(origen):
+		var copia := origen.duplicate(true) as Mesh
+		var preparada := PartesDeManija.preparar(copia)
+		if preparada != null:
+			origen = preparada
+	_extraer_fijos_y_manija(origen)
+
+
+func _puntos_convexos_de(origen: Mesh) -> PackedVector3Array:
 	var puntos := PackedVector3Array()
-	var convexa := malla.mesh.create_convex_shape(true, false)
+	var convexa := origen.create_convex_shape(true, false)
 	if convexa != null and not convexa.points.is_empty():
 		puntos.resize(convexa.points.size())
 		for i in convexa.points.size():
 			puntos[i] = malla.transform * convexa.points[i]
+	return puntos
+
+
+func _tiene_marcas_de_manija(origen: Mesh) -> bool:
+	for superficie in origen.get_surface_count():
+		var material := origen.surface_get_material(superficie)
+		if material == null or material.resource_name not in PartesDeManija.MATERIALES:
+			continue
+		var arrays := origen.surface_get_arrays(superficie)
+		if arrays[Mesh.ARRAY_TEX_UV2] == null:
+			continue
+		var uv2: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+		for marca: Vector2 in uv2:
+			if marca.x >= 0.5:
+				return true
+	return false
+
+
+func _extraer_fijos_y_manija(origen: Mesh) -> void:
+	var fijos_tri := PackedVector3Array()
+	var vistos_manija: Dictionary[Vector3, bool] = {}
+	var manija := PackedVector3Array()
+	for superficie in origen.get_surface_count():
+		var arrays := origen.surface_get_arrays(superficie)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var material := origen.surface_get_material(superficie)
+		var es_de_manija := (
+			material != null
+			and material.resource_name in PartesDeManija.MATERIALES
+			and arrays[Mesh.ARRAY_TEX_UV2] != null
+		)
+		var uv2: PackedVector2Array = (
+			arrays[Mesh.ARRAY_TEX_UV2] if es_de_manija else PackedVector2Array()
+		)
+		if es_de_manija:
+			for i in vertices.size():
+				if uv2[i].x >= 0.5 and not vistos_manija.has(vertices[i]):
+					vistos_manija[vertices[i]] = true
+					manija.append(vertices[i])
+		var indices := PackedInt32Array()
+		if arrays[Mesh.ARRAY_INDEX] != null:
+			indices = arrays[Mesh.ARRAY_INDEX]
+		var total := indices.size() if not indices.is_empty() else vertices.size()
+		for k in range(0, total - 2, 3):
+			var i0 := indices[k] if not indices.is_empty() else k
+			var i1 := indices[k + 1] if not indices.is_empty() else k + 1
+			var i2 := indices[k + 2] if not indices.is_empty() else k + 2
+			if es_de_manija and (uv2[i0].x >= 0.5 or uv2[i1].x >= 0.5 or uv2[i2].x >= 0.5):
+				continue
+			fijos_tri.append(vertices[i0])
+			fijos_tri.append(vertices[i1])
+			fijos_tri.append(vertices[i2])
+	_vertices_manija = manija
+	if not fijos_tri.is_empty():
+		var malla_fija := ArrayMesh.new()
+		var datos_fijos := []
+		datos_fijos.resize(Mesh.ARRAY_MAX)
+		datos_fijos[Mesh.ARRAY_VERTEX] = fijos_tri
+		malla_fija.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, datos_fijos)
+		_puntos_fijos = _puntos_convexos_de(malla_fija)
+	if _puntos_fijos.is_empty():
+		_puntos_fijos = _puntos_convexos_de(origen)
+
+
+func _reconstruir_envolvente(tiene_manija: bool, angulo: float) -> void:
+	if not tiene_manija or _vertices_manija.is_empty():
+		_puntos_envolvente = _puntos_fijos
+		return
+	var base := _puntos_fijos.size()
+	var puntos := _puntos_fijos.duplicate()
+	puntos.resize(base + _vertices_manija.size())
+	for i in _vertices_manija.size():
+		puntos[base + i] = malla.transform * _girar_vertice_de_manija(_vertices_manija[i], angulo)
 	_puntos_envolvente = puntos
+
+
+static func _girar_vertice_de_manija(vertice: Vector3, angulo: float) -> Vector3:
+	var bisagra := Vector3(0.0, 0.134, 0.0)
+	var seno := sin(angulo)
+	var coseno := cos(angulo)
+	var paso := sin(2.0 * angulo)
+	var apertura := absf(seno) * 0.003 + 0.04 * paso * paso
+	var altura := absf(seno) * 0.015
+	var tx := clampf((absf(vertice.x) - 0.06) / 0.08, 0.0, 1.0)
+	var ty := clampf((vertice.y - 0.1445) / 0.0105, 0.0, 1.0)
+	var ta := clampf((vertice.y - 0.18) / 0.07, 0.0, 1.0)
+	var wx := smoothstep(0.0, 1.0, tx)
+	var wy := smoothstep(0.0, 1.0, ty)
+	var wa := smoothstep(0.0, 1.0, ta)
+	var p := Vector3(
+		vertice.x + signf(vertice.x) * apertura * wx * wy, vertice.y + altura * wa, vertice.z
+	)
+	var rel := p - bisagra
+	return Vector3(
+		bisagra.x + rel.x,
+		bisagra.y + coseno * rel.y - seno * rel.z,
+		bisagra.z + seno * rel.y + coseno * rel.z
+	)
 
 
 func _pose_cabe(camara: Camera3D, cabe: Callable, vertical: Basis, pose_cam: Vector3) -> bool:

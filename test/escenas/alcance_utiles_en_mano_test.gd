@@ -92,15 +92,54 @@ func _punto_libre_cercano(jugador: CharacterBody3D, base: Vector3) -> Vector3:
 	return base
 
 
+func _girar_vertice_de_manija_prueba(vertice: Vector3, angulo: float) -> Vector3:
+	var bisagra := Vector3(0.0, 0.134, 0.0)
+	var seno := sin(angulo)
+	var coseno := cos(angulo)
+	var paso := sin(2.0 * angulo)
+	var apertura := absf(seno) * 0.003 + 0.04 * paso * paso
+	var altura := absf(seno) * 0.015
+	var tx := clampf((absf(vertice.x) - 0.06) / 0.08, 0.0, 1.0)
+	var ty := clampf((vertice.y - 0.1445) / 0.0105, 0.0, 1.0)
+	var ta := clampf((vertice.y - 0.18) / 0.07, 0.0, 1.0)
+	var wx := smoothstep(0.0, 1.0, tx)
+	var wy := smoothstep(0.0, 1.0, ty)
+	var wa := smoothstep(0.0, 1.0, ta)
+	var p := Vector3(
+		vertice.x + signf(vertice.x) * apertura * wx * wy, vertice.y + altura * wa, vertice.z
+	)
+	var rel := p - bisagra
+	return Vector3(
+		bisagra.x + rel.x,
+		bisagra.y + coseno * rel.y - seno * rel.z,
+		bisagra.z + seno * rel.y + coseno * rel.z
+	)
+
+
 func _max_z_malla_en_camara(util: RigidBody3D, camara: Camera3D) -> float:
 	var malla: MeshInstance3D = util.get("malla")
 	if malla == null or malla.mesh == null:
 		return -INF
+	var tiene_manija := "_angulo" in malla
+	var angulo: float = float(malla.get("_angulo")) if tiene_manija else 0.0
 	var max_z := -INF
 	for superficie in malla.mesh.get_surface_count():
 		var arrays := malla.mesh.surface_get_arrays(superficie)
 		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		for v: Vector3 in vertices:
+		var material := malla.mesh.surface_get_material(superficie)
+		var es_manija := (
+			tiene_manija
+			and material != null
+			and material.resource_name in ["util_asa_grafito", "util_borde_crema"]
+			and arrays[Mesh.ARRAY_TEX_UV2] != null
+		)
+		var uv2: PackedVector2Array = (
+			arrays[Mesh.ARRAY_TEX_UV2] if es_manija else PackedVector2Array()
+		)
+		for i in vertices.size():
+			var v := vertices[i]
+			if es_manija and uv2[i].x >= 0.5:
+				v = _girar_vertice_de_manija_prueba(v, angulo)
 			max_z = maxf(max_z, camara.to_local(malla.to_global(v)).z)
 	return max_z
 
@@ -489,6 +528,35 @@ func test_bidones_se_acercan_a_paredes_y_muebles_sin_pared_invisible() -> void:
 	_limpiar_manos(jugador)
 
 
+func _solapamiento_de_cuerpo(
+	cuerpo: RigidBody3D, mascara: int, excluidos: Array[RID], holgura: float = 0.0
+) -> String:
+	var espacio := cuerpo.get_world_3d().direct_space_state
+	for nodo in cuerpo.find_children("*", "CollisionShape3D", true, false):
+		var forma := nodo as CollisionShape3D
+		if forma == null or forma.disabled or forma.shape == null:
+			continue
+		var consulta := PhysicsShapeQueryParameters3D.new()
+		consulta.shape = forma.shape
+		consulta.transform = forma.global_transform
+		consulta.collision_mask = mascara
+		consulta.exclude = excluidos
+		if holgura <= 0.0:
+			var choques := espacio.intersect_shape(consulta, 4)
+			if not choques.is_empty():
+				var primero: Dictionary = choques[0]
+				var col: Object = primero.get("collider")
+				var nombre_col: String = str((col as Node).name) if col is Node else str(col)
+				return "pos=%s col=%s" % [cuerpo.global_position, nombre_col]
+		else:
+			var puntos := espacio.collide_shape(consulta, 32)
+			for i in range(0, puntos.size() - 1, 2):
+				var prof := puntos[i].distance_to(puntos[i + 1])
+				if prof > holgura:
+					return "pos=%s penetracion=%.4f" % [cuerpo.global_position, prof]
+	return ""
+
+
 func test_resguardar_pose_valida_nunca_conserva_util_fuera_de_alcance() -> void:
 	var almacen := await _armar_almacen()
 	var jugador: CharacterBody3D = almacen.get_node("Jugador")
@@ -510,16 +578,166 @@ func test_resguardar_pose_valida_nunca_conserva_util_fuera_de_alcance() -> void:
 	await get_tree().physics_frame
 	jugador.call("_acomodar_las_manos", DELTA)
 
-	# Forzamos una pose previa válida en el mundo a 2.2 m adelante (línea de visión despejada).
+	# Forzamos una pose previa en el mundo a 2.2 m adelante (fuera de alcance) e invocamos
+	# directamente `_resguardar_pose_valida_del_util` para ejercer la rama de resguardo.
 	var pose_lejana := Transform3D(balde.global_basis, camara.to_global(Vector3(0.0, -0.3, -2.2)))
 	balde.global_transform = pose_lejana
 	jugador.set("_util_pose_valida", pose_lejana)
 	jugador.set("_tiene_pose_valida_del_util", true)
 	assert_bool(jugador.call("_util_cabe_todo", balde)).is_false()
 
-	# resguardar_en_mano y _acomodar_las_manos deben resolver dentro del alcance, jamás a -2.2 m.
+	assert_bool(jugador.call("_resguardar_pose_valida_del_util", balde, DELTA)).is_true()
+	_afirmar_util_en_alcance_y_valido(
+		jugador, balde, "resguardo directo tras pose fuera de alcance"
+	)
+	var pose_guardada: Transform3D = jugador.get("_util_pose_valida")
+	var pos_guardada_cam := camara.to_local(pose_guardada.origin)
+	assert_bool(UtilDeLimpieza._esta_en_alcance_de_camara(pos_guardada_cam, camara.near)).is_true()
+	assert_float(pos_guardada_cam.z).is_greater_equal(
+		UtilDeLimpieza.LIMITE_PROFUNDIDAD_MAX - TOLERANCIA_ALCANCE
+	)
+
+	# Y en el paso siguiente `_acomodar_las_manos` mantiene pose y resguardo dentro del alcance.
 	jugador.call("_acomodar_las_manos", DELTA)
 	_afirmar_util_en_alcance_y_valido(jugador, balde, "recuperación tras pose fuera de alcance")
+	_limpiar_manos(jugador)
+
+
+func test_retroceso_tras_marco_vertical_limita_paso_sin_salto_al_pecho() -> void:
+	var almacen := await _armar_almacen()
+	var jugador: CharacterBody3D = almacen.get_node("Jugador")
+	var camara: Camera3D = jugador.get("_camara")
+	var agarre: Agarre = jugador.get("agarre")
+	jugador.set_physics_process(false)
+	jugador.set_process(false)
+
+	var zona := Vector3(240.0, 0.0, 240.0)
+	_agregar_pared(zona + Vector3(0.0, -0.1, 0.0), Vector3(14.0, 0.2, 14.0))
+	# Marco vertical de z = -0.62 a -0.46 con abertura en x = [0.235, 1.135].
+	_agregar_pared(zona + Vector3(-0.765, 1.5, -0.54), Vector3(2.0, 3.0, 0.16))
+	_agregar_pared(zona + Vector3(2.135, 1.5, -0.54), Vector3(2.0, 3.0, 0.16))
+	jugador.ubicar(Transform3D(Basis.IDENTITY, zona))
+	_orientar_vista(jugador, 0.0, 0.0)
+	await get_tree().physics_frame
+
+	var balde: RigidBody3D = almacen.get_node("Objetos/Balde")
+	assert_bool(agarre.pedir_agarrar(balde.get("datos"), balde)).is_true()
+	await get_tree().physics_frame
+	jugador.call("_acomodar_la_caja", DELTA)
+	jugador.call("_acomodar_las_manos", DELTA)
+
+	# Pose válida previa detrás del marco en (0.64, -0.30, -1.23) en espacio de cámara.
+	var pos_previa_cam := Vector3(0.64, -0.30, -1.23)
+	balde.global_transform = Transform3D(Basis.IDENTITY, camara.to_global(pos_previa_cam))
+	balde.set("_pose_en_camara", pos_previa_cam)
+	balde.set("_tiene_pose_en_mano", true)
+	jugador.call("_guardar_pose_valida_del_util", balde)
+	var antes := _afirmar_util_en_alcance_y_valido(jugador, balde, "pose previa detrás del marco")
+
+	# Paso rápido del jugador (-0.080, 0, +0.016) en un cuadro a 60 Hz: debe limitar el paso en vez
+	# de teletransportar el balde ~1.04 m al pecho delante del tabique.
+	var paso_rapido := Vector3(-0.080, 0.0, 0.016)
+	_avanzar_fisica(jugador, paso_rapido / DELTA)
+	assert_object(agarre.manos().sostenido()).is_not_null()
+	var despues := _afirmar_util_en_alcance_y_valido(
+		jugador, balde, "tras paso rápido detrás del marco"
+	)
+	var salto := despues.distance_to(antes)
+	(
+		assert_float(salto)
+		. override_failure_message("El balde saltó detrás del marco al pecho: %.4f m" % salto)
+		. is_less_equal(SALTO_MAXIMO_SALIDA)
+	)
+	assert_float(jugador.global_position.x).is_greater(zona.x + paso_rapido.x + 0.01)
+
+	# La vía `_acomodar_util_en_vista_actual` con delta >= 0 tampoco debe aceptar un salto > 0.25 m.
+	jugador.ubicar(Transform3D(Basis.IDENTITY, zona))
+	_orientar_vista(jugador, 0.0, 0.0)
+	balde.global_transform = Transform3D(Basis.IDENTITY, camara.to_global(pos_previa_cam))
+	balde.set("_pose_en_camara", pos_previa_cam)
+	balde.set("_tiene_pose_en_mano", true)
+	jugador.call("_guardar_pose_valida_del_util", balde)
+	jugador.global_position = zona + paso_rapido
+	var acomodado: bool = jugador.call("_acomodar_util_en_vista_actual", DELTA)
+	if acomodado:
+		(
+			assert_float(camara.to_local(balde.global_position).distance_to(pos_previa_cam))
+			. is_less_equal(SALTO_MAXIMO_SALIDA)
+		)
+	else:
+		assert_bool(acomodado).is_false()
+	_limpiar_manos(jugador)
+
+
+func test_asa_animada_del_balde_no_cruza_near_al_agarrar_junto_a_pared() -> void:
+	var almacen := await _armar_almacen()
+	var jugador: CharacterBody3D = almacen.get_node("Jugador")
+	var camara: Camera3D = jugador.get("_camara")
+	var agarre: Agarre = jugador.get("agarre")
+	jugador.set_physics_process(false)
+	jugador.set_process(false)
+
+	var zona := Vector3(255.0, 0.0, 255.0)
+	_agregar_pared(zona + Vector3(0.0, -0.1, 0.0), Vector3(12.0, 0.2, 12.0))
+	# Pared a 0.62 m del jugador: al levantar el balde el asa gira de ±PI/2 a 0 junto al plano near.
+	_agregar_pared(zona + Vector3(0.0, 1.5, -0.72), Vector3(6.0, 3.0, 0.2))
+	jugador.ubicar(Transform3D(Basis.IDENTITY, zona))
+	_orientar_vista(jugador, 0.0, 0.0)
+	await get_tree().physics_frame
+
+	var balde: RigidBody3D = almacen.get_node("Objetos/Balde")
+	var manija: MeshInstance3D = balde.get("malla")
+	assert_bool(agarre.pedir_agarrar(balde.get("datos"), balde)).is_true()
+	await get_tree().physics_frame
+
+	# Con el asa tumbada a ±PI/2 y en ángulos intermedios, ningún vértice deformado cruza near.
+	for angulo: float in [PI / 2.0, -PI / 2.0, PI / 4.0, -PI / 4.0, 0.0]:
+		manija.set("_angulo", angulo)
+		for pitch: float in [
+			0.0, deg_to_rad(-30.0), deg_to_rad(30.0), ReglasDelJugador.PITCH_MINIMO
+		]:
+			_orientar_vista(jugador, 0.0, pitch)
+			var base := Basis.IDENTITY
+			var d_near: float = balde.call("_distancia_minima_de_camara", camara, base)
+			balde.global_transform = Transform3D(base, camara.to_global(Vector3(0.0, 0.0, -d_near)))
+			var max_z_deformado := _max_z_malla_en_camara(balde, camara)
+			(
+				assert_float(max_z_deformado)
+				. override_failure_message(
+					(
+						"Asa del balde cruzó near (angulo=%.2f, pitch=%.2f): max_z=%.4f >= %.4f"
+						% [angulo, pitch, max_z_deformado, -camara.near]
+					)
+				)
+				. is_less(-camara.near)
+			)
+			assert_bool(balde.call("cabe_delante_de_la_camara", camara)).is_true()
+
+	# A PI/2 y pitch 0, la distancia estática vieja (0.19450 + near + 0.005) debe ser rechazada.
+	_orientar_vista(jugador, 0.0, 0.0)
+	manija.set("_angulo", PI / 2.0)
+	var z_estatico_viejo := -(camara.near + 0.19450 + UtilDeLimpieza.MARGEN_DELANTE_DE_CAMARA)
+	balde.global_transform = Transform3D(
+		Basis.IDENTITY, camara.to_global(Vector3(0.0, 0.0, z_estatico_viejo))
+	)
+	assert_bool(balde.call("cabe_delante_de_la_camara", camara)).is_false()
+
+	# Durante el giro completo del asa al levantar el balde junto a la pared, 0 cruces de near.
+	manija.set("_suspendido", false)
+	manija.set("_angulo", PI / 2.0)
+	manija.set("_desde", PI / 2.0)
+	manija.set("_hasta", PI / 2.0)
+	manija.set("_tiempo", 0.25)
+	jugador.ubicar(Transform3D(Basis.IDENTITY, zona))
+	_orientar_vista(jugador, 0.0, 0.0)
+	jugador.call("_acomodar_la_caja", DELTA)
+	jugador.call("_acomodar_las_manos", DELTA)
+	for paso in 20:
+		manija.call("_process", DELTA)
+		_avanzar_fisica(jugador, Vector3(0.0, 0.0, -ReglasDelJugador.VELOCIDAD_DE_CAMINATA))
+		_afirmar_util_en_alcance_y_valido(
+			jugador, balde, "giro del asa junto a pared paso %d" % paso
+		)
 	_limpiar_manos(jugador)
 
 
@@ -537,11 +755,17 @@ func test_bordes_cubiculo_giro_360_pitch_extremo_examen_y_soltar_junto_a_pared()
 		jugador, Vector3(mancha.global_position.x, 0.09, mancha.global_position.z)
 	)
 	var zona_pared := Vector3(225.0, 0.0, 225.0)
-	_agregar_pared(zona_pared + Vector3(0.0, -0.1, 0.0), Vector3(10.0, 0.2, 10.0))
-	_agregar_pared(zona_pared + Vector3(0.0, 1.5, -0.65), Vector3(6.0, 3.0, 0.2))
+	var piso_prueba := _agregar_pared(
+		zona_pared + Vector3(0.0, -0.1, 0.0), Vector3(10.0, 0.2, 10.0)
+	)
+	var pared_prueba := _agregar_pared(
+		zona_pared + Vector3(0.0, 1.5, -0.65), Vector3(6.0, 3.0, 0.2)
+	)
+	var cara_pared_z := zona_pared.z - 0.55
 
 	for nombre: String in ["Balde", "JabonAzul"]:
 		var util: RigidBody3D = almacen.get_node("Objetos/" + nombre)
+		var pose_origen := util.global_transform
 		jugador.ubicar(Transform3D(Basis.IDENTITY, punto_cubiculo))
 		await get_tree().physics_frame
 		assert_bool(agarre.pedir_agarrar(util.get("datos"), util)).is_true()
@@ -558,20 +782,77 @@ func test_bordes_cubiculo_giro_360_pitch_extremo_examen_y_soltar_junto_a_pared()
 					jugador, util, "%s cubiculo pitch=%.2f paso=%d" % [nombre, pitch, paso]
 				)
 
-		# Entrar y salir de Examen junto a una pared mantiene pose válida dentro de alcance.
+		# Entrar y salir de Examen junto a una pared mantiene pose válida sin salto brusco.
 		jugador.ubicar(Transform3D(Basis.IDENTITY, zona_pared))
 		_orientar_vista(jugador, 0.0, 0.0)
 		await get_tree().physics_frame
 		jugador.call("_acomodar_la_caja", DELTA)
 		jugador.call("_acomodar_las_manos", DELTA)
+		assert_float(jugador.global_position.distance_to(zona_pared)).is_less(0.5)
+		var antes_examen := _afirmar_util_en_alcance_y_valido(
+			jugador, util, "%s antes de Examen" % nombre
+		)
 		assert_bool(examen.iniciar()).is_true()
 		examen.terminar()
-		_afirmar_util_en_alcance_y_valido(jugador, util, "%s tras Examen" % nombre)
+		var tras_examen := _afirmar_util_en_alcance_y_valido(
+			jugador, util, "%s tras Examen" % nombre
+		)
+		(
+			assert_float(tras_examen.distance_to(antes_examen))
+			. override_failure_message(
+				(
+					"%s saltó al volver de Examen: %.4f m"
+					% [nombre, tras_examen.distance_to(antes_examen)]
+				)
+			)
+			. is_less_equal(SALTO_MAXIMO_SALIDA)
+		)
 		jugador.call("_acomodar_la_caja", DELTA)
 		jugador.call("_acomodar_las_manos", DELTA)
-		_afirmar_util_en_alcance_y_valido(jugador, util, "%s post-Examen paso" % nombre)
+		var post_examen := _afirmar_util_en_alcance_y_valido(
+			jugador, util, "%s post-Examen paso" % nombre
+		)
+		assert_float(post_examen.distance_to(tras_examen)).is_less_equal(SALTO_MAXIMO_SALIDA)
 
-		# Soltar junto a pared con piso despejado al costado suelta limpio.
+		# Soltar junto a pared con piso despejado al costado suelta limpio y sin solapamiento.
 		agarre.soltar(true)
 		assert_object(agarre.manos().sostenido()).is_null()
+		assert_bool(util.freeze).is_false()
+		assert_float(util.global_position.z).is_greater(cara_pared_z)
+		assert_float(util.global_position.y).is_greater_equal(zona_pared.y - 0.05)
+		assert_float(util.global_position.distance_to(jugador.global_position)).is_less(2.0)
+		var solape_lateral := _solapamiento_de_cuerpo(
+			util, util.collision_mask, [util.get_rid(), piso_prueba.get_rid()]
+		)
+		(
+			assert_str(solape_lateral)
+			. override_failure_message(
+				"%s soltado quedó solapado con pared o jugador: %s" % [nombre, solape_lateral]
+			)
+			. is_empty()
+		)
+		var solape_piso := _solapamiento_de_cuerpo(
+			util, util.collision_mask, [util.get_rid()], ReglasDeLosObjetos.ROCE
+		)
+		(
+			assert_str(solape_piso)
+			. override_failure_message(
+				"%s soltado penetró sólidos al soltar: %s" % [nombre, solape_piso]
+			)
+			. is_empty()
+		)
+		await get_tree().physics_frame
+		assert_float(util.global_position.z).is_greater(cara_pared_z)
+		assert_float(util.global_position.y).is_greater_equal(zona_pared.y - 0.05)
+		var solape_fisica := _solapamiento_de_cuerpo(
+			util, pared_prueba.collision_layer, [util.get_rid(), piso_prueba.get_rid()]
+		)
+		(
+			assert_str(solape_fisica)
+			. override_failure_message(
+				"%s soltado penetró pared o jugador tras física: %s" % [nombre, solape_fisica]
+			)
+			. is_empty()
+		)
+		util.global_transform = pose_origen
 		await get_tree().physics_frame
