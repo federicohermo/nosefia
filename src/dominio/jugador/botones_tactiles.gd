@@ -39,6 +39,7 @@ const USAN_LA_MANO: Array[ReferenciaDeControles.Linea] = [
 	ReferenciaDeControles.Linea.LLENAR,
 	ReferenciaDeControles.Linea.VACIAR,
 	ReferenciaDeControles.Linea.MOJAR,
+	ReferenciaDeControles.Linea.METER,
 	ReferenciaDeControles.Linea.LIMPIAR,
 ]
 const USAN_UN_PRODUCTO: Array[ReferenciaDeControles.Linea] = [

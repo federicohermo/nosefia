@@ -1367,7 +1367,8 @@ func test_cancelacion_descarta_ruta_por_abertura_de_0_50m_y_elige_lado_accesible
 	assert_bool(piso_tras["collider"] is RigidBody3D).is_false()
 	var pie_tras: Vector3 = piso_tras["position"]
 	assert_float(absf(pie_tras.y - pos_jugador.y)).is_less_equal(0.45)
-	assert_bool(jugador.call("_capsula_libre_para_cancelar", pie_tras, caja.get_rid())).is_true()
+	var excluidos_caja: Array[RID] = [caja.get_rid()]
+	assert_bool(jugador.call("_capsula_libre_para_cancelar", pie_tras, excluidos_caja)).is_true()
 	for altura: float in [0.25, 1.0]:
 		var rayo := PhysicsRayQueryParameters3D.create(
 			pos_jugador + Vector3.UP * altura,
@@ -1378,7 +1379,7 @@ func test_cancelacion_descarta_ruta_por_abertura_de_0_50m_y_elige_lado_accesible
 		assert_bool(espacio.intersect_ray(rayo).is_empty()).is_true()
 	(
 		assert_bool(
-			jugador.call("_paso_capsula_libre", espacio, pos_jugador, pie_tras, caja.get_rid())
+			jugador.call("_paso_capsula_libre", espacio, pos_jugador, pie_tras, excluidos_caja)
 		)
 		. is_false()
 	)

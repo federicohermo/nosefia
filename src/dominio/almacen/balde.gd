@@ -10,6 +10,7 @@ class_name Balde
 extends RefCounted
 
 var _agua := ReglasDeLaLimpieza.Agua.NINGUNA
+var _mopa_adentro := false
 
 
 func agua() -> ReglasDeLaLimpieza.Agua:
@@ -20,12 +21,32 @@ func tiene_agua() -> bool:
 	return _agua != ReglasDeLaLimpieza.Agua.NINGUNA
 
 
+func tiene_mopa() -> bool:
+	return _mopa_adentro
+
+
+func meter_mopa() -> bool:
+	if _mopa_adentro or tiene_agua():
+		return false
+	_mopa_adentro = true
+	return true
+
+
+func sacar_mopa() -> bool:
+	if not _mopa_adentro:
+		return false
+	_mopa_adentro = false
+	return true
+
+
 ## El color del agua, que es el que el jugador lee para saber qué jabón tiene. Vacío, transparente.
 func color() -> Color:
 	return ReglasDeLaLimpieza.COLOR_DEL_AGUA[_agua]
 
 
 func llenar() -> ReglasDeLaLimpieza.Resultado:
+	if _mopa_adentro:
+		return ReglasDeLaLimpieza.Resultado.SIN_EFECTO
 	if tiene_agua():
 		return ReglasDeLaLimpieza.Resultado.BALDE_YA_LLENO
 	_agua = ReglasDeLaLimpieza.Agua.LIMPIA
@@ -38,6 +59,8 @@ func llenar() -> ReglasDeLaLimpieza.Resultado:
 ## que no es el agua de un jabón no tiñe: teñir de «ninguna» vaciaría el balde por la puerta de
 ## atrás.
 func tenir(agua_del_jabon: ReglasDeLaLimpieza.Agua) -> ReglasDeLaLimpieza.Resultado:
+	if _mopa_adentro:
+		return ReglasDeLaLimpieza.Resultado.SIN_EFECTO
 	if not ReglasDeLaLimpieza.JABONES.values().has(agua_del_jabon):
 		return ReglasDeLaLimpieza.Resultado.SIN_EFECTO
 	if not tiene_agua():
@@ -49,6 +72,8 @@ func tenir(agua_del_jabon: ReglasDeLaLimpieza.Agua) -> ReglasDeLaLimpieza.Result
 
 
 func vaciar() -> ReglasDeLaLimpieza.Resultado:
+	if _mopa_adentro:
+		return ReglasDeLaLimpieza.Resultado.SIN_EFECTO
 	if not tiene_agua():
 		return ReglasDeLaLimpieza.Resultado.BALDE_VACIO
 	_agua = ReglasDeLaLimpieza.Agua.NINGUNA

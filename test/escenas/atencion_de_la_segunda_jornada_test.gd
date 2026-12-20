@@ -697,6 +697,11 @@ func test_la_misma_unidad_poetico_tenida_se_vende_una_sola_vez() -> void:
 	var identidad := cuerpo.datos as UnidadDeProducto
 	var retirado := _cantidades(almacen, poetico)
 	var piso: PisoDelLocal = almacen.get("_limpiador").piso()
+	var balde: ObjetoAgarrable = almacen.get_node("Objetos/Balde")
+	var mopa: ObjetoAgarrable = almacen.get_node("Objetos/Mopa")
+	balde.call("sacar_util")
+	mopa.volver_a_su_lugar()
+	piso.sacar_mopa()
 	piso.balde().llenar()
 	await _mirar_balde(almacen)
 	await _pulsar_real()

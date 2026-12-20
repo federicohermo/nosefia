@@ -429,7 +429,7 @@ func test_cilindros_no_inflan_distancia_minima_de_camara_con_esquinas_del_aabb()
 		]:
 			_orientar_vista(jugador, 0.0, pitch)
 			var base_45 := Basis(Vector3.UP, deg_to_rad(45.0))
-			var d_near: float = util.call("_distancia_minima_de_camara", camara, base_45)
+			var d_near: float = util.call("distancia_minima_de_camara", camara, base_45)
 			util.global_transform = Transform3D(
 				base_45, camara.to_global(Vector3(0.0, 0.0, -d_near))
 			)
@@ -775,7 +775,7 @@ func test_asa_animada_del_balde_no_cruza_near_al_agarrar_junto_a_pared() -> void
 		]:
 			_orientar_vista(jugador, 0.0, pitch)
 			var base := Basis.IDENTITY
-			var d_near: float = balde.call("_distancia_minima_de_camara", camara, base)
+			var d_near: float = balde.call("distancia_minima_de_camara", camara, base)
 			balde.global_transform = Transform3D(base, camara.to_global(Vector3(0.0, 0.0, -d_near)))
 			var max_z_deformado := _max_z_malla_en_camara(balde, camara)
 			(

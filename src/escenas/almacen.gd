@@ -1137,12 +1137,14 @@ func _estados_del_cierre() -> Array[ReglasDelCierre.Estado]:
 			clase = ReglasDelCierre.Clase.UTIL_DE_LIMPIEZA
 		elif nodo.get("datos") is UnidadDeProducto:
 			clase = ReglasDelCierre.Clase.UNIDAD_SUELTA
-		var en_mano := nodo == sostenido
+		var contenedor := _contenedor_del_util(nodo, sostenido)
+		var en_mano: bool = nodo == sostenido or (contenedor != null and contenedor == sostenido)
+		var ubicacion := contenedor.global_position if contenedor != null else nodo.global_position
 		var datos := nodo.get("datos") as ObjetoDelAlmacen
 		estados.append(
 			ReglasDelCierre.Estado.new(
 				clase,
-				_habitaciones.de(nodo.global_position),
+				_habitaciones.de(ubicacion),
 				en_mano,
 				datos.id if datos != null else ObjetoDelAlmacen.SIN_ID,
 				ReglasDelCierre.esta_eximido(datos, _levanta_una_pista(datos)),
@@ -1150,6 +1152,19 @@ func _estados_del_cierre() -> Array[ReglasDelCierre.Estado]:
 			)
 		)
 	return estados
+
+
+func _contenedor_del_util(nodo: Node3D, sostenido: Node3D) -> UtilDeLimpieza:
+	if sostenido is UtilDeLimpieza and (sostenido as UtilDeLimpieza).lleva_a(nodo):
+		return sostenido as UtilDeLimpieza
+	for util: ObjetoAgarrable in _utiles_de_limpieza:
+		if (
+			is_instance_valid(util)
+			and util is UtilDeLimpieza
+			and (util as UtilDeLimpieza).lleva_a(nodo)
+		):
+			return util as UtilDeLimpieza
+	return null
 
 
 func _al_tenir_con(identidad: StringName, _agua: ReglasDeLaLimpieza.Agua) -> void:
