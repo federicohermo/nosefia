@@ -628,3 +628,41 @@ func test_icono_tactil_de_meter_y_mojar_muestra_la_mopa() -> void:
 	)
 	assert_int(icono_meter).is_equal(BotonesTactiles.Icono.MOPA)
 	assert_int(icono_mojar).is_equal(BotonesTactiles.Icono.MOPA)
+
+
+# AC-CLN-042 AC-CLN-084
+func test_cierre_en_umbral_del_cuartito_usa_habitacion_del_balde_para_la_mopa() -> void:
+	var almacen := await _abrir()
+	var par := _mopa_y_balde(almacen)
+	var mopa: RigidBody3D = par[0]
+	var balde: RigidBody3D = par[1]
+	var habitaciones: Node3D = almacen.get("_habitaciones")
+	var jornada := ReglasDeLaPartida.PRIMERA_JORNADA_COMPLETA
+	var umbral := Vector3(8.002773, 0.26, -13.960002)
+	var cruzo_al_deposito := false
+	for giro_y: float in [PI / 2.0, -PI / 2.0]:
+		balde.global_transform = Transform3D(Basis(Vector3.UP, giro_y), umbral)
+		balde.call("sincronizar_contenido")
+		assert_int(habitaciones.call("de", balde.global_position)).is_equal(
+			ReglasDelCierre.Habitacion.CUARTITO
+		)
+		if habitaciones.call("de", mopa.global_position) == ReglasDelCierre.Habitacion.DEPOSITO:
+			cruzo_al_deposito = true
+		var estados: Array[ReglasDelCierre.Estado] = almacen.call("_estados_del_cierre")
+		assert_bool(ReglasDelCierre.hay_desorden(estados, jornada)).is_false()
+		assert_bool(ReglasDelCierre.hay_objetos_afuera(estados)).is_false()
+		for estado: ReglasDelCierre.Estado in estados:
+			if estado.clase == ReglasDelCierre.Clase.UTIL_DE_LIMPIEZA:
+				assert_int(estado.habitacion).is_equal(ReglasDelCierre.Habitacion.CUARTITO)
+	assert_bool(cruzo_al_deposito).is_true()
+	# Al sacar la mopa y dejarla del lado del depósito, vuelve a contar su propia posición.
+	balde.call("sacar_util")
+	mopa.global_position = Vector3(7.78, 0.96, -13.960002)
+	assert_int(habitaciones.call("de", mopa.global_position)).is_equal(
+		ReglasDelCierre.Habitacion.DEPOSITO
+	)
+	var estados_suelta: Array[ReglasDelCierre.Estado] = almacen.call("_estados_del_cierre")
+	assert_bool(ReglasDelCierre.hay_desorden(estados_suelta, jornada)).is_true()
+	assert_array(ReglasDelCierre.clases_de_desorden(estados_suelta, jornada)).contains_exactly(
+		[ReglasDelCierre.Clase.UTIL_DE_LIMPIEZA]
+	)

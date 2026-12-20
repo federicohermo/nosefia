@@ -5,9 +5,6 @@ const ESCENA := "res://src/escenas/almacen.tscn"
 const DELTA := 1.0 / 60.0
 const FONDO_INTERIOR_BALDE := -0.1381
 const FONDO_EXTERIOR_BALDE := -0.1560
-const ALTURA_APOYO_FIBRAS := -0.136
-const HUELGO_MAX_FLOTACION := 0.004
-const RADIO_CONTENCION_FIBRAS := 0.145
 const RADIO_INTERIOR_BORDE := 0.1778
 const TOPE_Z_AGARRE_MANIJA := 0.0139
 const Y_AGARRE_MANIJA := 0.325
@@ -52,40 +49,11 @@ func _punto_del_eje_en_altura(balde: Node3D, mopa: Node3D, altura_local: float) 
 	return local.origin + eje * t
 
 
-func _extremos_fibras_en_balde(balde: Node3D, mopa: Node3D) -> Vector3:
-	var malla := mopa.get("malla") as MeshInstance3D
-	var articulacion: Basis = malla.get("_articulacion")
-	var inmersion := float(malla.get("_inmersion"))
-	var min_y := INF
-	var min_y_crudo := INF
-	var max_r := 0.0
-	for superficie: int in malla.mesh.get_surface_count():
-		var mat := malla.mesh.surface_get_material(superficie)
-		if mat == null or not mat.resource_name.begins_with("util_fibra"):
-			continue
-		var vertices: PackedVector3Array = malla.mesh.surface_get_arrays(superficie)[
-			Mesh.ARRAY_VERTEX
-		]
-		for v: Vector3 in vertices:
-			var articulado := PIVOTE_DE_ARTICULACION + articulacion * (v - PIVOTE_DE_ARTICULACION)
-			var en_balde := balde.to_local(malla.to_global(articulado))
-			min_y_crudo = minf(min_y_crudo, en_balde.y)
-			var radio := Vector2(en_balde.x, en_balde.z).length()
-			if inmersion > 0.0 and radio > RADIO_CONTENCION_FIBRAS:
-				var factor := 1.0 - (1.0 - RADIO_CONTENCION_FIBRAS / radio) * inmersion
-				en_balde.x *= factor
-				en_balde.z *= factor
-				radio = Vector2(en_balde.x, en_balde.z).length()
-			if inmersion > 0.0 and en_balde.y < ALTURA_APOYO_FIBRAS:
-				en_balde.y += (ALTURA_APOYO_FIBRAS - en_balde.y) * inmersion
-			min_y = minf(min_y, en_balde.y)
-			max_r = maxf(max_r, radio)
-	return Vector3(min_y, max_r, min_y_crudo)
-
-
 func _min_y_collarin_en_balde(balde: Node3D, mopa: Node3D) -> float:
 	var malla := mopa.get("malla") as MeshInstance3D
-	var articulacion: Basis = malla.get("_articulacion")
+	var rigidas: Array = malla.get("_rigidas")
+	assert_bool(rigidas.is_empty()).is_false()
+	var art: Transform3D = (rigidas[0] as ShaderMaterial).get_shader_parameter("articulacion")
 	var min_y := INF
 	for superficie: int in malla.mesh.get_surface_count():
 		var mat := malla.mesh.surface_get_material(superficie)
@@ -95,16 +63,40 @@ func _min_y_collarin_en_balde(balde: Node3D, mopa: Node3D) -> float:
 			Mesh.ARRAY_VERTEX
 		]
 		for v: Vector3 in vertices:
-			var articulado := (
-				PIVOTE_DE_ARTICULACION + articulacion * (v - PIVOTE_DE_ARTICULACION)
-				if v.y < -0.748
-				else v
-			)
+			var articulado := art * v if v.y < -0.748 else v
 			min_y = minf(min_y, balde.to_local(malla.to_global(articulado)).y)
 	return min_y
 
 
+func _solapamientos_con_solidos(
+	almacen: Node3D, balde: RigidBody3D, mopa: RigidBody3D, cuerpo: RigidBody3D
+) -> Array[Dictionary]:
+	var espacio := balde.get_world_3d().direct_space_state
+	var suelo: CollisionObject3D = almacen.get_node("Estructura/SueloSolido")
+	var jugador: CollisionObject3D = almacen.get("_jugador")
+	var excluidos: Array[RID] = [
+		balde.get_rid(), mopa.get_rid(), jugador.get_rid(), suelo.get_rid()
+	]
+	var mascara := int(balde.get("_mascara_de_origen"))
+	var choques: Array[Dictionary] = []
+	for forma: CollisionShape3D in cuerpo.find_children("*", "CollisionShape3D", false, false):
+		if forma.disabled or forma.shape == null:
+			continue
+		var consulta := PhysicsShapeQueryParameters3D.new()
+		consulta.shape = forma.shape
+		consulta.transform = forma.global_transform
+		consulta.collision_mask = mascara
+		consulta.exclude = excluidos
+		choques.append_array(espacio.intersect_shape(consulta, 4))
+	return choques
+
+
 func _verificar_limites_fisicos(balde: Node3D, mopa: Node3D) -> void:
+	var transform_balde := (
+		balde.get_global_transform_interpolated()
+		if bool(balde.call("_esta_en_mano"))
+		else balde.global_transform
+	)
 	var lado := float(balde.call("lado_del_contenido"))
 	var en_agarre := _punto_del_eje_en_altura(balde, mopa, Y_AGARRE_MANIJA)
 	assert_float(en_agarre.z * lado - RADIO_MANGO_MAX).is_greater(TOPE_Z_AGARRE_MANIJA)
@@ -112,13 +104,45 @@ func _verificar_limites_fisicos(balde: Node3D, mopa: Node3D) -> void:
 	assert_float(Vector2(en_borde.x, en_borde.z).length() + RADIO_MANGO_MAX).is_less(
 		RADIO_INTERIOR_BORDE
 	)
-	var extremos := _extremos_fibras_en_balde(balde, mopa)
-	assert_float(extremos.x).is_greater(FONDO_INTERIOR_BALDE)
-	assert_float(extremos.x).is_greater(FONDO_EXTERIOR_BALDE)
-	assert_float(extremos.x).is_less_equal(FONDO_INTERIOR_BALDE + HUELGO_MAX_FLOTACION)
-	assert_float(extremos.y).is_less_equal(RADIO_CONTENCION_FIBRAS + 0.001)
-	assert_float(extremos.z).is_greater(FONDO_EXTERIOR_BALDE)
+	var base_en_balde := transform_balde.affine_inverse() * mopa.to_global(PUNTA_BASE_MOPA)
+	var base_esperada: Vector3 = balde.call("_base_de_la_mopa_en_balde")
+	assert_float(base_en_balde.distance_to(base_esperada)).is_less(0.01)
+	assert_float(base_en_balde.y).is_greater(FONDO_EXTERIOR_BALDE)
 	assert_float(_min_y_collarin_en_balde(balde, mopa)).is_greater(FONDO_INTERIOR_BALDE)
+	var fibras := mopa.get("malla") as MeshInstance3D
+	var pinturas_fibra: Array = fibras.get("_todos_fibra")
+	var pinturas_articuladas: Array = fibras.get("_todos_articulados")
+	assert_bool(pinturas_fibra.is_empty()).is_false()
+	assert_bool(pinturas_articuladas.is_empty()).is_false()
+	var centro_esperado := fibras.to_local(transform_balde * Vector3(0.0, 0.07, 0.0))
+	var vertical_esperada := (fibras.global_basis.inverse() * transform_balde.basis.y).normalized()
+	for pintura: ShaderMaterial in pinturas_fibra:
+		assert_float(float(pintura.get_shader_parameter("inmersion"))).is_equal(1.0)
+		(
+			assert_float(
+				(pintura.get_shader_parameter("centro_balde") as Vector3).distance_to(
+					centro_esperado
+				)
+			)
+			. is_less(0.01)
+		)
+		(
+			assert_float(
+				(pintura.get_shader_parameter("vertical_balde") as Vector3).dot(vertical_esperada)
+			)
+			. is_greater(0.999)
+		)
+		assert_vector(pintura.get_shader_parameter("flexion") as Vector2).is_equal(Vector2.ZERO)
+		assert_vector(pintura.get_shader_parameter("caida") as Vector3).is_equal(Vector3.ZERO)
+	for pintura: ShaderMaterial in pinturas_articuladas:
+		var art: Transform3D = pintura.get_shader_parameter("articulacion")
+		(
+			assert_float((mopa.global_basis * art.basis * Vector3.UP).dot(transform_balde.basis.y))
+			. is_greater(0.999)
+		)
+		assert_float((art * PIVOTE_DE_ARTICULACION).distance_to(PIVOTE_DE_ARTICULACION)).is_less(
+			0.001
+		)
 
 
 # AC-CLN-080 AC-CLN-084
@@ -130,11 +154,8 @@ func test_pose_inclinada_evita_manija_y_contiene_fibras_sobre_el_fondo() -> void
 	var fibras := mopa.get("malla") as MeshInstance3D
 	assert_bool(balde.call("lleva_a", mopa)).is_true()
 	assert_float(float(fibras.get("_inmersion"))).is_equal(1.0)
-	var articulacion: Basis = fibras.get("_articulacion")
-	(
-		assert_float((mopa.global_basis * articulacion * Vector3.UP).dot(balde.global_basis.y))
-		. is_greater(0.999)
-	)
+	assert_array(_solapamientos_con_solidos(almacen, balde, mopa, balde)).is_empty()
+	assert_array(_solapamientos_con_solidos(almacen, balde, mopa, mopa)).is_empty()
 	_verificar_limites_fisicos(balde, mopa)
 	# También en la mano (con la manija levantada en z = 0) respeta el despeje y la contención.
 	var jugador: Node3D = almacen.get("_jugador")
@@ -153,6 +174,17 @@ func test_pose_inclinada_evita_manija_y_contiene_fibras_sobre_el_fondo() -> void
 	balde.call("sacar_util")
 	assert_float(float(fibras.get("_inmersion"))).is_equal(0.0)
 	assert_bool((fibras.get("_articulacion") as Basis).is_equal_approx(Basis.IDENTITY)).is_true()
+	for pintura: ShaderMaterial in fibras.get("_todos_fibra"):
+		assert_float(float(pintura.get_shader_parameter("inmersion"))).is_equal(0.0)
+	for pintura: ShaderMaterial in fibras.get("_todos_articulados"):
+		(
+			assert_bool(
+				(pintura.get_shader_parameter("articulacion") as Transform3D).is_equal_approx(
+					Transform3D.IDENTITY
+				)
+			)
+			. is_true()
+		)
 	assert_int(mopa.freeze_mode).is_equal(RigidBody3D.FREEZE_MODE_STATIC)
 
 
@@ -414,3 +446,97 @@ func test_interpolacion_y_vaiven_siguen_al_balde_sin_desfase_ni_flotar() -> void
 	assert_int(mopa.physics_interpolation_mode).is_equal(Node.PHYSICS_INTERPOLATION_MODE_INHERIT)
 	assert_int(balde.process_physics_priority).is_equal(0)
 	assert_int(balde.process_priority).is_equal(0)
+
+
+# AC-PLY-152 AC-CLN-084
+func test_empujar_balde_hacia_pared_real_detiene_el_conjunto_sin_atravesarla() -> void:
+	var almacen := await _abrir()
+	var par := _mopa_y_balde(almacen)
+	var mopa := par[0]
+	var balde := par[1]
+	# Pared este real del cuartito en x ~= 10.80: con -Z del balde hacia +X, el palo apunta a ella.
+	balde.global_transform = Transform3D(
+		Basis(Vector3.UP, -PI / 2.0), Vector3(10.00, 0.258237, -13.50)
+	)
+	balde.linear_velocity = Vector3.ZERO
+	balde.angular_velocity = Vector3.ZERO
+	balde.call("sincronizar_contenido")
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_float(mopa.global_position.x).is_greater(balde.global_position.x)
+	assert_array(_solapamientos_con_solidos(almacen, balde, mopa, balde)).is_empty()
+	assert_array(_solapamientos_con_solidos(almacen, balde, mopa, mopa)).is_empty()
+	for _i in 30:
+		balde.call("empujar", Vector3(0.12, 0.0, 0.0))
+		await get_tree().physics_frame
+		assert_array(_solapamientos_con_solidos(almacen, balde, mopa, balde)).is_empty()
+		assert_array(_solapamientos_con_solidos(almacen, balde, mopa, mopa)).is_empty()
+	for _i in 15:
+		await get_tree().physics_frame
+	assert_float(balde.global_position.x).is_greater(10.25)
+	assert_float(balde.global_position.x).is_less(10.52)
+	assert_array(_solapamientos_con_solidos(almacen, balde, mopa, balde)).is_empty()
+	assert_array(_solapamientos_con_solidos(almacen, balde, mopa, mopa)).is_empty()
+	_verificar_limites_fisicos(balde, mopa)
+	# Alejarse de la pared sigue respondiendo normalmente.
+	var x_detenido := balde.global_position.x
+	for _i in 10:
+		balde.call("empujar", Vector3(-0.08, 0.0, 0.0))
+		await get_tree().physics_frame
+	assert_float(balde.global_position.x).is_less(x_detenido - 0.10)
+
+
+# AC-PLY-152 AC-CLN-084
+func test_guardar_mopa_en_balde_cerca_de_pared_evita_penetrar_solidos() -> void:
+	var almacen := await _abrir()
+	var par := _mopa_y_balde(almacen)
+	var mopa := par[0]
+	var balde := par[1]
+	var manija: MeshInstance3D = balde.get_node("Malla")
+	var reposo := float(manija.get("REPOSO"))
+	# 1) Balde apoyado a 24 cm de la pared este real (x ~= 10.80): el lado -Z chocaría la pared.
+	balde.call("sacar_util")
+	manija.set("_angulo", reposo)
+	manija.set("_reposo", reposo)
+	manija.set("_desde", reposo)
+	manija.set("_hasta", reposo)
+	var pos_cerca := Vector3(10.56, 0.258237, -13.50)
+	balde.global_transform = Transform3D(Basis(Vector3.UP, -PI / 2.0), pos_cerca)
+	balde.linear_velocity = Vector3.ZERO
+	balde.angular_velocity = Vector3.ZERO
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_array(_solapamientos_con_solidos(almacen, balde, mopa, balde)).is_empty()
+	assert_bool(balde.call("guardar_util", mopa)).is_true()
+	await get_tree().physics_frame
+	assert_float(float(balde.call("lado_del_contenido"))).is_equal(1.0)
+	assert_float(balde.global_position.distance_to(pos_cerca)).is_less(0.02)
+	assert_array(_solapamientos_con_solidos(almacen, balde, mopa, balde)).is_empty()
+	assert_array(_solapamientos_con_solidos(almacen, balde, mopa, mopa)).is_empty()
+	_verificar_limites_fisicos(balde, mopa)
+	# 2) Si ambos lados quedan obstruidos contra la pared, separa el balde lo mínimo necesario.
+	balde.call("sacar_util")
+	mopa.global_position = Vector3(9.20, 1.0, -13.50)
+	var obstaculo: StaticBody3D = auto_free(StaticBody3D.new())
+	obstaculo.collision_layer = 1
+	var forma := CollisionShape3D.new()
+	var caja := BoxShape3D.new()
+	caja.size = Vector3(0.10, 1.60, 0.40)
+	forma.shape = caja
+	obstaculo.add_child(forma)
+	almacen.add_child(obstaculo)
+	obstaculo.global_position = Vector3(10.22, 0.90, -13.50)
+	balde.global_transform = Transform3D(Basis(Vector3.UP, -PI / 2.0), pos_cerca)
+	balde.linear_velocity = Vector3.ZERO
+	balde.angular_velocity = Vector3.ZERO
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_float(balde.global_position.distance_to(pos_cerca)).is_less(0.01)
+	assert_array(_solapamientos_con_solidos(almacen, balde, mopa, balde)).is_empty()
+	assert_bool(balde.call("guardar_util", mopa)).is_true()
+	await get_tree().physics_frame
+	assert_float(balde.global_position.distance_to(pos_cerca)).is_greater(0.01)
+	assert_float(balde.global_position.distance_to(pos_cerca)).is_less(0.40)
+	assert_array(_solapamientos_con_solidos(almacen, balde, mopa, balde)).is_empty()
+	assert_array(_solapamientos_con_solidos(almacen, balde, mopa, mopa)).is_empty()
+	_verificar_limites_fisicos(balde, mopa)

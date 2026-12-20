@@ -59,6 +59,11 @@ const ACELERACION_MAX_VAIVEN := 18.0
 const PASO_VAIVEN := 1.0 / 120.0
 const SALTO_REINICIO_VAIVEN := 0.5
 const TOLERANCIA_VAIVEN_FIBRAS := 0.0005
+const HOLGURA_SUELO_DEL_BALDE := 0.015
+const HOLGURA_SUELO_DEL_CONJUNTO := 0.035
+const MARGEN_COLISION_DEL_CONJUNTO := 0.008
+const RADIOS_DE_SEPARACION_DEL_BALDE: Array[float] = [0.04, 0.08, 0.14, 0.20, 0.28, 0.38]
+const PASOS_BISECCION_SEPARACION := 6
 
 static var _direcciones_de_evasion: Array[Vector3] = []
 
@@ -91,6 +96,7 @@ var _resguardado := false
 var _tiene_pose_en_mano := false
 var _pose_en_camara := Vector3.ZERO
 var _util_guardado: ObjetoAgarrable
+var _formas_propias: Array[CollisionShape3D] = []
 var _formas_guardadas: Array[CollisionShape3D] = []
 var _rids_guardados: Array[RID] = []
 var _fibras_guardadas: FibrasDeLaMopa
@@ -117,14 +123,16 @@ func empujar(desplazamiento: Vector3) -> void:
 	if _contenedor != null and is_instance_valid(_contenedor):
 		_contenedor.call("empujar", desplazamiento)
 		return
-	_correrse(
-		desplazamiento,
-		(
-			ReglasDeLosObjetos.ARRASTRE_DE_LA_CAJA
-			if datos.se_apoya_derecho
-			else ReglasDeLosObjetos.ARRASTRE_DE_LO_SUELTO
-		)
+	var arrastre := (
+		ReglasDeLosObjetos.ARRASTRE_DE_LA_CAJA
+		if datos.se_apoya_derecho
+		else ReglasDeLosObjetos.ARRASTRE_DE_LO_SUELTO
 	)
+	if _util_guardado != null and not freeze and is_inside_tree():
+		var paso_h := Vector3(desplazamiento.x, 0.0, desplazamiento.z) * arrastre
+		var acotado := _acotar_paso_del_contenido(global_transform, paso_h)
+		desplazamiento = Vector3(acotado.x / arrastre, desplazamiento.y, acotado.z / arrastre)
+	_correrse(desplazamiento, arrastre)
 
 
 func volver_a_su_lugar() -> void:
@@ -172,6 +180,8 @@ func guardar_util(util: ObjetoAgarrable) -> bool:
 	_actualizar_mallas_conjunto()
 	_lado_de_la_mopa = _elegir_lado_de_la_mopa()
 	_reiniciar_vaiven()
+	if is_inside_tree() and not _esta_en_mano():
+		_acomodar_conjunto_en_el_piso()
 	_fibras_sincronizadas = false
 	_sincronizar_interpolacion_del_util()
 	set_notify_transform(true)
@@ -279,18 +289,376 @@ func _elegir_lado_de_la_mopa() -> float:
 	return -1.0
 
 
-func _base_de_la_mopa_en_balde() -> Vector3:
+func _base_de_la_mopa_en_balde(lado: float = _lado_de_la_mopa) -> Vector3:
 	return Vector3(
 		BASE_DE_LA_MOPA_EN_BALDE.x,
 		BASE_DE_LA_MOPA_EN_BALDE.y,
-		absf(BASE_DE_LA_MOPA_EN_BALDE.z) * _lado_de_la_mopa
+		absf(BASE_DE_LA_MOPA_EN_BALDE.z) * lado
 	)
 
 
-func _pose_de_la_mopa(vaiven: Vector2 = _vaiven) -> Transform3D:
-	var inclinacion := absf(INCLINACION_REPOSO_X) * _lado_de_la_mopa
+func _pose_de_la_mopa(vaiven: Vector2 = _vaiven, lado: float = _lado_de_la_mopa) -> Transform3D:
+	var inclinacion := absf(INCLINACION_REPOSO_X) * lado
 	var giro := Basis(Vector3.BACK, vaiven.y) * Basis(Vector3.RIGHT, inclinacion + vaiven.x)
-	return Transform3D(giro, _base_de_la_mopa_en_balde() - giro * BASE_DE_LA_MOPA_EN_MOPA)
+	return Transform3D(giro, _base_de_la_mopa_en_balde(lado) - giro * BASE_DE_LA_MOPA_EN_MOPA)
+
+
+func _excluidos_del_conjunto() -> Array[RID]:
+	var excluidos: Array[RID] = [get_rid()]
+	if _util_guardado != null:
+		excluidos.append(_util_guardado.get_rid())
+	var obs: Variant = malla.get("observador") if malla != null and "observador" in malla else null
+	if obs is CollisionObject3D and is_instance_valid(obs):
+		excluidos.append((obs as CollisionObject3D).get_rid())
+	elif _fibras_guardadas != null and is_instance_valid(_fibras_guardadas.observador):
+		excluidos.append(_fibras_guardadas.observador.get_rid())
+	return excluidos
+
+
+func _mascara_de_solidos() -> int:
+	return collision_mask if collision_mask != 0 else _mascara_de_origen
+
+
+func _consulta_de_forma_en(
+	forma: CollisionShape3D,
+	transform_mundial: Transform3D,
+	excluidos: Array[RID],
+	margen: float = MARGEN_COLISION_DEL_CONJUNTO,
+	holgura_suelo: float = HOLGURA_SUELO_DEL_CONJUNTO
+) -> PhysicsShapeQueryParameters3D:
+	var consulta := PhysicsShapeQueryParameters3D.new()
+	consulta.shape = forma.shape
+	consulta.transform = transform_mundial
+	consulta.transform.origin += Vector3.UP * holgura_suelo
+	consulta.margin = margen
+	consulta.collision_mask = _mascara_de_solidos()
+	consulta.exclude = excluidos
+	return consulta
+
+
+func _contenido_libre_en(
+	transform_balde: Transform3D,
+	lado: float,
+	vaiven: Vector2,
+	incluir_balde: bool = false,
+	espacio: PhysicsDirectSpaceState3D = null
+) -> bool:
+	if _util_guardado == null or not is_inside_tree():
+		return true
+	var mundo := espacio if espacio != null else get_world_3d().direct_space_state
+	var excluidos := _excluidos_del_conjunto()
+	if incluir_balde:
+		for forma: CollisionShape3D in _formas_propias:
+			var consulta := _consulta_de_forma_en(
+				forma,
+				transform_balde * forma.transform,
+				excluidos,
+				MARGEN_COLISION_DEL_CONJUNTO,
+				HOLGURA_SUELO_DEL_BALDE
+			)
+			if not mundo.intersect_shape(consulta, 1).is_empty():
+				return false
+	var pose_mopa := transform_balde * _pose_de_la_mopa(vaiven, lado)
+	for forma: CollisionShape3D in _formas_guardadas:
+		var consulta := _consulta_de_forma_en(forma, pose_mopa * forma.transform, excluidos)
+		if not mundo.intersect_shape(consulta, 1).is_empty():
+			return false
+	return true
+
+
+func _poses_libres_en(
+	transform_balde: Transform3D, vaiven: Vector2, espacio: PhysicsDirectSpaceState3D = null
+) -> bool:
+	if not _contenido_libre_en(transform_balde, _lado_de_la_mopa, Vector2.ZERO, false, espacio):
+		return false
+	if vaiven.is_zero_approx():
+		return true
+	return _contenido_libre_en(transform_balde, _lado_de_la_mopa, vaiven, false, espacio)
+
+
+func _fraccion_libre_del_contenido(
+	espacio: PhysicsDirectSpaceState3D,
+	pose_mopa: Transform3D,
+	movimiento: Vector3,
+	excluidos: Array[RID]
+) -> float:
+	var segura := 1.0
+	for forma: CollisionShape3D in _formas_guardadas:
+		var consulta := _consulta_de_forma_en(forma, pose_mopa * forma.transform, excluidos)
+		consulta.motion = movimiento
+		var res := espacio.cast_motion(consulta)
+		segura = minf(segura, res[0])
+		if segura <= 0.0:
+			return 0.0
+	return segura
+
+
+func _fraccion_libre_del_paso(
+	espacio: PhysicsDirectSpaceState3D,
+	transform_balde: Transform3D,
+	movimiento: Vector3,
+	vaiven: Vector2,
+	excluidos: Array[RID]
+) -> float:
+	var segura := _fraccion_libre_del_contenido(
+		espacio,
+		transform_balde * _pose_de_la_mopa(Vector2.ZERO, _lado_de_la_mopa),
+		movimiento,
+		excluidos
+	)
+	if segura > 0.0 and not vaiven.is_zero_approx():
+		segura = minf(
+			segura,
+			_fraccion_libre_del_contenido(
+				espacio,
+				transform_balde * _pose_de_la_mopa(vaiven, _lado_de_la_mopa),
+				movimiento,
+				excluidos
+			)
+		)
+	if segura <= 0.0:
+		return 0.0
+	var destino := Transform3D(transform_balde.basis, transform_balde.origin + movimiento * segura)
+	if _poses_libres_en(destino, vaiven, espacio):
+		return segura
+	if not _poses_libres_en(transform_balde, vaiven, espacio):
+		return 0.0
+	var lo := 0.0
+	var hi := segura
+	for _i in PASOS_BISECCION_SEPARACION:
+		var medio := (lo + hi) * 0.5
+		var prueba := Transform3D(
+			transform_balde.basis, transform_balde.origin + movimiento * medio
+		)
+		if _poses_libres_en(prueba, vaiven, espacio):
+			lo = medio
+		else:
+			hi = medio
+	return lo
+
+
+func _deslizar_contra_solido(
+	espacio: PhysicsDirectSpaceState3D,
+	transform_balde: Transform3D,
+	movimiento: Vector3,
+	vaiven: Vector2,
+	excluidos: Array[RID]
+) -> Vector3:
+	var resultado := movimiento
+	var sonda := movimiento.normalized() * 0.02
+	var poses: Array[Transform3D] = [
+		transform_balde * _pose_de_la_mopa(Vector2.ZERO, _lado_de_la_mopa)
+	]
+	if not vaiven.is_zero_approx():
+		poses.append(transform_balde * _pose_de_la_mopa(vaiven, _lado_de_la_mopa))
+	for pose_mopa: Transform3D in poses:
+		for forma: CollisionShape3D in _formas_guardadas:
+			var consulta := _consulta_de_forma_en(forma, pose_mopa * forma.transform, excluidos)
+			consulta.transform.origin += sonda
+			var info := espacio.get_rest_info(consulta)
+			if info.is_empty():
+				continue
+			var normal: Vector3 = info.get("normal", Vector3.ZERO)
+			normal.y = 0.0
+			if normal.length_squared() < 0.01:
+				continue
+			normal = normal.normalized()
+			var hacia_pared := resultado.dot(normal)
+			if hacia_pared < 0.0:
+				resultado -= normal * hacia_pared
+	resultado.y = 0.0
+	return resultado
+
+
+func _paso_desde_bloqueo(
+	mundo: PhysicsDirectSpaceState3D,
+	transform_balde: Transform3D,
+	paso_h: Vector3,
+	vaiven: Vector2,
+	excluidos: Array[RID]
+) -> Vector3:
+	var destino := Transform3D(transform_balde.basis, transform_balde.origin + paso_h)
+	if _poses_libres_en(destino, vaiven, mundo):
+		return paso_h
+	var deslize := _deslizar_contra_solido(mundo, transform_balde, paso_h, vaiven, excluidos)
+	if deslize.length_squared() <= 1e-10:
+		return Vector3.ZERO
+	var destino_deslize := Transform3D(transform_balde.basis, transform_balde.origin + deslize)
+	if _poses_libres_en(destino_deslize, vaiven, mundo):
+		return deslize
+	return deslize * _fraccion_libre_del_paso(mundo, transform_balde, deslize, vaiven, excluidos)
+
+
+func _acotar_paso_del_contenido(
+	transform_balde: Transform3D,
+	paso_h: Vector3,
+	vaiven: Vector2 = _vaiven,
+	espacio: PhysicsDirectSpaceState3D = null
+) -> Vector3:
+	paso_h.y = 0.0
+	if (
+		_util_guardado == null
+		or _formas_guardadas.is_empty()
+		or not is_inside_tree()
+		or paso_h.length_squared() < 1e-10
+	):
+		return paso_h
+	var mundo := espacio if espacio != null else get_world_3d().direct_space_state
+	var excluidos := _excluidos_del_conjunto()
+	var fraccion := _fraccion_libre_del_paso(mundo, transform_balde, paso_h, vaiven, excluidos)
+	if fraccion >= 0.999:
+		return paso_h
+	if fraccion <= 0.001:
+		return _paso_desde_bloqueo(mundo, transform_balde, paso_h, vaiven, excluidos)
+	var avance := paso_h * fraccion
+	var restante := paso_h - avance
+	var en_contacto := Transform3D(transform_balde.basis, transform_balde.origin + avance)
+	var deslize := _deslizar_contra_solido(mundo, en_contacto, restante, vaiven, excluidos)
+	if deslize.length_squared() > 1e-10:
+		avance += (
+			deslize * _fraccion_libre_del_paso(mundo, en_contacto, deslize, vaiven, excluidos)
+		)
+	return avance
+
+
+func _acotar_vaiven_contra_solidos() -> void:
+	if _contenido_libre_en(global_transform, _lado_de_la_mopa, _vaiven):
+		return
+	var libre := _vaiven_previo
+	if not _contenido_libre_en(global_transform, _lado_de_la_mopa, libre):
+		libre = Vector2.ZERO
+		if not _contenido_libre_en(global_transform, _lado_de_la_mopa, libre):
+			_vaiven = Vector2.ZERO
+			_vel_vaiven = Vector2.ZERO
+			return
+	var bloqueado := _vaiven
+	for _i in PASOS_BISECCION:
+		var medio := (libre + bloqueado) * 0.5
+		if _contenido_libre_en(global_transform, _lado_de_la_mopa, medio):
+			libre = medio
+		else:
+			bloqueado = medio
+	_vaiven = libre
+	_vel_vaiven = Vector2.ZERO
+
+
+func _acomodar_conjunto_en_el_piso() -> void:
+	var espacio := get_world_3d().direct_space_state
+	var lado_preferido := _lado_de_la_mopa
+	if _contenido_libre_en(global_transform, lado_preferido, Vector2.ZERO, false, espacio):
+		return
+	var lado_opuesto := -lado_preferido
+	if _contenido_libre_en(global_transform, lado_opuesto, Vector2.ZERO, false, espacio):
+		_lado_de_la_mopa = lado_opuesto
+		_alinear_manija_al_contenido()
+		return
+	var direcciones := _direcciones_de_separacion(espacio, lado_preferido)
+	for radio: float in RADIOS_DE_SEPARACION_DEL_BALDE:
+		var mejor_dist_sq := INF
+		var mejor_pos := global_position
+		var mejor_lado := lado_preferido
+		for lado: float in [lado_preferido, lado_opuesto]:
+			for dir: Vector3 in direcciones:
+				var destino := global_position + dir * radio
+				if not _balde_y_contenido_caben_en(espacio, destino, lado):
+					continue
+				var borde := _biseccionar_separacion(espacio, dir, radio, lado)
+				var dist_sq := borde.distance_squared_to(global_position)
+				if dist_sq < mejor_dist_sq:
+					mejor_dist_sq = dist_sq
+					mejor_pos = borde
+					mejor_lado = lado
+		if mejor_dist_sq < INF:
+			global_position = mejor_pos
+			linear_velocity = Vector3.ZERO
+			angular_velocity = Vector3.ZERO
+			PhysicsServer3D.body_set_state(
+				get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, global_transform
+			)
+			PhysicsServer3D.body_set_state(
+				get_rid(), PhysicsServer3D.BODY_STATE_LINEAR_VELOCITY, Vector3.ZERO
+			)
+			PhysicsServer3D.body_set_state(
+				get_rid(), PhysicsServer3D.BODY_STATE_ANGULAR_VELOCITY, Vector3.ZERO
+			)
+			_lado_de_la_mopa = mejor_lado
+			_alinear_manija_al_contenido()
+			reset_physics_interpolation()
+			return
+
+
+func _direcciones_de_separacion(espacio: PhysicsDirectSpaceState3D, lado: float) -> Array[Vector3]:
+	var direcciones: Array[Vector3] = []
+	var excluidos := _excluidos_del_conjunto()
+	for signo: float in [lado, -lado]:
+		var pose_mopa := global_transform * _pose_de_la_mopa(Vector2.ZERO, signo)
+		for forma: CollisionShape3D in _formas_guardadas:
+			var consulta := _consulta_de_forma_en(forma, pose_mopa * forma.transform, excluidos)
+			var info := espacio.get_rest_info(consulta)
+			if info.is_empty():
+				continue
+			var normal: Vector3 = info.get("normal", Vector3.ZERO)
+			normal.y = 0.0
+			if normal.length_squared() > 0.01:
+				direcciones.append(normal.normalized())
+	var frente := Vector3(global_basis.z.x, 0.0, global_basis.z.z)
+	if frente.length_squared() < 0.0001:
+		frente = Vector3.BACK
+	frente = frente.normalized()
+	for paso: int in 16:
+		direcciones.append(frente.rotated(Vector3.UP, paso * TAU / 16.0))
+	return direcciones
+
+
+func _balde_y_contenido_caben_en(
+	espacio: PhysicsDirectSpaceState3D, destino: Vector3, lado: float
+) -> bool:
+	var excluidos := _excluidos_del_conjunto()
+	var rayo_paso := PhysicsRayQueryParameters3D.create(
+		global_position, destino, _mascara_de_solidos(), excluidos
+	)
+	if not espacio.intersect_ray(rayo_paso).is_empty():
+		return false
+	var rayo_suelo := PhysicsRayQueryParameters3D.create(
+		destino, destino + Vector3.DOWN * 0.22, _mascara_de_solidos(), excluidos
+	)
+	var suelo := espacio.intersect_ray(rayo_suelo)
+	if suelo.is_empty() or (suelo["normal"] as Vector3).y < 0.7:
+		return false
+	return _contenido_libre_en(
+		Transform3D(global_basis, destino), lado, Vector2.ZERO, true, espacio
+	)
+
+
+func _biseccionar_separacion(
+	espacio: PhysicsDirectSpaceState3D, dir: Vector3, radio_libre: float, lado: float
+) -> Vector3:
+	var lo := 0.0
+	var hi := radio_libre
+	for _i in PASOS_BISECCION_SEPARACION:
+		var medio := (lo + hi) * 0.5
+		if _balde_y_contenido_caben_en(espacio, global_position + dir * medio, lado):
+			hi = medio
+		else:
+			lo = medio
+	return global_position + dir * hi
+
+
+func _alinear_manija_al_contenido() -> void:
+	if malla == null or not ("_reposo" in malla) or _util_guardado == null:
+		return
+	var reposo := float(malla.get("REPOSO"))
+	var objetivo := -_lado_de_la_mopa * reposo
+	if is_equal_approx(float(malla.get("_reposo")), objetivo):
+		return
+	malla.set("_reposo", objetivo)
+	if not _esta_en_mano():
+		malla.set("_desde", objetivo)
+		malla.set("_hasta", objetivo)
+		malla.set("_angulo", objetivo)
+		malla.set("_tiempo", float(malla.get("DURACION")))
+		if malla.has_method("_pintar"):
+			malla.call("_pintar")
 
 
 func _reiniciar_vaiven() -> void:
@@ -712,6 +1080,10 @@ func _ready() -> void:
 		sonoridad_vigente = EntradaSonora.sonoridad_del_balde(false)
 	malla.mesh = malla_del_modelo(nodo_del_modelo)
 	_actualizar_mallas_conjunto()
+	_formas_propias.clear()
+	for forma: CollisionShape3D in find_children("*", "CollisionShape3D", false, false):
+		if not forma.disabled and forma.shape != null:
+			_formas_propias.append(forma)
 	if datos.id == ReglasDeLaLimpieza.ID_DE_LA_MOPA:
 		# Un volumen rígido no acompaña la cabeza al apoyarse. La humedad ya tiñe las fibras;
 		# conservar este nodo como anclaje mantiene la mojada, el goteo y el color de la carga.
@@ -744,6 +1116,22 @@ func _integrate_forces(estado: PhysicsDirectBodyState3D) -> void:
 	super(estado)
 	if _util_guardado == null or not is_inside_tree() or not _util_guardado.is_inside_tree():
 		return
+	if not freeze and estado.step > 0.0:
+		var espacio := estado.get_space_state()
+		var vel_h := Vector3(estado.linear_velocity.x, 0.0, estado.linear_velocity.z)
+		if vel_h.length_squared() > 1e-6:
+			var paso := vel_h * estado.step
+			var acotado := _acotar_paso_del_contenido(estado.transform, paso, _vaiven, espacio)
+			if not acotado.is_equal_approx(paso):
+				estado.linear_velocity.x = acotado.x / estado.step
+				estado.linear_velocity.z = acotado.z / estado.step
+		if absf(estado.angular_velocity.y) > 0.001:
+			var siguiente := Transform3D(
+				estado.transform.basis.rotated(Vector3.UP, estado.angular_velocity.y * estado.step),
+				estado.transform.origin
+			)
+			if not _poses_libres_en(siguiente, _vaiven, espacio):
+				estado.angular_velocity.y = 0.0
 	var destino := estado.transform * _pose_de_la_mopa(_vaiven)
 	if not _util_guardado.global_transform.is_equal_approx(destino):
 		PhysicsServer3D.body_set_state(
@@ -767,6 +1155,8 @@ func _physics_process(delta: float) -> void:
 		return
 	_vaiven_previo = _vaiven
 	_avanzar_vaiven(delta)
+	if not _esta_en_mano() and not _vaiven.is_equal_approx(_vaiven_previo):
+		_acotar_vaiven_contra_solidos()
 	_sincronizar_transform_del_util()
 	_sincronizar_fibras_del_util()
 
