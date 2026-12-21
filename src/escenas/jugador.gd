@@ -667,8 +667,15 @@ func _util_cabe_todo(cuerpo: RigidBody3D) -> bool:
 	return (
 		cuerpo.has_method("cabe_delante_de_la_camara")
 		and cuerpo.call("cabe_delante_de_la_camara", _camara)
+		and _util_en_alcance_en_camara(cuerpo)
 		and _cabe_el_util(cuerpo)
 	)
+
+
+func _util_en_alcance_en_camara(cuerpo: RigidBody3D) -> bool:
+	if not cuerpo.has_method("esta_al_alcance"):
+		return true
+	return bool(cuerpo.call("esta_al_alcance", _camara))
 
 
 func _base_vertical_de_camara(cuerpo: RigidBody3D) -> Basis:
@@ -690,6 +697,13 @@ func _resguardar_pose_valida_del_util(cuerpo: RigidBody3D) -> bool:
 			_guardar_pose_valida_del_util(cuerpo)
 			return true
 	if _retroceder_util_valido(cuerpo):
+		_guardar_pose_valida_del_util(cuerpo)
+		return true
+	if (
+		cuerpo.has_method("resguardar_en_mano")
+		and cuerpo.call("resguardar_en_mano", _camara, _cabe_el_util, -1.0)
+		and _util_cabe_todo(cuerpo)
+	):
 		_guardar_pose_valida_del_util(cuerpo)
 		return true
 	return false
@@ -1388,7 +1402,13 @@ func _mover_y_probar_util(cuerpo: RigidBody3D, pos: Vector3, yaw: float) -> bool
 	_giro.rotation.y = yaw
 	if (
 		_caja_libre_en_vista_actual()
-		and _retroceder_util_valido(cuerpo)
+		and (
+			_retroceder_util_valido(cuerpo)
+			or (
+				cuerpo.has_method("resguardar_en_mano")
+				and cuerpo.call("resguardar_en_mano", _camara, _cabe_el_util, -1.0)
+			)
+		)
 		and _util_cabe_todo(cuerpo)
 	):
 		_ajustar_caja_en_vista_actual()
@@ -1852,6 +1872,7 @@ func _resolver_ubicacion_de_la_caja() -> Array:
 	# Barre acá y no lee el brazo: su barrido es de antes de `move_and_slide()`, y con ese largo la
 	# forma quedaba adentro de la pared y rebotaba el cuerpo.
 	var brazo := _brazo_de_la_caja
+	var largo_max := 0.0 if _tiene_util_vertical_en_mano() else brazo.spring_length
 	var espacio := get_world_3d().direct_space_state
 	var eje := brazo.global_basis.z
 	var barrido := PhysicsShapeQueryParameters3D.new()
@@ -1861,18 +1882,21 @@ func _resolver_ubicacion_de_la_caja() -> Array:
 	barrido.exclude = _excluidos
 	barrido.motion = Vector3.ZERO
 	if espacio.intersect_shape(barrido, 1).is_empty():
-		barrido.motion = eje * brazo.spring_length
-		return [brazo.spring_length * espacio.cast_motion(barrido)[0], Vector3.ZERO, true]
-	var tope := minf(MARGEN_ESQUINA_DE_LA_CAJA, brazo.spring_length)
-	for paso in range(1, PASOS_DE_LA_CAJA + 1):
-		var inicio := tope * paso / PASOS_DE_LA_CAJA
-		barrido.transform.origin = brazo.global_position + eje * inicio
-		barrido.motion = Vector3.ZERO
-		if not espacio.intersect_shape(barrido, 1).is_empty():
-			continue
-		var restante := brazo.spring_length - inicio
-		barrido.motion = eje * restante
-		return [inicio + restante * espacio.cast_motion(barrido)[0], Vector3.ZERO, true]
+		if largo_max <= 0.0:
+			return [0.0, Vector3.ZERO, true]
+		barrido.motion = eje * largo_max
+		return [largo_max * espacio.cast_motion(barrido)[0], Vector3.ZERO, true]
+	if largo_max > 0.0:
+		var tope := minf(MARGEN_ESQUINA_DE_LA_CAJA, largo_max)
+		for paso in range(1, PASOS_DE_LA_CAJA + 1):
+			var inicio := tope * paso / PASOS_DE_LA_CAJA
+			barrido.transform.origin = brazo.global_position + eje * inicio
+			barrido.motion = Vector3.ZERO
+			if not espacio.intersect_shape(barrido, 1).is_empty():
+				continue
+			var restante := largo_max - inicio
+			barrido.motion = eje * restante
+			return [inicio + restante * espacio.cast_motion(barrido)[0], Vector3.ZERO, true]
 	return _separar_caja_de_la_pared(barrido, espacio)
 
 

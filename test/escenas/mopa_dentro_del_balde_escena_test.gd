@@ -512,7 +512,7 @@ func test_giro_retraccion_y_apoyo_respetan_el_mango_bajo_obstaculo() -> void:
 	await get_tree().physics_frame
 	assert_bool(jugador.call("_cabe_el_util", balde)).is_false()
 	# Con base vertical y la mirada abajo, el mango se acerca más al near que el balde solo.
-	camara.rotation.x = -0.45
+	camara.rotation.x = -0.65
 	camara.force_update_transform()
 	var vertical: Basis = balde.call("_base_vertical", camara)
 	var d_con_mopa := float(balde.call("distancia_minima_de_camara", camara, vertical))
