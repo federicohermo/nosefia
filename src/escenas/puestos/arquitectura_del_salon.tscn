@@ -11,7 +11,6 @@
 
 [ext_resource type="Texture2D" path="res://assets/models/via_marca.svg" id="marca"]
 [ext_resource type="Texture2D" path="res://assets/models/via_sierras.svg" id="sierras"]
-[ext_resource type="Texture2D" path="res://assets/models/respaldo_gondola.png" id="respaldo_gondola"]
 
 [sub_resource type="FontVariation" id="Senales"]
 variation_embolden = 0.62
@@ -58,13 +57,6 @@ roughness = 0.65
 cull_mode = 2
 albedo_color = Color(0.91, 0.965, 1, 1)
 roughness = 0.65
-
-[sub_resource type="StandardMaterial3D" id="ChapaGondola"]
-cull_mode = 2
-albedo_texture = ExtResource("respaldo_gondola")
-uv1_scale = Vector3(36, 4, 1)
-metallic = 0.22
-roughness = 0.56
 
 [sub_resource type="StandardMaterial3D" id="AstillaPiso"]
 transparency = 1
@@ -685,41 +677,6 @@ pixel_size = 0.0031
 modulate = Color(0.96, 0.99, 1, 1)
 shaded = true
 gi_mode = 2
-
-[node name="Respaldo" type="MeshInstance3D" parent="Gondolas"]
-position = Vector3(7.814, 1.946, -3.213)
-scale = Vector3(0.02, 0.174, 5.58)
-gi_mode = 2
-mesh = SubResource("Caja")
-material_override = SubResource("ChapaGondola")
-
-[node name="ParanteNorte" type="MeshInstance3D" parent="Gondolas"]
-position = Vector3(7.829, 1.946, -5.996)
-scale = Vector3(0.048, 0.174, 0.024)
-gi_mode = 2
-mesh = SubResource("Caja")
-material_override = SubResource("Hierro")
-
-[node name="ParanteCentro1" type="MeshInstance3D" parent="Gondolas"]
-position = Vector3(7.826, 1.946, -4.92)
-scale = Vector3(0.042, 0.174, 0.024)
-gi_mode = 2
-mesh = SubResource("Caja")
-material_override = SubResource("Hierro")
-
-[node name="ParanteCentro2" type="MeshInstance3D" parent="Gondolas"]
-position = Vector3(7.826, 1.946, -2.74)
-scale = Vector3(0.042, 0.174, 0.024)
-gi_mode = 2
-mesh = SubResource("Caja")
-material_override = SubResource("Hierro")
-
-[node name="ParanteSur" type="MeshInstance3D" parent="Gondolas"]
-position = Vector3(7.829, 1.946, -0.43)
-scale = Vector3(0.048, 0.174, 0.024)
-gi_mode = 2
-mesh = SubResource("Caja")
-material_override = SubResource("Hierro")
 
 [node name="Deposito" type="Node3D" parent="."]
 position = Vector3(0, 0, 0)
