@@ -84,6 +84,18 @@ var _separacion_de_las_filas: int = 0
 var _separacion_de_la_fila: int = 0
 var _columnas: int = 1
 var _aviso_de_carga: AvisoDeCargaDeEntrada
+var _contenido_oculto_por_carga := false
+
+
+func _enter_tree() -> void:
+	DetectorDeModoDeEntrada.suscribir_carga(_al_cambiar_la_carga)
+	if _desplazador != null:
+		_sincronizar_vista_de_carga(DetectorDeModoDeEntrada.cargando())
+
+
+func _exit_tree() -> void:
+	DetectorDeModoDeEntrada.desuscribir_carga(_al_cambiar_la_carga)
+	_restaurar_vista_de_carga()
 
 
 func _ready() -> void:
@@ -109,6 +121,8 @@ func _ready() -> void:
 	_ajustar_al_viewport()
 	_aviso_de_carga = AvisoDeCargaDeEntrada.new()
 	add_child(_aviso_de_carga)
+	visibility_changed.connect(_al_cambiar_visibilidad)
+	_sincronizar_vista_de_carga(DetectorDeModoDeEntrada.cargando())
 
 
 ## Los valores que muestra al abrirse. Quien la abre los leyó del disco.
@@ -120,10 +134,14 @@ func preparar(preferencias: Preferencias) -> void:
 
 func abrir() -> void:
 	_pintar()
+	_restaurar_vista_de_carga()
 	visible = true
 	_lugar_de_la_lista = 0
 	_desplazador.scroll_vertical = 0
-	_primer_boton.grab_focus(true)
+	if DetectorDeModoDeEntrada.cargando():
+		_sincronizar_vista_de_carga(true)
+	else:
+		_primer_boton.grab_focus(true)
 
 
 ## Con los controles abiertos, cierra ésos y vuelve acá: Esc y la pausa dan un paso atrás.
@@ -134,6 +152,7 @@ func cerrar() -> void:
 		_controles.retroceder()
 		return
 	visible = false
+	_restaurar_vista_de_carga()
 	preferencias_confirmadas.emit(_preferencias.copia())
 	cerrada.emit()
 
@@ -265,11 +284,14 @@ func _abrir_los_controles() -> void:
 	_marco.hide()
 	_controles.layer = layer + 1
 	_controles.abrir(_con_el_joystick)
+	_sincronizar_vista_de_carga(DetectorDeModoDeEntrada.cargando())
 
 
 func _al_cerrar_los_controles() -> void:
 	_marco.show()
-	_ajustar_controles.grab_focus(true)
+	_sincronizar_vista_de_carga(DetectorDeModoDeEntrada.cargando())
+	if not _contenido_oculto_por_carga:
+		_ajustar_controles.grab_focus(true)
 
 
 func _al_cambiar_los_controles(asignacion: AsignacionDeControles) -> void:
@@ -344,7 +366,45 @@ func _pintar() -> void:
 	_modo_de_entrada.text = MODOS_DE_ENTRADA[_preferencias.modo_de_entrada()]
 
 
+func _al_cambiar_la_carga(activa: bool) -> void:
+	_sincronizar_vista_de_carga(activa)
+
+
+func _al_cambiar_visibilidad() -> void:
+	_sincronizar_vista_de_carga(DetectorDeModoDeEntrada.cargando())
+
+
+func _en_configuraciones() -> bool:
+	return visible and (_controles == null or not _controles.visible)
+
+
+func _sincronizar_vista_de_carga(activa: bool) -> void:
+	if activa and _en_configuraciones():
+		_contenido_oculto_por_carga = true
+		if _desplazador != null:
+			_desplazador.visible = false
+		if _volver != null:
+			_volver.disabled = true
+		if _aviso_de_carga != null and _desplazador != null:
+			_aviso_de_carga.configurar_fondo(true, _desplazador.get_global_rect())
+		return
+	_restaurar_vista_de_carga()
+
+
+func _restaurar_vista_de_carga() -> void:
+	_contenido_oculto_por_carga = false
+	if _desplazador != null:
+		_desplazador.visible = true
+	if _volver != null:
+		_volver.disabled = false
+	if _aviso_de_carga != null:
+		_aviso_de_carga.configurar_fondo(false)
+
+
 func _ajustar_al_viewport() -> void:
+	var oculto := _contenido_oculto_por_carga
+	if oculto:
+		_desplazador.visible = true
 	var disponible := get_viewport().get_visible_rect().size
 	var vertical := LienzoDelTelefono.con_diseno_tactil(disponible)
 	if _en_vertical and not vertical:
@@ -360,6 +420,10 @@ func _ajustar_al_viewport() -> void:
 	if vertical and not _en_vertical:
 		_volver_al_lugar()
 	_en_vertical = vertical
+	if oculto:
+		_desplazador.visible = false
+		if _aviso_de_carga != null:
+			_aviso_de_carga.configurar_fondo(true, _desplazador.get_global_rect())
 
 
 func _acomodar(disponible: Vector2, vertical: bool) -> void:
