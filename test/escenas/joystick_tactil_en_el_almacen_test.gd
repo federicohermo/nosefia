@@ -267,6 +267,41 @@ func test_nada_queda_apretado() -> void:  # AC-PLY-225
 		await _cuadros()
 
 
+func test_al_pausar_en_espera_de_carga_se_suelta_el_joystick() -> void:  # AC-PLY-225
+	await _abrir(M.AUTOMATICO)
+	var pausa: ControlDePausa = _almacen.get_node("Interfaz/ControlDePausa")
+	_dedo(0, _punto_de_la_mirada(), true)
+	_dedo(0, _punto_de_la_mirada(), false)
+	await _esperar_carga()
+	await _cuadros()
+	_mover_el_mouse()
+	await _esperar_carga()
+	await _cuadros()
+	assert_bool(DetectorDeModoDeEntrada.tactil_en_pantalla()).is_false()
+	var hasta := _subir(0, 1.0)
+	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_true()
+	assert_bool(DetectorDeModoDeEntrada.tactil_en_pantalla()).is_false()
+	assert_bool(DetectorDeModoDeEntrada.cargando()).is_true()
+	assert_bool(Input.is_action_pressed(ReglasDelJugador.ACCION_CORRER)).is_true()
+	pausa.pedir_esc()
+	await _cuadros()
+	assert_bool(get_tree().paused).is_true()
+	assert_bool(_nada_apretado()).is_true()
+	assert_bool(DetectorDeModoDeEntrada.tactil_en_pantalla()).is_false()
+	assert_bool(DetectorDeModoDeEntrada.cargando()).is_true()
+	pausa.pedir_esc()
+	await _cuadros()
+	assert_bool(get_tree().paused).is_false()
+	assert_bool(_nada_apretado()).is_true()
+	_arrastrar(0, hasta, _punto_de_la_mirada())
+	assert_bool(_nada_apretado()).is_true()
+	assert_bool(DetectorDeModoDeEntrada.tactil_en_pantalla()).is_false()
+	assert_bool(DetectorDeModoDeEntrada.cargando()).is_true()
+	_dedo(0, _punto_de_la_mirada(), false)
+	await _esperar_carga()
+	assert_bool(DetectorDeModoDeEntrada.cargando()).is_false()
+
+
 ## Un mouse de verdad: con un dedo apoyado, moverlo no deja el modo táctil, y hacer clic sí.
 func _hacer_clic() -> void:
 	var clic := InputEventMouseButton.new()
