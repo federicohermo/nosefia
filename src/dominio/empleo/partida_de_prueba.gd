@@ -16,6 +16,7 @@ const _COMPLETAS := "completas"
 const _LOGROS := "logros"
 const _JOYSTICK := "joystick"
 const _TACTIL := "tactil"
+const _DEBUG_ENTRADA := "debug_entrada"
 const _ZONA_SEGURA := "zona_segura"
 
 ## El área segura de un iPhone con isla, en puntos: arriba, abajo, izquierda y derecha.
@@ -46,6 +47,8 @@ var joystick := false
 var familia_del_joystick: int = SIN_FAMILIA
 ## Que el juego esté en modo táctil, para probarlo sin una pantalla táctil.
 var tactil := false
+## Que ENTRADA en Configuraciones y la pestaña TÁCTIL en Controles queden habilitadas en la web.
+var debug_entrada := false
 ## Vacío si no vino.
 var camino: String = ""
 ## Que la pantalla simule el área segura de un teléfono. `?zona_segura=iphone` toma la de un iPhone
@@ -80,6 +83,9 @@ static func desde_busqueda(busqueda: String) -> PartidaDePrueba:
 		reconocido = true
 	if parametros.get(_TACTIL, "") == "1":
 		prueba.tactil = true
+		reconocido = true
+	if parametros.get(_DEBUG_ENTRADA, "") == "1":
+		prueba.debug_entrada = true
 		reconocido = true
 	var del_joystick: String = parametros.get(_JOYSTICK, "")
 	if del_joystick == "1" or _FAMILIAS_DEL_JOYSTICK.has(del_joystick):

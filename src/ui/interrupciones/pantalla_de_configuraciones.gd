@@ -70,6 +70,8 @@ var _barras: Dictionary[Preferencias.Campo, HSlider] = {}
 var _primer_boton: Control
 var _ajustar_controles: Button
 var _modo_de_entrada: Label
+var _entrada_anterior: Button
+var _entrada_siguiente: Button
 var _con_el_joystick: bool = false
 var _en_vertical: bool = false
 var _en_apaisado: bool = false
@@ -220,14 +222,16 @@ func _fila_del_lenguaje() -> Container:
 	return _fila_con_flechas(TEXTO_DE_LENGUAJE, anterior, idioma, siguiente)
 
 
-## El texto del modo lo pone `_pintar`: cambia con las preferencias.
+## El texto del modo y si las flechas se habilitan lo pone `_pintar_la_entrada`.
 func _fila_de_la_entrada() -> Container:
-	var anterior := _boton(TEXTO_ANTERIOR)
-	var siguiente := _boton(TEXTO_SIGUIENTE)
-	anterior.pressed.connect(_cambiar_la_entrada.bind(-1))
-	siguiente.pressed.connect(_cambiar_la_entrada.bind(1))
+	_entrada_anterior = _boton(TEXTO_ANTERIOR)
+	_entrada_siguiente = _boton(TEXTO_SIGUIENTE)
+	_entrada_anterior.pressed.connect(_cambiar_la_entrada.bind(-1))
+	_entrada_siguiente.pressed.connect(_cambiar_la_entrada.bind(1))
 	_modo_de_entrada = Label.new()
-	return _fila_con_flechas(TEXTO_DE_ENTRADA, anterior, _modo_de_entrada, siguiente)
+	return _fila_con_flechas(
+		TEXTO_DE_ENTRADA, _entrada_anterior, _modo_de_entrada, _entrada_siguiente
+	)
 
 
 ## Un valor entre un < y un >, como las barras entre su − y su +.
@@ -317,6 +321,8 @@ func _restar(campo: Preferencias.Campo) -> void:
 
 
 func _cambiar_la_entrada(pasos: int) -> void:
+	if not DetectorDeModoDeEntrada.cambio_de_entrada_habilitado():
+		return
 	if DetectorDeModoDeEntrada.cargando():
 		return
 	var modo := ModoDeEntrada.siguiente(_preferencias.modo_de_entrada(), pasos)
@@ -341,7 +347,23 @@ func _avisar_si(cambio: bool) -> void:
 func _pintar() -> void:
 	for campo: Preferencias.Campo in _barras:
 		_barras[campo].set_value_no_signal(_preferencias.valor(campo))
-	_modo_de_entrada.text = MODOS_DE_ENTRADA[_preferencias.modo_de_entrada()]
+	_pintar_la_entrada()
+
+
+func _pintar_la_entrada() -> void:
+	var habilitado := DetectorDeModoDeEntrada.cambio_de_entrada_habilitado()
+	_entrada_anterior.disabled = not habilitado
+	_entrada_siguiente.disabled = not habilitado
+	var modo := (
+		_preferencias.modo_de_entrada()
+		if habilitado
+		else (
+			ModoDeEntrada.Modo.TACTIL
+			if DetectorDeModoDeEntrada.tactil_activo()
+			else ModoDeEntrada.Modo.TECLADO_Y_MOUSE
+		)
+	)
+	_modo_de_entrada.text = MODOS_DE_ENTRADA[modo]
 
 
 func _ajustar_al_viewport() -> void:
@@ -355,6 +377,7 @@ func _ajustar_al_viewport() -> void:
 	if _en_apaisado:
 		_columnas = _columnas_que_entran(disponible, vertical)
 		_repartir_la_lista()
+	_pintar_la_entrada()
 	_acomodar(disponible, vertical)
 	_centrar_el_bloque()
 	if vertical and not _en_vertical:

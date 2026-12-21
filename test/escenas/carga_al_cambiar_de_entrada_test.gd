@@ -18,6 +18,7 @@ func _armar(tamano: Vector2i = Vector2i(1280, 720)) -> Array:
 	get_window().size = tamano
 	var detector: DetectorDeModoDeEntrada = auto_free(DetectorDeModoDeEntrada.new())
 	add_child(detector)
+	detector.aplicar_la_prueba(PartidaDePrueba.desde_busqueda("?debug_entrada=1"))
 	var pantalla: PantallaDeConfiguraciones = auto_free(load(CONFIGURACIONES).instantiate())
 	add_child(pantalla)
 	var cambios_pref: Array[ModoDeEntrada.Modo] = []
