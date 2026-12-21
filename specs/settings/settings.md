@@ -448,7 +448,14 @@ movimiento o un clic de mouse NO DEBE apagar el modo táctil: el navegador entre
 arrastra también como movimiento de mouse. Lo que se escribe en un campo de texto NO DEBE apagar
 el modo táctil: en el teléfono sale del teclado en pantalla. Un cambio de modo DEBE valer en el momento
 (`BR-CFG-009`), sin reiniciar y sin soltar lo que se lleva en la mano. Qué hace un toque en modo
-táctil es de [`player-actions`](../player-actions/player-actions.md).
+táctil es de [`player-actions`](../player-actions/player-actions.md). CUANDO el modo táctil
+cambia —sea desde Configuraciones o de forma automática—, el sistema DEBE mostrar el aviso
+«CARGANDO LA NUEVA ENTRADA» con el estilo de carga existente al menos un cuadro antes de reacomodar
+las pantallas, y DEBE ocultarlo cuando el diseño nuevo ya está en pantalla. SI hay un dedo o un
+botón del mouse apoyado, ENTONCES el reacomodo DEBE esperar a que se suelte y el aviso DEBE seguir
+a la vista hasta que termine. MIENTRAS el aviso está a la vista, el sistema NO DEBE aceptar otro
+cambio de modo de entrada. Un cambio de preferencia que no cambia el modo táctil NO DEBE mostrar el
+aviso ni reacomodar las pantallas.
 
 ### BR-CFG-038 — El modo de entrada se guarda con las preferencias
 
@@ -1090,6 +1097,36 @@ columnas, entre dos y tres, en que entran con «Volver» abajo a la derecha, y n
 tres. DADO Configuraciones con el modo táctil en 568×320, donde las filas, medidas con el ancho de su
 celda, no entran en tres columnas, ENTONCES quedan en una columna, con el nombre de cada fila arriba
 de sus controles, y la lista no llega a «Volver».
+
+### AC-CFG-084 — El aviso precede al reacomodo *(verifica BR-CFG-037)*
+
+DADO el juego fuera del modo táctil CUANDO el modo táctil se activa desde Configuraciones o por el
+primer toque ENTONCES el aviso «CARGANDO LA NUEVA ENTRADA» está a la vista al menos un cuadro antes
+de que empiece el reacomodo de las pantallas. DADO el juego en modo táctil CUANDO un movimiento del
+mouse, un clic o una tecla después de un toque, o un cambio en Configuraciones, lo apaga ENTONCES
+pasa lo mismo. DADO la pantalla en vertical CUANDO el modo táctil cambia ENTONCES el aviso se
+muestra igual.
+
+### AC-CFG-085 — El aviso se oculta al terminar y no reinicia *(verifica BR-CFG-037)*
+
+DADO el aviso «CARGANDO LA NUEVA ENTRADA» a la vista durante un cambio de modo táctil CUANDO el
+reacomodo termina y el diseño nuevo queda en pantalla ENTONCES el aviso se oculta, la partida no se
+reinicia y lo que se lleva en la mano sigue agarrado.
+
+### AC-CFG-086 — Mientras carga no entra otro cambio ni se avisa sin cambio *(verifica BR-CFG-037)*
+
+DADO el aviso «CARGANDO LA NUEVA ENTRADA» a la vista CUANDO se aprieta < o > en la fila de entrada,
+o llega una entrada que cambiaría el modo táctil, ENTONCES el cambio no entra y el modo sigue siendo
+el de la carga en curso. DADO el juego en Automático sin toques previos —fuera del modo táctil—
+CUANDO la preferencia pasa a Teclado y mouse ENTONCES el modo táctil no cambia, no se muestra el
+aviso y las pantallas no se reacomodan.
+
+### AC-CFG-087 — Esperar a soltar o perder el foco mantiene el aviso *(verifica BR-CFG-037)*
+
+DADO un botón del mouse o un dedo apoyado CUANDO cambia el modo táctil ENTONCES el aviso se muestra
+y sigue a la vista mientras el reacomodo espera a que se suelte. DADO la carga en curso con un dedo
+o un botón apoyado CUANDO la ventana pierde el foco ENTONCES lo apoyado se olvida, el aviso sigue a
+la vista hasta que termina el reacomodo y luego se oculta.
 
 ## No objetivos
 
