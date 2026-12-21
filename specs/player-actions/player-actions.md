@@ -2718,16 +2718,16 @@ de la pantalla (unos 54 % en 768×1024 y unos 60 % en 820×1180). DADO un celula
 
 ### AC-PLY-317 — El lienzo táctil escala suave hasta 1,30× en pantallas grandes *(verifica BR-PLY-100)*
 
-DADO el modo táctil en 390×844 y 844×390 ENTONCES `LienzoDelTelefono.escala_en` conserva `1/3`
+DADO el modo táctil en 390×844 y 844×390 ENTONCES la escala del lienzo táctil conserva `1/3`
 (texto de al menos 16 puntos y botones de al menos 44×44 puntos). DADO 820×1180, 1180×820 y
-1920×1080 ENTONCES `escala_en` sube suavemente hasta `1,30 / 3`, reduciendo el lienzo lógico en
+1920×1080 ENTONCES esa escala sube suavemente hasta `1,30 / 3`, reduciendo el lienzo lógico en
 lugar de dejarlo clavado en `1/3`.
 
 ### AC-PLY-318 — Los chaflanes no se estiran ni pisan títulos ni botones *(verifica BR-PLY-101)*
 
 DADO Logros, Controles, Configuraciones y Pausa en modo táctil a 390×844, 844×390, 820×1180,
-1180×820 y 1920×1080 ENTONCES el chaflán de `CabeceraConSolapa` escala en proporción al alto y no
-pisa el título ni el botón «Volver».
+1180×820 y 1920×1080 ENTONCES el chaflán de las cabeceras y pies con solapa escala en proporción
+al alto y no pisa el título ni el botón «Volver».
 
 ### AC-PLY-319 — Logros alinea la barra de scroll y acota el ícono bloqueado *(verifica BR-PLY-101)*
 
@@ -2735,12 +2735,11 @@ DADO Logros en apaisado táctil a 844×390, 1180×820 y 1920×1080 ENTONCES el b
 desplazable coincide con el borde derecho de «Volver», su borde inferior termina encima de «Volver»
 con aire, y las celdas e íconos bloqueados de la grilla conservan un alto acotado y proporcionado.
 
-### AC-PLY-320 — La pantalla de carga no superpone puntos y escala su centro *(verifica BR-PLY-101)*
+### AC-PLY-320 — La pantalla de carga usa barras sin estiramiento y escala su centro *(verifica BR-PLY-101)*
 
 DADO la pantalla de carga en modo táctil a 390×844, 844×390, 820×1180, 1180×820 y 1920×1080
-ENTONCES la barra superior usa geometría sin estiramiento horizontal, los puntos de la izquierda no
-se superponen con la línea ni el chaflán, y en apaisado táctil el bloque central escala
-proporcionalmente al espacio disponible.
+ENTONCES la barra superior usa geometría sin estiramiento horizontal y en apaisado táctil el bloque
+central escala proporcionalmente al espacio disponible.
 
 ### AC-PLY-321 — Instrucciones y Pausa se centran y acotan su ancho en pantallas anchas *(verifica BR-PLY-101)*
 

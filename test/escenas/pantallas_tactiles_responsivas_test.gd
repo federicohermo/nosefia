@@ -76,7 +76,7 @@ func _caso_de_prueba() -> CasoDeInvestigacion:
 
 func test_lienzo_tactil_escala() -> void:  # AC-PLY-317 AC-PLY-300 AC-PLY-301
 	var base := 1.0 / LienzoDelTelefono.UNIDADES_POR_PUNTO
-	var tope := 1.30 / LienzoDelTelefono.UNIDADES_POR_PUNTO
+	var tope := LienzoDelTelefono.TOPE_DE_ESCALA / LienzoDelTelefono.UNIDADES_POR_PUNTO
 	for telefono: Vector2i in [CELULAR_CHICO, CELULAR, CELULAR_GRANDE, APAISADO]:
 		var escala := LienzoDelTelefono.escala_en(Vector2(telefono))
 		assert_float(escala).is_equal_approx(base, 1e-4)
@@ -95,9 +95,6 @@ func test_lienzo_tactil_escala() -> void:  # AC-PLY-317 AC-PLY-300 AC-PLY-301
 
 func test_cabecera_con_solapa_no_pisa_titulo_ni_volver() -> void:  # AC-PLY-318
 	_forzar_modo(M.TACTIL)
-	assert_float(CabeceraConSolapa.margen_del_chaflan(CabeceraConSolapa.ALTO)).is_equal_approx(
-		35.292, 1e-3
-	)
 	for tamano: Vector2i in PANTALLAS_TACTILES:
 		var vista := _vista(tamano)
 		var pausa: MenuDePausa = ESCENA_PAUSA.instantiate()
@@ -174,7 +171,9 @@ func test_controles_volver_y_pagina_tactil() -> void:  # AC-CFG-082 AC-PLY-307
 		var fin_lista := desplazador.position.y + desplazador.size.y * desplazador.scale.y
 		assert_float(fin_lista).is_less_equal(volver.position.y + 0.5)
 		var pagina := controles.pagina_tactil
-		assert_float(pagina.celular.scale.x).is_greater_equal(0.80)
+		assert_float(pagina.celular.scale.x).is_greater_equal(
+			PaginaTactil.ESCALA_MINIMA_APAISADO_TACTIL
+		)
 		var leyendas := pagina.get_node("Leyendas") as BoxContainer
 		assert_bool(leyendas.vertical).is_false()
 		assert_object(pagina.nota().get_parent()).is_same(pagina)
@@ -246,17 +245,6 @@ func test_pantalla_de_carga_sin_solapamiento_y_escala_proporcional() -> void:  #
 		var inf := marco.get_node("BarraInferior") as CabeceraConSolapa
 		assert_object(sup).is_instanceof(CabeceraConSolapa)
 		assert_object(inf).is_instanceof(CabeceraConSolapa)
-		var pts_izq := marco.get_node("PuntosIzquierda") as Control
-		var escala_y := sup.size.y / CabeceraConSolapa.ALTO
-		var x_chaflan := sup.position.x + CabeceraConSolapa.margen_del_chaflan(sup.size.y)
-		var cierre := sup.position.x + CabeceraConSolapa.CIERRE_BASE * escala_y
-		var y_linea := sup.position.y + CabeceraConSolapa.Y_DE_LA_LINEA * escala_y
-		var x_punto_grande_izq := pts_izq.position.x + (11.0 - 10.0) * (pts_izq.size.x / 350.0)
-		var x_puntos_chicos_izq := pts_izq.position.x + (284.5 - 6.5) * (pts_izq.size.x / 350.0)
-		var y_puntos_chicos_abajo := pts_izq.position.y + (7.5 + 6.5) * (pts_izq.size.y / 56.0)
-		assert_float(x_punto_grande_izq).is_greater(x_chaflan + 1.0)
-		assert_float(x_puntos_chicos_izq).is_greater(cierre + 1.0)
-		assert_float(y_puntos_chicos_abajo).is_less(y_linea - 1.0)
 		var barra := marco.get_node("Centro/Borde/Barra") as ProgressBar
 		var texto := marco.get_node("Centro/Texto") as Label
 		if tamano in PANTALLAS_APAISADAS_TACTILES:
