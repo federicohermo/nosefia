@@ -35,7 +35,7 @@ func _ready() -> void:
 	_fondo = ColorRect.new()
 	_fondo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_fondo.color = COLOR_DEL_FONDO
-	_fondo.mouse_filter = Control.MOUSE_FILTER_STOP
+	_fondo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fondo.theme = TEMA
 	add_child(_fondo)
 
@@ -78,6 +78,8 @@ func mostrar() -> void:
 	_tiempo_del_latido = 0.0
 	_clave_del_latido = []
 	_pantalla_anterior = Vector2.ZERO
+	if _fondo != null:
+		_fondo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_acomodar()
 	visible = true
 	set_process(true)
@@ -86,6 +88,8 @@ func mostrar() -> void:
 
 func ocultar() -> void:
 	visible = false
+	if _fondo != null:
+		_fondo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_process(false)
 
 
@@ -98,6 +102,8 @@ func _al_cambiar_la_carga(activa: bool) -> void:
 
 func _process(delta: float) -> void:
 	_tiempo_del_latido += delta
+	if _fondo != null and not DetectorDeModoDeEntrada.hay_entrada_apoyada():
+		_fondo.mouse_filter = Control.MOUSE_FILTER_STOP
 	var pantalla := get_viewport().get_visible_rect().size
 	if pantalla != _pantalla_anterior:
 		_acomodar()

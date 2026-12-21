@@ -48,6 +48,7 @@ func test_los_controles_existen_solo_en_modo_tactil() -> void:  # AC-PLY-219
 	assert_bool(referencia.visible).is_true()
 	_dedo(0, _punto_de_la_mirada(), true)
 	_dedo(0, _punto_de_la_mirada(), false)
+	await _esperar_carga()
 	await _enfocar(null)
 	for nombre: StringName in [ControlesTactiles.AGACHARSE, ControlesTactiles.SALIDA, &"Deslizar"]:
 		assert_bool(_control(nombre).is_visible_in_tree()).is_true()
@@ -167,6 +168,7 @@ func test_dos_dedos_con_la_copia_del_navegador() -> void:  # AC-PLY-260
 	await _abrir(M.AUTOMATICO)
 	_dedo(0, _punto_de_la_mirada(), true)
 	_dedo(0, _punto_de_la_mirada(), false)
+	await _esperar_carga()
 	await _cuadros()
 	var centro := _punto_del_joystick()
 	_dedo(0, centro, true)
@@ -188,6 +190,7 @@ func test_dos_dedos_con_la_copia_del_navegador() -> void:  # AC-PLY-260
 	for indice in 3:
 		_dedo(indice, mirada, false)
 	_mover_el_mouse()
+	await _esperar_carga()
 	await _cuadros()
 	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_false()
 
@@ -249,6 +252,7 @@ func test_nada_queda_apretado() -> void:  # AC-PLY-225
 	for corte: Array in cortes:
 		_dedo(0, _punto_de_la_mirada(), true)
 		_dedo(0, _punto_de_la_mirada(), false)
+		await _esperar_carga()
 		await _cuadros()
 		_subir(0, 1.0)
 		assert_bool(Input.is_action_pressed(ReglasDelJugador.ACCION_CORRER)).is_true()

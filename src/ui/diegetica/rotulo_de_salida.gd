@@ -14,7 +14,7 @@ static func poner_en(rotulo: Label) -> void:
 
 
 func _process(_delta: float) -> void:
-	var tactil := DetectorDeModoDeEntrada.tactil_activo()
+	var tactil := DetectorDeModoDeEntrada.tactil_en_pantalla()
 	if tactil != _tactil:
 		_tactil = tactil
 		_rotulo.visible = not tactil

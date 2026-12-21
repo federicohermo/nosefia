@@ -26,6 +26,8 @@ static var _debug_entrada := false
 static var _fijado_por_la_url := false
 static var _ultimo_fue_un_toque := false
 static var _cambiando := false
+static var _tactil_en_pantalla := false
+static var _hay_apoyado := false
 static var _oyentes_de_carga: Array[Callable] = []
 
 ## Si hay un mouse o un panel táctil de precisión. Un teléfono sin mouse no lo tiene: el navegador
@@ -37,7 +39,7 @@ var _avisado := false
 ## El navegador del teléfono entrega cada dedo que se mueve también como un movimiento del puntero,
 ## que no es la copia del motor: con un dedo apoyado, ese movimiento no prueba que haya un mouse.
 var _dedos_apoyados: Dictionary[int, bool] = {}
-var _mouse_apoyado := false
+var _botones_apoyados: Dictionary[int, bool] = {}
 var _reacomodo_pendiente := false
 var _fase: Fase = Fase.QUIETO
 var _cuadros_de_aviso := 0
@@ -70,6 +72,16 @@ static func soporta_toques() -> bool:
 	return hay == "1" or hay == "true"
 
 
+## El modo que rige el diseño en pantalla: durante la espera del aviso y de la liberación conserva
+## el diseño anterior para que ninguna pantalla se reacomode ni cambie el tema compartido antes.
+static func tactil_en_pantalla() -> bool:
+	return _tactil_en_pantalla if _cambiando else tactil_activo()
+
+
+static func hay_entrada_apoyada() -> bool:
+	return _hay_apoyado
+
+
 static func cargando() -> bool:
 	return _cambiando
 
@@ -90,6 +102,8 @@ static func olvidar() -> void:
 	_fijado_por_la_url = false
 	_ultimo_fue_un_toque = false
 	_cambiando = false
+	_tactil_en_pantalla = false
+	_hay_apoyado = false
 	_oyentes_de_carga.clear()
 
 
@@ -107,6 +121,7 @@ static func _notificar_carga(activa: bool) -> void:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_avisado = tactil_activo()
+	_tactil_en_pantalla = _avisado
 	set_process(false)
 	aplicar_la_prueba(PartidaDePrueba.desde_busqueda(ArranqueDePrueba.busqueda_de_la_pagina()))
 
@@ -117,10 +132,12 @@ func _enter_tree() -> void:
 
 func _exit_tree() -> void:
 	get_window().window_input.disconnect(atender)
+	_hay_apoyado = false
 	if _fase != Fase.QUIETO:
 		_fase = Fase.QUIETO
 		_reacomodo_pendiente = false
 		_cuadros_de_aviso = 0
+		_tactil_en_pantalla = tactil_activo()
 		_notificar_carga(false)
 
 
@@ -149,7 +166,8 @@ func aplicar_la_prueba(prueba: PartidaDePrueba) -> void:
 func _notification(que: int) -> void:
 	if que in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
 		_dedos_apoyados.clear()
-		_mouse_apoyado = false
+		_botones_apoyados.clear()
+		_hay_apoyado = false
 
 
 func atender(evento: InputEvent) -> void:
@@ -173,7 +191,7 @@ func _process(_delta: float) -> void:
 			_cuadros_de_aviso += 1
 			if _cuadros_de_aviso < CUADROS_ANTES_DE_REACOMODAR:
 				return
-			if not _reacomodo_pendiente or _mouse_apoyado or not _dedos_apoyados.is_empty():
+			if not _reacomodo_pendiente or _hay_entrada_apoyada():
 				return
 			_reacomodo_pendiente = false
 			_fase = Fase.CERRANDO
@@ -186,6 +204,10 @@ func _process(_delta: float) -> void:
 			set_process(false)
 
 
+func _hay_entrada_apoyada() -> bool:
+	return not _dedos_apoyados.is_empty() or not _botones_apoyados.is_empty()
+
+
 func _seguir_lo_apoyado(evento: InputEvent) -> void:
 	if evento is InputEventScreenTouch:
 		var toque := evento as InputEventScreenTouch
@@ -193,11 +215,27 @@ func _seguir_lo_apoyado(evento: InputEvent) -> void:
 			_dedos_apoyados[toque.index] = true
 		else:
 			_dedos_apoyados.erase(toque.index)
+		_hay_apoyado = _hay_entrada_apoyada()
 	elif evento is InputEventMouseButton and evento.device != InputEvent.DEVICE_ID_EMULATION:
-		_mouse_apoyado = evento.is_pressed()
+		var boton := evento as InputEventMouseButton
+		if (
+			boton.button_index
+			not in [
+				MOUSE_BUTTON_WHEEL_UP,
+				MOUSE_BUTTON_WHEEL_DOWN,
+				MOUSE_BUTTON_WHEEL_LEFT,
+				MOUSE_BUTTON_WHEEL_RIGHT,
+			]
+		):
+			if boton.pressed:
+				_botones_apoyados[boton.button_index] = true
+			else:
+				_botones_apoyados.erase(boton.button_index)
+			_hay_apoyado = _hay_entrada_apoyada()
 
 
 func _reacomodar() -> void:
+	_tactil_en_pantalla = _avisado
 	if is_inside_tree():
 		get_viewport().size_changed.emit()
 
@@ -256,6 +294,7 @@ func _avisar() -> void:
 	var activo := tactil_activo()
 	if activo == _avisado or _cambiando:
 		return
+	_tactil_en_pantalla = _avisado
 	_avisado = activo
 	_reacomodo_pendiente = true
 	_fase = Fase.ESPERANDO_AVISO

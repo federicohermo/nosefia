@@ -2,16 +2,21 @@
 extends GdUnitTestSuite
 
 const CONFIGURACIONES := "res://src/ui/interrupciones/pantalla_de_configuraciones.tscn"
+const PANEL_DE_LA_VENTANILLA := "res://src/ui/diegetica/panel_de_la_ventanilla.tscn"
 const M := ModoDeEntrada.Modo
+
+var _tamano_anterior := Vector2i.ZERO
 
 
 func before_test() -> void:
+	_tamano_anterior = get_window().size
 	DetectorDeModoDeEntrada.olvidar()
 
 
 func after_test() -> void:
 	DetectorDeModoDeEntrada.olvidar()
 	LienzoDelTelefono.restaurar_el_borde()
+	get_window().size = _tamano_anterior
 
 
 func _armar(tamano: Vector2i = Vector2i(1280, 720)) -> Array:
@@ -48,7 +53,7 @@ func _esperar_cierre(aviso: AvisoDeCargaDeEntrada, max_cuadros: int = 10) -> voi
 		cuadros += 1
 
 
-# AC-CFG-084 AC-CFG-085
+# AC-CFG-084
 func test_cambiar_entrada_muestra_el_aviso_antes_del_reacomodo_y_lo_oculta() -> void:
 	var armado := await _armar()
 	var pantalla: PantallaDeConfiguraciones = armado[0]
@@ -108,7 +113,7 @@ func test_pasar_de_automatico_a_teclado_sin_cambio_tactil_no_muestra_el_aviso() 
 	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_false()
 
 
-func test_el_cambio_automatico_muestra_el_aviso_y_lo_oculta() -> void:  # AC-CFG-084 AC-CFG-085
+func test_el_cambio_automatico_muestra_el_aviso_y_lo_oculta() -> void:  # AC-CFG-084
 	var armado := await _armar()
 	var pantalla: PantallaDeConfiguraciones = armado[0]
 	var detector: DetectorDeModoDeEntrada = armado[1]
@@ -150,3 +155,72 @@ func test_en_vertical_el_aviso_se_muestra_igual() -> void:  # AC-CFG-084
 	await _esperar_cierre(aviso)
 	assert_bool(aviso.visible).is_false()
 	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_true()
+
+
+# AC-PLY-303 AC-CFG-084
+func test_el_primer_toque_sobre_un_boton_con_el_aviso_no_se_pierde() -> void:
+	var armado := await _armar()
+	var pantalla: PantallaDeConfiguraciones = armado[0]
+	var aviso := pantalla.aviso_de_carga()
+	var capa: CanvasLayer = auto_free(CanvasLayer.new())
+	capa.layer = AvisoDeCargaDeEntrada.CAPA - 1
+	add_child(capa)
+	var boton := Button.new()
+	boton.size = Vector2(200, 100)
+	capa.add_child(boton)
+	var apretadas: Array[int] = [0]
+	boton.pressed.connect(func() -> void: apretadas[0] += 1)
+	await await_idle_frame()
+
+	var down := InputEventScreenTouch.new()
+	down.position = Vector2(40, 40)
+	down.pressed = true
+	Input.parse_input_event(down)
+	Input.flush_buffered_events()
+	assert_bool(aviso.visible).is_true()
+	await await_idle_frame()
+	assert_bool(aviso.visible).is_true()
+
+	var up := InputEventScreenTouch.new()
+	up.position = Vector2(40, 40)
+	up.pressed = false
+	Input.parse_input_event(up)
+	Input.flush_buffered_events()
+	assert_int(apretadas[0]).is_equal(1)
+
+	await _esperar_cierre(aviso)
+	assert_bool(aviso.visible).is_false()
+	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_true()
+
+
+# AC-CFG-084 AC-CFG-087
+func test_con_dialogo_en_apaisado_espera_sin_reacomodar_ni_cambiar_el_borde() -> void:
+	var armado := await _armar(Vector2i(844, 390))
+	var pantalla: PantallaDeConfiguraciones = armado[0]
+	var detector: DetectorDeModoDeEntrada = armado[1]
+	var aviso := pantalla.aviso_de_carga()
+	var panel: PanelDeLaVentanilla = auto_free(load(PANEL_DE_LA_VENTANILLA).instantiate())
+	add_child(panel)
+	panel.preparar(true)
+	(panel.get("_burbuja") as Control).visible = true
+	panel.visible = true
+	await await_idle_frame()
+	assert_bool(panel.get("_tactil") as bool).is_false()
+	var borde_antes: int = LienzoDelTelefono._borde_puesto
+
+	var toque := InputEventScreenTouch.new()
+	toque.pressed = true
+	detector.atender(toque)
+	assert_bool(aviso.visible).is_true()
+	for _cuadro: int in range(3):
+		await await_idle_frame()
+		assert_bool(aviso.visible).is_true()
+		assert_bool(panel.get("_tactil") as bool).is_false()
+		assert_int(LienzoDelTelefono._borde_puesto).is_equal(borde_antes)
+
+	toque.pressed = false
+	detector.atender(toque)
+	await _esperar_cierre(aviso)
+	assert_bool(aviso.visible).is_false()
+	assert_bool(panel.get("_tactil") as bool).is_true()
+	assert_int(LienzoDelTelefono._borde_puesto).is_not_equal(borde_antes)

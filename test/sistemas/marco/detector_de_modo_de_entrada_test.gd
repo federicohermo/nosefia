@@ -315,19 +315,58 @@ func test_el_cambio_sin_dedos_apoyados_avisa_un_cuadro_antes_de_reacomodar() -> 
 	assert_int(cambios[0]).is_equal(1)
 
 
+# AC-CFG-087
+func test_con_dos_botones_del_mouse_espera_la_ultima_liberacion() -> void:
+	var detector := _detector()
+	detector.hay_puntero_fino = func() -> bool: return false
+	var cambios := _cambios_de_diseno()
+	detector.atender(_dedo(true))
+	detector.atender(_dedo(false))
+	await _esperar_carga()
+	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_true()
+	cambios[0] = 0
+	var izquierdo := _clic()
+	var derecho := _clic()
+	derecho.button_index = MOUSE_BUTTON_RIGHT
+	detector.atender(izquierdo)
+	detector.atender(_tecla())
+	assert_bool(DetectorDeModoDeEntrada.cargando()).is_true()
+	detector.atender(derecho)
+	var derecho_suelto := _clic()
+	derecho_suelto.button_index = MOUSE_BUTTON_RIGHT
+	derecho_suelto.pressed = false
+	detector.atender(derecho_suelto)
+	for _cuadro: int in range(3):
+		await await_idle_frame()
+	assert_int(cambios[0]).is_equal(0)
+	assert_bool(DetectorDeModoDeEntrada.cargando()).is_true()
+	var izquierdo_suelto := _clic()
+	izquierdo_suelto.pressed = false
+	detector.atender(izquierdo_suelto)
+	await _esperar_carga()
+	assert_int(cambios[0]).is_equal(1)
+	assert_bool(DetectorDeModoDeEntrada.cargando()).is_false()
+	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_false()
+
+
 func test_mientras_carga_no_entra_otro_cambio() -> void:  # AC-CFG-086
 	var detector := _detector(M.AUTOMATICO, true)
 	var cambios := _cambios_de_diseno()
-	detector.preferir(M.TACTIL)
+	detector.atender(_dedo(true))
+	detector.atender(_dedo(false))
 	assert_bool(DetectorDeModoDeEntrada.cargando()).is_true()
-	detector.preferir(M.TECLADO_Y_MOUSE)
-	detector.atender(_movimiento())
+	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_true()
 	detector.atender(_tecla())
 	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_true()
 	assert_array(_avisos).is_equal([true])
 	await _esperar_carga()
 	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_true()
 	assert_int(cambios[0]).is_equal(1)
+	detector.atender(_tecla())
+	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_false()
+	assert_array(_avisos).is_equal([true, false])
+	await _esperar_carga()
+	assert_int(cambios[0]).is_equal(2)
 
 
 func test_cambiar_preferencia_sin_cambiar_el_modo_tactil_no_avisa() -> void:  # AC-CFG-086

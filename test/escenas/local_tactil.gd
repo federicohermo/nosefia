@@ -66,6 +66,7 @@ func _abrir(
 	_controles = _almacen.get_node("Interfaz/ControlesTactiles")
 	# Al soltarlo cambia de padre: se guarda mientras está en su lugar.
 	_balde = _almacen.get_node("Objetos/Balde")
+	await _esperar_carga()
 	await _cuadros()
 
 
