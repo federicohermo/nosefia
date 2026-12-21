@@ -929,13 +929,15 @@ arriba de los controles táctiles (BR-PLY-082): los menús se abren con el juego
 jugar, sin controles. Lo que no entra en el alto DEBE desplazarse con el dedo, con la inercia de BR-PLY-093, y los botones
 principales de cada pantalla DEBEN quedar fijos al pie mientras el contenido se desplaza.
 
-CUANDO el modo de entrada cambia, o la pantalla gira, con una pantalla abierta, el sistema DEBE
-reacomodarla en el mismo cuadro, sin cerrarla y sin perder lo cargado: la pestaña de
-Configuraciones, la pantalla de las instrucciones, las cantidades del registro, los renglones del
-ticket y el texto del diálogo. SI el toque que activa el modo táctil cae sobre un botón, ENTONCES
-el botón DEBE apretarse como siempre, y la pantalla DEBE reacomodarse cuando se levanta el dedo.
-En apaisado de escritorio, cada pantalla DEBE verse como antes de este diseño, y en vertical nada
-cambia.
+CUANDO la pantalla gira con una pantalla abierta, el sistema DEBE reacomodarla en el mismo cuadro,
+sin cerrarla y sin perder lo cargado: la pestaña de Configuraciones, la pantalla de las
+instrucciones, las cantidades del registro, los renglones del ticket y el texto del diálogo. CUANDO
+el modo de entrada cambia con una pantalla abierta, el sistema DEBE conservarla abierta y con lo
+cargado, y aplicar el reacomodo con el aviso de carga de
+[`settings`](../settings/settings.md) (`BR-CFG-037`). SI el toque que activa el modo táctil cae
+sobre un botón, ENTONCES el botón DEBE apretarse como siempre, y la pantalla DEBE reacomodarse
+cuando se levanta el dedo (`BR-CFG-037`). En apaisado de escritorio, cada pantalla DEBE verse como
+antes de este diseño, y en vertical nada cambia.
 
 ### BR-PLY-101 — En apaisado táctil las listas se reparten en dos zonas
 
@@ -2595,13 +2597,13 @@ DADO el modo táctil en 844×390 y una pantalla cuyo contenido no entra en el al
 el dedo hacia arriba ENTONCES el contenido se desplaza y sigue un rato al soltarlo, y los botones
 principales de la pantalla no se mueven del pie.
 
-### AC-PLY-303 — Cambiar de modo reacomoda en el momento *(verifica BR-PLY-100)*
+### AC-PLY-303 — Cambiar de modo reacomoda sin perder lo cargado *(verifica BR-PLY-100)*
 
 DADO una pantalla abierta en 844×390 en modo Automático y sin toques ENTONCES se ve con el diseño
 de escritorio. CUANDO llega el primer toque, y cae sobre un botón, ENTONCES el botón se aprieta y,
 al levantar el dedo, la pantalla pasa al diseño táctil sin cerrarse. CUANDO llega un clic del mouse
 ENTONCES vuelve al diseño de escritorio. CUANDO se elige Táctil en Configuraciones ENTONCES las
-pantallas abiertas cambian de diseño en el mismo cuadro y conservan lo cargado.
+pantallas abiertas cambian de diseño tras el aviso de carga de `BR-CFG-037` y conservan lo cargado.
 
 ### AC-PLY-304 — En apaisado de escritorio todo queda como estaba *(verifica BR-PLY-100)*
 

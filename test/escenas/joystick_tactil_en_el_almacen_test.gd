@@ -48,6 +48,7 @@ func test_los_controles_existen_solo_en_modo_tactil() -> void:  # AC-PLY-219
 	assert_bool(referencia.visible).is_true()
 	_dedo(0, _punto_de_la_mirada(), true)
 	_dedo(0, _punto_de_la_mirada(), false)
+	await _esperar_carga()
 	await _enfocar(null)
 	for nombre: StringName in [ControlesTactiles.AGACHARSE, ControlesTactiles.SALIDA, &"Deslizar"]:
 		assert_bool(_control(nombre).is_visible_in_tree()).is_true()
@@ -60,6 +61,7 @@ func test_los_controles_existen_solo_en_modo_tactil() -> void:  # AC-PLY-219
 		assert_bool(_control(nombre).is_visible_in_tree()).is_false()
 	assert_bool(referencia.visible).is_false()
 	_mover_el_mouse()
+	await _esperar_carga()
 	await _cuadros()
 	assert_bool(marco.is_visible_in_tree()).is_false()
 	assert_bool(referencia.visible).is_true()
@@ -166,6 +168,7 @@ func test_dos_dedos_con_la_copia_del_navegador() -> void:  # AC-PLY-260
 	await _abrir(M.AUTOMATICO)
 	_dedo(0, _punto_de_la_mirada(), true)
 	_dedo(0, _punto_de_la_mirada(), false)
+	await _esperar_carga()
 	await _cuadros()
 	var centro := _punto_del_joystick()
 	_dedo(0, centro, true)
@@ -187,6 +190,7 @@ func test_dos_dedos_con_la_copia_del_navegador() -> void:  # AC-PLY-260
 	for indice in 3:
 		_dedo(indice, mirada, false)
 	_mover_el_mouse()
+	await _esperar_carga()
 	await _cuadros()
 	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_false()
 
@@ -248,6 +252,7 @@ func test_nada_queda_apretado() -> void:  # AC-PLY-225
 	for corte: Array in cortes:
 		_dedo(0, _punto_de_la_mirada(), true)
 		_dedo(0, _punto_de_la_mirada(), false)
+		await _esperar_carga()
 		await _cuadros()
 		_subir(0, 1.0)
 		assert_bool(Input.is_action_pressed(ReglasDelJugador.ACCION_CORRER)).is_true()
@@ -260,6 +265,41 @@ func test_nada_queda_apretado() -> void:  # AC-PLY-225
 		assert_bool(_nada_apretado()).is_true()
 		_dedo(0, _punto_de_la_mirada(), false)
 		await _cuadros()
+
+
+func test_al_pausar_en_espera_de_carga_se_suelta_el_joystick() -> void:  # AC-PLY-225
+	await _abrir(M.AUTOMATICO)
+	var pausa: ControlDePausa = _almacen.get_node("Interfaz/ControlDePausa")
+	_dedo(0, _punto_de_la_mirada(), true)
+	_dedo(0, _punto_de_la_mirada(), false)
+	await _esperar_carga()
+	await _cuadros()
+	_mover_el_mouse()
+	await _esperar_carga()
+	await _cuadros()
+	assert_bool(DetectorDeModoDeEntrada.tactil_en_pantalla()).is_false()
+	var hasta := _subir(0, 1.0)
+	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_true()
+	assert_bool(DetectorDeModoDeEntrada.tactil_en_pantalla()).is_false()
+	assert_bool(DetectorDeModoDeEntrada.cargando()).is_true()
+	assert_bool(Input.is_action_pressed(ReglasDelJugador.ACCION_CORRER)).is_true()
+	pausa.pedir_esc()
+	await _cuadros()
+	assert_bool(get_tree().paused).is_true()
+	assert_bool(_nada_apretado()).is_true()
+	assert_bool(DetectorDeModoDeEntrada.tactil_en_pantalla()).is_false()
+	assert_bool(DetectorDeModoDeEntrada.cargando()).is_true()
+	pausa.pedir_esc()
+	await _cuadros()
+	assert_bool(get_tree().paused).is_false()
+	assert_bool(_nada_apretado()).is_true()
+	_arrastrar(0, hasta, _punto_de_la_mirada())
+	assert_bool(_nada_apretado()).is_true()
+	assert_bool(DetectorDeModoDeEntrada.tactil_en_pantalla()).is_false()
+	assert_bool(DetectorDeModoDeEntrada.cargando()).is_true()
+	_dedo(0, _punto_de_la_mirada(), false)
+	await _esperar_carga()
+	assert_bool(DetectorDeModoDeEntrada.cargando()).is_false()
 
 
 ## Un mouse de verdad: con un dedo apoyado, moverlo no deja el modo táctil, y hacer clic sí.

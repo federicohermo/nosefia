@@ -100,7 +100,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if DetectorDeModoDeEntrada.tactil_activo() != _tactil:
+	if DetectorDeModoDeEntrada.tactil_en_pantalla() != _tactil:
 		_ajustar_al_viewport()
 	_animar(delta)
 	_estado.avanzar(delta)
@@ -351,7 +351,7 @@ func _etiqueta(contenido: String) -> Label:
 
 
 func _ajustar_al_viewport() -> void:
-	_tactil = DetectorDeModoDeEntrada.tactil_activo()
+	_tactil = DetectorDeModoDeEntrada.tactil_en_pantalla()
 	var disponible := get_viewport().get_visible_rect().size
 	var referencia := LienzoDeManada.tamano_del_diseno(disponible)
 	var factor := minf(disponible.x / referencia.x, disponible.y / referencia.y)

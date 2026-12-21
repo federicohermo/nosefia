@@ -89,21 +89,33 @@ func _llevar_el_balde(almacen: Node3D) -> Node3D:
 	return balde
 
 
-func test_un_toque_no_suelta_no_gira_y_no_pide_el_cursor() -> void:  # AC-PLY-199
+# AC-PLY-199 AC-CFG-085
+func test_un_toque_no_suelta_no_gira_y_no_pide_el_cursor() -> void:
 	var almacen := await _almacen(M.AUTOMATICO, true)
 	var jugador: Node3D = almacen.get("_jugador")
 	var agarre: Agarre = almacen.get("_agarre")
-	_llevar_el_balde(almacen)
+	var partida: Partida = almacen.get("_partida")
+	var aviso: AvisoDeCargaDeEntrada = (
+		(almacen.get_node("Interfaz/MenuDePausa") as MenuDePausa).configuraciones().aviso_de_carga()
+	)
+	var balde := _llevar_el_balde(almacen)
 	var control: ControlDelJugador = jugador.get("_control")
 	var yaw := control.yaw()
 	_tocar(jugador)
 	_entregar(jugador, _movimiento(InputEvent.DEVICE_ID_EMULATION, true))
 	jugador.call("_aplicar_el_modo_del_cursor")
 	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_true()
-	assert_object(agarre.manos().sostenido()).is_not_null()
+	assert_bool(aviso.visible).is_true()
+	assert_object(agarre.manos().sostenido()).is_same(balde.get("datos"))
 	assert_float(control.yaw()).is_equal(yaw)
 	assert_array(_escrituras).is_empty()
 	assert_int(_modo[0]).is_equal(Input.MOUSE_MODE_VISIBLE)
+	_levantar(jugador)
+	await _esperar_carga()
+	assert_bool(aviso.visible).is_false()
+	assert_bool(DetectorDeModoDeEntrada.cargando()).is_false()
+	assert_object(almacen.get("_partida")).is_same(partida)
+	assert_object(agarre.manos().sostenido()).is_same(balde.get("datos"))
 
 
 func test_con_teclado_y_mouse_el_mismo_toque_es_un_clic() -> void:  # AC-PLY-199
@@ -125,6 +137,13 @@ func test_en_el_escritorio_el_mouse_no_gira_ni_agarra_en_modo_tactil() -> void: 
 	assert_object(agarre.manos().sostenido()).is_not_null()
 
 
+func _esperar_carga(max_cuadros: int = 10) -> void:
+	var cuadros := 0
+	while DetectorDeModoDeEntrada.cargando() and cuadros < max_cuadros:
+		await get_tree().process_frame
+		cuadros += 1
+
+
 func test_el_modo_tactil_suelta_el_cursor_y_el_mouse_lo_vuelve_a_tomar() -> void:  # AC-PLY-200
 	var almacen := await _almacen(M.AUTOMATICO, false)
 	var jugador: Node3D = almacen.get("_jugador")
@@ -138,6 +157,7 @@ func test_el_modo_tactil_suelta_el_cursor_y_el_mouse_lo_vuelve_a_tomar() -> void
 	jugador.call("_aplicar_el_modo_del_cursor")
 	assert_int(_modo[0]).is_equal(Input.MOUSE_MODE_VISIBLE)
 	_levantar(jugador)
+	await _esperar_carga()
 	_entregar(jugador, _movimiento(InputEvent.DEVICE_ID_MOUSE))
 	jugador.call("_aplicar_el_modo_del_cursor")
 	assert_int(_modo[0]).is_equal(Input.MOUSE_MODE_CAPTURED)
@@ -151,6 +171,7 @@ func test_perder_el_cursor_pausa_solo_fuera_del_modo_tactil() -> void:  # AC-PLY
 	pausa.call("_mirar_el_cursor")
 	assert_bool(get_tree().paused).is_false()
 	_levantar(almacen.get("_jugador"))
+	await _esperar_carga()
 	_entregar(almacen.get("_jugador"), _movimiento(InputEvent.DEVICE_ID_MOUSE))
 	pausa.set("_cursor_antes", true)
 	pausa.call("_mirar_el_cursor")
