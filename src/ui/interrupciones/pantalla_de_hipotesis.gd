@@ -217,7 +217,7 @@ func _crecer_con(contenido: String) -> void:
 	)
 	var lineas := roundi(medida.y / tipografia.get_height(letra))
 	var arriba := lugar.position.y if _elige else titulo.position.y
-	var alto_del_texto := maxf(0.0, medida.y + maxi(0, lineas - 1) * separacion)
+	var alto_del_texto := medida.y + maxi(0, lineas - 1) * separacion
 	var alto := maxf(lugar.size.y, alto_del_texto)
 	_ubicar(_texto, Rect2(lugar.position.x, arriba, lugar.size.x, alto))
 	var crece := maxf(0.0, arriba + alto_del_texto + MARGEN_DE_ABAJO - marco.end.y)
