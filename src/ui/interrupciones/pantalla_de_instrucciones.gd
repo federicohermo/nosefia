@@ -30,6 +30,9 @@ const Lectura := preload("res://src/ui/interrupciones/lectura_con_arrastre.gd")
 ## El diseño vertical, sobre el lienzo táctil. Arriba queda libre la franja de los
 ## botones táctiles.
 const MARGEN := 44.0
+const ANCHO_MAXIMO_DEL_CONJUNTO := (
+	LienzoDelTelefono.ANCHO_DE_LA_BARRA_LATERAL + MARGEN + LienzoDelTelefono.ANCHO_DE_LECTURA
+)
 const ALTO_DEL_BOTON := 144.0
 const ANCHO_DE_VOLVER := 300.0
 const ARRIBA_DEL_RETRATO := 250.0
@@ -660,11 +663,11 @@ func _disponer() -> void:
 		var de_la_columna := Vector2(izquierda, ancho)
 		if _apaisado:
 			arriba = LienzoDelTelefono.AIRE
-			de_la_columna = Vector2(MARGEN, LienzoDelTelefono.ANCHO_DE_LA_BARRA_LATERAL)
-			var desde := de_la_columna.x + de_la_columna.y + MARGEN
-			var libre := _marco.size.x - desde - MARGEN
-			ancho = minf(libre, LienzoDelTelefono.ANCHO_DE_LECTURA)
-			izquierda = desde + (libre - ancho) / 2.0
+			var total := minf(_marco.size.x - 2.0 * MARGEN, ANCHO_MAXIMO_DEL_CONJUNTO)
+			var inicio_bloque := (_marco.size.x - total) / 2.0
+			de_la_columna = Vector2(inicio_bloque, LienzoDelTelefono.ANCHO_DE_LA_BARRA_LATERAL)
+			izquierda = de_la_columna.x + de_la_columna.y + MARGEN
+			ancho = total - de_la_columna.y - MARGEN
 		var busto := Vector2(_lugares_apaisados[_retrato].size.x, ALTO_DEL_BUSTO)
 		var abajo_del_busto := arriba + ALTO_DEL_BUSTO * ESCALA_DEL_RETRATO_EN_VERTICAL
 		var x_del_nombre := de_la_columna.x + busto.x * ESCALA_DEL_RETRATO_EN_VERTICAL + 40.0
@@ -731,9 +734,12 @@ func _columna_apaisada(
 		alto_del_nombre
 	)
 	var pausa := ControlesTactiles.zona_de_la_salida(get_viewport().get_visible_rect().size)
-	arriba = maxf(
-		arriba, (pausa.end.y - _marco.position.y) / _marco.scale.y + LienzoDelTelefono.SEPARACION
-	)
+	var pausa_en_marco_der := (pausa.end.x - _marco.position.x) / _marco.scale.x
+	if pausa_en_marco_der > columna.x:
+		arriba = maxf(
+			arriba,
+			(pausa.end.y - _marco.position.y) / _marco.scale.y + LienzoDelTelefono.SEPARACION
+		)
 	var libre := nombre.position.y - LienzoDelTelefono.SEPARACION - arriba
 	var escala := minf(columna.y / busto.x, libre / busto.y)
 	var ancho_del_retrato := busto.x * escala

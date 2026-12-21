@@ -20,13 +20,15 @@ const FRANJA_TACTIL := 240.0
 ## repitiendo la relación del escritorio.
 const ARRIBA_CON_SOLAPA := 116.0
 const ANCHO_DE_VOLVER_EN_SOLAPA := 420.0
-const DERECHA_DE_VOLVER_EN_SOLAPA := 120.0
+const DERECHA_DE_VOLVER_EN_SOLAPA := 128.0
 const ALTO_DE_LA_SOLAPA_DEL_PIE := 120.0
 const BAJADA_DE_LA_SOLAPA_DEL_PIE := 16.0
-const SEPARACION_SOBRE_VOLVER := 16.0
-const ARRIBA_DE_GRILLA_APAISADA := 140.0
-const SEPARACION_AL_PIE_DE_GRILLA := 38.0
-const ALTO_DEL_PIE_DE_GRILLA := 42.0
+const SEPARACION_SOBRE_VOLVER := 24.0
+const ARRIBA_DE_GRILLA_APAISADA := 180.0
+const SEPARACION_AL_PIE_DE_GRILLA := 78.0
+const ALTO_DEL_PIE_DE_GRILLA := 48.0
+const ANCHO_MAXIMO_DE_GRILLA := 2160.0
+const MARGEN_DEL_TITULO_EN_SOLAPA := 68.0
 
 
 ## `centrar` en falso deja la columna como la declara la escena: quien la retoca la centra después
@@ -72,7 +74,8 @@ static func ajustar(marco: Control, disponible: Vector2, centrar: bool = true) -
 
 
 ## Ajusta un menú de botones en grilla: una columna en escritorio o vertical, y dos columnas en
-## apaisado táctil para que entre entero en pantallas bajas.
+## apaisado táctil para que entre entero en pantallas bajas, con ancho acotado y centrado en
+## pantallas anchas.
 static func ajustar_con_grilla(
 	marco: Control, opciones: GridContainer, pie: Control, disponible: Vector2
 ) -> void:
@@ -87,6 +90,26 @@ static func ajustar_con_grilla(
 		hijo.size_flags_horizontal = Control.SIZE_EXPAND_FILL if tactil else Control.SIZE_FILL
 	if not apaisado:
 		return
+	var ancho_util := minf(marco.size.x - 80.0, ANCHO_MAXIMO_DE_GRILLA)
+	var izquierda := (marco.size.x - ancho_util) / 2.0
+	var cabecera := marco.get_node_or_null("Cabecera") as Control
+	if cabecera != null:
+		cabecera.set_anchor(SIDE_LEFT, 0.0, false, true)
+		cabecera.set_anchor(SIDE_RIGHT, 0.0, false, true)
+		cabecera.offset_left = izquierda
+		cabecera.offset_right = izquierda + ancho_util
+		cabecera.queue_redraw()
+	var titulo := marco.get_node_or_null("Titulo") as Control
+	if titulo != null:
+		titulo.set_anchor(SIDE_LEFT, 0.0, false, true)
+		titulo.set_anchor(SIDE_RIGHT, 0.0, false, true)
+		titulo.offset_left = izquierda + MARGEN_DEL_TITULO_EN_SOLAPA
+		titulo.offset_right = izquierda + ancho_util - 48.0
+	pie.set_anchor(SIDE_LEFT, 0.0, false, true)
+	pie.set_anchor(SIDE_RIGHT, 0.0, false, true)
+	pie.offset_left = izquierda
+	pie.offset_right = izquierda + ancho_util
+	pie.queue_redraw()
 	var renglones := ceili(float(opciones.get_child_count()) / float(opciones.columns))
 	var alto := (
 		renglones * LienzoDelTelefono.LADO_TOCABLE
@@ -103,7 +126,7 @@ static func ajustar_con_grilla(
 ## `ancho_maximo`. Con `con_barra`, deja a la izquierda una columna fija y la lista queda centrada
 ## en el resto; sin ella, la lista empieza en el margen. «Volver» queda al pie de la columna o,
 ## con `volver_a_la_derecha`, abajo a la derecha dentro de la solapa del pie como en escritorio, y
-## la lista termina encima de él. Va después de `ajustar`.
+## la lista termina encima de él con su borde derecho alineado. Va después de `ajustar`.
 static func repartir_con_barra_lateral(
 	marco: Control,
 	lista: Control,
@@ -116,9 +139,10 @@ static func repartir_con_barra_lateral(
 	var derecha := izquierda + LienzoDelTelefono.ANCHO_DE_LA_BARRA_LATERAL
 	var abajo := LienzoDelTelefono.ABAJO_DEL_CONTENIDO
 	var desde := derecha + LienzoDelTelefono.MARGEN if con_barra else izquierda
-	var libre := marco.size.x - desde - izquierda
+	var margen_der := DERECHA_DE_VOLVER_EN_SOLAPA if volver_a_la_derecha else izquierda
+	var libre := marco.size.x - desde - margen_der
 	var corrido := (libre - minf(libre, ancho_maximo)) / 2.0 if con_barra else 0.0
-	var hasta := izquierda + corrido
+	var hasta := margen_der + corrido
 	if not con_barra:
 		hasta = marco.size.x - desde - minf(libre, ancho_maximo)
 	lista.offset_left = desde + corrido

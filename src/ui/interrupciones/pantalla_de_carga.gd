@@ -160,6 +160,23 @@ func _acomodar() -> void:
 	)
 	if apaisado:
 		_disponer_en_apaisado()
+	_posicionar_puntos_de_carga()
+
+
+func _posicionar_puntos_de_carga() -> void:
+	var sup := _marco.get_node("BarraSuperior") as Control
+	var pts_izq := _marco.get_node("PuntosIzquierda") as Control
+	var pts_der := _marco.get_node("PuntosDerecha") as Control
+	var escala_y := sup.size.y / CabeceraConSolapa.ALTO
+	pts_izq.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	pts_izq.position = Vector2(sup.position.x + 42.0 * escala_y, sup.position.y - 1.0 * escala_y)
+	pts_izq.size = Vector2(350.0, 56.0) * escala_y
+	pts_der.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	pts_der.position = Vector2(
+		sup.position.x + sup.size.x - 173.0 * escala_y, sup.position.y + 81.0 * escala_y
+	)
+	pts_der.size = Vector2(157.0, 22.0) * escala_y
+	sup.queue_redraw()
 
 
 func _disponer_en_apaisado() -> void:
@@ -167,20 +184,35 @@ func _disponer_en_apaisado() -> void:
 	var barra_inferior := _marco.get_node("BarraInferior") as Control
 	barra_inferior.anchor_top = 1.0
 	barra_inferior.anchor_bottom = 1.0
-	barra_inferior.offset_top = -70.0
+	barra_inferior.offset_top = -76.0
 	barra_inferior.offset_bottom = 0.0
+	barra_inferior.queue_redraw()
 	var tope := barra_superior.offset_bottom + 8.0
-	var piso := _marco.size.y - 78.0
+	var piso := _marco.size.y - 84.0
 	var disponible := piso - tope
+	var factor := clampf(minf(_marco.size.x / 1920.0, disponible / 900.0), 1.0, 2.0)
+	var ancho_max := maxf(240.0, _marco.size.x - 2.0 * LienzoDelTelefono.MARGEN_DEL_CONTENIDO)
+	var ancho_barra := minf(TAMANO_DE_LA_BARRA_VERTICAL.x * factor, ancho_max)
+	_barra.custom_minimum_size = Vector2(ancho_barra, TAMANO_DE_LA_BARRA_VERTICAL.y * factor)
+	_texto.add_theme_font_size_override(
+		&"font_size", roundi(LienzoDelTelefono.LETRA_DESTACADA * factor)
+	)
+	_detalle.add_theme_font_size_override(
+		&"font_size", roundi(LienzoDelTelefono.LETRA_DE_LECTURA * factor)
+	)
+	var separacion := roundi(SEPARACION_VERTICAL * factor)
+	_centro.add_theme_constant_override(&"separation", separacion)
+	_centro.update_minimum_size()
 	var alto_centro := _centro.get_combined_minimum_size().y
 	if _marca.visible:
-		var separacion := float(SEPARACION_VERTICAL)
-		var alto_marca := clampf((disponible - alto_centro - separacion) * 0.55, 110.0, 180.0)
-		var total := alto_marca + separacion + alto_centro
+		var alto_marca := clampf(
+			(disponible - alto_centro - float(separacion)) * 0.55, 160.0, 480.0 * factor
+		)
+		var total := alto_marca + float(separacion) + alto_centro
 		var y := tope + maxf(0.0, (disponible - total) / 2.0)
 		_marca.offset_top = y
 		_marca.offset_bottom = y + alto_marca
-		_centro.offset_top = y + alto_marca + separacion
+		_centro.offset_top = y + alto_marca + float(separacion)
 		_centro.offset_bottom = _centro.offset_top + alto_centro
 	else:
 		var y := tope + maxf(0.0, (disponible - alto_centro) / 2.0)

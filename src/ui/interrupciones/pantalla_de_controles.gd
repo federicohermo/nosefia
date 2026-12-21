@@ -82,7 +82,7 @@ const CAJA_DE_LA_FLECHA := Rect2(51.0, 440.0, 60.0, 60.0)
 ## escena. Son las de Configuraciones.
 const MARGENES_VERTICALES: Dictionary[String, Vector4] = {
 	"Cabecera": Vector4(40, 24, -40, 126),
-	"Titulo": Vector4(62, 31, -52, 115),
+	"Titulo": Vector4(108, 31, -52, 115),
 	"Pie": Vector4(40, -60, -40, -18),
 	"Volver": Vector4(44, -216, -44, -84),
 }
@@ -927,12 +927,24 @@ func _ajustar_al_viewport() -> void:
 		if _lateral and nombre == "Cabecera":
 			caja = _caja_vertical(Vector4(40, 0, -40, 102))
 		elif _lateral and nombre == "Titulo":
-			caja = _caja_vertical(Vector4(62, 7, -52, 91))
+			caja = _caja_vertical(Vector4(108, 7, -52, 91))
 		elif _lateral and nombre == "Pie":
-			caja = Rect2(40.0, _marco.size.y + 4.0, _marco.size.x - 80.0, 42.0)
+			caja = Rect2(
+				40.0,
+				(
+					_marco.size.y
+					+ MarcoDeMenu.BAJADA_DE_LA_SOLAPA_DEL_PIE
+					- MarcoDeMenu.ALTO_DE_LA_SOLAPA_DEL_PIE
+				),
+				_marco.size.x - 80.0,
+				MarcoDeMenu.ALTO_DE_LA_SOLAPA_DEL_PIE
+			)
 		elif _lateral and nombre == "Volver":
 			caja = _caja_lateral_de_volver()
-		_poner(_marco.get_node(nombre), caja)
+		var pieza := _marco.get_node(nombre) as Control
+		_poner(pieza, caja)
+		if _lateral and nombre == "Pie":
+			pieza.queue_redraw()
 	_flecha.position = CAJA_DE_LA_FLECHA.position
 	_flecha.size = CAJA_DE_LA_FLECHA.size
 	_flecha.visible = pestana() == DibujoDeDispositivo.Dispositivo.TACTIL and not _vertical
@@ -941,7 +953,10 @@ func _ajustar_al_viewport() -> void:
 	_acomodar_las_pestanas()
 	_acomodar_el_pie()
 	pagina_tactil.poner_en_columna(
-		_vertical, LienzoDelTelefono.es_vertical(disponible), _ancho_de_la_lista()
+		_vertical,
+		LienzoDelTelefono.es_vertical(disponible),
+		_ancho_de_la_lista(),
+		_caja_de_la_lista.size.y / AUMENTO_VERTICAL
 	)
 	_ajustar_las_columnas(_pagina_del_teclado)
 	_ajustar_las_columnas(_pagina_del_joystick)
@@ -956,12 +971,13 @@ func _caja_vertical(margenes: Vector4) -> Rect2:
 	return Rect2(margenes.x, arriba, tamano.x + margenes.z - margenes.x, abajo - arriba)
 
 
-## VOLVER al pie de la columna de la izquierda.
+## VOLVER abajo a la derecha, alojado dentro de la solapa del pie en apaisado táctil.
 func _caja_lateral_de_volver() -> Rect2:
 	var tocable := LienzoDelTelefono.LADO_TOCABLE
 	var abajo := _marco.size.y
-	var ancho := LienzoDelTelefono.ANCHO_DE_LA_BARRA_LATERAL
-	return Rect2(LienzoDelTelefono.MARGEN_DEL_CONTENIDO, abajo - tocable, ancho, tocable)
+	var ancho := MarcoDeMenu.ANCHO_DE_VOLVER_EN_SOLAPA
+	var derecha := _marco.size.x - MarcoDeMenu.DERECHA_DE_VOLVER_EN_SOLAPA
+	return Rect2(derecha - ancho, abajo - tocable, ancho, tocable)
 
 
 static func _poner(pieza: Control, caja: Rect2) -> void:
@@ -1016,27 +1032,28 @@ func _acomodar_el_pie() -> void:
 	)
 
 
-## En apaisado táctil, a la izquierda de arriba hacia abajo: las pestañas, el mensaje y VOLVER. La
-## lista llena el resto, dentro de los márgenes del marco.
+## En apaisado táctil, a la izquierda de arriba hacia abajo: las pestañas y el mensaje. VOLVER va
+## abajo a la derecha dentro de la solapa del pie y la lista termina encima de él con su borde
+## derecho alineado.
 func _acomodar_la_columna_lateral() -> void:
 	var izquierda := LienzoDelTelefono.MARGEN_DEL_CONTENIDO
 	var ancho := LienzoDelTelefono.ANCHO_DE_LA_BARRA_LATERAL
-	var arriba := 110.0
+	var arriba := MarcoDeMenu.ARRIBA_CON_SOLAPA
 	var barra := Rect2(izquierda, arriba, ancho, _barra.get_combined_minimum_size().y)
 	_poner(_barra, barra)
-	var volver := _caja_lateral_de_volver()
-	var hueco := volver.position.y - barra.end.y
-	var margen_mensaje := minf(SEPARACION_DEL_PIE_VERTICAL, maxf(0.0, (hueco - 48.0) / 2.0))
-	var desde := barra.end.y + margen_mensaje
-	var hasta := volver.position.y - margen_mensaje
+	var desde := barra.end.y + SEPARACION_DEL_PIE_VERTICAL
+	var hasta := _marco.size.y
 	_mensaje.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_mensaje.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_mensaje.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_mensaje.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_poner(_mensaje, Rect2(izquierda, desde, ancho, maxf(1.0, hasta - desde)))
 	var a_la_derecha := izquierda + ancho + LienzoDelTelefono.MARGEN
-	var libre := _marco.size.x - a_la_derecha - izquierda
-	var alto := _marco.size.y - arriba
-	_caja_de_la_lista = Rect2(a_la_derecha, arriba, libre, alto)
+	var derecha := _marco.size.x - MarcoDeMenu.DERECHA_DE_VOLVER_EN_SOLAPA
+	var libre := maxf(1.0, derecha - a_la_derecha)
+	var abajo := (
+		_marco.size.y - (LienzoDelTelefono.LADO_TOCABLE + MarcoDeMenu.SEPARACION_SOBRE_VOLVER)
+	)
+	_caja_de_la_lista = Rect2(a_la_derecha, arriba, libre, maxf(1.0, abajo - arriba))
 
 
 ## En apaisado cada pestaña mide lo que dice; en vertical se reparten el ancho, con el dibujo

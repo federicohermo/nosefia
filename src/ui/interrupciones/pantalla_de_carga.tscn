@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://src/ui/interrupciones/pantalla_de_carga.gd" id="1_pantalla"]
 [ext_resource type="Theme" path="res://assets/ui/manada/tema.tres" id="2_tema"]
-[ext_resource type="Texture2D" path="res://assets/ui/manada/cabecera.svg" id="3_cabecera"]
+[ext_resource type="Script" path="res://src/ui/interrupciones/cabecera_con_solapa.gd" id="3_solapa"]
 [ext_resource type="Texture2D" path="res://assets/ui/manada/puntos_de_carga_izquierda.svg" id="4_puntos_izquierda"]
 [ext_resource type="Texture2D" path="res://assets/ui/manada/puntos_de_carga_derecha.svg" id="5_puntos_derecha"]
 
@@ -41,7 +41,7 @@ offset_right = 1920.0
 offset_bottom = 1080.0
 mouse_filter = 2
 
-[node name="BarraSuperior" type="TextureRect" parent="Marco"]
+[node name="BarraSuperior" type="Control" parent="Marco"]
 layout_mode = 1
 anchor_right = 1.0
 offset_left = 104.0
@@ -49,11 +49,11 @@ offset_top = 46.0
 offset_right = -104.0
 offset_bottom = 116.3
 mouse_filter = 2
-texture = ExtResource("3_cabecera")
-expand_mode = 1
+script = ExtResource("3_solapa")
+animar = false
 metadata/margenes_verticales = Vector4(44, 0, -44, 76)
 
-[node name="BarraInferior" type="TextureRect" parent="Marco"]
+[node name="BarraInferior" type="Control" parent="Marco"]
 layout_mode = 1
 anchor_top = 1.0
 anchor_right = 1.0
@@ -63,10 +63,9 @@ offset_top = -116.3
 offset_right = -104.0
 offset_bottom = -46.0
 mouse_filter = 2
-texture = ExtResource("3_cabecera")
-expand_mode = 1
-flip_h = true
-flip_v = true
+script = ExtResource("3_solapa")
+volteada = true
+animar = false
 metadata/margenes_verticales = Vector4(44, 1000, -44, 1070)
 metadata/anclas_verticales = Vector4(0, 0, 1, 0)
 

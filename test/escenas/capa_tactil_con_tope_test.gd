@@ -181,6 +181,9 @@ func test_en_apaisado_tactil_los_avisos_usan_la_escala_del_diseno_tactil() -> vo
 		)
 		var carteles: Array[Node] = pila.get_node("Marco/Pila").get_children()
 		assert_array(carteles).is_not_empty()
+		var esperado := (
+			LienzoDelTelefono.LETRA_DE_LECTURA * LienzoDelTelefono.escala_en(Vector2(pantalla))
+		)
 		for cartel: Control in carteles:
 			for etiqueta: Label in cartel.find_children("*", "Label", true, false):
 				var en_pantalla := _letra_en_pantalla(etiqueta)
@@ -189,8 +192,10 @@ func test_en_apaisado_tactil_los_avisos_usan_la_escala_del_diseno_tactil() -> vo
 					. override_failure_message(
 						"%s «%s» mide %.2f" % [pantalla, etiqueta.text, en_pantalla]
 					)
-					. is_equal_approx(LETRA_MINIMA, 0.25)
+					. is_equal_approx(esperado, 0.25)
 				)
+				assert_float(en_pantalla).is_greater_equal(LETRA_MINIMA - 0.1)
+				assert_float(en_pantalla).is_less_equal(LETRA_MINIMA * FACTOR_DE_TOPE + 0.1)
 		await _cerrar()
 	# Fuera del modo táctil en 1920x1080 se conserva la escala de escritorio.
 	await _abrir_en(ESCRITORIO, M.TECLADO_Y_MOUSE)

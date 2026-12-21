@@ -1,0 +1,313 @@
+## Verifica los siete ajustes responsivos de la capa táctil y las pantallas de interrupción
+## en teléfonos, tablets y pantallas anchas.
+extends GdUnitTestSuite
+
+const CELULAR_CHICO := Vector2i(360, 640)
+const CELULAR := Vector2i(390, 844)
+const CELULAR_GRANDE := Vector2i(430, 932)
+const APAISADO := Vector2i(844, 390)
+const TABLET_V := Vector2i(820, 1180)
+const TABLET_A := Vector2i(1180, 820)
+const ESCRITORIO := Vector2i(1920, 1080)
+const PANTALLAS_TACTILES: Array[Vector2i] = [CELULAR, APAISADO, TABLET_V, TABLET_A, ESCRITORIO]
+const PANTALLAS_APAISADAS_TACTILES: Array[Vector2i] = [APAISADO, TABLET_A, ESCRITORIO]
+
+const ESCENA_PAUSA := preload("res://src/ui/interrupciones/menu_de_pausa.tscn")
+const ESCENA_LOGROS := preload("res://src/ui/interrupciones/pantalla_de_logros.tscn")
+const ESCENA_CONFIG := preload("res://src/ui/interrupciones/pantalla_de_configuraciones.tscn")
+const ESCENA_CONTROLES := preload("res://src/ui/interrupciones/pantalla_de_controles.tscn")
+const ESCENA_CARGA := preload("res://src/ui/interrupciones/pantalla_de_carga.tscn")
+const ESCENA_INSTRUCCIONES := preload("res://src/ui/interrupciones/pantalla_de_instrucciones.tscn")
+
+const M := ModoDeEntrada.Modo
+
+
+func before_test() -> void:
+	AreaSegura.olvidar()
+	DetectorDeModoDeEntrada.olvidar()
+
+
+func after_test() -> void:
+	LienzoDelTelefono.restaurar_el_borde()
+	DetectorDeModoDeEntrada.olvidar()
+	AreaSegura.olvidar()
+
+
+func _forzar_modo(modo: ModoDeEntrada.Modo) -> DetectorDeModoDeEntrada:
+	var detector: DetectorDeModoDeEntrada = auto_free(DetectorDeModoDeEntrada.new())
+	add_child(detector)
+	detector.preferir(modo)
+	return detector
+
+
+func _vista(tamano: Vector2i) -> SubViewport:
+	var vista: SubViewport = auto_free(SubViewport.new())
+	vista.size = tamano
+	add_child(vista)
+	return vista
+
+
+func _cuadros(cuantos: int = 3) -> void:
+	for _i: int in cuantos:
+		await get_tree().process_frame
+
+
+func _mensajes_de_prueba() -> Array[Mensaje]:
+	var mensajes: Array[Mensaje] = []
+	for indice: int in range(2):
+		var m := Mensaje.new()
+		m.texto = "Mensaje de prueba número %d para medir el conjunto en apaisado táctil." % indice
+		mensajes.append(m)
+	return mensajes
+
+
+func _caso_de_prueba() -> CasoDeInvestigacion:
+	var caso := CasoDeInvestigacion.new()
+	var imagen := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	var foto := ImageTexture.create_from_image(imagen)
+	for indice: int in range(4):
+		var pista := Pista.new()
+		pista.identidad = "pista_%d" % indice
+		pista.foto = foto
+		pista.texto = "Nota %d" % indice
+		caso.pistas.append(pista)
+	return caso
+
+
+func test_lienzo_tactil_escala() -> void:  # AC-PLY-317 AC-PLY-300 AC-PLY-301
+	var base := 1.0 / LienzoDelTelefono.UNIDADES_POR_PUNTO
+	var tope := 1.30 / LienzoDelTelefono.UNIDADES_POR_PUNTO
+	for telefono: Vector2i in [CELULAR_CHICO, CELULAR, CELULAR_GRANDE, APAISADO]:
+		var escala := LienzoDelTelefono.escala_en(Vector2(telefono))
+		assert_float(escala).is_equal_approx(base, 1e-4)
+		assert_float(LienzoDelTelefono.LETRA_DE_LECTURA * escala).is_greater_equal(16.0 - 1e-3)
+		assert_float(LienzoDelTelefono.LADO_TOCABLE * escala).is_greater_equal(44.0 - 1e-3)
+	var intermedia := LienzoDelTelefono.escala_en(Vector2(500, 900))
+	assert_float(intermedia).is_greater(base)
+	assert_float(intermedia).is_less(tope)
+	for grande: Vector2i in [TABLET_V, TABLET_A, ESCRITORIO]:
+		var escala := LienzoDelTelefono.escala_en(Vector2(grande))
+		assert_float(escala).is_equal_approx(tope, 1e-4)
+	assert_float(float(ESCRITORIO.x) / LienzoDelTelefono.escala_en(Vector2(ESCRITORIO))).is_less(
+		4500.0
+	)
+
+
+func test_cabecera_con_solapa_no_pisa_titulo_ni_volver() -> void:  # AC-PLY-318
+	_forzar_modo(M.TACTIL)
+	assert_float(CabeceraConSolapa.margen_del_chaflan(CabeceraConSolapa.ALTO)).is_equal_approx(
+		35.292, 1e-3
+	)
+	for tamano: Vector2i in PANTALLAS_TACTILES:
+		var vista := _vista(tamano)
+		var pausa: MenuDePausa = ESCENA_PAUSA.instantiate()
+		var logros: PantallaDeLogros = ESCENA_LOGROS.instantiate()
+		var config: PantallaDeConfiguraciones = ESCENA_CONFIG.instantiate()
+		var controles: PantallaDeControles = ESCENA_CONTROLES.instantiate()
+		vista.add_child(pausa)
+		vista.add_child(logros)
+		vista.add_child(config)
+		vista.add_child(controles)
+		pausa.mostrar()
+		logros.abrir()
+		config.abrir()
+		controles.abrir()
+		await _cuadros()
+		for par: Array in [
+			[pausa.get_node("Fondo/Panel"), "Pausa"],
+			[logros.marco(), "Logros"],
+			[config.marco(), "Config"],
+			[controles.marco(), "Controles"],
+		]:
+			var marco: Control = par[0]
+			var nombre: String = par[1]
+			var cabecera := marco.get_node("Cabecera") as CabeceraConSolapa
+			var titulo := marco.get_node("Titulo") as Control
+			var chaflan := CabeceraConSolapa.margen_del_chaflan(cabecera.size.y)
+			var margen_izq := titulo.position.x - cabecera.position.x
+			(
+				assert_float(margen_izq)
+				. override_failure_message(
+					"%s %s: titulo en %.1f <= chaflan %.1f" % [nombre, tamano, margen_izq, chaflan]
+				)
+				. is_greater(chaflan + 4.0)
+			)
+			var pie := marco.get_node_or_null("Pie") as CabeceraConSolapa
+			var volver := marco.get_node_or_null("Volver") as Control
+			if pie != null and volver != null and pie.contenido == volver:
+				if (
+					volver.position.y < pie.position.y + pie.size.y
+					and volver.get_rect().end.y > pie.position.y
+				):
+					var chaflan_pie := CabeceraConSolapa.margen_del_chaflan(pie.size.y)
+					var margen_der := pie.get_rect().end.x - volver.get_rect().end.x
+					(
+						assert_float(margen_der)
+						. override_failure_message(
+							(
+								"%s %s: volver der %.1f <= chaflan pie %.1f"
+								% [nombre, tamano, margen_der, chaflan_pie]
+							)
+						)
+						. is_greater(chaflan_pie + 4.0)
+					)
+		vista.free()
+
+
+func test_controles_volver_y_pagina_tactil() -> void:  # AC-CFG-082 AC-PLY-307
+	var detector := _forzar_modo(M.TACTIL)
+	for tamano: Vector2i in PANTALLAS_APAISADAS_TACTILES:
+		var vista := _vista(tamano)
+		var controles: PantallaDeControles = ESCENA_CONTROLES.instantiate()
+		vista.add_child(controles)
+		controles.abrir()
+		controles.elegir_pestana(DibujoDeDispositivo.Dispositivo.TACTIL)
+		await _cuadros()
+		var marco := controles.marco()
+		var volver := marco.get_node("Volver") as Button
+		var pie := marco.get_node("Pie") as CabeceraConSolapa
+		var desplazador := marco.get_node("Desplazador") as ScrollContainer
+		assert_float(volver.get_rect().get_center().x).is_greater(marco.size.x * 0.5)
+		assert_float(pie.get_rect().end.x - volver.get_rect().end.x).is_greater(
+			CabeceraConSolapa.margen_del_chaflan(pie.size.y)
+		)
+		var fin_lista := desplazador.position.y + desplazador.size.y * desplazador.scale.y
+		assert_float(fin_lista).is_less_equal(volver.position.y + 0.5)
+		var pagina := controles.pagina_tactil
+		assert_float(pagina.celular.scale.x).is_greater_equal(0.80)
+		var leyendas := pagina.get_node("Leyendas") as BoxContainer
+		assert_bool(leyendas.vertical).is_false()
+		assert_object(pagina.nota().get_parent()).is_same(pagina)
+		vista.free()
+	var vista_v := _vista(CELULAR)
+	var controles_v: PantallaDeControles = ESCENA_CONTROLES.instantiate()
+	vista_v.add_child(controles_v)
+	controles_v.abrir()
+	controles_v.elegir_pestana(DibujoDeDispositivo.Dispositivo.TACTIL)
+	await _cuadros()
+	assert_bool((controles_v.pagina_tactil.get_node("Leyendas") as BoxContainer).vertical).is_true()
+	vista_v.free()
+	detector.preferir(M.TECLADO_Y_MOUSE)
+	var vista_esc := _vista(ESCRITORIO)
+	var controles_esc: PantallaDeControles = ESCENA_CONTROLES.instantiate()
+	vista_esc.add_child(controles_esc)
+	controles_esc.abrir()
+	controles_esc.elegir_pestana(DibujoDeDispositivo.Dispositivo.TACTIL)
+	await _cuadros()
+	var leyendas_esc := controles_esc.pagina_tactil.get_node("Leyendas") as BoxContainer
+	assert_bool(leyendas_esc.vertical).is_false()
+	assert_object(controles_esc.pagina_tactil.nota().get_parent()).is_same(leyendas_esc)
+	assert_int(controles_esc.pagina_tactil.nota().get_index()).is_equal(1)
+	vista_esc.free()
+
+
+func test_logros_alinea_scroll_y_acota_bloqueados() -> void:  # AC-PLY-319
+	_forzar_modo(M.TACTIL)
+	for tamano: Vector2i in PANTALLAS_APAISADAS_TACTILES:
+		var vista := _vista(tamano)
+		var logros: PantallaDeLogros = ESCENA_LOGROS.instantiate()
+		logros.preparar(Logros.new(), _caso_de_prueba())
+		vista.add_child(logros)
+		logros.abrir()
+		await _cuadros()
+		var marco := logros.marco()
+		var volver := marco.get_node("Volver") as Button
+		var desplazador := marco.get_node("Desplazador") as ScrollContainer
+		assert_float(desplazador.get_rect().end.x).is_equal_approx(volver.get_rect().end.x, 1.0)
+		assert_float(desplazador.get_rect().end.y).is_less_equal(volver.position.y - 8.0)
+		var pistas := logros.entradas(StringName(PantallaDeLogros.TEXTO_DE_LAS_PISTAS))
+		assert_array(pistas).is_not_empty()
+		var alto_anterior := -1.0
+		for entrada: BoxContainer in pistas:
+			var img := entrada.get_child(0) as TextureRect
+			assert_float(img.custom_minimum_size.y).is_less_equal(
+				PantallaDeLogros.ALTO_MAXIMO_DE_LA_TARJETA + 0.5
+			)
+			if alto_anterior >= 0.0:
+				assert_float(img.custom_minimum_size.y).is_equal_approx(alto_anterior, 0.5)
+			alto_anterior = img.custom_minimum_size.y
+		vista.free()
+
+
+func test_pantalla_de_carga_sin_solapamiento_y_escala_proporcional() -> void:  # AC-PLY-320
+	_forzar_modo(M.TACTIL)
+	var ancho_en_apaisado := {}
+	var letra_en_apaisado := {}
+	for tamano: Vector2i in PANTALLAS_TACTILES:
+		var vista := _vista(tamano)
+		var carga: PantallaDeCarga = ESCENA_CARGA.instantiate()
+		vista.add_child(carga)
+		carga.mostrar()
+		carga.pintar(0.5)
+		carga.contar_preparacion(2, 5)
+		await _cuadros()
+		var marco := carga.get_node("Marco") as Control
+		var sup := marco.get_node("BarraSuperior") as CabeceraConSolapa
+		var inf := marco.get_node("BarraInferior") as CabeceraConSolapa
+		assert_object(sup).is_instanceof(CabeceraConSolapa)
+		assert_object(inf).is_instanceof(CabeceraConSolapa)
+		var pts_izq := marco.get_node("PuntosIzquierda") as Control
+		var escala_y := sup.size.y / CabeceraConSolapa.ALTO
+		var x_chaflan := sup.position.x + CabeceraConSolapa.margen_del_chaflan(sup.size.y)
+		var cierre := sup.position.x + CabeceraConSolapa.CIERRE_BASE * escala_y
+		var y_linea := sup.position.y + CabeceraConSolapa.Y_DE_LA_LINEA * escala_y
+		var x_punto_grande_izq := pts_izq.position.x + (11.0 - 10.0) * (pts_izq.size.x / 350.0)
+		var x_puntos_chicos_izq := pts_izq.position.x + (284.5 - 6.5) * (pts_izq.size.x / 350.0)
+		var y_puntos_chicos_abajo := pts_izq.position.y + (7.5 + 6.5) * (pts_izq.size.y / 56.0)
+		assert_float(x_punto_grande_izq).is_greater(x_chaflan + 1.0)
+		assert_float(x_puntos_chicos_izq).is_greater(cierre + 1.0)
+		assert_float(y_puntos_chicos_abajo).is_less(y_linea - 1.0)
+		var barra := marco.get_node("Centro/Borde/Barra") as ProgressBar
+		var texto := marco.get_node("Centro/Texto") as Label
+		if tamano in PANTALLAS_APAISADAS_TACTILES:
+			ancho_en_apaisado[tamano] = barra.custom_minimum_size.x
+			letra_en_apaisado[tamano] = texto.get_theme_font_size(&"font_size")
+		vista.free()
+	assert_float(ancho_en_apaisado[TABLET_A]).is_greater(ancho_en_apaisado[APAISADO])
+	assert_float(ancho_en_apaisado[ESCRITORIO]).is_greater(ancho_en_apaisado[TABLET_A])
+	assert_int(letra_en_apaisado[ESCRITORIO]).is_greater(letra_en_apaisado[APAISADO])
+
+
+func test_instrucciones_y_pausa_centradas_y_acotadas() -> void:  # AC-PLY-321
+	_forzar_modo(M.TACTIL)
+	for tamano: Vector2i in [TABLET_A, ESCRITORIO]:
+		var vista := _vista(tamano)
+		var inst: PantallaDeInstrucciones = ESCENA_INSTRUCCIONES.instantiate()
+		vista.add_child(inst)
+		inst.mostrar(_mensajes_de_prueba())
+		inst.call("_process", 1.0)
+		inst.set("_etapa", PantallaDeInstrucciones.Etapa.LEYENDO)
+		inst.call("_ajustar")
+		await _cuadros()
+		var marco := inst.get_node("Marco") as Control
+		var pie := inst.get_node("Marco/Pie") as Control
+		var recuadro := inst.get("_recuadro") as Control
+		var progreso := inst.get("_progreso") as Control
+		var botones := inst.get_node("Marco/Botones") as Control
+		var hueco := recuadro.position.x - pie.get_rect().end.x
+		assert_float(hueco).is_less_equal(PantallaDeInstrucciones.MARGEN + 1.0)
+		var total := recuadro.get_rect().end.x - pie.position.x
+		assert_float(total).is_less_equal(PantallaDeInstrucciones.ANCHO_MAXIMO_DEL_CONJUNTO + 1.0)
+		var margen_izq := pie.position.x
+		var margen_der := marco.size.x - recuadro.get_rect().end.x
+		assert_float(margen_izq).is_equal_approx(margen_der, 2.0)
+		assert_float(progreso.get_rect().end.y).is_equal_approx(botones.get_rect().end.y, 1.0)
+		vista.free()
+	for tamano: Vector2i in PANTALLAS_APAISADAS_TACTILES:
+		var vista := _vista(tamano)
+		var pausa: MenuDePausa = ESCENA_PAUSA.instantiate()
+		vista.add_child(pausa)
+		pausa.mostrar()
+		await _cuadros()
+		var marco := pausa.get_node("Fondo/Panel") as Control
+		var cabecera := marco.get_node("Cabecera") as Control
+		var pie := marco.get_node("Pie") as Control
+		var opciones := marco.get_node("Opciones") as Control
+		assert_float(cabecera.size.x).is_less_equal(MarcoDeMenu.ANCHO_MAXIMO_DE_GRILLA + 1.0)
+		assert_float(pie.size.x).is_less_equal(MarcoDeMenu.ANCHO_MAXIMO_DE_GRILLA + 1.0)
+		assert_float(cabecera.position.x).is_equal_approx(
+			marco.size.x - cabecera.get_rect().end.x, 2.0
+		)
+		assert_float(opciones.position.y - cabecera.get_rect().end.y).is_greater_equal(64.0)
+		assert_float(pie.position.y - opciones.get_rect().end.y).is_greater_equal(64.0)
+		vista.free()

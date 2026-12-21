@@ -11,6 +11,10 @@ class_name LienzoDelTelefono
 extends RefCounted
 
 const UNIDADES_POR_PUNTO := 3.0
+## Sobre un lado corto mayor al de un teléfono grande (430 pt), el lienzo escala suavemente hasta
+## `TOPE_DE_ESCALA`, coherente con el tope de `ControlesTactiles.UNIDAD_MAXIMA`.
+const LADO_CORTO_DE_BASE := 430.0
+const TOPE_DE_ESCALA := 1.30
 ## Lado corto mínimo del lienzo en vertical, 320 puntos. En un teléfono más angosto el lienzo se
 ## achica entero para que entre.
 const ANCHO := 960.0
@@ -178,11 +182,15 @@ static func _bordes_de(estilo: StyleBoxFlat) -> Array:
 
 ## Los píxeles de `pantalla` que ocupa una unidad del lienzo táctil. El mínimo se mide sobre el
 ## lado corto de la pantalla y no del área segura. Así la isla o el indicador de inicio no achican
-## las letras.
+## las letras. En pantallas con lado corto mayor a 430 pt escala suavemente hasta `TOPE_DE_ESCALA`.
 static func escala_en(pantalla: Vector2) -> float:
-	var por_punto := AreaSegura.pixeles_por_punto(pantalla) / UNIDADES_POR_PUNTO
+	var densidad := AreaSegura.pixeles_por_punto(pantalla)
+	var lado_corto := minf(pantalla.x, pantalla.y)
+	var lado_corto_en_puntos := lado_corto / densidad if densidad > 0.0 else lado_corto
+	var aumento := clampf(lado_corto_en_puntos / LADO_CORTO_DE_BASE, 1.0, TOPE_DE_ESCALA)
+	var por_punto := densidad * aumento / UNIDADES_POR_PUNTO
 	var minimo := ANCHO if es_vertical(pantalla) else ALTO_MINIMO_APAISADO
-	return minf(por_punto, minf(pantalla.x, pantalla.y) / minimo)
+	return minf(por_punto, lado_corto / minimo)
 
 
 ## Lo que en el lienzo de `marco` dejan libre la franja de arriba y los botones de acción, con
