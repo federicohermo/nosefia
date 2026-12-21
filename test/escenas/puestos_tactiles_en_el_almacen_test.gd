@@ -468,3 +468,57 @@ func test_cambiar_el_modo_conserva_el_producto_del_renglon_del_ticket() -> void:
 	await _cambiar_el_modo(M.TACTIL)
 	assert_bool(_caja().call("esta_abierta")).is_true()
 	assert_object(selector.elegido()).is_same(elegido)
+
+
+# AC-PLY-243, AC-PLY-305
+func test_la_computadora_apaisada_pone_el_celular_encima_del_total() -> void:
+	var jornada := ReglasDeLaPartida.PRIMERA_JORNADA
+	while not Apertura.pide(jornada, Tarea.Tipo.RESPONDER_QUEJAS):
+		jornada += 1
+	get_window().size = APAISADO
+	await _abrir(M.TACTIL, Partida.desde({"jornada": jornada}))
+	_computadora().call("abrir")
+	await _cuadros(4)
+	var pantalla := _pantalla_de_la_computadora()
+	var app := pantalla.caja()
+	var info: Control = app.get("_panel_de_informacion")
+	var tabla: Control = app.get("_tabla")
+	var boton_celular := pantalla.boton_del_celular()
+	var total: Control = app.get("_panel_del_total")
+	assert_float(_rect(info).end.x).is_less_equal(_rect(tabla).position.x + 0.5)
+	assert_bool(_rect(info).grow(0.5).encloses(_rect(boton_celular))).is_true()
+	assert_bool(_rect(info).grow(0.5).encloses(_rect(total))).is_true()
+	assert_float(_rect(boton_celular).end.y).is_less_equal(_rect(total).position.y + 0.5)
+	assert_bool((app.get("_titulo_de_tabla") as Control).visible).is_false()
+	assert_bool((app.get("_encabezado") as Control).visible).is_true()
+	var lista := _lista_del_registro()
+	assert_float(_rect(lista).size.y).is_greater_equal(_rect(_fila(0)).size.y * 4.0)
+
+
+# AC-PLY-242, AC-PLY-305
+func test_los_tickets_en_apaisado_tactil_no_superponen_ni_tapan_la_lista() -> void:
+	get_window().size = APAISADO
+	await _abrir(M.TACTIL, Partida.desde({"jornada": GeneradorDeTickets.JORNADA_SIN_LECTOR}))
+	_caja().call("abrir")
+	await _cuadros(4)
+	var programa := _programa()
+	var interior := programa.interior
+	var panel := interior.get_parent() as Control
+	var titulo: Control = panel.get_node("Titulo")
+	assert_bool(_rect(titulo).intersects(_rect(programa.imprimir))).is_false()
+	assert_bool(_rect(titulo).intersects(_rect(programa.borrar))).is_false()
+	assert_float(_rect(programa.imprimir).end.y).is_less_equal(
+		_rect(programa.borrar).position.y + 0.5
+	)
+	var primero := programa.selectores[0]
+	var ultimo := programa.selectores[2]
+	assert_float(_rect(primero).position.y).is_greater(_rect(interior).position.y + 4.0)
+	assert_float(_rect(ultimo).end.y).is_less(_rect(interior).end.y - 4.0)
+	var segundo := programa.selectores[1]
+	var cabecera: Button = segundo.get_node("Cabecera")
+	await _toque_en(_medio(cabecera))
+	await get_tree().create_timer(SelectorDeRenglon.DURACION_DE_LA_ANIMACION * 2.0).timeout
+	var lista: Control = segundo.get_node("Lista")
+	var desplazamiento: Control = segundo.get_node("Lista/Desplazamiento")
+	assert_float(_rect(cabecera).position.y).is_equal_approx(_rect(lista).position.y, 2.0)
+	assert_bool(_rect(cabecera).intersects(_rect(desplazamiento))).is_false()
