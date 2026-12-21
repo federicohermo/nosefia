@@ -461,7 +461,19 @@ las pantallas, y DEBE ocultarlo cuando el diseño nuevo ya está en pantalla. SI
 botón del mouse apoyado, ENTONCES el reacomodo DEBE esperar a que se suelte y el aviso DEBE seguir
 a la vista hasta que termine. MIENTRAS el aviso está a la vista, el sistema NO DEBE aceptar otro
 cambio de modo de entrada. Un cambio de preferencia que no cambia el modo táctil NO DEBE mostrar el
-aviso ni reacomodar las pantallas.
+aviso ni reacomodar las pantallas. CUANDO el cambio ocurre con Configuraciones abierta —sin la
+pantalla de controles encima—, el sistema DEBE conservar visibles el fondo y el marco de
+Configuraciones (cabecera y pie), ocultar su lista central de opciones, impedir la interacción con
+«Volver» y mostrar el aviso sobre Configuraciones en ese espacio libre; SI la carga empieza con
+Configuraciones ya abierta y hay una entrada apoyada, la lista DEBE esperar a que se suelte antes
+de ocultarse y «Volver» antes de dejar de responder para que el gesto inicial no se pierda. Al
+terminar la carga, o si Configuraciones se cierra, DEBE restaurar la lista y «Volver», y devolver
+el foco a un control habilitado cuando Configuraciones sigue abierta. SI Configuraciones se abre
+mientras una carga sigue en curso, la lista central DEBE quedar oculta y «Volver» DEBE quedar sin
+respuesta de inmediato hasta que termine esa carga —aunque todavía haya una entrada apoyada—, y
+ambos DEBEN recuperar la interacción y el foco al cerrarse el aviso. Fuera de Configuraciones, o
+con la pantalla de controles abierta, el aviso DEBE mostrarse sobre toda la pantalla con fondo
+oscuro.
 
 ### BR-CFG-038 — El modo de entrada se guarda con las preferencias
 
@@ -1121,13 +1133,24 @@ primer toque ENTONCES el aviso «CARGANDO LA NUEVA ENTRADA» está a la vista al
 de que empiece el reacomodo de las pantallas. DADO el juego en modo táctil CUANDO un movimiento del
 mouse, un clic o una tecla después de un toque, o un cambio en Configuraciones, lo apaga ENTONCES
 pasa lo mismo. DADO la pantalla en vertical CUANDO el modo táctil cambia ENTONCES el aviso se
-muestra igual.
+muestra igual. DADO Configuraciones abierta —sin la pantalla de controles encima— CUANDO el modo
+táctil cambia ENTONCES el fondo y el marco de Configuraciones siguen visibles, la lista central se
+oculta, «Volver» queda sin respuesta y el aviso se muestra sobre Configuraciones en ese espacio
+libre. DADO el cambio fuera de Configuraciones —o con la pantalla de controles abierta— ENTONCES
+el aviso se muestra sobre toda la pantalla con fondo oscuro.
 
 ### AC-CFG-085 — El aviso se oculta al terminar y no reinicia *(verifica BR-CFG-037)*
 
 DADO el aviso «CARGANDO LA NUEVA ENTRADA» a la vista durante un cambio de modo táctil CUANDO el
 reacomodo termina y el diseño nuevo queda en pantalla ENTONCES el aviso se oculta, la partida no se
-reinicia y lo que se lleva en la mano sigue agarrado.
+reinicia y lo que se lleva en la mano sigue agarrado. DADO Configuraciones abierta durante la carga
+CUANDO el reacomodo termina —o si Configuraciones se cierra— ENTONCES la lista central vuelve a
+estar visible y «Volver» vuelve a responder; si Configuraciones sigue abierta sin la pantalla de
+controles encima, el foco vuelve a un control habilitado y la navegación vuelve a moverlo. DADO
+Configuraciones cerrada mientras la carga sigue en curso CUANDO se abre de nuevo —incluso con una
+entrada todavía apoyada— ENTONCES la lista central queda oculta y «Volver» deja de responder desde
+el primer instante hasta que termina la carga, y al cerrarse el aviso recuperan la interacción y el
+foco en un control habilitado.
 
 ### AC-CFG-086 — Mientras carga no entra otro cambio ni se avisa sin cambio *(verifica BR-CFG-037)*
 

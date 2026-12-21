@@ -86,10 +86,25 @@ var _separacion_de_las_filas: int = 0
 var _separacion_de_la_fila: int = 0
 var _columnas: int = 1
 var _aviso_de_carga: AvisoDeCargaDeEntrada
+var _contenido_oculto_por_carga := false
+var _esperando_ocultar_por_carga := false
+var _foco_previo: Control
+
+
+func _enter_tree() -> void:
+	DetectorDeModoDeEntrada.suscribir_carga(_al_cambiar_la_carga)
+	if _desplazador != null:
+		_sincronizar_vista_de_carga(DetectorDeModoDeEntrada.cargando(), true)
+
+
+func _exit_tree() -> void:
+	DetectorDeModoDeEntrada.desuscribir_carga(_al_cambiar_la_carga)
+	_restaurar_vista_de_carga(false)
 
 
 func _ready() -> void:
 	visible = false
+	set_process(false)
 	_titulo.text = TEXTO_DEL_TITULO
 	_volver.text = TEXTO_DE_VOLVER
 	_volver.pressed.connect(cerrar)
@@ -111,6 +126,8 @@ func _ready() -> void:
 	_ajustar_al_viewport()
 	_aviso_de_carga = AvisoDeCargaDeEntrada.new()
 	add_child(_aviso_de_carga)
+	visibility_changed.connect(_al_cambiar_visibilidad)
+	_sincronizar_vista_de_carga(DetectorDeModoDeEntrada.cargando())
 
 
 ## Los valores que muestra al abrirse. Quien la abre los leyó del disco.
@@ -122,10 +139,17 @@ func preparar(preferencias: Preferencias) -> void:
 
 func abrir() -> void:
 	_pintar()
-	visible = true
+	_restaurar_vista_de_carga(false)
 	_lugar_de_la_lista = 0
 	_desplazador.scroll_vertical = 0
-	_primer_boton.grab_focus(true)
+	var cargando := DetectorDeModoDeEntrada.cargando()
+	if cargando:
+		_foco_previo = _primer_boton
+	visible = true
+	if cargando:
+		_sincronizar_vista_de_carga(true, true)
+	else:
+		_primer_boton.grab_focus(true)
 
 
 ## Con los controles abiertos, cierra ésos y vuelve acá: Esc y la pausa dan un paso atrás.
@@ -136,6 +160,7 @@ func cerrar() -> void:
 		_controles.retroceder()
 		return
 	visible = false
+	_restaurar_vista_de_carga(false)
 	preferencias_confirmadas.emit(_preferencias.copia())
 	cerrada.emit()
 
@@ -269,10 +294,16 @@ func _abrir_los_controles() -> void:
 	_marco.hide()
 	_controles.layer = layer + 1
 	_controles.abrir(_con_el_joystick)
+	_sincronizar_vista_de_carga(DetectorDeModoDeEntrada.cargando())
 
 
 func _al_cerrar_los_controles() -> void:
 	_marco.show()
+	if DetectorDeModoDeEntrada.cargando():
+		_foco_previo = _ajustar_controles
+		_sincronizar_vista_de_carga(true, true)
+		return
+	_sincronizar_vista_de_carga(false)
 	_ajustar_controles.grab_focus(true)
 
 
@@ -366,7 +397,117 @@ func _pintar_la_entrada() -> void:
 	_modo_de_entrada.text = MODOS_DE_ENTRADA[modo]
 
 
+func _al_cambiar_la_carga(activa: bool) -> void:
+	_sincronizar_vista_de_carga(activa, false)
+
+
+func _al_cambiar_visibilidad() -> void:
+	_sincronizar_vista_de_carga(DetectorDeModoDeEntrada.cargando(), true)
+
+
+func _en_configuraciones() -> bool:
+	return visible and (_controles == null or not _controles.visible)
+
+
+func _process(_delta: float) -> void:
+	if not DetectorDeModoDeEntrada.cargando() or not _en_configuraciones():
+		_esperando_ocultar_por_carga = false
+		set_process(false)
+		return
+	if not _esperando_ocultar_por_carga:
+		set_process(false)
+		return
+	if DetectorDeModoDeEntrada.hay_entrada_apoyada():
+		return
+	_aplicar_ocultamiento_por_carga()
+
+
+func _sincronizar_vista_de_carga(activa: bool, ocultar_ya: bool = false) -> void:
+	if activa and _en_configuraciones():
+		if _aviso_de_carga != null and _desplazador != null:
+			_aviso_de_carga.configurar_fondo(true, _desplazador.get_global_rect())
+		if _contenido_oculto_por_carga:
+			return
+		if ocultar_ya:
+			_aplicar_ocultamiento_por_carga()
+		else:
+			_esperando_ocultar_por_carga = true
+			set_process(true)
+		return
+	_restaurar_vista_de_carga(true)
+
+
+func _aplicar_ocultamiento_por_carga() -> void:
+	_esperando_ocultar_por_carga = false
+	set_process(false)
+	_guardar_foco_si_corresponde()
+	_contenido_oculto_por_carga = true
+	if _desplazador != null:
+		_desplazador.visible = false
+	if _volver != null:
+		_volver.disabled = true
+	if _aviso_de_carga != null and _desplazador != null:
+		_aviso_de_carga.configurar_fondo(true, _desplazador.get_global_rect())
+
+
+func _restaurar_vista_de_carga(restaurar_foco: bool = true) -> void:
+	var debe_restaurar_foco := (
+		restaurar_foco and (_contenido_oculto_por_carga or _foco_previo != null)
+	)
+	var candidato := _foco_previo
+	_esperando_ocultar_por_carga = false
+	set_process(false)
+	_contenido_oculto_por_carga = false
+	_foco_previo = null
+	if _desplazador != null:
+		_desplazador.visible = true
+	if _volver != null:
+		_volver.disabled = false
+	if _aviso_de_carga != null:
+		_aviso_de_carga.configurar_fondo(false)
+	if debe_restaurar_foco and is_inside_tree() and _en_configuraciones():
+		var destino := _resolver_foco_al_restaurar(candidato)
+		if destino != null:
+			destino.grab_focus(true)
+
+
+func _guardar_foco_si_corresponde() -> void:
+	if not is_inside_tree():
+		return
+	var viewport := get_viewport()
+	if viewport == null:
+		return
+	var actual := viewport.gui_get_focus_owner()
+	if _es_foco_valido(actual):
+		_foco_previo = actual
+
+
+func _resolver_foco_al_restaurar(candidato: Control) -> Control:
+	if _es_foco_valido(candidato):
+		return candidato
+	if _es_foco_valido(_primer_boton):
+		return _primer_boton
+	return null
+
+
+func _es_foco_valido(control: Control) -> bool:
+	if control == null or not is_instance_valid(control):
+		return false
+	if not control.is_inside_tree() or not control.is_visible_in_tree():
+		return false
+	if control.focus_mode == Control.FOCUS_NONE:
+		return false
+	if _marco == null or not _marco.is_ancestor_of(control):
+		return false
+	if control is BaseButton and (control as BaseButton).disabled:
+		return false
+	return true
+
+
 func _ajustar_al_viewport() -> void:
+	var oculto := _contenido_oculto_por_carga
+	if oculto:
+		_desplazador.visible = true
 	var disponible := get_viewport().get_visible_rect().size
 	var vertical := LienzoDelTelefono.con_diseno_tactil(disponible)
 	if _en_vertical and not vertical:
@@ -383,6 +524,10 @@ func _ajustar_al_viewport() -> void:
 	if vertical and not _en_vertical:
 		_volver_al_lugar()
 	_en_vertical = vertical
+	if oculto:
+		_desplazador.visible = false
+		if _aviso_de_carga != null:
+			_aviso_de_carga.configurar_fondo(true, _desplazador.get_global_rect())
 
 
 func _acomodar(disponible: Vector2, vertical: bool) -> void:

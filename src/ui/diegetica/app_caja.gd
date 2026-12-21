@@ -39,6 +39,25 @@ const ANCHO_DEL_PRECIO := 168.0
 const ANCHO_DE_LO_VENDIDO := 240.0
 const PESO_DE_LA_MARCA := 2.0
 const PESO_DEL_RUBRO := 3.0
+const SEPARACION_DE_ESCRITORIO := 24
+const ANCHO_LATERAL_EN_APAISADO := LienzoDelTelefono.ANCHO_DE_LA_BARRA_LATERAL
+const ANCHO_DE_LA_IMAGEN_EN_APAISADO := 156.0
+const LADO_DE_LA_IMAGEN_EN_APAISADO := 112.0
+const ANCHO_DEL_PRECIO_EN_APAISADO := 216.0
+const ANCHO_DE_LAS_UNIDADES_EN_APAISADO := 100.0
+const SEPARACION_BOTONES_EN_APAISADO := 12
+const SEPARACION_DATOS_EN_APAISADO := 16
+const SEPARACION_PISOS_EN_APAISADO := 20
+const SEPARACION_LATERAL_EN_APAISADO := 16
+const SEPARACION_DEL_TOTAL_EN_APAISADO := 4
+const ALTO_DEL_ENCABEZADO_EN_APAISADO := 60.0
+const MARGEN_DEL_ENCABEZADO_EN_APAISADO := 46
+const ALTO_DEL_TOTAL_EN_APAISADO := 148.0
+const ANCHO_DE_LO_VENDIDO_EN_APAISADO := (
+	2.0 * LienzoDelTelefono.LADO_TOCABLE
+	+ ANCHO_DE_LAS_UNIDADES_EN_APAISADO
+	+ 2.0 * SEPARACION_BOTONES_EN_APAISADO
+)
 const IMAGENES := {
 	Producto.Id.ACTRONCITO: preload("res://assets/ui/manada/actroncito.png"),
 	Producto.Id.DUREXTRA: preload("res://assets/ui/manada/durextra.png"),
@@ -92,21 +111,31 @@ const IMAGENES := {
 @export var _filas: VBoxContainer
 @export var _scroll: ScrollContainer
 @export var _total: Label
-## Lo que en vertical se apila o se esconde.
+## Lo que cambia de lugar o de visibilidad entre escritorio, vertical y apaisado táctil.
 @export var _columnas: BoxContainer
+@export var _panel_de_informacion: Control
+@export var _informacion_contenido: VBoxContainer
 @export var _espacio: Control
 @export var _tabla: Control
 @export var _encabezado: Control
+@export var _encabezado_margenes: MarginContainer
+@export var _encabezado_columnas: HBoxContainer
 @export var _pie: BoxContainer
+@export var _informacion_del_pie: Control
+@export var _panel_del_total: PanelContainer
+@export var _columnas_del_total: BoxContainer
 @export var _separador: Control
 
-var _vertical: bool = false
+var _diseno: DisenoDeLaPantalla.Diseno = DisenoDeLaPantalla.Diseno.APAISADO_DE_ESCRITORIO
+var _acomodado: bool = false
 var _registro: RegistroDeVentas
 var _arrastrando: bool = false
 var _posicion_del_arrastre: float = 0.0
 var _armadas: Array[Fila] = []
-## El alto mínimo de la lista en apaisado, el de la escena.
-var _alto_de_la_lista: float = 0.0
+var _de_escritorio: Dictionary = {}
+var _orden_de_la_informacion: Array[Node] = []
+var _ranura_de_titulo: VBoxContainer
+var _ranura_del_celular: VBoxContainer
 
 ## Las etiquetas de unidades de cada fila, por `producto.id`. Las filas se arman una
 ## vez por planilla y después sólo se reescriben: rehacerlas en cada gesto vaciaría el contenedor
@@ -119,6 +148,8 @@ class Fila:
 	var producto: Producto
 	var panel: PanelContainer
 	var pisos: BoxContainer
+	var datos: HBoxContainer
+	var grupo_botones: HBoxContainer
 	var imagen: TextureRect
 	var marca: Label
 	var rubro: Label
@@ -143,13 +174,47 @@ func _ready() -> void:
 	_encabezar(_columna_vendido, TEXTO_DE_LA_COLUMNA_VENDIDO, ANCHO_DE_LO_VENDIDO)
 	_desplazamiento.text = TEXTO_DEL_DESPLAZAMIENTO
 	_etiqueta_del_total.text = TEXTO_DE_LA_ETIQUETA_TOTAL
-	_alto_de_la_lista = _scroll.custom_minimum_size.y
+	_guardar_estado_de_escritorio()
+	_ranura_de_titulo = _crear_ranura("RanuraTitulo")
+	_ranura_del_celular = _crear_ranura("RanuraCelular")
 	_scroll.gui_input.connect(_al_tocar_la_lista)
 	_scroll.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	RotuloDeSalida.poner_en(_salida)
 	RotuloDeSalida.poner_en(_atajo_de_salida)
 	_salida.visibility_changed.connect(_mostrar_la_informacion)
 	ArrastreDeLista.en(_scroll)
+
+
+func ranura_de_titulo() -> Control:
+	return _ranura_de_titulo
+
+
+func ranura_del_celular() -> Control:
+	return _ranura_del_celular
+
+
+func _crear_ranura(nombre: String) -> VBoxContainer:
+	var ranura := VBoxContainer.new()
+	ranura.name = nombre
+	ranura.visible = false
+	ranura.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_informacion_contenido.add_child(ranura)
+	return ranura
+
+
+func _guardar_estado_de_escritorio() -> void:
+	_orden_de_la_informacion = _informacion_contenido.get_children()
+	_de_escritorio = {
+		&"alto_lista": _scroll.custom_minimum_size.y,
+		&"ancho_info": _panel_de_informacion.custom_minimum_size.x,
+		&"alto_encabezado": _encabezado.custom_minimum_size.y,
+		&"margen_encabezado": _encabezado_margenes.get_theme_constant(&"margin_right"),
+		&"sep_encabezado": _encabezado_columnas.get_theme_constant(&"separation"),
+		&"sep_info": _informacion_contenido.get_theme_constant(&"separation"),
+		&"tamano_total": _panel_del_total.custom_minimum_size,
+		&"sep_total": _columnas_del_total.get_theme_constant(&"separation"),
+		&"ancho_etiqueta_total": _etiqueta_del_total.custom_minimum_size.x,
+	}
 
 
 func _notification(que: int) -> void:
@@ -214,69 +279,245 @@ func mostrar(registro: RegistroDeVentas) -> void:
 		FocoDeLaInterfaz.en_el_primero(_filas)
 
 
-## En vertical la planilla es una lista a lo ancho: la tabla arriba, el total al pie, y la salida
-## debajo. Sin la ayuda, los datos del local ni el encabezado de las columnas.
-func acomodar(vertical: bool) -> void:
-	_vertical = vertical
-	_columnas.vertical = vertical
-	_columnas.move_child(_tabla, 0 if vertical else 1)
-	for sobra: Control in [
-		_titulo, _subtitulo, _ayuda, _operador, _cantidad.get_parent(), _separador
-	]:
-		sobra.visible = not vertical
-	_espacio.visible = not vertical
-	_encabezado.visible = not vertical
-	# Apilada, la tabla se lleva el alto que sobra.
-	var alto := Control.SIZE_EXPAND_FILL if vertical else Control.SIZE_FILL
-	_tabla.size_flags_vertical = alto
-	_scroll.size_flags_vertical = alto
-	# Estirada, la lista no pide el alto del diseño apaisado: en una tablet no entraba.
-	_scroll.custom_minimum_size.y = 0.0 if vertical else _alto_de_la_lista
-	(_total.get_parent().get_parent() as Control).size_flags_horizontal = (
-		Control.SIZE_EXPAND_FILL if vertical else Control.SIZE_FILL
-	)
-	LienzoDelTelefono.letra(_titulo_de_tabla, LienzoDelTelefono.LETRA_DE_TITULO, vertical)
-	LienzoDelTelefono.letra(_etiqueta_del_total, LienzoDelTelefono.LETRA_DE_LECTURA, vertical)
-	LienzoDelTelefono.letra(_total, LienzoDelTelefono.LETRA_DESTACADA, vertical)
-	LienzoDelTelefono.letra(_salida, LienzoDelTelefono.LETRA_DE_LECTURA, vertical)
-	LienzoDelTelefono.letra(_atajo_de_salida, LienzoDelTelefono.LETRA_DE_LECTURA, vertical)
+## Reparte la planilla en tres diseños: escritorio, vertical táctil y apaisado táctil.
+## En apaisado táctil la barra izquierda aloja la ranura del título, la cantidad de artículos,
+## la ranura del celular (encima del total) y el total, mientras la tabla ocupa todo el alto.
+func acomodar(diseno: DisenoDeLaPantalla.Diseno) -> void:
+	if _acomodado and diseno == _diseno:
+		return
+	_acomodado = true
+	_diseno = diseno
+	var en_vertical := _diseno == DisenoDeLaPantalla.Diseno.VERTICAL
+	var tactil := DisenoDeLaPantalla.es_tactil(_diseno)
+	_columnas.vertical = en_vertical
+	_columnas.move_child(_tabla, 0 if en_vertical else 1)
+	_acomodar_la_barra_lateral()
+	_acomodar_la_tabla()
+	LienzoDelTelefono.letra(_titulo_de_tabla, LienzoDelTelefono.LETRA_DE_TITULO, tactil)
+	LienzoDelTelefono.letra(_etiqueta_del_total, LienzoDelTelefono.LETRA_DE_LECTURA, tactil)
+	LienzoDelTelefono.letra(_total, LienzoDelTelefono.LETRA_DESTACADA, tactil)
+	LienzoDelTelefono.letra(_salida, LienzoDelTelefono.LETRA_DE_LECTURA, tactil)
+	LienzoDelTelefono.letra(_atajo_de_salida, LienzoDelTelefono.LETRA_DE_LECTURA, tactil)
 	for fila in _armadas:
 		_acomodar_la_fila(fila)
 	_mostrar_la_informacion()
 
 
+func _acomodar_la_barra_lateral() -> void:
+	var en_vertical := _diseno == DisenoDeLaPantalla.Diseno.VERTICAL
+	var en_apaisado_tactil := _diseno == DisenoDeLaPantalla.Diseno.APAISADO_TACTIL
+	var tactil := DisenoDeLaPantalla.es_tactil(_diseno)
+	_panel_de_informacion.custom_minimum_size.x = (
+		ANCHO_LATERAL_EN_APAISADO if en_apaisado_tactil else _de_escritorio[&"ancho_info"]
+	)
+	_panel_de_informacion.size_flags_vertical = (
+		Control.SIZE_EXPAND_FILL if en_apaisado_tactil else Control.SIZE_FILL
+	)
+	_informacion_contenido.add_theme_constant_override(
+		&"separation",
+		SEPARACION_LATERAL_EN_APAISADO if en_apaisado_tactil else _de_escritorio[&"sep_info"]
+	)
+	for sobra: Control in [_titulo, _subtitulo, _ayuda, _operador]:
+		sobra.visible = not tactil
+	_separador.visible = not en_vertical
+	_espacio.visible = not en_vertical
+	(_salida.get_parent() as Control).visible = not en_apaisado_tactil
+	_acomodar_la_cantidad()
+	_acomodar_el_total()
+	if en_apaisado_tactil:
+		_ranura_de_titulo.visible = true
+		var orden: Array[Node] = [
+			_ranura_de_titulo,
+			_separador,
+			_cantidad,
+			_espacio,
+			_ranura_del_celular,
+			_panel_del_total
+		]
+		for indice in orden.size():
+			_informacion_contenido.move_child(orden[indice], indice)
+	else:
+		_ranura_de_titulo.visible = false
+		_ranura_del_celular.visible = false
+		for indice in _orden_de_la_informacion.size():
+			_informacion_contenido.move_child(_orden_de_la_informacion[indice], indice)
+
+
+func _acomodar_la_cantidad() -> void:
+	var en_apaisado_tactil := _diseno == DisenoDeLaPantalla.Diseno.APAISADO_TACTIL
+	if en_apaisado_tactil:
+		if _cantidad.get_parent() != _informacion_contenido:
+			_cantidad.reparent(_informacion_contenido, false)
+		_cantidad.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_cantidad.visible = true
+	else:
+		if _cantidad.get_parent() != _informacion_del_pie:
+			_cantidad.reparent(_informacion_del_pie, false)
+			_informacion_del_pie.move_child(_cantidad, 0)
+		_cantidad.autowrap_mode = TextServer.AUTOWRAP_OFF
+	LienzoDelTelefono.letra(_cantidad, LienzoDelTelefono.LETRA_DE_LECTURA, en_apaisado_tactil)
+
+
+func _acomodar_el_total() -> void:
+	var en_vertical := _diseno == DisenoDeLaPantalla.Diseno.VERTICAL
+	var en_apaisado_tactil := _diseno == DisenoDeLaPantalla.Diseno.APAISADO_TACTIL
+	if en_apaisado_tactil:
+		if _panel_del_total.get_parent() != _informacion_contenido:
+			_panel_del_total.reparent(_informacion_contenido, false)
+		_panel_del_total.custom_minimum_size = Vector2(0.0, ALTO_DEL_TOTAL_EN_APAISADO)
+		_panel_del_total.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_panel_del_total.size_flags_vertical = Control.SIZE_FILL
+		_panel_del_total.theme_type_variation = &"ImporteDelRegistroEnApaisado"
+		_columnas_del_total.vertical = true
+		_columnas_del_total.add_theme_constant_override(
+			&"separation", SEPARACION_DEL_TOTAL_EN_APAISADO
+		)
+		_etiqueta_del_total.custom_minimum_size.x = 0.0
+		_total.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	else:
+		if _panel_del_total.get_parent() != _pie:
+			_panel_del_total.reparent(_pie, false)
+			_pie.move_child(_panel_del_total, _pie.get_child_count() - 1)
+		_panel_del_total.custom_minimum_size = _de_escritorio[&"tamano_total"]
+		_panel_del_total.size_flags_horizontal = (
+			Control.SIZE_EXPAND_FILL if en_vertical else Control.SIZE_FILL
+		)
+		_panel_del_total.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_panel_del_total.theme_type_variation = &"ImporteDelRegistro"
+		_columnas_del_total.vertical = false
+		_columnas_del_total.add_theme_constant_override(&"separation", _de_escritorio[&"sep_total"])
+		_etiqueta_del_total.custom_minimum_size.x = _de_escritorio[&"ancho_etiqueta_total"]
+		_total.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+
+
+func _acomodar_la_tabla() -> void:
+	var en_vertical := _diseno == DisenoDeLaPantalla.Diseno.VERTICAL
+	var en_apaisado_tactil := _diseno == DisenoDeLaPantalla.Diseno.APAISADO_TACTIL
+	var tactil := DisenoDeLaPantalla.es_tactil(_diseno)
+	_titulo_de_tabla.visible = not en_apaisado_tactil
+	_pie.visible = not en_apaisado_tactil
+	_informacion_del_pie.visible = not tactil
+	_encabezado.visible = not en_vertical
+	_encabezado.custom_minimum_size.y = (
+		ALTO_DEL_ENCABEZADO_EN_APAISADO
+		if en_apaisado_tactil
+		else _de_escritorio[&"alto_encabezado"]
+	)
+	_encabezado_margenes.add_theme_constant_override(
+		&"margin_right",
+		(
+			MARGEN_DEL_ENCABEZADO_EN_APAISADO
+			if en_apaisado_tactil
+			else _de_escritorio[&"margen_encabezado"]
+		)
+	)
+	_encabezado_columnas.add_theme_constant_override(
+		&"separation",
+		SEPARACION_DATOS_EN_APAISADO if en_apaisado_tactil else _de_escritorio[&"sep_encabezado"]
+	)
+	_columna_imagen.custom_minimum_size.x = (
+		ANCHO_DE_LA_IMAGEN_EN_APAISADO if en_apaisado_tactil else ANCHO_DE_LA_IMAGEN
+	)
+	_columna_imagen.horizontal_alignment = (
+		HORIZONTAL_ALIGNMENT_CENTER if en_apaisado_tactil else HORIZONTAL_ALIGNMENT_LEFT
+	)
+	_columna_precio.custom_minimum_size.x = (
+		ANCHO_DEL_PRECIO_EN_APAISADO if en_apaisado_tactil else ANCHO_DEL_PRECIO
+	)
+	_columna_precio.horizontal_alignment = (
+		HORIZONTAL_ALIGNMENT_RIGHT if en_apaisado_tactil else HORIZONTAL_ALIGNMENT_LEFT
+	)
+	_columna_vendido.custom_minimum_size.x = (
+		ANCHO_DE_LO_VENDIDO_EN_APAISADO if en_apaisado_tactil else ANCHO_DE_LO_VENDIDO
+	)
+	_columna_vendido.horizontal_alignment = (
+		HORIZONTAL_ALIGNMENT_CENTER if en_apaisado_tactil else HORIZONTAL_ALIGNMENT_LEFT
+	)
+	for columna: Label in [
+		_columna_imagen, _columna_marca, _columna_producto, _columna_precio, _columna_vendido
+	]:
+		LienzoDelTelefono.letra(columna, LienzoDelTelefono.LETRA_DE_LECTURA, en_apaisado_tactil)
+	# En táctil la tabla se lleva el alto que sobra y la lista no pide el alto de escritorio.
+	var alto := Control.SIZE_EXPAND_FILL if tactil else Control.SIZE_FILL
+	_tabla.size_flags_vertical = alto
+	_scroll.size_flags_vertical = alto
+	_scroll.custom_minimum_size.y = 0.0 if tactil else _de_escritorio[&"alto_lista"]
+
+
 ## En vertical el panel de información lleva sólo la salida: sin ella, en modo táctil, no queda
 ## una barra vacía al pie.
 func _mostrar_la_informacion() -> void:
-	(get_node("Columnas/Informacion") as Control).visible = not _vertical or _salida.visible
+	_panel_de_informacion.visible = (
+		_diseno != DisenoDeLaPantalla.Diseno.VERTICAL or _salida.visible
+	)
 
 
-## La fila conserva sus columnas: en vertical se esconden dos y la marca dice las tres.
+## La fila conserva sus nodos entre orientaciones: en vertical apila rubro y precio en `marca`.
 func _acomodar_la_fila(fila: Fila) -> void:
+	var en_vertical := _diseno == DisenoDeLaPantalla.Diseno.VERTICAL
+	var en_apaisado_tactil := _diseno == DisenoDeLaPantalla.Diseno.APAISADO_TACTIL
+	var tactil := DisenoDeLaPantalla.es_tactil(_diseno)
 	var lineas: Array[String] = [fila.producto.nombre.to_upper()]
-	if _vertical:
+	if en_vertical:
 		lineas.append(Catalogo.rubro_de(fila.producto.id).to_upper())
 		lineas.append(texto_de_pesos(fila.producto.precio))
 	fila.marca.text = "\n".join(lineas)
 	fila.marca.autowrap_mode = (
-		TextServer.AUTOWRAP_WORD_SMART if _vertical else TextServer.AUTOWRAP_OFF
+		TextServer.AUTOWRAP_WORD_SMART if en_vertical else TextServer.AUTOWRAP_OFF
 	)
 	fila.marca.text_overrun_behavior = (
-		TextServer.OVERRUN_NO_TRIMMING if _vertical else TextServer.OVERRUN_TRIM_ELLIPSIS
+		TextServer.OVERRUN_NO_TRIMMING if en_vertical else TextServer.OVERRUN_TRIM_ELLIPSIS
 	)
-	fila.rubro.visible = not _vertical
-	fila.precio.visible = not _vertical
-	fila.panel.custom_minimum_size.y = 0.0 if _vertical else ALTO_DE_LA_FILA
-	var lado := LienzoDelTelefono.LADO_TOCABLE if _vertical else LADO_DEL_BOTON
-	var imagen := lado if _vertical else ANCHO_DE_LA_IMAGEN
-	fila.imagen.custom_minimum_size = Vector2(imagen, imagen if _vertical else ALTO_DE_LA_FILA)
-	(fila.imagen.get_parent() as Control).custom_minimum_size.x = imagen
+	fila.rubro.visible = not en_vertical
+	fila.precio.visible = not en_vertical
+	fila.precio.custom_minimum_size.x = (
+		ANCHO_DEL_PRECIO_EN_APAISADO if en_apaisado_tactil else ANCHO_DEL_PRECIO
+	)
+	fila.precio.horizontal_alignment = (
+		HORIZONTAL_ALIGNMENT_RIGHT if en_apaisado_tactil else HORIZONTAL_ALIGNMENT_LEFT
+	)
+	fila.panel.custom_minimum_size.y = (
+		0.0
+		if en_vertical
+		else (LienzoDelTelefono.LADO_TOCABLE if en_apaisado_tactil else ALTO_DE_LA_FILA)
+	)
+	var lado := LienzoDelTelefono.LADO_TOCABLE if tactil else LADO_DEL_BOTON
+	var ancho_imagen := (
+		lado
+		if en_vertical
+		else (ANCHO_DE_LA_IMAGEN_EN_APAISADO if en_apaisado_tactil else ANCHO_DE_LA_IMAGEN)
+	)
+	var lado_imagen := (
+		lado
+		if en_vertical
+		else (LADO_DE_LA_IMAGEN_EN_APAISADO if en_apaisado_tactil else ALTO_DE_LA_FILA)
+	)
+	fila.imagen.custom_minimum_size = Vector2(lado_imagen, lado_imagen)
+	(fila.imagen.get_parent() as Control).custom_minimum_size.x = ancho_imagen
+	fila.pisos.add_theme_constant_override(
+		&"separation",
+		SEPARACION_PISOS_EN_APAISADO if en_apaisado_tactil else SEPARACION_DE_ESCRITORIO
+	)
+	fila.datos.add_theme_constant_override(
+		&"separation",
+		SEPARACION_DATOS_EN_APAISADO if en_apaisado_tactil else SEPARACION_DE_ESCRITORIO
+	)
+	fila.grupo_botones.add_theme_constant_override(
+		&"separation",
+		SEPARACION_BOTONES_EN_APAISADO if en_apaisado_tactil else SEPARACION_DE_ESCRITORIO
+	)
 	for boton in fila.botones:
 		boton.custom_minimum_size = Vector2.ONE * lado
-		LienzoDelTelefono.letra(boton, LienzoDelTelefono.LETRA_DE_TITULO, _vertical)
-	fila.unidades.custom_minimum_size = Vector2.ONE * lado
-	LienzoDelTelefono.letra(fila.marca, LienzoDelTelefono.LETRA_DE_LECTURA, _vertical)
-	LienzoDelTelefono.letra(fila.unidades, LienzoDelTelefono.LETRA_DE_TITULO, _vertical)
+		LienzoDelTelefono.letra(boton, LienzoDelTelefono.LETRA_DE_TITULO, tactil)
+	fila.unidades.custom_minimum_size = (
+		Vector2(ANCHO_DE_LAS_UNIDADES_EN_APAISADO, lado)
+		if en_apaisado_tactil
+		else Vector2.ONE * lado
+	)
+	LienzoDelTelefono.letra(fila.marca, LienzoDelTelefono.LETRA_DE_LECTURA, tactil)
+	LienzoDelTelefono.letra(fila.rubro, LienzoDelTelefono.LETRA_DE_LECTURA, tactil)
+	LienzoDelTelefono.letra(fila.precio, LienzoDelTelefono.LETRA_DE_LECTURA, tactil)
+	LienzoDelTelefono.letra(fila.unidades, LienzoDelTelefono.LETRA_DE_TITULO, tactil)
 
 
 ## El monto con el signo, un espacio y el punto como separador de miles. La planilla no produce
@@ -332,7 +573,7 @@ func _fila_de(producto: Producto) -> Fila:
 	panel.focus_exited.connect(_resaltar.bind(panel, false))
 	var pisos := BoxContainer.new()
 	pisos.name = "Pisos"
-	pisos.add_theme_constant_override(&"separation", 24)
+	pisos.add_theme_constant_override(&"separation", SEPARACION_DE_ESCRITORIO)
 	pisos.mouse_filter = Control.MOUSE_FILTER_PASS
 	pisos.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	armada.pisos = pisos
@@ -340,6 +581,7 @@ func _fila_de(producto: Producto) -> Fila:
 	var fila := _piso(pisos)
 	fila.name = "Datos"
 	fila.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	armada.datos = fila
 	var marco := CenterContainer.new()
 	marco.custom_minimum_size = Vector2(ANCHO_DE_LA_IMAGEN, 0)
 	marco.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -361,6 +603,7 @@ func _fila_de(producto: Producto) -> Fila:
 	var botones := _piso(pisos)
 	botones.name = "Botones"
 	botones.alignment = BoxContainer.ALIGNMENT_END
+	armada.grupo_botones = botones
 	var restar := _boton(TEXTO_DE_RESTAR, func() -> void: resta_pedida.emit(producto))
 	restar.name = "Restar"
 	botones.add_child(restar)
@@ -382,7 +625,7 @@ func _fila_de(producto: Producto) -> Fila:
 
 func _piso(pisos: BoxContainer) -> HBoxContainer:
 	var piso := HBoxContainer.new()
-	piso.add_theme_constant_override(&"separation", 24)
+	piso.add_theme_constant_override(&"separation", SEPARACION_DE_ESCRITORIO)
 	piso.mouse_filter = Control.MOUSE_FILTER_PASS
 	piso.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	pisos.add_child(piso)
