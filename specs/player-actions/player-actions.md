@@ -738,8 +738,10 @@ está en pausa NO DEBE mostrar ningún control. Fuera del modo táctil tampoco.
 En modo táctil la referencia de controles (BR-PLY-035) NO DEBE pintarse, y el subtítulo y el
 diálogo del comprador DEBEN quedar entre la franja de arriba —la del botón de arriba a la izquierda
 y la del celular— y los botones de abajo, partidos en renglones, con la letra en proporción al
-lado corto de la pantalla, como los controles. A 390×844 esa letra DEBE medir al menos 16 puntos.
-La mira no cambia. La hora NO DEBE dibujarse en estos controles.
+lado corto de la pantalla hasta el tope de BR-PLY-089, como los controles. En pantallas con lado
+corto mayor al tope esa letra NO DEBE superar 1,30 veces su tamaño en 390×844; fuera del modo
+táctil no cambia. A 390×844 esa letra DEBE medir al menos 16 puntos. La mira no cambia. La hora
+NO DEBE dibujarse en estos controles.
 
 ### BR-PLY-083 — El joystick de la pantalla camina y corre
 
@@ -832,9 +834,12 @@ el único modo de llegar a la pantalla conjunta.
 
 ### BR-PLY-089 — Los controles guardan las medidas del diseño
 
-Los controles DEBEN medir en proporción al lado más corto de la pantalla, con las medidas del diseño
-sobre una pantalla de 430 de alto: pausa 56, celular 72, joystick 160, botones de acción 80 y el de
-Interactuar 108, el más grande de los botones de acción. Los botones DEBEN anclarse a las esquinas.
+Los controles DEBEN medir en proporción al lado más corto de la pantalla hasta un tope de 1,30
+veces su tamaño en 390×844 —un lado corto de 507 puntos sobre el diseño de 430 de alto—, con las
+medidas del diseño: pausa 56, celular 72, joystick 160, botones de acción 80 y el de Interactuar
+108, el más grande de los botones de acción. En pantallas con lado corto mayor al tope NO DEBEN
+seguir creciendo. En tablet vertical, la zona libre del subtítulo entre la franja de arriba y la
+reserva inferior DEBE ocupar al menos la mitad del alto de la pantalla. Los botones DEBEN anclarse a las esquinas.
 En apaisado los de acción forman un abanico abajo a la derecha alrededor de Interactuar. En
 vertical el abanico no entra a lo ancho: los cuatro DEBEN formar un bloque de dos por dos contra la
 esquina de abajo a la derecha, con Interactuar en la esquina, Agacharse sobre él contra el borde
@@ -2674,6 +2679,35 @@ que no es un estante del depósito ENTONCES queda derecha en el cuarto de vuelta
 horizontal con que se la llevaba. DADO un bidón de jabón en la mano CUANDO el jugador lo suelta sobre
 un estante del depósito ENTONCES conserva el giro derecho en el cuarto de vuelta más cercano al que
 traía en la mano, sin alinearse por etiqueta.
+
+### AC-PLY-314 — Los controles táctiles tienen tope en pantallas grandes *(verifica BR-PLY-089)*
+
+DADO el modo táctil en una pantalla con lado corto mayor al tope (768×1024, 1024×768, 820×1180,
+1180×820, 1280×720 y 1920×1080) CUANDO se acomodan los controles ENTONCES cada botón, el joystick,
+la pausa y el celular miden como mucho 1,30 veces su tamaño en 390×844 —Interactuar 127 puntos,
+joystick 189 y pausa 66— y conservan la disposición en las esquinas, con Agacharse en el tercio
+derecho y la mitad inferior. DADO una pantalla con lado corto hasta el tope (360×640, 390×844,
+430×932, 844×390 y un celular apaisado muy bajo como 863×308) CUANDO se acomodan los controles
+ENTONCES miden en proporción al lado corto sobre 430, sin salto en el borde exacto de 507 puntos de
+lado corto, y en 390×844 ningún botón mide menos de 44 puntos. El recorrido del deslizar para mirar
+sigue medido sobre el lado corto.
+
+### AC-PLY-315 — La letra del subtítulo y del diálogo táctil usa el mismo tope *(verifica BR-PLY-082, BR-PLY-089)*
+
+DADO el modo táctil en pantallas grandes (768×1024, 1024×768, 820×1180, 1180×820, 1280×720 y
+1920×1080) CUANDO se muestra un subtítulo o el diálogo del comprador —en la ventanilla o en el
+texto de entrega— ENTONCES su letra usa el mismo tope que los controles: 24 puntos en el subtítulo
+y unos 23,7 puntos en el diálogo en 1920×1080 táctil, sin superar 1,30 veces su tamaño en 390×844.
+CUANDO se gira la tablet con un subtítulo visible ENTONCES su zona y su letra se recalculan en el
+mismo cuadro. CUANDO se pasa al modo de escritorio en 1920×1080 ENTONCES la letra vuelve a la del
+diseño de escritorio.
+
+### AC-PLY-316 — En tablet vertical el subtítulo recupera alto *(verifica BR-PLY-082, BR-PLY-089)*
+
+DADO una tablet vertical en modo táctil (768×1024 y 820×1180) CUANDO se calcula la zona libre del
+subtítulo entre la franja de arriba y la reserva de abajo ENTONCES ocupa al menos el 50 % del alto
+de la pantalla (unos 54 % en 768×1024 y unos 60 % en 820×1180). DADO un celular vertical (360×640,
+390×844 y 430×932) ENTONCES la proporción de esa zona no cambia.
 
 ## No objetivos
 
