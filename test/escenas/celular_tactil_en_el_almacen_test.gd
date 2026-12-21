@@ -78,6 +78,7 @@ func test_cambiar_el_modo_en_la_devolucion_no_reinicia_la_cuenta() -> void:  # A
 	for modo: ModoDeEntrada.Modo in [M.TECLADO_Y_MOUSE, M.TACTIL]:
 		detector.preferir(modo)
 		get_viewport().size_changed.emit()
+		await _esperar_carga()
 		await _cuadros()
 		assert_int(devolucion.a_la_vista()).is_equal(1)
 	devolucion._process(medio)

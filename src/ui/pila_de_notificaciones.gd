@@ -100,7 +100,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if DetectorDeModoDeEntrada.tactil_activo() != _tactil:
+	if DetectorDeModoDeEntrada.tactil_en_pantalla() != _tactil:
 		_ajustar_al_viewport()
 	_animar(delta)
 	_estado.avanzar(delta)
@@ -357,7 +357,7 @@ func _ajustar_al_viewport() -> void:
 	if referencia == LienzoDeManada.TAMANO_VERTICAL:
 		factor = LienzoDelTelefono.escala_en(disponible)
 	_marco.scale = Vector2.ONE * factor
-	_tactil = DetectorDeModoDeEntrada.tactil_activo()
+	_tactil = DetectorDeModoDeEntrada.tactil_en_pantalla()
 	_ubicar()
 	for aviso: AvisoEnPantalla in _activos.values():
 		_partir_el_texto(aviso.cartel)

@@ -63,12 +63,20 @@ func _abrir(
 	_controles = _almacen.get_node("Interfaz/ControlesTactiles")
 	# Al soltarlo cambia de padre: se guarda mientras está en su lugar.
 	_balde = _almacen.get_node("Objetos/Balde")
+	await _esperar_carga()
 	await _cuadros()
 
 
 func _cuadros(cuantos: int = 2) -> void:
 	for _cuadro in cuantos:
 		await get_tree().process_frame
+
+
+func _esperar_carga(max_cuadros: int = 10) -> void:
+	var cuadros := 0
+	while DetectorDeModoDeEntrada.cargando() and cuadros < max_cuadros:
+		await get_tree().process_frame
+		cuadros += 1
 
 
 ## Los controles que se están yendo terminan de fundirse: lo que ya no se ofrece queda oculto.
