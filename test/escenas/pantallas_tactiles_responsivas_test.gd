@@ -229,9 +229,9 @@ func test_logros_alinea_scroll_y_acota_bloqueados() -> void:  # AC-PLY-319
 
 
 func test_pantalla_de_carga_sin_solapamiento_y_escala_proporcional() -> void:  # AC-PLY-320
-	_forzar_modo(M.TACTIL)
-	var ancho_en_apaisado := {}
-	var letra_en_apaisado := {}
+	var detector := _forzar_modo(M.TACTIL)
+	var barra_en_pantalla := {}
+	var letra_en_pantalla := {}
 	for tamano: Vector2i in PANTALLAS_TACTILES:
 		var vista := _vista(tamano)
 		var carga: PantallaDeCarga = ESCENA_CARGA.instantiate()
@@ -245,15 +245,65 @@ func test_pantalla_de_carga_sin_solapamiento_y_escala_proporcional() -> void:  #
 		var inf := marco.get_node("BarraInferior") as CabeceraConSolapa
 		assert_object(sup).is_instanceof(CabeceraConSolapa)
 		assert_object(inf).is_instanceof(CabeceraConSolapa)
+		var marca := marco.get_node("Marca") as TextureRect
+		var centro := marco.get_node("Centro") as VBoxContainer
 		var barra := marco.get_node("Centro/Borde/Barra") as ProgressBar
 		var texto := marco.get_node("Centro/Texto") as Label
+		var detalle := marco.get_node("Centro/Detalle") as Label
 		if tamano in PANTALLAS_APAISADAS_TACTILES:
-			ancho_en_apaisado[tamano] = barra.custom_minimum_size.x
-			letra_en_apaisado[tamano] = texto.get_theme_font_size(&"font_size")
+			assert_float(barra.custom_minimum_size.x).is_less_equal(
+				PantallaDeCarga.TAMANO_DE_LA_BARRA_VERTICAL.x + 0.5
+			)
+			assert_float(barra.custom_minimum_size.y).is_equal_approx(
+				PantallaDeCarga.TAMANO_DE_LA_BARRA_VERTICAL.y, 0.5
+			)
+			assert_int(texto.get_theme_font_size(&"font_size")).is_equal(
+				LienzoDelTelefono.LETRA_DESTACADA
+			)
+			assert_int(detalle.get_theme_font_size(&"font_size")).is_equal(
+				LienzoDelTelefono.LETRA_DE_LECTURA
+			)
+			assert_int(centro.get_theme_constant(&"separation")).is_equal(
+				PantallaDeCarga.SEPARACION_VERTICAL
+			)
+			assert_bool(marca.visible).is_true()
+			assert_float(marca.size.y).is_between(
+				PantallaDeCarga.ALTO_MINIMO_DE_MARCA - 0.5,
+				PantallaDeCarga.ALTO_MAXIMO_DE_MARCA + 0.5
+			)
+			var rect_sup := sup.get_global_rect()
+			var rect_inf := inf.get_global_rect()
+			var rect_marca := marca.get_global_rect()
+			var rect_centro := centro.get_global_rect()
+			assert_float(rect_marca.position.y).is_greater_equal(rect_sup.end.y - 0.5)
+			assert_float(rect_centro.position.y).is_greater_equal(rect_marca.end.y - 0.5)
+			assert_float(rect_centro.end.y).is_less_equal(rect_inf.position.y + 0.5)
+			assert_float(rect_marca.get_center().x).is_equal_approx(tamano.x / 2.0, 2.0)
+			assert_float(rect_centro.get_center().x).is_equal_approx(tamano.x / 2.0, 2.0)
+			barra_en_pantalla[tamano] = barra.custom_minimum_size.x * marco.scale.x
+			letra_en_pantalla[tamano] = (
+				float(texto.get_theme_font_size(&"font_size")) * marco.scale.x
+			)
 		vista.free()
-	assert_float(ancho_en_apaisado[TABLET_A]).is_greater(ancho_en_apaisado[APAISADO])
-	assert_float(ancho_en_apaisado[ESCRITORIO]).is_greater(ancho_en_apaisado[TABLET_A])
-	assert_int(letra_en_apaisado[ESCRITORIO]).is_greater(letra_en_apaisado[APAISADO])
+	assert_float(barra_en_pantalla[TABLET_A]).is_greater(barra_en_pantalla[APAISADO])
+	assert_float(barra_en_pantalla[ESCRITORIO]).is_equal_approx(barra_en_pantalla[TABLET_A], 0.5)
+	assert_float(letra_en_pantalla[TABLET_A]).is_greater(letra_en_pantalla[APAISADO])
+	detector.preferir(M.TECLADO_Y_MOUSE)
+	var vista_esc := _vista(ESCRITORIO)
+	var carga_esc: PantallaDeCarga = ESCENA_CARGA.instantiate()
+	vista_esc.add_child(carga_esc)
+	carga_esc.mostrar()
+	await _cuadros()
+	assert_bool((carga_esc.get_node("Marco/Marca") as Control).visible).is_false()
+	(
+		assert_bool(
+			(carga_esc.get_node("Marco/Centro/Texto") as Label).has_theme_font_size_override(
+				&"font_size"
+			)
+		)
+		. is_false()
+	)
+	vista_esc.free()
 
 
 func test_instrucciones_y_pausa_centradas_y_acotadas() -> void:  # AC-PLY-321

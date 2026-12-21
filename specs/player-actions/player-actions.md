@@ -2735,11 +2735,12 @@ DADO Logros en apaisado táctil a 844×390, 1180×820 y 1920×1080 ENTONCES el b
 desplazable coincide con el borde derecho de «Volver», su borde inferior termina encima de «Volver»
 con aire, y las celdas e íconos bloqueados de la grilla conservan un alto acotado y proporcionado.
 
-### AC-PLY-320 — La pantalla de carga usa barras sin estiramiento y escala su centro *(verifica BR-PLY-101)*
+### AC-PLY-320 — La pantalla de carga usa barras sin estiramiento y mantiene su centro proporcionado *(verifica BR-PLY-101)*
 
 DADO la pantalla de carga en modo táctil a 390×844, 844×390, 820×1180, 1180×820 y 1920×1080
 ENTONCES la barra superior usa geometría sin estiramiento horizontal y en apaisado táctil el bloque
-central escala proporcionalmente al espacio disponible.
+central (marca, barra, título y detalle) usa la escala del lienzo táctil sin doble escalado, con
+alto de marca acotado y sin recortes ni solapamientos con las barras superior e inferior.
 
 ### AC-PLY-321 — Instrucciones y Pausa se centran y acotan su ancho en pantallas anchas *(verifica BR-PLY-101)*
 
