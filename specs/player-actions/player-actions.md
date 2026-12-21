@@ -909,8 +909,10 @@ ancha, **apaisado táctil** CUANDO no lo es y el juego está en modo táctil, y 
 escritorio** en los demás casos. La pantalla cuadrada cuenta como apaisada. Ninguna pantalla DEBE
 decidir su diseño por su cuenta. El **diseño táctil** es el vertical o el apaisado táctil: los dos
 DEBEN usar la misma escala, que mide en puntos de la pantalla (BR-PLY-101 dice cómo se reparte el
-apaisado). Una pantalla más
-grande DEBE dar más lugar y no letras más grandes. El lado corto del lienzo DEBE medir al menos 320
+apaisado). Sobre pantallas con lado corto mayor al de un teléfono grande (430 puntos), el lienzo
+DEBE escalar suavemente con el lado corto hasta un tope de 1,30 veces la escala de teléfono,
+coherente con `BR-PLY-089`, y las pantallas más anchas dan más lugar sin agrandar más allá de ese
+tope. El lado corto del lienzo DEBE medir al menos 320
 puntos en vertical y 300 puntos en apaisado táctil, medido en la pantalla y no en el área segura: lo
 que quitan la isla o el indicador de inicio NO DEBE achicar las letras. En una pantalla de lado corto
 menor, el lienzo DEBE achicarse entero.
@@ -940,14 +942,18 @@ cambia.
 MIENTRAS la pantalla usa el apaisado táctil, Logros, Configuraciones y la pantalla de controles DEBEN
 repartirse en una columna fija a la izquierda y un contenido a la derecha, salvo Configuraciones, que
 no lleva columna. La columna lleva, de arriba hacia abajo, las secciones o pestañas de la pantalla
-como una lista vertical y, en la pantalla de controles, al pie, «Volver». En Logros y en
-Configuraciones «Volver» queda abajo a la derecha, alojado en la solapa del pie del marco igual que
-en escritorio —el marco termina antes y no queda encima ni adentro de «Volver»—, y el contenido
-termina encima de él. El
+como una lista vertical. En Logros, en Configuraciones y en la pantalla de controles «Volver» queda
+abajo a la derecha, alojado en la solapa del pie del marco igual que en escritorio —el marco termina
+antes y no queda encima ni adentro de «Volver»—, el contenido termina encima de él y la barra de
+desplazamiento vertical queda alineada con su borde derecho. El
 contenido ocupa el resto, se desplaza con el dedo y no pasa de lo que cabe a la derecha de la
-columna; el de Configuraciones empieza en el margen de la izquierda. Los logros DEBEN mostrarse en una grilla de dos o tres columnas según el ancho, y las
+columna; el de Configuraciones empieza en el margen de la izquierda. Los logros DEBEN mostrarse en una grilla de dos o tres columnas según el ancho, con celdas e íconos bloqueados proporcionados al espacio disponible, y las
 filas de Configuraciones y los botones del menú de pausa y de la cuenta NO DEBEN medir más que un
-ancho de lectura. Nada DEBE tocar el borde del marco: la columna, el contenido y su barra de
+ancho de lectura. En pantallas muy anchas, el marco del menú de pausa y el conjunto de las
+instrucciones del jefe (retrato, diálogo, fotos, progreso y botones) DEBEN acotar su ancho útil y
+centrarse, con aire cómodo entre los botones y las líneas del marco. Los chaflanes de las cabeceras
+y pies con solapa, y de las barras de la pantalla de carga, DEBEN escalar siempre en proporción al
+alto para no pisar títulos, botones ni adornos en pantallas anchas. Nada DEBE tocar el borde del marco: la columna, el contenido y su barra de
 desplazamiento DEBEN quedar adentro de un margen propio del marco y del área segura. El borde de
 cada botón, campo y panel DEBE llegar a un píxel de la pantalla, para que no se vea cortado. En
 vertical y en escritorio nada cambia.
@@ -2568,7 +2574,8 @@ con modo táctil ENTONCES es el apaisado táctil, y sin modo táctil el apaisado
 una pantalla cuadrada con modo táctil ENTONCES es el apaisado táctil. DADO un ancho o un alto que
 no es positivo ENTONCES es el apaisado de escritorio. DADO 844×390 con modo táctil ENTONCES el
 lienzo conserva la escala de 390×844; DADO 1180×820 ENTONCES
-la escala es la misma y el lienzo tiene más lugar. DADO 667×375, 640×360, 915×340, 640×320 y 863×308
+escala suavemente hasta el tope de 1,30 veces la escala de teléfono y da más lugar sin explotar.
+DADO 667×375, 640×360, 915×340, 640×320 y 863×308
 (también con densidad 2,625 y con el área segura de un teléfono con isla) ENTONCES rige la misma
 escala, los objetivos de 44 puntos y la letra de lectura de 16 puntos se conservan, y DADO un lado
 corto menor que el mínimo (320 puntos en vertical, 300 en apaisado táctil) ENTONCES el lienzo se
@@ -2579,8 +2586,8 @@ achica entero.
 DADO el modo táctil en 844×390 y en 1180×820 CUANDO se abre cada pantalla de la lista de BR-PLY-100
 ENTONCES cada botón, fila, pestaña, casilla y barra que se toca mide al menos 44×44 puntos, cada
 texto que se lee mide al menos 16 puntos, y nada queda fuera del área segura. DADO una lectura o
-un puesto ENTONCES tampoco queda debajo de la franja de arriba de los controles táctiles. DADO la misma pantalla en 1180×820 ENTONCES las medidas son
-las de 844×390.
+un puesto ENTONCES tampoco queda debajo de la franja de arriba de los controles táctiles. DADO la
+misma pantalla en 1180×820 ENTONCES sus medidas no superan 1,30 veces las de 844×390.
 
 ### AC-PLY-302 — Lo que no entra se desplaza *(verifica BR-PLY-100, BR-PLY-093)*
 
@@ -2632,8 +2639,8 @@ se ven en dos o tres columnas según el ancho, nada toca los bordes del área se
 sección la muestra. CUANDO se abre Configuraciones ENTONCES las filas empiezan en el margen de la
 izquierda, «Volver» queda abajo a la derecha dentro de la solapa del pie del marco como en escritorio
 y ninguna fila mide más que un ancho de lectura. CUANDO se abre la pantalla de controles ENTONCES sus
-tres pestañas forman una lista a la izquierda, «Volver» queda debajo de ellas sin pisar el mensaje ni
-las pestañas, y la lista de controles queda a la derecha, dentro de los márgenes.
+tres pestañas forman una lista a la izquierda, «Volver» queda abajo a la derecha dentro de la solapa
+del pie sin pisar la línea del pie, y la lista de controles queda a la derecha, dentro de los márgenes.
 
 ### AC-PLY-308 — Los bordes llegan a un píxel y los botones no se estiran *(verifica BR-PLY-101)*
 
@@ -2708,6 +2715,40 @@ DADO una tablet vertical en modo táctil (768×1024 y 820×1180) CUANDO se calcu
 subtítulo entre la franja de arriba y la reserva de abajo ENTONCES ocupa al menos el 50 % del alto
 de la pantalla (unos 54 % en 768×1024 y unos 60 % en 820×1180). DADO un celular vertical (360×640,
 390×844 y 430×932) ENTONCES la proporción de esa zona no cambia.
+
+### AC-PLY-317 — El lienzo táctil escala suave hasta 1,30× en pantallas grandes *(verifica BR-PLY-100)*
+
+DADO el modo táctil en 390×844 y 844×390 ENTONCES `LienzoDelTelefono.escala_en` conserva `1/3`
+(texto de al menos 16 puntos y botones de al menos 44×44 puntos). DADO 820×1180, 1180×820 y
+1920×1080 ENTONCES `escala_en` sube suavemente hasta `1,30 / 3`, reduciendo el lienzo lógico en
+lugar de dejarlo clavado en `1/3`.
+
+### AC-PLY-318 — Los chaflanes no se estiran ni pisan títulos ni botones *(verifica BR-PLY-101)*
+
+DADO Logros, Controles, Configuraciones y Pausa en modo táctil a 390×844, 844×390, 820×1180,
+1180×820 y 1920×1080 ENTONCES el chaflán de `CabeceraConSolapa` escala en proporción al alto y no
+pisa el título ni el botón «Volver».
+
+### AC-PLY-319 — Logros alinea la barra de scroll y acota el ícono bloqueado *(verifica BR-PLY-101)*
+
+DADO Logros en apaisado táctil a 844×390, 1180×820 y 1920×1080 ENTONCES el borde derecho del área
+desplazable coincide con el borde derecho de «Volver», su borde inferior termina encima de «Volver»
+con aire, y las celdas e íconos bloqueados de la grilla conservan un alto acotado y proporcionado.
+
+### AC-PLY-320 — La pantalla de carga no superpone puntos y escala su centro *(verifica BR-PLY-101)*
+
+DADO la pantalla de carga en modo táctil a 390×844, 844×390, 820×1180, 1180×820 y 1920×1080
+ENTONCES la barra superior usa geometría sin estiramiento horizontal, los puntos de la izquierda no
+se superponen con la línea ni el chaflán, y en apaisado táctil el bloque central escala
+proporcionalmente al espacio disponible.
+
+### AC-PLY-321 — Instrucciones y Pausa se centran y acotan su ancho en pantallas anchas *(verifica BR-PLY-101)*
+
+DADO las instrucciones del jefe en apaisado táctil a 1180×820 y 1920×1080 ENTONCES el conjunto
+completo (retrato, diálogo, barra de progreso y botones) queda centrado dentro de un ancho máximo
+coherente, sin hueco vacío entre el retrato y el diálogo. DADO el menú de pausa en apaisado táctil
+a 844×390, 1180×820 y 1920×1080 ENTONCES el marco (cabecera, opciones y pie) acota su ancho útil
+centrado y deja aire vertical cómodo entre los cuatro botones y las líneas superior e inferior.
 
 ## No objetivos
 

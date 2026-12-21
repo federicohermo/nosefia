@@ -480,9 +480,9 @@ vacía ENTONCES vuelve a los botones.
 
 DADO el modo táctil en apaisado a 844×390, 1180×820 y 1920×1080 CUANDO hay un aviso con o sin título
 ENTONCES la pila usa la escala y la letra de lectura del diseño táctil, cada renglón mide al menos
-16 puntos, no crece en pantallas grandes y se parte en renglones si no entra en el ancho disponible
-junto al botón del celular. DADO el modo de escritorio en 1920×1080 CUANDO hay un aviso ENTONCES
-conserva la escala y la letra de escritorio.
+16 puntos, no supera 1,30 veces su tamaño en 844×390 y se parte en renglones si no entra en el ancho
+disponible junto al botón del celular. DADO el modo de escritorio en 1920×1080 CUANDO hay un aviso
+ENTONCES conserva la escala y la letra de escritorio.
 
 ## No objetivos
 
