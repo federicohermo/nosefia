@@ -83,6 +83,7 @@ var _valores: Array[Label] = []
 var _separacion_de_las_filas: int = 0
 var _separacion_de_la_fila: int = 0
 var _columnas: int = 1
+var _aviso_de_carga: AvisoDeCargaDeEntrada
 
 
 func _ready() -> void:
@@ -106,6 +107,8 @@ func _ready() -> void:
 	LienzoDeManada.admitir_diseno_tactil(_marco)
 	get_viewport().size_changed.connect(_ajustar_al_viewport)
 	_ajustar_al_viewport()
+	_aviso_de_carga = AvisoDeCargaDeEntrada.new()
+	add_child(_aviso_de_carga)
 
 
 ## Los valores que muestra al abrirse. Quien la abre los leyó del disco.
@@ -144,6 +147,10 @@ func filas() -> Array[Container]:
 
 func marco() -> Control:
 	return _marco
+
+
+func aviso_de_carga() -> AvisoDeCargaDeEntrada:
+	return _aviso_de_carga
 
 
 ## Anota el último dispositivo que usó el jugador: el joystick con un botón o un eje inclinado, el
@@ -310,6 +317,8 @@ func _restar(campo: Preferencias.Campo) -> void:
 
 
 func _cambiar_la_entrada(pasos: int) -> void:
+	if DetectorDeModoDeEntrada.cargando():
+		return
 	var modo := ModoDeEntrada.siguiente(_preferencias.modo_de_entrada(), pasos)
 	_preferencias.poner_modo_de_entrada(modo)
 	_avisar_si(true)

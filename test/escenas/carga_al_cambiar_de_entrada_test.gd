@@ -1,0 +1,151 @@
+## Flujo observable del aviso «CARGANDO LA NUEVA ENTRADA» desde Configuraciones y en cambios solos.
+extends GdUnitTestSuite
+
+const CONFIGURACIONES := "res://src/ui/interrupciones/pantalla_de_configuraciones.tscn"
+const M := ModoDeEntrada.Modo
+
+
+func before_test() -> void:
+	DetectorDeModoDeEntrada.olvidar()
+
+
+func after_test() -> void:
+	DetectorDeModoDeEntrada.olvidar()
+	LienzoDelTelefono.restaurar_el_borde()
+
+
+func _armar(tamano: Vector2i = Vector2i(1280, 720)) -> Array:
+	get_window().size = tamano
+	var detector: DetectorDeModoDeEntrada = auto_free(DetectorDeModoDeEntrada.new())
+	add_child(detector)
+	var pantalla: PantallaDeConfiguraciones = auto_free(load(CONFIGURACIONES).instantiate())
+	add_child(pantalla)
+	var cambios_pref: Array[ModoDeEntrada.Modo] = []
+	pantalla.preferencias_cambiadas.connect(
+		func(pref: Preferencias) -> void:
+			cambios_pref.append(pref.modo_de_entrada())
+			detector.preferir(pref.modo_de_entrada())
+	)
+	pantalla.preparar(Preferencias.new())
+	pantalla.abrir()
+	await await_idle_frame()
+	return [pantalla, detector, cambios_pref]
+
+
+func _boton_de_entrada(pantalla: PantallaDeConfiguraciones, texto: String) -> Button:
+	var fila := pantalla.filas().back() as Container
+	for hijo: Node in fila.get_children():
+		if hijo is Button and (hijo as Button).text == texto:
+			return hijo as Button
+	return null
+
+
+func _esperar_cierre(aviso: AvisoDeCargaDeEntrada, max_cuadros: int = 10) -> void:
+	var cuadros := 0
+	while aviso.visible and cuadros < max_cuadros:
+		await await_idle_frame()
+		cuadros += 1
+
+
+# AC-CFG-084 AC-CFG-085
+func test_cambiar_entrada_muestra_el_aviso_antes_del_reacomodo_y_lo_oculta() -> void:
+	var armado := await _armar()
+	var pantalla: PantallaDeConfiguraciones = armado[0]
+	var aviso := pantalla.aviso_de_carga()
+	var reacomodos: Array[int] = [0]
+	get_viewport().size_changed.connect(func() -> void: reacomodos[0] += 1)
+	assert_bool(aviso.visible).is_false()
+
+	var siguiente := _boton_de_entrada(pantalla, PantallaDeConfiguraciones.TEXTO_SIGUIENTE)
+	siguiente.pressed.emit()
+	assert_bool(aviso.visible).is_true()
+	assert_str(aviso.texto()).is_equal(AvisoDeCargaDeEntrada.TEXTO)
+	assert_int(reacomodos[0]).is_equal(0)
+
+	await await_idle_frame()
+	assert_bool(aviso.visible).is_true()
+	assert_int(reacomodos[0]).is_equal(0)
+
+	await _esperar_cierre(aviso)
+	assert_bool(aviso.visible).is_false()
+	assert_int(reacomodos[0]).is_equal(1)
+	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_true()
+
+
+# AC-CFG-086
+func test_apretar_la_flecha_varias_veces_mientras_carga_no_entra_otro_cambio() -> void:
+	var armado := await _armar()
+	var pantalla: PantallaDeConfiguraciones = armado[0]
+	var cambios_pref: Array[ModoDeEntrada.Modo] = armado[2]
+	var aviso := pantalla.aviso_de_carga()
+	var siguiente := _boton_de_entrada(pantalla, PantallaDeConfiguraciones.TEXTO_SIGUIENTE)
+
+	siguiente.pressed.emit()
+	assert_bool(aviso.visible).is_true()
+	siguiente.pressed.emit()
+	siguiente.pressed.emit()
+	assert_array(cambios_pref).is_equal([M.TACTIL])
+
+	await _esperar_cierre(aviso)
+	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_true()
+
+
+# AC-CFG-086
+func test_pasar_de_automatico_a_teclado_sin_cambio_tactil_no_muestra_el_aviso() -> void:
+	var armado := await _armar()
+	var pantalla: PantallaDeConfiguraciones = armado[0]
+	var aviso := pantalla.aviso_de_carga()
+	var reacomodos: Array[int] = [0]
+	get_viewport().size_changed.connect(func() -> void: reacomodos[0] += 1)
+
+	var anterior := _boton_de_entrada(pantalla, PantallaDeConfiguraciones.TEXTO_ANTERIOR)
+	anterior.pressed.emit()
+	await await_idle_frame()
+	await await_idle_frame()
+	assert_bool(aviso.visible).is_false()
+	assert_int(reacomodos[0]).is_equal(0)
+	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_false()
+
+
+func test_el_cambio_automatico_muestra_el_aviso_y_lo_oculta() -> void:  # AC-CFG-084 AC-CFG-085
+	var armado := await _armar()
+	var pantalla: PantallaDeConfiguraciones = armado[0]
+	var detector: DetectorDeModoDeEntrada = armado[1]
+	var aviso := pantalla.aviso_de_carga()
+	var reacomodos: Array[int] = [0]
+	get_viewport().size_changed.connect(func() -> void: reacomodos[0] += 1)
+
+	var toque := InputEventScreenTouch.new()
+	toque.pressed = true
+	detector.atender(toque)
+	assert_bool(aviso.visible).is_true()
+	assert_int(reacomodos[0]).is_equal(0)
+	toque.pressed = false
+	detector.atender(toque)
+	await _esperar_cierre(aviso)
+	assert_bool(aviso.visible).is_false()
+	assert_int(reacomodos[0]).is_equal(1)
+
+	reacomodos[0] = 0
+	var tecla := InputEventKey.new()
+	tecla.physical_keycode = KEY_W
+	tecla.pressed = true
+	detector.atender(tecla)
+	assert_bool(aviso.visible).is_true()
+	assert_int(reacomodos[0]).is_equal(0)
+	await _esperar_cierre(aviso)
+	assert_bool(aviso.visible).is_false()
+	assert_int(reacomodos[0]).is_equal(1)
+	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_false()
+
+
+func test_en_vertical_el_aviso_se_muestra_igual() -> void:  # AC-CFG-084
+	var armado := await _armar(Vector2i(390, 844))
+	var pantalla: PantallaDeConfiguraciones = armado[0]
+	var aviso := pantalla.aviso_de_carga()
+	var siguiente := _boton_de_entrada(pantalla, PantallaDeConfiguraciones.TEXTO_SIGUIENTE)
+	siguiente.pressed.emit()
+	assert_bool(aviso.visible).is_true()
+	await _esperar_cierre(aviso)
+	assert_bool(aviso.visible).is_false()
+	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_true()

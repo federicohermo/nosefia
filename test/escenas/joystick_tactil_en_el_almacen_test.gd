@@ -60,6 +60,7 @@ func test_los_controles_existen_solo_en_modo_tactil() -> void:  # AC-PLY-219
 		assert_bool(_control(nombre).is_visible_in_tree()).is_false()
 	assert_bool(referencia.visible).is_false()
 	_mover_el_mouse()
+	await _esperar_carga()
 	await _cuadros()
 	assert_bool(marco.is_visible_in_tree()).is_false()
 	assert_bool(referencia.visible).is_true()

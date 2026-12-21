@@ -71,6 +71,13 @@ func _cuadros(cuantos: int = 2) -> void:
 		await get_tree().process_frame
 
 
+func _esperar_carga(max_cuadros: int = 10) -> void:
+	var cuadros := 0
+	while DetectorDeModoDeEntrada.cargando() and cuadros < max_cuadros:
+		await get_tree().process_frame
+		cuadros += 1
+
+
 ## Los controles que se están yendo terminan de fundirse: lo que ya no se ofrece queda oculto.
 func _asentar_los_fundidos() -> void:
 	_controles.call("_process", ReglasDelJugador.DURACION_DEL_FUNDIDO * 2.0)

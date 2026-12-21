@@ -15,9 +15,17 @@ extends Node
 
 signal modo_tactil_cambiado(activo: bool)
 
+enum Fase { QUIETO, ESPERANDO_AVISO, CERRANDO }
+
+## El cambio puede llegar antes del `_process` de este mismo cuadro: esperar dos ticks garantiza
+## que al menos un cuadro completo se dibuje con el aviso a la vista antes de reacomodar.
+const CUADROS_ANTES_DE_REACOMODAR := 2
+
 static var _preferido := ModoDeEntrada.Modo.AUTOMATICO
 static var _fijado_por_la_url := false
 static var _ultimo_fue_un_toque := false
+static var _cambiando := false
+static var _oyentes_de_carga: Array[Callable] = []
 
 ## Si hay un mouse o un panel táctil de precisión. Un teléfono sin mouse no lo tiene: el navegador
 ## entrega el dedo que se arrastra también como `pointermove`, y el motor lo convierte en un
@@ -30,10 +38,25 @@ var _avisado := false
 var _dedos_apoyados: Dictionary[int, bool] = {}
 var _mouse_apoyado := false
 var _reacomodo_pendiente := false
+var _fase: Fase = Fase.QUIETO
+var _cuadros_de_aviso := 0
 
 
 static func tactil_activo() -> bool:
 	return _fijado_por_la_url or ModoDeEntrada.tactil_activo(_preferido, _ultimo_fue_un_toque)
+
+
+static func cargando() -> bool:
+	return _cambiando
+
+
+static func suscribir_carga(oyente: Callable) -> void:
+	if oyente.is_valid() and not _oyentes_de_carga.has(oyente):
+		_oyentes_de_carga.append(oyente)
+
+
+static func desuscribir_carga(oyente: Callable) -> void:
+	_oyentes_de_carga.erase(oyente)
 
 
 ## Vuelve al estado de un juego recién abierto.
@@ -41,10 +64,25 @@ static func olvidar() -> void:
 	_preferido = ModoDeEntrada.Modo.AUTOMATICO
 	_fijado_por_la_url = false
 	_ultimo_fue_un_toque = false
+	_cambiando = false
+	_oyentes_de_carga.clear()
+
+
+static func _notificar_carga(activa: bool) -> void:
+	_cambiando = activa
+	var vigentes: Array[Callable] = []
+	for oyente: Callable in _oyentes_de_carga:
+		if oyente.is_valid():
+			vigentes.append(oyente)
+	_oyentes_de_carga = vigentes
+	for oyente: Callable in vigentes:
+		oyente.call(activa)
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_avisado = tactil_activo()
+	set_process(false)
 	aplicar_la_prueba(PartidaDePrueba.desde_busqueda(ArranqueDePrueba.busqueda_de_la_pagina()))
 
 
@@ -54,10 +92,17 @@ func _enter_tree() -> void:
 
 func _exit_tree() -> void:
 	get_window().window_input.disconnect(atender)
+	if _fase != Fase.QUIETO:
+		_fase = Fase.QUIETO
+		_reacomodo_pendiente = false
+		_cuadros_de_aviso = 0
+		_notificar_carga(false)
 
 
 ## El modo elegido en Configuraciones.
 func preferir(modo: ModoDeEntrada.Modo) -> void:
+	if _cambiando:
+		return
 	_preferido = modo
 	_avisar()
 
@@ -74,19 +119,40 @@ func _notification(que: int) -> void:
 	if que in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
 		_dedos_apoyados.clear()
 		_mouse_apoyado = false
-		_reacomodar_si_se_puede()
 
 
 func atender(evento: InputEvent) -> void:
 	_seguir_lo_apoyado(evento)
+	if _cambiando:
+		if evento is InputEventScreenTouch and not evento.is_pressed():
+			_soltar_lo_que_quedo_bajo_el_dedo()
+		return
 	if _es_un_toque(evento):
 		_ultimo_fue_un_toque = true
 	elif _es_mouse_o_tecla(evento):
 		_ultimo_fue_un_toque = false
 	_avisar()
-	_reacomodar_si_se_puede()
 	if evento is InputEventScreenTouch and not evento.is_pressed():
 		_soltar_lo_que_quedo_bajo_el_dedo()
+
+
+func _process(_delta: float) -> void:
+	match _fase:
+		Fase.ESPERANDO_AVISO:
+			_cuadros_de_aviso += 1
+			if _cuadros_de_aviso < CUADROS_ANTES_DE_REACOMODAR:
+				return
+			if not _reacomodo_pendiente or _mouse_apoyado or not _dedos_apoyados.is_empty():
+				return
+			_reacomodo_pendiente = false
+			_fase = Fase.CERRANDO
+			_reacomodar()
+		Fase.CERRANDO:
+			_fase = Fase.QUIETO
+			set_process(false)
+			_notificar_carga(false)
+		_:
+			set_process(false)
 
 
 func _seguir_lo_apoyado(evento: InputEvent) -> void:
@@ -96,15 +162,8 @@ func _seguir_lo_apoyado(evento: InputEvent) -> void:
 			_dedos_apoyados[toque.index] = true
 		else:
 			_dedos_apoyados.erase(toque.index)
-	elif evento is InputEventMouseButton:
+	elif evento is InputEventMouseButton and evento.device != InputEvent.DEVICE_ID_EMULATION:
 		_mouse_apoyado = evento.is_pressed()
-
-
-func _reacomodar_si_se_puede() -> void:
-	if not _reacomodo_pendiente or _mouse_apoyado or not _dedos_apoyados.is_empty():
-		return
-	_reacomodo_pendiente = false
-	_reacomodar.call_deferred()
 
 
 func _reacomodar() -> void:
@@ -164,9 +223,12 @@ func _escribiendo() -> bool:
 
 func _avisar() -> void:
 	var activo := tactil_activo()
-	if activo == _avisado:
+	if activo == _avisado or _cambiando:
 		return
 	_avisado = activo
 	_reacomodo_pendiente = true
+	_fase = Fase.ESPERANDO_AVISO
+	_cuadros_de_aviso = 0
+	_notificar_carga(true)
 	modo_tactil_cambiado.emit(activo)
-	_reacomodar_si_se_puede()
+	set_process(true)
