@@ -3,8 +3,7 @@ extends GdUnitTestSuite
 const ALMACEN := preload("res://src/escenas/almacen.tscn")
 const AperturaConLugar := preload("res://test/escenas/apertura_con_lugar.gd")
 
-## Altura mínima de la tapa plana de vidrio en el espacio local de `freezer_helados`
-## (paño izquierdo en 0.3076, derecho en 0.3196).
+## Margen vertical admitido al comparar posiciones contra la altura de la tapa.
 const TOLERANCIA_TAPA := 0.01
 const MARGEN_INTERIOR_X := 0.04
 const MARGEN_INTERIOR_Z := 0.04
@@ -34,25 +33,35 @@ func _limites_del_vidrio_local(freezer: MeshInstance3D) -> AABB:
 	return (inv * vidrio.global_transform) * vidrio.get_aabb()
 
 
+func _altura_maxima_de_la_forma(freezer: MeshInstance3D, nombre_forma: String) -> float:
+	var nodo := freezer.get_node("Tapa/" + nombre_forma) as CollisionShape3D
+	var forma := nodo.shape as ConvexPolygonShape3D
+	var a_freezer := freezer.global_transform.affine_inverse() * nodo.global_transform
+	var maxima := -INF
+	for punto: Vector3 in forma.points:
+		maxima = maxf(maxima, (a_freezer * punto).y)
+	return maxima
+
+
 func _altura_tapa_en(freezer: MeshInstance3D, punto_local_xz: Vector2) -> float:
 	var vidrio := _limites_del_vidrio_local(freezer)
 	var mitad_x := vidrio.position.x + vidrio.size.x * 0.5
-	# El paño derecho monta 12 mm más arriba que el izquierdo.
-	return vidrio.end.y if punto_local_xz.x >= mitad_x else vidrio.end.y - 0.012
+	var nombre_forma := "TapaDerecha" if punto_local_xz.x >= mitad_x else "TapaIzquierda"
+	return _altura_maxima_de_la_forma(freezer, nombre_forma)
 
 
 func _esta_adentro_del_compartimiento(freezer: MeshInstance3D, punto_global: Vector3) -> bool:
 	var p := freezer.global_transform.affine_inverse() * punto_global
 	var vidrio := _limites_del_vidrio_local(freezer)
 	var techo := _altura_tapa_en(freezer, Vector2(p.x, p.z)) - TOLERANCIA_TAPA
-	var fondo := -0.17
+	var fondo := freezer.get_aabb().position.y
 	var en_x := (
 		p.x > vidrio.position.x + MARGEN_INTERIOR_X and p.x < vidrio.end.x - MARGEN_INTERIOR_X
 	)
 	var en_z := (
 		p.z > vidrio.position.z + MARGEN_INTERIOR_Z and p.z < vidrio.end.z - MARGEN_INTERIOR_Z
 	)
-	return en_x and en_z and p.y > fondo - 0.55 and p.y < techo
+	return en_x and en_z and p.y > fondo and p.y < techo
 
 
 func test_los_compartimientos_del_freezer_son_solidos_entre_el_fondo_y_la_tapa() -> void:
