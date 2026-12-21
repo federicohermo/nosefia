@@ -27,8 +27,10 @@ const FONDO_EN_VERTICAL := Color(0.0, 0.0, 0.0, 0.88)
 const BOTON := Color("e7eeae")
 const BOTON_SECUNDARIO := Color("cbd0a0")
 const TAMANO_DEL_TEXTO := 30
-## Dónde va cada parte y con qué letra, en cada orientación. El texto crece hacia abajo desde su
-## lugar, y conserva contra el marco el margen que éste declara.
+## En apaisado el texto deja abajo el mismo margen que a la derecha contra el marco.
+const MARGEN_DE_ABAJO := 23.0
+## Dónde va cada parte y con qué letra, en apaisado. El texto crece hacia abajo desde su lugar y,
+## si falta aire, la tarjeta crece para conservar `MARGEN_DE_ABAJO`.
 const APAISADO := {
 	&"encabezado": Rect2(751.0, 130.0, 1063.0, 200.0),
 	&"recuadro": Rect2(751.0, 346.0, 1063.0, 427.0),
@@ -191,9 +193,9 @@ func _pintar_puntos(mostrada: int, cuantas: int) -> void:
 		circulo.reparent(_puntos, false)
 
 
-## La letra no cambia: la tarjeta crece hacia abajo lo que el texto pide, con el margen de
-## siempre, y lo que está debajo baja con ella. Sin una opción a la vista, el texto ocupa el
-## lugar del título.
+## La letra no cambia: la tarjeta crece hacia abajo lo que el texto pide, conservando
+## `MARGEN_DE_ABAJO` desde el último renglón, y lo que está debajo baja con ella. Sin una opción
+## a la vista, el texto ocupa el lugar del título.
 func _crecer_con(contenido: String) -> void:
 	if _vertical:
 		_disponer_la_lectura()
@@ -206,14 +208,19 @@ func _crecer_con(contenido: String) -> void:
 	var tipografia := _texto.get_theme_font("font")
 	var separacion := _texto.get_theme_constant("line_spacing")
 	var medida := tipografia.get_multiline_string_size(
-		contenido, HORIZONTAL_ALIGNMENT_LEFT, lugar.size.x, letra
+		contenido,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		lugar.size.x,
+		letra,
+		-1,
+		TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
 	)
 	var lineas := roundi(medida.y / tipografia.get_height(letra))
 	var arriba := lugar.position.y if _elige else titulo.position.y
-	var alto := maxf(lugar.size.y, medida.y + (lineas - 1) * separacion)
+	var alto_del_texto := maxf(0.0, medida.y + maxi(0, lineas - 1) * separacion)
+	var alto := maxf(lugar.size.y, alto_del_texto)
 	_ubicar(_texto, Rect2(lugar.position.x, arriba, lugar.size.x, alto))
-	var margen := marco.end.y - lugar.end.y
-	var crece := maxf(0.0, _texto.position.y + _texto.size.y + margen - marco.end.y)
+	var crece := maxf(0.0, arriba + alto_del_texto + MARGEN_DE_ABAJO - marco.end.y)
 	_marco.size.y = marco.size.y + crece
 	_recuadro.size.y = recuadro.size.y + crece
 	var puntos: Vector2 = APAISADO[&"puntos"]
