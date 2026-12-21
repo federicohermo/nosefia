@@ -25,6 +25,9 @@ const SEPARACION_DE_COLUMNAS := 48.0
 const COLUMNA_DE_LOS_RENGLONES := 462.0
 const ALTO_MINIMO_DEL_RENGLON_EN_COLUMNAS := 72.0
 const SEPARACION_DE_LOS_RENGLONES := 14.0
+const ALTO_TITULO_EN_COLUMNAS := 48.0
+const DESPLAZAMIENTO_SUBTITULO_EN_COLUMNAS := 52.0
+const ALTO_SUBTITULO_EN_COLUMNAS := 30.0
 const ALTO_BOTON_IMPRIMIR_EN_COLUMNAS := 68.0
 const ALTO_BOTON_BORRAR_EN_COLUMNAS := 62.0
 const SEPARACION_BOTONES_EN_COLUMNAS := 12.0
@@ -33,14 +36,12 @@ const TAMANO_SUBTITULO_EN_COLUMNAS := 24
 const TAMANO_IMPRIMIR_EN_COLUMNAS := 34
 const TAMANO_BORRAR_EN_COLUMNAS := 28
 const ANCHO_DEL_DIVISOR := 2.0
+const MARGEN_IZQUIERDO_PISTA := 60.0
+const MARGEN_DERECHO_PISTA := 12.0
 
 const TEXTO_MODO_ESCANER := "MODO ESCÁNER"
 const TEXTO_MODO_MANUAL := "MODO MANUAL"
 const TEXTO_PISTA_ESCANER := "ESCANEÁ UN PRODUCTO"
-const COLOR_CLARO := Color("f0f4d1")
-const COLOR_OSCURO := Color("1a1a1a")
-const COLOR_FONDO_BOTON := Color(0.164706, 0.188235, 0.211765, 1.0)
-const COLOR_TENUE := Color(0.611765, 0.65098, 0.568627, 1.0)
 
 @export var marco: Control
 @export var interior: Control
@@ -111,7 +112,7 @@ func _ready() -> void:
 func _armar_elementos_en_columnas(panel: Control) -> void:
 	_divisor_de_columnas = ColorRect.new()
 	_divisor_de_columnas.name = "DivisorDeColumnas"
-	_divisor_de_columnas.color = Color(0.941176, 0.956863, 0.819608, 0.22)
+	_divisor_de_columnas.color = Color(SelectorDeRenglon.COLOR_CLARO, 0.22)
 	_divisor_de_columnas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_divisor_de_columnas.visible = false
 	panel.add_child(_divisor_de_columnas)
@@ -120,21 +121,14 @@ func _armar_elementos_en_columnas(panel: Control) -> void:
 	_subtitulo_de_modo.text = TEXTO_MODO_ESCANER
 	_subtitulo_de_modo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_subtitulo_de_modo.add_theme_font_size_override(&"font_size", TAMANO_SUBTITULO_EN_COLUMNAS)
-	_subtitulo_de_modo.add_theme_color_override(&"font_color", COLOR_TENUE)
+	_subtitulo_de_modo.add_theme_color_override(&"font_color", SelectorDeRenglon.COLOR_TENUE)
 	_subtitulo_de_modo.visible = false
 	panel.add_child(_subtitulo_de_modo)
 	for fila in filas:
-		var pista := Label.new()
-		pista.name = "Pista"
-		pista.text = TEXTO_PISTA_ESCANER
+		var pista := SelectorDeRenglon.crear_pista(TEXTO_PISTA_ESCANER)
 		pista.set_anchors_preset(Control.PRESET_FULL_RECT)
-		pista.offset_left = 60.0
-		pista.offset_right = -12.0
-		pista.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		pista.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pista.add_theme_font_size_override(&"font_size", TAMANO_SUBTITULO_EN_COLUMNAS)
-		pista.add_theme_color_override(&"font_color", COLOR_TENUE)
-		pista.visible = false
+		pista.offset_left = MARGEN_IZQUIERDO_PISTA
+		pista.offset_right = -MARGEN_DERECHO_PISTA
 		fila.add_child(pista)
 		_pistas_de_filas.append(pista)
 
@@ -162,10 +156,10 @@ func mostrar(generador: GeneradorDeTickets) -> void:
 			"normal", renglon_lleno if tiene_producto else renglon_vacio
 		)
 		flechas[indice].add_theme_color_override(
-			"font_color", Color.BLACK if tiene_producto else COLOR_CLARO
+			"font_color", Color.BLACK if tiene_producto else SelectorDeRenglon.COLOR_CLARO
 		)
 		filas[indice].add_theme_color_override(
-			"font_color", Color.BLACK if tiene_producto else COLOR_CLARO
+			"font_color", Color.BLACK if tiene_producto else SelectorDeRenglon.COLOR_CLARO
 		)
 	_subtitulo_de_modo.text = TEXTO_MODO_MANUAL if manual else TEXTO_MODO_ESCANER
 	_actualizar_pistas()
@@ -200,10 +194,11 @@ func _ajustar() -> void:
 
 
 ## `libre` es el lugar del panel en el diseño táctil, y vacío en escritorio.
-func _ubicar_el_panel(libre: Rect2, en_columnas: bool) -> void:
-	_en_columnas = en_columnas
+func _ubicar_el_panel(libre: Rect2, dos_columnas: bool) -> void:
 	var panel := interior.get_parent() as Control
 	var vertical := libre.has_area()
+	var en_columnas := vertical and dos_columnas
+	_en_columnas = en_columnas
 	var primero := _en_el_panel[selectores[0]].y
 	var pie_de_los_botones := _en_el_panel[imprimir].y + _tamanos_en_el_panel[imprimir].y
 	var escala := 1.0
@@ -220,11 +215,15 @@ func _ubicar_el_panel(libre: Rect2, en_columnas: bool) -> void:
 				+ selectores.size() * ALTO_MINIMO_DEL_RENGLON_EN_COLUMNAS
 				+ (selectores.size() - 1) * SEPARACION_DE_LOS_RENGLONES
 			)
-		var dedo := LienzoDelTelefono.LADO_TOCABLE / SelectorDeRenglon.ALTO_DEL_ITEM
-		escala = minf(dedo, minf(libre.size.x / ancho, libre.size.y / minimo))
-		alto = libre.size.y / escala
-		if en_columnas:
-			alto = minf(alto, ALTO_MAXIMO_EN_COLUMNAS)
+		escala = minf(
+			LienzoDelTelefono.LADO_TOCABLE / SelectorDeRenglon.ALTO_DEL_ITEM,
+			minf(libre.size.x / ancho, libre.size.y / minimo)
+		)
+		alto = (
+			minf(ALTO_MAXIMO_EN_COLUMNAS, libre.size.y / escala)
+			if en_columnas
+			else libre.size.y / escala
+		)
 	panel.pivot_offset = Vector2.ZERO if vertical else _pivote_del_panel
 	panel.scale = Vector2.ONE * escala if vertical else _escala_del_panel
 	if vertical:
@@ -236,12 +235,12 @@ func _ubicar_el_panel(libre: Rect2, en_columnas: bool) -> void:
 		panel.position = _posicion_del_panel
 	panel.size = Vector2(ancho, alto)
 	interior.size = Vector2(ancho - (_ancho_del_panel - _ancho_del_interior), alto - borde_vertical)
-	if vertical and en_columnas:
+	if en_columnas:
 		_acomodar_en_columnas(panel)
 	else:
 		_acomodar_en_una_columna(panel, vertical, primero, pie_de_los_botones, alto)
 	_actualizar_pistas()
-	_pintar_botones(vertical and en_columnas)
+	_pintar_botones(en_columnas)
 
 
 func _acomodar_en_columnas(panel: Control) -> void:
@@ -251,12 +250,11 @@ func _acomodar_en_columnas(panel: Control) -> void:
 	var y_bot := interior.position.y + interior.size.y - MARGEN_INTERIOR_EN_COLUMNAS
 	var alto_util := y_bot - y_top
 	titulo.position = Vector2(x_izq, y_top)
-	titulo.size = Vector2(ANCHO_COLUMNA_IZQUIERDA, 48.0)
+	titulo.size = Vector2(ANCHO_COLUMNA_IZQUIERDA, ALTO_TITULO_EN_COLUMNAS)
 	titulo.add_theme_font_size_override(&"font_size", TAMANO_TITULO_EN_COLUMNAS)
 	_subtitulo_de_modo.visible = true
-	_subtitulo_de_modo.position = Vector2(x_izq, y_top + 52.0)
-	_subtitulo_de_modo.size = Vector2(ANCHO_COLUMNA_IZQUIERDA, 30.0)
-	# IMPRIMIR arriba como acción principal, BORRAR debajo como acción secundaria.
+	_subtitulo_de_modo.position = Vector2(x_izq, y_top + DESPLAZAMIENTO_SUBTITULO_EN_COLUMNAS)
+	_subtitulo_de_modo.size = Vector2(ANCHO_COLUMNA_IZQUIERDA, ALTO_SUBTITULO_EN_COLUMNAS)
 	borrar.position = Vector2(x_izq, y_bot - ALTO_BOTON_BORRAR_EN_COLUMNAS)
 	borrar.size = Vector2(ANCHO_COLUMNA_IZQUIERDA, ALTO_BOTON_BORRAR_EN_COLUMNAS)
 	borrar.add_theme_font_size_override(&"font_size", TAMANO_BORRAR_EN_COLUMNAS)
@@ -325,53 +323,20 @@ func _actualizar_pistas() -> void:
 
 
 func _pintar_botones(en_columnas: bool) -> void:
-	if not en_columnas:
-		for boton: Button in [imprimir, borrar]:
-			for estilo: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"focus"]:
-				boton.remove_theme_stylebox_override(estilo)
-			for color: StringName in [
-				&"font_color",
-				&"font_hover_color",
-				&"font_pressed_color",
-				&"font_hover_pressed_color",
-				&"font_focus_color",
-			]:
-				boton.remove_theme_color_override(color)
-		return
-	var relleno_imprimir := (
-		COLOR_CLARO if _con_productos else Color(0.941176, 0.956863, 0.819608, 0.14)
+	var variacion_imprimir: StringName = (
+		(&"BotonTicketPrincipal" if _con_productos else &"BotonTicketPrincipalVacio")
+		if en_columnas
+		else &""
 	)
-	var borde_imprimir := (
-		COLOR_CLARO if _con_productos else Color(0.941176, 0.956863, 0.819608, 0.45)
+	var variacion_borrar: StringName = (
+		(&"BotonTicketSecundario" if _con_productos else &"BotonTicketSecundarioVacio")
+		if en_columnas
+		else &""
 	)
-	var texto_imprimir := (
-		COLOR_OSCURO if _con_productos else Color(0.941176, 0.956863, 0.819608, 0.65)
-	)
-	_aplicar_estilo_de_boton(imprimir, relleno_imprimir, borde_imprimir, texto_imprimir)
-	var borde_borrar := (
-		Color(0.611765, 0.65098, 0.568627, 0.75)
-		if _con_productos
-		else Color(0.611765, 0.65098, 0.568627, 0.35)
-	)
-	var texto_borrar := COLOR_TENUE if _con_productos else Color(0.611765, 0.65098, 0.568627, 0.55)
-	_aplicar_estilo_de_boton(borrar, COLOR_FONDO_BOTON, borde_borrar, texto_borrar)
-
-
-func _aplicar_estilo_de_boton(boton: Button, relleno: Color, borde: Color, texto: Color) -> void:
-	var caja := StyleBoxFlat.new()
-	caja.bg_color = relleno
-	caja.border_color = borde
-	caja.set_border_width_all(2)
-	for estilo: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"focus"]:
-		boton.add_theme_stylebox_override(estilo, caja)
-	for color: StringName in [
-		&"font_color",
-		&"font_hover_color",
-		&"font_pressed_color",
-		&"font_hover_pressed_color",
-		&"font_focus_color",
-	]:
-		boton.add_theme_color_override(color, texto)
+	if imprimir.theme_type_variation != variacion_imprimir:
+		imprimir.theme_type_variation = variacion_imprimir
+	if borrar.theme_type_variation != variacion_borrar:
+		borrar.theme_type_variation = variacion_borrar
 
 
 func _al_borrar() -> void:

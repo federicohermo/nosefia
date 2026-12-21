@@ -36,6 +36,7 @@ var _producto: Producto
 var _abierta := false
 var _lleno := _estilo(COLOR_CLARO)
 var _vacio := _estilo(COLOR_DEL_PANEL)
+var _estilo_abierto := StyleBoxEmpty.new()
 var _cabecera: Button
 var _borde: BordeDePixel
 var _flecha: TextureRect
@@ -74,16 +75,9 @@ func armar(catalogo: Array[Producto]) -> void:
 	_nombre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_nombre.add_theme_font_size_override("font_size", TAMANO_DEL_TEXTO)
 	add_child(_nombre)
-	_pista = Label.new()
-	_pista.name = "Pista"
-	_pista.text = TEXTO_DE_LA_PISTA
+	_pista = crear_pista(TEXTO_DE_LA_PISTA)
 	_pista.position = Vector2(MARGEN_DEL_NOMBRE, 29.0)
 	_pista.size = Vector2(304.0, 37.0)
-	_pista.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_pista.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pista.add_theme_font_size_override("font_size", TAMANO_DE_LA_PISTA)
-	_pista.add_theme_color_override("font_color", COLOR_TENUE)
-	_pista.visible = false
 	add_child(_pista)
 	_equis = _textura(EQUIS, "Equis", Vector2(17.04, 23.43))
 	_equis.position = Vector2(335.0, 36.0)
@@ -108,8 +102,9 @@ func limitar_hasta(limite: float, arriba: float = NAN) -> void:
 		_desplegar(_progreso)
 
 
-## Ajusta el alto del renglón cerrado y si muestra pista cuando está vacío.
 func ajustar_renglon(alto: float, con_pista: bool = false) -> void:
+	if is_equal_approx(_alto_del_renglon, alto) and _con_pista == con_pista:
+		return
 	_alto_del_renglon = alto
 	_con_pista = con_pista
 	size.y = alto
@@ -241,7 +236,7 @@ func _elegir(producto: Producto) -> void:
 
 func _pintar() -> void:
 	var relleno := _producto != null and not _abierta
-	var estilo: StyleBox = StyleBoxEmpty.new() if _abierta else (_lleno if relleno else _vacio)
+	var estilo: StyleBox = _estilo_abierto if _abierta else (_lleno if relleno else _vacio)
 	var color := COLOR_OSCURO if relleno else COLOR_CLARO
 	for estado: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"focus"]:
 		_cabecera.add_theme_stylebox_override(estado, estilo)
@@ -350,3 +345,15 @@ static func _estilo(relleno: Color, margen: float = 0.0) -> StyleBoxFlat:
 	estilo.bg_color = relleno
 	estilo.content_margin_left = margen
 	return estilo
+
+
+static func crear_pista(texto: String) -> Label:
+	var pista := Label.new()
+	pista.name = "Pista"
+	pista.text = texto
+	pista.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	pista.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pista.add_theme_font_size_override("font_size", TAMANO_DE_LA_PISTA)
+	pista.add_theme_color_override("font_color", COLOR_TENUE)
+	pista.visible = false
+	return pista

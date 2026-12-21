@@ -1,19 +1,17 @@
-## La terminal de ventas. No pausa el turno: registrar cuesta minutos, igual que reponer.
+## La pantalla de la computadora del almacén.
 class_name PantallaDeComputadora
 extends CanvasLayer
 
 signal boton_pulsado
-## El botón de arriba a la derecha pide pasar de la pantalla normal a la conjunta, o volver.
 signal conjunta_pedida
 
 const TEXTO_DEL_TITULO := "TERMINAL DE VENTAS  /  REGISTRO DE PRODUCTOS"
-## En el diseño táctil el título entra en un renglón.
-const TEXTO_DEL_TITULO_EN_VERTICAL := "REGISTRO DE PRODUCTOS"
+const TEXTO_DEL_TITULO_TACTIL := "REGISTRO DE PRODUCTOS"
 const TEXTO_DE_MOSTRAR_EL_CELULAR := "MOSTRAR CELULAR"
 const TEXTO_DE_OCULTAR_EL_CELULAR := "OCULTAR CELULAR"
-## El margen, en el lienzo, entre el registro y el borde de la ventana y entre el registro y el
-## celular cuando están lado a lado.
-const MARGEN_CON_EL_CELULAR := 24.0
+## Aire alrededor del registro cuando comparte pantalla con el celular.
+const MARGEN_CON_EL_CELULAR := 36.0
+## En el margen derecho de la cabecera del registro.
 const POSICION_DEL_BOTON := Vector2(1556.0, 54.0)
 const TAMANO_DEL_BOTON := Vector2(320.0, 56.0)
 
@@ -28,7 +26,7 @@ var _conjunta: bool = false
 var _alto_de_la_caja: float = 0.0
 
 
-## Arranca apagada: la computadora se enciende cuando el jugador va al escritorio, no cuando
+## Arranca oculta, y en el cuadro de entrada puede estar detrás de otra escena; se muestra cuando
 ## empieza la noche.
 func _ready() -> void:
 	visible = false
@@ -94,14 +92,12 @@ func _al_cambiar_los_avisos() -> void:
 
 ## Reparte el registro según la orientación. Lo que mide el lienzo lo decide `_ajustar_al_viewport`.
 ## En vertical el registro va de la franja de arriba al pie, y el botón del celular, abajo de todo.
-## En apaisado táctil el registro se parte en dos columnas: título, celular y total a la izquierda,
-## y la tabla de renglón simple ocupando todo el alto a la derecha.
 func _acomodar() -> void:
 	var ventana := get_viewport().get_visible_rect().size
 	var diseno := LienzoDelTelefono.diseno_de(ventana)
 	var tactil := DisenoDeLaPantalla.es_tactil(diseno)
 	var en_apaisado_tactil := diseno == DisenoDeLaPantalla.Diseno.APAISADO_TACTIL
-	_titulo.text = TEXTO_DEL_TITULO_EN_VERTICAL if tactil else TEXTO_DEL_TITULO
+	_titulo.text = TEXTO_DEL_TITULO_TACTIL if tactil else TEXTO_DEL_TITULO
 	LienzoDelTelefono.letra(_titulo, LienzoDelTelefono.LETRA_DE_LECTURA, tactil)
 	LienzoDelTelefono.letra(_boton_del_celular, LienzoDelTelefono.LETRA_DE_LECTURA, tactil)
 	var libre := LienzoDelTelefono.libre(_marco, ventana)
@@ -112,12 +108,10 @@ func _acomodar() -> void:
 		LienzoDelTelefono.LADO_TOCABLE
 	)
 	if en_apaisado_tactil:
-		# Guarda los márgenes de escritorio del botón antes de moverlo a la barra lateral.
-		if _boton_del_celular.get_parent() == _marco:
-			LienzoDelTelefono.colocar(_boton_del_celular, ventana, boton)
 		_cabecera.visible = false
 		_caja.custom_minimum_size.y = 0.0
-		_caja.acomodar(diseno, _titulo, _boton_del_celular)
+		_caja.acomodar(diseno)
+		_montar_en_la_barra_lateral()
 		LienzoDelTelefono.colocar(_margenes, ventana, libre)
 	else:
 		_restaurar_controles_del_marco()
@@ -132,17 +126,35 @@ func _acomodar() -> void:
 	_correr_del_celular_tactil()
 
 
+func _montar_en_la_barra_lateral() -> void:
+	var ranura_titulo := _caja.ranura_de_titulo()
+	if _titulo.get_parent() != ranura_titulo:
+		_titulo.reparent(ranura_titulo, false)
+	var ranura_celular := _caja.ranura_del_celular()
+	if _boton_del_celular.get_parent() != ranura_celular:
+		_boton_del_celular.reparent(ranura_celular, false)
+	_boton_del_celular.theme_type_variation = &"BotonDelRegistro"
+	_boton_del_celular.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_boton_del_celular.custom_minimum_size = Vector2(0.0, LienzoDelTelefono.LADO_TOCABLE)
+	ranura_celular.visible = _boton_del_celular.visible
+
+
 func _restaurar_controles_del_marco() -> void:
 	if _titulo.get_parent() != _cabecera:
 		_titulo.reparent(_cabecera, false)
 	if _boton_del_celular.get_parent() != _marco:
 		_boton_del_celular.reparent(_marco, false)
+		_boton_del_celular.theme_type_variation = &""
 		_boton_del_celular.custom_minimum_size = Vector2.ZERO
 		_boton_del_celular.size_flags_horizontal = Control.SIZE_FILL
 		_boton_del_celular.anchor_left = 0.0
 		_boton_del_celular.anchor_top = 0.0
 		_boton_del_celular.anchor_right = 0.0
 		_boton_del_celular.anchor_bottom = 0.0
+		_boton_del_celular.offset_left = POSICION_DEL_BOTON.x
+		_boton_del_celular.offset_top = POSICION_DEL_BOTON.y
+		_boton_del_celular.offset_right = POSICION_DEL_BOTON.x + TAMANO_DEL_BOTON.x
+		_boton_del_celular.offset_bottom = POSICION_DEL_BOTON.y + TAMANO_DEL_BOTON.y
 
 
 ## En apaisado con los botones táctiles, el del celular y los avisos van arriba a la derecha,
@@ -165,7 +177,6 @@ func _correr_del_celular_tactil() -> void:
 func _armar_el_boton_del_celular() -> void:
 	_boton_del_celular = Button.new()
 	_boton_del_celular.name = "BotonDelCelular"
-	_boton_del_celular.theme_type_variation = &"BotonDelRegistro"
 	_boton_del_celular.text = TEXTO_DE_MOSTRAR_EL_CELULAR
 	_boton_del_celular.position = POSICION_DEL_BOTON
 	_boton_del_celular.size = TAMANO_DEL_BOTON
