@@ -3,7 +3,7 @@ schema_version: 1
 capability_id: CAP-CTR
 status: ratified
 owner: por definir
-provenance: GDD «Atención por ventanilla»; fichas «Atención al cliente» y «Diálogos de compradores»; base «Productos y cajas contenedoras»; decisiones de #365, #366, #429, #433, #444 y #694; pedidos fijos y guiones de jornada 2 decididos el 15 de octubre de 2026; migración de los specs 013, 035; ocho jornadas de #526; horarios de Tin y Tia en la jornada 1 y de Fede y Mía en la jornada 2 de «Atención al cliente» del 21 de octubre de 2026 (#605); agenda de compradores de las jornadas 3 a 5 de «Atención al cliente» y textos predeterminados de «Diálogos de compradores» del 21 de octubre de 2026 (#459); diálogos de entrega como subtítulo de GJ-57 (#564); agendas de la noche del corte de luz y de la última noche de «Atención al cliente» del 30 de octubre de 2026, con las decisiones de Mía y de Durextra (#694); ficha «Llamados de atención extra», llamado 3, y GJ-70 sobre soltar un producto en el hueco con un comprador (#521); guiones de Cami, Tin y Tia de las jornadas 3 a 6 de «Diálogos de compradores» del 3 y 4 de noviembre de 2026 (#784); frase del ticket de Tin de «Diálogos de compradores» del 5 de noviembre de 2026 (#825); orden de los compradores de las jornadas 6 y 7 y pedido de Fede de «Atención al cliente» del 6 de noviembre de 2026 (#760); la ventanilla con el dedo, GJ-107 y decisiones del 11 de diciembre de 2026 (#992)
+provenance: GDD «Atención por ventanilla»; fichas «Atención al cliente» y «Diálogos de compradores»; base «Productos y cajas contenedoras»; decisiones de #365, #366, #429, #433, #444 y #694; pedidos fijos y guiones de jornada 2 decididos el 15 de octubre de 2026; migración de los specs 013, 035; ocho jornadas de #526; horarios de Tin y Tia en la jornada 1 y de Fede y Mía en la jornada 2 de «Atención al cliente» del 21 de octubre de 2026 (#605); agenda de compradores de las jornadas 3 a 5 de «Atención al cliente» y textos predeterminados de «Diálogos de compradores» del 21 de octubre de 2026 (#459); diálogos de entrega como subtítulo de GJ-57 (#564); agendas de la noche del corte de luz y de la última noche de «Atención al cliente» del 30 de octubre de 2026, con las decisiones de Mía y de Durextra (#694); ficha «Llamados de atención extra», llamado 3, y GJ-70 sobre soltar un producto en el hueco con un comprador (#521); guiones de Cami, Tin y Tia de las jornadas 3 a 6 de «Diálogos de compradores» del 3 y 4 de noviembre de 2026 (#784); frase del ticket de Tin de «Diálogos de compradores» del 5 de noviembre de 2026 (#825); orden de los compradores de las jornadas 6 y 7 y pedido de Fede de «Atención al cliente» del 6 de noviembre de 2026 (#760); la ventanilla con el dedo, GJ-107 y decisiones del 11 de diciembre de 2026 (#992); un texto por vez y mismo tamaño de letra para los textos del cliente (#1039, 2026-12-21)
 ---
 
 # Capacidad: la atención por la ventanilla
@@ -586,24 +586,31 @@ son los comunes de BR-CTR-039 y BR-CTR-050.
 ### BR-CTR-049 — Sólo la inicial y la despedida abren la ventanilla
 
 CUANDO el comprador dice su conversación inicial o su despedida, el sistema DEBE abrir la
-ventanilla y suspender al jugador hasta que termine, según BR-CTR-036. CUANDO el comprador
-agradece una entrega, recuerda lo que falta, rechaza un objeto o contesta que ya recibió lo que se
-le ofrece, el sistema NO DEBE abrir la ventanilla ni suspender al jugador, ni cerrarla si estaba
-abierta por otra causa. La despedida de un comprador que vence NO EXISTE: BR-CTR-043 conserva su
-destino.
+ventanilla, vaciar la línea de subtítulo en ese mismo cuadro y suspender al jugador hasta que
+termine, según BR-CTR-036. MIENTRAS la ventanilla está abierta y el diálogo avanza de una entrada
+a otra, el diálogo DEBE ser el único texto en pantalla, aunque un texto de entrega estuviera
+visible o desvaneciéndose en ese cuadro. CUANDO el comprador agradece una entrega, recuerda lo que
+falta, rechaza un objeto o contesta que ya recibió lo que se le ofrece, el sistema NO DEBE abrir
+la ventanilla ni suspender al jugador, ni cerrarla si estaba abierta por otra causa. La despedida
+de un comprador que vence NO EXISTE: BR-CTR-043 conserva su destino.
 
 ### BR-CTR-050 — Los textos de entrega salen como subtítulo de comprador
 
 CUANDO el comprador agradece una entrega, recuerda lo que falta, rechaza un objeto o contesta que
 ya recibió lo que se le ofrece, el sistema DEBE mostrar su texto en la línea de subtítulo, con el
 diseño de los diálogos de compradores y los nombres de los productos resaltados como en
-BR-CTR-039. DEBE verse como un pensamiento, con la duración y el desvanecido de
-[`subtitles`](../subtitles/subtitles.md), y reemplazar al subtítulo que se vea; un pensamiento
-posterior DEBE reemplazarlo a él (BR-SUB-001). Esos textos tienen lugar: la figura del comprador
-en la ventanilla, y se acortan al alejarse el jugador según BR-SUB-015. La inicial y la
-despedida NO DEBEN acortarse: siguen abriendo la ventanilla. Esos textos NO DEBEN retener el clic siguiente:
-cada pulsación DEBE producir una sola interacción nueva, con el objeto sostenido o con la mano
-vacía, incluso sobre un objeto que acaba de rechazarse.
+BR-CTR-039. En todos los diseños y tamaños de pantalla —apaisado de escritorio escalado con la
+pantalla, vertical con o sin modo táctil y apaisado táctil—, ese texto DEBE usar la misma letra en
+píxeles de pantalla que el diálogo de la ventanilla, con una diferencia de a lo sumo 1 píxel por
+redondeo, y recalcularse cuando cambia el tamaño de la pantalla, la orientación o el modo de
+entrada. Los pensamientos comunes y el texto del examen conservan su letra actual. DEBE verse como
+un pensamiento, con la duración y el desvanecido de [`subtitles`](../subtitles/subtitles.md), y
+reemplazar al subtítulo que se vea; un pensamiento posterior DEBE reemplazarlo a él (BR-SUB-001).
+Esos textos tienen lugar: la figura del comprador en la ventanilla, y se acortan al alejarse el
+jugador según BR-SUB-015. La inicial y la despedida NO DEBEN acortarse: siguen abriendo la
+ventanilla. Esos textos NO DEBEN retener el clic siguiente: cada pulsación DEBE producir una sola
+interacción nueva, con el objeto sostenido o con la mano vacía, incluso sobre un objeto que acaba
+de rechazarse.
 
 ### BR-CTR-051 — La noche del corte de luz recibe a Tia y Tin por horario
 
@@ -1566,6 +1573,37 @@ pulsa con un mouse ENTONCES avanza una entrada.
 DADO la ventanilla abierta con un comprador hablando, en modo táctil ENTONCES Agarrar/Soltar se ve
 sin atenuar y el diálogo no queda debajo. CUANDO se toca ENTONCES el diálogo avanza una entrada.
 CUANDO el diálogo termina ENTONCES la ventanilla se cierra y vuelven los demás controles.
+
+### AC-CTR-190 — La despedida vacía el texto de entrega en ese cuadro *(verifica BR-CTR-049, BR-CTR-050)*
+
+DADO un texto de entrega del comprador visible —o desvaneciéndose— en la línea de subtítulo CUANDO
+la entrega siguiente completa la compra y empieza la despedida ENTONCES la línea queda vacía en ese
+mismo cuadro y sólo se ve la despedida. Ese texto de entrega no vuelve a mostrarse.
+
+### AC-CTR-191 — Al avanzar el diálogo sigue siendo el único texto *(verifica BR-CTR-049)*
+
+DADO la ventanilla abierta con la conversación inicial o la despedida CUANDO el diálogo avanza de
+una entrada a otra ENTONCES la línea de subtítulo sigue vacía y el diálogo sigue siendo el único
+texto en pantalla.
+
+### AC-CTR-192 — Los textos de entrega usan la letra del diálogo en escritorio *(verifica BR-CTR-050)*
+
+DADO apaisado de escritorio a 1920×1080, 1366×768, 1280×720 y 2560×1440 CUANDO se muestra un texto
+de entrega del comprador ENTONCES su letra en píxeles de pantalla coincide con la del diálogo de la
+ventanilla —44, 31,3, 29,3 y 58,7 px respectivamente— con una diferencia de a lo sumo 1 px por
+redondeo, y se recalcula al cambiar el tamaño de la pantalla.
+
+### AC-CTR-193 — Los textos de entrega usan la letra del diálogo en vertical y táctil *(verifica BR-CTR-050)*
+
+DADO vertical —con o sin modo táctil— o apaisado táctil CUANDO se muestra un texto de entrega del
+comprador ENTONCES su letra en píxeles de pantalla coincide con la del diálogo de la ventanilla con
+una diferencia de a lo sumo 1 px por redondeo. CUANDO gira la pantalla o cambia el modo de entrada
+con un texto de entrega visible ENTONCES las dos letras se recalculan y siguen coincidiendo.
+
+### AC-CTR-194 — Pensamientos y examen conservan su letra *(verifica BR-CTR-050)*
+
+DADO apaisado de escritorio o modo táctil CUANDO se muestra un pensamiento común o el texto fijo
+del examen ENTONCES conservan su letra actual: 40 en escritorio y `20 × unidad` en modo táctil.
 
 ## No objetivos
 

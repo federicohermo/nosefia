@@ -3,7 +3,7 @@ schema_version: 1
 capability_id: CAP-SUB
 status: ratified
 owner: por definir
-provenance: fichas «Subtítulos», «5. Formas de interacción con objetos», «Interfaces virtuales durante la jornada» y «8. Tarea: Reposición»; columnas «Subtítulo al examinar» de las bases «Productos y cajas contenedoras» y «Otros objetos interactuables»; decisiones de #376; exención de bolsa, producto vencido, ticket y pista de #516; cuartito de limpieza de #541; texto provisorio del depósito trabado de #574; útiles fuera del contenedor de #552, ficha «Subtítulos» revisada el 2026-10-21; pensamiento de la primera pista de #714, ficha «Subtítulos» revisada el 2026-10-30; pensamiento sin luz de #689, ficha «Subtítulos» leída el 2026-11-03; subtítulos de las manchas de #457, ficha «Limpieza» revisada el 2026-10-20; renglones y ancho de #626, ficha «Subtítulos» revisada el 2026-11-03; pensamiento de la primera pista por canal de #762, ficha «Subtítulos» leída el 2026-11-03; router del wifi de #690, fichas «Subtítulos» y «Objetos interactuables» leídas el 2026-11-04; la fila «Palanca» de «Objetos interactuables», de #790; la fila «Llave» de «Objetos interactuables», de #810; cajas del proveedor de #788, fichas «Objetos interactuables» leídas el 2026-11-04
+provenance: fichas «Subtítulos», «5. Formas de interacción con objetos», «Interfaces virtuales durante la jornada» y «8. Tarea: Reposición»; columnas «Subtítulo al examinar» de las bases «Productos y cajas contenedoras» y «Otros objetos interactuables»; decisiones de #376; exención de bolsa, producto vencido, ticket y pista de #516; cuartito de limpieza de #541; texto provisorio del depósito trabado de #574; útiles fuera del contenedor de #552, ficha «Subtítulos» revisada el 2026-10-21; pensamiento de la primera pista de #714, ficha «Subtítulos» revisada el 2026-10-30; pensamiento sin luz de #689, ficha «Subtítulos» leída el 2026-11-03; subtítulos de las manchas de #457, ficha «Limpieza» revisada el 2026-10-20; renglones y ancho de #626, ficha «Subtítulos» revisada el 2026-11-03; pensamiento de la primera pista por canal de #762, ficha «Subtítulos» leída el 2026-11-03; router del wifi de #690, fichas «Subtítulos» y «Objetos interactuables» leídas el 2026-11-04; la fila «Palanca» de «Objetos interactuables», de #790; la fila «Llave» de «Objetos interactuables», de #810; cajas del proveedor de #788, fichas «Objetos interactuables» leídas el 2026-11-04; un texto por vez y cola de pensamientos con la ventanilla abierta (#1039, 2026-12-21)
 ---
 
 # Capacidad: los subtítulos
@@ -31,8 +31,9 @@ detener al jugador y sin entregar lo que el objeto esconde.
 ### BR-SUB-001 — Una sola línea, un subtítulo por vez
 
 El sistema DEBE mostrar los subtítulos en una sola línea de subtítulo, abajo al centro de la
-pantalla. CUANDO llega un subtítulo nuevo, el sistema DEBE reemplazar al que se ve. Dos
-subtítulos NO DEBEN verse a la vez.
+pantalla. CUANDO llega un subtítulo nuevo con la ventanilla cerrada y sin una cola de pensamientos
+en reproducción, el sistema DEBE reemplazar al que se ve. Dos subtítulos NO DEBEN verse a la vez, y
+un subtítulo y un diálogo de la ventanilla NO DEBEN verse a la vez.
 
 ### BR-SUB-002 — Con las manos vacías, la E piensa
 
@@ -72,7 +73,27 @@ examen, el sistema DEBE vaciar la línea en ese mismo cuadro.
 
 MIENTRAS otra interfaz tiene el control —una nota, la computadora, la caja registradora, la
 ventanilla, el celular— o la pausa está abierta, la E NO DEBE mostrar un subtítulo. MIENTRAS la
-pausa está abierta, el tiempo de un pensamiento NO DEBE correr: reanudar lo retoma donde quedó.
+pausa está abierta, el tiempo de un pensamiento NO DEBE correr: reanudar lo retoma donde quedó,
+también mientras se reproduce una cola de pensamientos.
+
+CUANDO se abre la ventanilla con un comprador hablando, el sistema DEBE vaciar la línea de
+subtítulo en ese mismo cuadro; el subtítulo que estaba visible NO DEBE volver a mostrarse. MIENTRAS
+la ventanilla está abierta, los pensamientos comunes que llegan NO DEBEN mostrarse y DEBEN quedar
+encolados en orden de llegada (FIFO), también si el mismo pensamiento llega más de una vez.
+`MOPA_BERRETA` NO DEBE mostrarse sobre el diálogo ni entrar en la cola: su espera propia queda en
+su regla encadenada.
+
+CUANDO se cierra la ventanilla —porque termina la conversación inicial o la despedida, el
+comprador vence o se cierra el turno—, el sistema DEBE mostrar el primer pensamiento encolado.
+Cada siguiente DEBE mostrarse recién cuando el anterior terminó su tiempo y su desvanecido y la
+línea quedó vacía; ninguno DEBE pisar a otro. MIENTRAS la cola se está reproduciendo, un
+pensamiento común nuevo DEBE agregarse al final de la cola sin pisar al que se ve. Un pensamiento
+encolado con lugar (BR-SUB-015) DEBE medir su distancia desde donde está el jugador al mostrarse.
+
+CUANDO cierra la jornada, termina la partida o se abre la jornada siguiente, la cola DEBE quedar
+vacía y ninguno de sus pensamientos DEBE mostrarse después. CUANDO la ventanilla está cerrada y
+la cola está vacía, un pensamiento nuevo se muestra como hoy y reemplaza al que se ve
+(BR-SUB-001).
 
 ### BR-SUB-007 — La jornada nueva abre con la línea vacía
 
@@ -638,6 +659,52 @@ DADA la jornada 7 con la llave de la pista 7C en el local CUANDO se pide examina
 vacías ENTONCES muestra el texto asociado a su identidad, de un renglón. Ese texto no es el de la
 palanca ni el de ningún otro objeto de la tabla, y su identidad no es la de la palanca. «…» es un
 solo carácter.
+
+### AC-SUB-054 — Un subtítulo visible se vacía al abrir el diálogo *(verifica BR-SUB-001, BR-SUB-006)*
+
+DADO un pensamiento visible en la línea de subtítulo CUANDO empieza la conversación inicial de un
+comprador y se abre la ventanilla ENTONCES la línea queda vacía en ese mismo cuadro y sólo se ve el
+diálogo. Ese pensamiento no vuelve a mostrarse al cerrar la ventanilla.
+
+### AC-SUB-055 — Los pensamientos con la ventanilla abierta se encolan en FIFO *(verifica BR-SUB-006)*
+
+DADO la ventanilla abierta con un comprador hablando CUANDO llegan varios pensamientos comunes —y
+cuando el mismo pensamiento llega dos veces— ENTONCES no se muestran sobre el diálogo y quedan
+encolados en el mismo orden en que llegaron, duplicados incluidos.
+
+### AC-SUB-056 — La cola se reproduce de a uno al cerrar la ventanilla *(verifica BR-SUB-006)*
+
+DADO pensamientos encolados con la ventanilla abierta CUANDO la ventanilla se cierra —por terminar la
+conversación inicial o la despedida, por vencimiento del comprador o por cierre del turno— ENTONCES
+se muestra el primero. Cada siguiente se muestra recién cuando el anterior terminó su duración y su
+desvanecido y la línea quedó vacía, sin pisarse. MIENTRAS la pausa está abierta durante la
+reproducción, el tiempo del pensamiento visible no corre y el siguiente no se adelanta.
+
+### AC-SUB-057 — Un pensamiento nuevo durante la cola va al final *(verifica BR-SUB-006)*
+
+DADO la cola de pensamientos reproduciéndose con uno visible CUANDO llega un pensamiento común
+nuevo ENTONCES NO pisa al que se ve y se agrega al final de la cola para mostrarse en su turno.
+
+### AC-SUB-058 — La cola se vacía al cerrar la jornada, terminar la partida o abrir la siguiente *(verifica BR-SUB-006)*
+
+DADO pensamientos encolados CUANDO cierra la jornada, termina la partida o se abre la jornada
+siguiente ENTONCES la cola queda vacía y ninguno de esos pensamientos se muestra después.
+
+### AC-SUB-059 — La mopa berreta no se muestra sobre el diálogo ni entra en la cola *(verifica BR-SUB-006, BR-SUB-014)*
+
+DADO la ventanilla abierta y la partida sin la marca de mopa secada CUANDO la mopa se seca y tocaría
+`MOPA_BERRETA` ENTONCES no se muestra sobre el diálogo y no entra en la cola de pensamientos.
+
+### AC-SUB-060 — Un pensamiento encolado con lugar mide desde donde está el jugador al mostrarse *(verifica BR-SUB-006, BR-SUB-015)*
+
+DADO un pensamiento con lugar encolado mientras la ventanilla está abierta CUANDO el jugador se
+mueve antes de que el pensamiento llegue a mostrarse y luego se cierra la ventanilla ENTONCES al
+mostrarse mide el alejamiento respecto de la posición del jugador en el momento de mostrarse.
+
+### AC-SUB-061 — Con ventanilla cerrada y cola vacía, lo nuevo reemplaza *(verifica BR-SUB-001, BR-SUB-006)*
+
+DADO la ventanilla cerrada y la cola vacía con un pensamiento visible CUANDO llega un pensamiento
+común nuevo ENTONCES se muestra en el acto y reemplaza al anterior.
 
 ## No objetivos
 
