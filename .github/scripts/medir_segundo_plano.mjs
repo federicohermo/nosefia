@@ -414,13 +414,15 @@ export function analizarTraza(datosSonda, tOcultar, tReactivar, esperaSeg) {
     ? primerVisibleEnEspera.t
     : eventoMostrar
       ? eventoMostrar.t
-      : tReactivar;
-  const duracionOcultaMs = eventoOcultar ? Math.max(0, tFinContinuo - eventoOcultar.t) : 0;
+      : null;
+  const duracionOcultaMs =
+    eventoOcultar && tFinContinuo !== null ? Math.max(0, tFinContinuo - eventoOcultar.t) : 0;
   const toleranciaMs = Math.min(2500, Math.max(500, esperaSeg * 200));
   const duracionMinimaMs = Math.max(0, esperaSeg * 1000 - toleranciaMs);
   const vueltaAnticipada = Boolean(primeraVueltaAnticipada);
   const ocultaContinua =
     Boolean(eventoOcultar) &&
+    Boolean(eventoMostrar) &&
     !vueltaAnticipada &&
     muestrasVisiblesEnEspera.length === 0 &&
     duracionOcultaMs >= duracionMinimaMs;
@@ -433,14 +435,16 @@ export function analizarTraza(datosSonda, tOcultar, tReactivar, esperaSeg) {
   const rafInicio = traza.find((s) => s.t >= (eventoOcultar?.t ?? tOcultar))?.raf ?? null;
   const rafOcultoFin = antesDeVolver?.raf ?? null;
 
-  const consultasOcultas = eventoOcultar
-    ? consultas.filter((c) => c.hidden === true && c.t >= eventoOcultar.t && c.t < tFinContinuo)
-    : [];
-  const primeraConsultaAlReanudar = eventoOcultar
-    ? consultas.find((c) => c.t >= tReactivar && c.hidden === false) ??
-      consultas.find((c) => c.t >= tReactivar) ??
-      null
-    : null;
+  const consultasOcultas =
+    eventoOcultar && tFinContinuo !== null
+      ? consultas.filter((c) => c.hidden === true && c.t >= eventoOcultar.t && c.t < tFinContinuo)
+      : eventoOcultar
+        ? consultas.filter((c) => c.hidden === true && c.t >= eventoOcultar.t)
+        : [];
+  const primeraConsultaAlReanudar =
+    eventoOcultar && eventoMostrar
+      ? consultas.find((c) => c.hidden === false && c.t >= eventoMostrar.t) ?? null
+      : null;
 
   return {
     vioHidden,
@@ -468,6 +472,10 @@ function agregarMotivosVisibilidad(motivos, analisis, contexto) {
   if (analisis.vueltaAnticipada || analisis.muestrasVisiblesEnEsperaCount > 0) {
     motivos.push(`la pestaña volvió a ser visible antes de tiempo ${contexto}`);
   }
+  if (!analisis.eventoMostrar) {
+    motivos.push(`no hubo evento visibilitychange a visible ${contexto}`);
+    return;
+  }
   if (analisis.duracionOcultaMs < analisis.duracionMinimaMs) {
     motivos.push(
       `la pestaña estuvo oculta ${Math.round(analisis.duracionOcultaMs)} ms ${contexto} (mínimo: ${Math.round(analisis.duracionMinimaMs)} ms)`
@@ -479,6 +487,9 @@ export function validarCarga(antes, final, analisis, finAlmacen, tReactivar) {
   const antesVolver = analisis.antesDeVolver ?? final;
   const motivos = [];
   agregarMotivosVisibilidad(motivos, analisis, 'durante la carga');
+  if (final.hidden !== false) {
+    motivos.push('la muestra final de la carga no estaba visible');
+  }
   if (!antes.en_carga) motivos.push('la pantalla de carga no estaba activa antes de ocultar');
   if (antes.avisos_almacen > 0) motivos.push('la carga ya había terminado antes de ocultar');
   if (analisis.eventoOcultar) {
@@ -494,14 +505,23 @@ export function validarCarga(antes, final, analisis, finAlmacen, tReactivar) {
   }
   if (final.barra_retrocedio) motivos.push('la barra de carga retrocedió');
 
-  const lecturaAntesMotor = antes.consulta_motor?.progreso ?? null;
+  const lecturaAntesCdp = antes.consulta_motor?.progreso ?? null;
+  const lecturaAlOcultarMotor = analisis.eventoOcultar?.consulta_motor?.progreso ?? null;
   const primeraConsulta = analisis.primeraConsultaAlReanudar ?? null;
   const lecturaAlReanudar = primeraConsulta?.progreso ?? null;
   const progresoOcultoObservable = analisis.consultasOcultasCount > 0;
   const lecturaAvanzoAlReanudar =
-    typeof lecturaAntesMotor === 'number' && typeof lecturaAlReanudar === 'number'
-      ? lecturaAlReanudar > lecturaAntesMotor
+    typeof lecturaAlOcultarMotor === 'number' && typeof lecturaAlReanudar === 'number'
+      ? lecturaAlReanudar > lecturaAlOcultarMotor
       : null;
+  const lecturaAlReanudarMedible = primeraConsulta !== null;
+  const lecturaAlReanudarMotivo = lecturaAlReanudarMedible
+    ? null
+    : !analisis.eventoMostrar
+      ? 'no se pudo medir: falta el evento visible de regreso'
+      : final.avisos_almacen >= 1 && !final.en_carga
+        ? 'no se pudo medir: la lectura terminó sin consulta visible tras el regreso'
+        : 'no se pudo medir: no hubo consulta visible tras el regreso';
 
   return {
     valida: motivos.length === 0,
@@ -509,6 +529,8 @@ export function validarCarga(antes, final, analisis, finAlmacen, tReactivar) {
     oculta_confirmada: analisis.ocultaContinua,
     duracion_oculta_ms: Math.round(analisis.duracionOcultaMs),
     duracion_minima_ms: Math.round(analisis.duracionMinimaMs),
+    evento_ocultar_t: analisis.eventoOcultar?.t ?? null,
+    evento_mostrar_t: analisis.eventoMostrar?.t ?? null,
     vuelta_anticipada: analisis.vueltaAnticipada,
     muestras_ocultas: analisis.ocultaSnapsCount,
     raf_al_ocultar: analisis.rafInicio,
@@ -518,9 +540,12 @@ export function validarCarga(antes, final, analisis, finAlmacen, tReactivar) {
     consultas_motor_ocultas: analisis.consultasOcultasCount,
     progreso_oculto_observable: progresoOcultoObservable,
     primera_consulta_al_reanudar: primeraConsulta,
-    lectura_motor_antes: lecturaAntesMotor,
+    lectura_motor_antes_cdp: lecturaAntesCdp,
+    lectura_motor_al_ocultar: lecturaAlOcultarMotor,
     lectura_motor_al_reanudar: lecturaAlReanudar,
     lectura_avanzo_al_reanudar: lecturaAvanzoAlReanudar,
+    lectura_al_reanudar_medible: lecturaAlReanudarMedible,
+    lectura_al_reanudar_motivo: lecturaAlReanudarMotivo,
     lectura_publicada_antes: antes.lectura ?? null,
     lectura_publicada_antes_volver: antesVolver.lectura ?? null,
     barra_avanzo_oculta:
@@ -542,6 +567,9 @@ export function validarEntreNoches(antes, final, analisis, fin, tReactivar) {
   const antesVolver = analisis.antesDeVolver ?? final;
   const motivos = [];
   agregarMotivosVisibilidad(motivos, analisis, 'durante la carga entre noches');
+  if (final.hidden !== false) {
+    motivos.push('la muestra final entre noches no estaba visible');
+  }
   if (antes.estado_noche?.carga_entre_noches !== true) {
     motivos.push('la carga entre noches no estaba activa antes de ocultar');
   }
@@ -591,6 +619,9 @@ export function validarNoche(antes, despues, analisis, { conPedido = false } = {
   const estDespues = despues.estado_noche;
   const motivos = [];
   agregarMotivosVisibilidad(motivos, analisis, 'durante la noche');
+  if (despues.hidden !== false) {
+    motivos.push('la muestra final de la noche no estaba visible');
+  }
   if (!estAntes || !estAntes.en_curso) {
     motivos.push('el turno no estaba corriendo antes de ocultar');
   }

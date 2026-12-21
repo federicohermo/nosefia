@@ -19,9 +19,12 @@ var _ruta := ""
 var _progreso := 0.0
 var _estado_web := -1
 var _progreso_web := -1.0
-var _ultima_consulta_web_usec := 0
+var _ultima_consulta_web_usec := -1
+var _oculta_web := false
 var _en_la_web := OS.has_feature("web")
 var _ahora_usec: Callable = Time.get_ticks_usec
+var _leer_oculta_web: Callable = _consultar_oculta_web
+var _evaluar_js_web: Callable = _evaluar_js_web_nativo
 
 
 func _init() -> void:
@@ -41,7 +44,8 @@ func pedir(ruta: String) -> void:
 	_ruta = ruta
 	_estado_web = -1
 	_progreso_web = -1.0
-	_ultima_consulta_web_usec = 0
+	_ultima_consulta_web_usec = -1
+	_oculta_web = false
 	if _cargadas.has(ruta):
 		_progreso = 1.0
 		_entregar_la_cargada.call_deferred()
@@ -98,17 +102,20 @@ func _publicar_consulta_web(estado: int, progreso_actual: float) -> void:
 	if not _en_la_web:
 		return
 	var ahora := int(_ahora_usec.call())
+	var oculta := bool(_leer_oculta_web.call())
+	var cambio_visibilidad := _ultima_consulta_web_usec >= 0 and oculta != _oculta_web
 	var cambio := estado != _estado_web or absf(progreso_actual - _progreso_web) >= 0.005
 	var vencio := (
-		_ultima_consulta_web_usec == 0
+		_ultima_consulta_web_usec < 0
 		or ahora - _ultima_consulta_web_usec >= INTERVALO_CONSULTA_WEB_USEC
 	)
-	if not cambio and not vencio:
+	if not cambio and not vencio and not cambio_visibilidad:
 		return
 	_estado_web = estado
 	_progreso_web = progreso_actual
 	_ultima_consulta_web_usec = ahora
-	JavaScriptBridge.eval(
+	_oculta_web = oculta
+	_evaluar_js_web.call(
 		(
 			(
 				"window.__cargaEstado={estado:%d,progreso:%.4f,hidden:document.hidden};"
@@ -117,6 +124,14 @@ func _publicar_consulta_web(estado: int, progreso_actual: float) -> void:
 			% [estado, progreso_actual, progreso_actual, estado]
 		)
 	)
+
+
+func _consultar_oculta_web() -> bool:
+	return bool(JavaScriptBridge.eval("Boolean(document.hidden)"))
+
+
+func _evaluar_js_web_nativo(codigo: String) -> void:
+	JavaScriptBridge.eval(codigo)
 
 
 func _terminar() -> void:
