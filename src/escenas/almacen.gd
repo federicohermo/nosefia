@@ -1184,8 +1184,9 @@ func _al_tenir_con(identidad: StringName, _agua: ReglasDeLaLimpieza.Agua) -> voi
 	_partida.anotar_uso_de_poetico(identidad, ReglasDeLaLimpieza.Resultado.BALDE_TENIDO, permitido)
 
 
-## Los gestos que salen mal piensan (BR-SUB-013), y la mopa berreta sale una vez por partida y
-## espera al examen (BR-SUB-014). Qué se piensa lo decide el dominio; acá sólo se traduce.
+## Los gestos que salen mal piensan (BR-SUB-013), y la mopa berreta sale una vez por partida, sólo
+## al secarse en la mano y sin otro texto, diálogo ni cola (BR-SUB-014). Qué se piensa lo decide el
+## dominio; acá sólo se traduce.
 func _cablear_los_gestos() -> void:
 	_recolector.tiro_pedido.connect(
 		func(sostenido: ObjetoDelAlmacen, tiro: ReglasDeLaBasura.Tiro) -> void:
@@ -1204,11 +1205,11 @@ func _cablear_los_gestos() -> void:
 	)
 	_limpiador.mopa_secada.connect(
 		func() -> void:
-			var examinando := _jugador.examen.esta_examinando()
-			_pensar_gesto(_gestos.al_secarse_la_mopa(_partida, examinando))
-	)
-	_jugador.examen.examen_terminado.connect(
-		func() -> void: _pensar_gesto(_gestos.al_terminar_el_examen(_partida))
+			if _cola_de_pensamientos.is_empty():
+				_avanzar_cola_de_pensamientos()
+			var mopa_en_la_mano := _jugador.id_en_la_mano() == ReglasDeLaLimpieza.ID_DE_LA_MOPA
+			var hay_otro_texto := _hud.hay_subtitulo() or _ventanilla_abierta or _reproduciendo_cola
+			_pensar_gesto(_gestos.al_secarse_la_mopa(_partida, mopa_en_la_mano, hay_otro_texto))
 	)
 	_agarre.objeto_soltado.connect(_vigilar_si_queda_afuera)
 
