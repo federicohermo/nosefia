@@ -15,6 +15,9 @@ extends CanvasLayer
 signal mirada_deslizada(recorrido: Vector2)
 
 const LADO_CORTO_DEL_DISENO := 430.0
+## Tope de escala: en pantallas con lado corto mayor a 507 pt los controles no pasan de 1,30× su
+## tamaño en un celular de 390×844.
+const UNIDAD_MAXIMA := 1.30 * 390.0 / 430.0
 
 const LADO_DEL_JOYSTICK := 160.0
 const LADO_DE_LA_PERILLA := 64.0
@@ -284,7 +287,7 @@ static func esquinas_de_los_botones(vertical: bool) -> Dictionary:
 
 ## Los píxeles de un punto del diseño de los controles en una pantalla de `pantalla` píxeles.
 static func unidad_de(pantalla: Vector2) -> float:
-	return minf(pantalla.x, pantalla.y) / LADO_CORTO_DEL_DISENO
+	return minf(minf(pantalla.x, pantalla.y) / LADO_CORTO_DEL_DISENO, UNIDAD_MAXIMA)
 
 
 ## Con la pantalla cubierta no se ve ningún control, como en la pausa.
