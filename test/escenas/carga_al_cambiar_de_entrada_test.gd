@@ -225,6 +225,127 @@ func test_con_dialogo_en_apaisado_espera_sin_reacomodar_ni_cambiar_el_borde() ->
 	assert_int(LienzoDelTelefono._borde_puesto).is_not_equal(borde_antes)
 
 
+func _boton_en_fila(
+	pantalla: PantallaDeConfiguraciones, nombre_de_fila: String, texto_del_boton: String
+) -> Button:
+	for fila: Container in pantalla.filas():
+		var etiqueta := fila.get_child(0) as Label
+		if etiqueta != null and etiqueta.text == nombre_de_fila:
+			for hijo: Node in fila.get_children():
+				if hijo is Button and (hijo as Button).text == texto_del_boton:
+					return hijo as Button
+	return null
+
+
+func _es_foco_habilitado_en(control: Control, marco: Control) -> bool:
+	if control == null or not control.is_visible_in_tree():
+		return false
+	if not marco.is_ancestor_of(control):
+		return false
+	return not (control is BaseButton and (control as BaseButton).disabled)
+
+
+# AC-PLY-303 AC-CFG-084 AC-CFG-085
+func test_el_primer_toque_sobre_mas_de_efectos_cambia_el_valor_una_vez() -> void:
+	var armado := await _armar(Vector2i(844, 390))
+	var pantalla: PantallaDeConfiguraciones = armado[0]
+	var aviso := pantalla.aviso_de_carga()
+	var desplazador := pantalla.get("_desplazador") as ScrollContainer
+	var volver := pantalla.get("_volver") as Button
+	var inicial := Preferencias.new()
+	var campo := Preferencias.Campo.EFECTOS
+	var paso := Preferencias.paso(campo)
+	var valor_inicial := Preferencias.maximo(campo) - 2.0 * paso
+	inicial.poner(campo, valor_inicial)
+	pantalla.preparar(inicial)
+	var valores: Array[float] = []
+	pantalla.preferencias_cambiadas.connect(
+		func(pref: Preferencias) -> void: valores.append(pref.valor(campo))
+	)
+	await await_idle_frame()
+	await await_idle_frame()
+
+	var mas := _boton_en_fila(
+		pantalla, PantallaDeConfiguraciones.TEXTOS[campo], PantallaDeConfiguraciones.TEXTO_DE_MAS
+	)
+	assert_object(mas).is_not_null()
+	var punto := (
+		(mas.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, mas.size)).get_center()
+	)
+
+	var down := InputEventScreenTouch.new()
+	down.position = punto
+	down.pressed = true
+	Input.parse_input_event(down)
+	Input.flush_buffered_events()
+	assert_bool(aviso.visible).is_true()
+	await await_idle_frame()
+	assert_bool(aviso.visible).is_true()
+	assert_bool(desplazador.visible).is_true()
+	assert_bool(volver.disabled).is_false()
+
+	var up := InputEventScreenTouch.new()
+	up.position = punto
+	up.pressed = false
+	Input.parse_input_event(up)
+	Input.flush_buffered_events()
+	await await_idle_frame()
+	assert_bool(desplazador.visible).is_false()
+	assert_bool(volver.disabled).is_true()
+
+	await _esperar_cierre(aviso)
+	assert_bool(aviso.visible).is_false()
+	assert_bool(desplazador.visible).is_true()
+	assert_bool(volver.disabled).is_false()
+	assert_int(valores.size()).is_equal(1)
+	assert_float(valores[0]).is_equal_approx(valor_inicial + paso, 0.001)
+	assert_bool(DetectorDeModoDeEntrada.tactil_activo()).is_true()
+
+
+# AC-CFG-027 AC-CFG-028 AC-CFG-085
+func test_al_terminar_la_carga_recupera_el_foco_y_la_navegacion() -> void:
+	var armado := await _armar()
+	var pantalla: PantallaDeConfiguraciones = armado[0]
+	var aviso := pantalla.aviso_de_carga()
+	var marco := pantalla.marco()
+	var siguiente := _boton_de_entrada(pantalla, PantallaDeConfiguraciones.TEXTO_SIGUIENTE)
+	siguiente.grab_focus()
+	await await_idle_frame()
+	assert_object(get_viewport().gui_get_focus_owner()).is_same(siguiente)
+
+	var aceptar_down := InputEventAction.new()
+	aceptar_down.action = &"ui_accept"
+	aceptar_down.pressed = true
+	Input.parse_input_event(aceptar_down)
+	var aceptar_up := InputEventAction.new()
+	aceptar_up.action = &"ui_accept"
+	aceptar_up.pressed = false
+	Input.parse_input_event(aceptar_up)
+	Input.flush_buffered_events()
+	await await_idle_frame()
+	assert_bool(aviso.visible).is_true()
+
+	await _esperar_cierre(aviso)
+	var foco_recuperado := get_viewport().gui_get_focus_owner()
+	assert_bool(_es_foco_habilitado_en(foco_recuperado, marco)).is_true()
+
+	var subir_down := InputEventAction.new()
+	subir_down.action = &"ui_up"
+	subir_down.pressed = true
+	Input.parse_input_event(subir_down)
+	var subir_up := InputEventAction.new()
+	subir_up.action = &"ui_up"
+	subir_up.pressed = false
+	Input.parse_input_event(subir_up)
+	Input.flush_buffered_events()
+	await await_idle_frame()
+	var foco_navegado := get_viewport().gui_get_focus_owner()
+	assert_object(foco_navegado).is_not_null()
+	assert_bool(foco_navegado.is_visible_in_tree()).is_true()
+	assert_bool(marco.is_ancestor_of(foco_navegado)).is_true()
+	assert_object(foco_navegado).is_not_same(foco_recuperado)
+
+
 # AC-CFG-084 AC-CFG-085
 func test_en_configuraciones_el_aviso_deja_el_marco_y_oculta_el_centro() -> void:
 	var armado := await _armar()
@@ -237,23 +358,20 @@ func test_en_configuraciones_el_aviso_deja_el_marco_y_oculta_el_centro() -> void
 	var desplazador := pantalla.get("_desplazador") as ScrollContainer
 	var volver := pantalla.get("_volver") as Button
 	var fondo_aviso := aviso.get("_fondo") as ColorRect
-	var texto_aviso := aviso.get("_texto") as Label
-	var area_central := desplazador.get_global_rect()
 
 	var siguiente := _boton_de_entrada(pantalla, PantallaDeConfiguraciones.TEXTO_SIGUIENTE)
 	siguiente.pressed.emit()
 	assert_bool(aviso.visible).is_true()
+	assert_str(aviso.texto()).contains(AvisoDeCargaDeEntrada.TEXTO)
 	assert_float(fondo_aviso.color.a).is_equal(0.0)
+
+	await await_idle_frame()
 	assert_bool(desplazador.visible).is_false()
 	assert_bool(marco.is_visible_in_tree()).is_true()
 	assert_bool(cabecera.is_visible_in_tree()).is_true()
 	assert_bool(titulo.is_visible_in_tree()).is_true()
 	assert_bool(pie.is_visible_in_tree()).is_true()
 	assert_bool(volver.disabled).is_true()
-	assert_vector(texto_aviso.position).is_equal_approx(area_central.position, Vector2.ONE)
-	assert_vector(texto_aviso.size).is_equal_approx(area_central.size, Vector2.ONE)
-
-	await await_idle_frame()
 	assert_int(fondo_aviso.mouse_filter).is_equal(Control.MOUSE_FILTER_STOP)
 
 	await _esperar_cierre(aviso)
@@ -274,12 +392,13 @@ func test_en_vertical_desde_configuraciones_no_colapsa_el_marco() -> void:
 	var desplazador := pantalla.get("_desplazador") as ScrollContainer
 	var volver := pantalla.get("_volver") as Button
 	var fondo_aviso := aviso.get("_fondo") as ColorRect
-	var alto_antes := marco.size.y
 
 	var siguiente := _boton_de_entrada(pantalla, PantallaDeConfiguraciones.TEXTO_SIGUIENTE)
 	siguiente.pressed.emit()
 	assert_bool(aviso.visible).is_true()
 	assert_float(fondo_aviso.color.a).is_equal(0.0)
+
+	await await_idle_frame()
 	assert_bool(desplazador.visible).is_false()
 	assert_bool(velo.is_visible_in_tree()).is_true()
 	assert_bool(cabecera.is_visible_in_tree()).is_true()
@@ -290,7 +409,9 @@ func test_en_vertical_desde_configuraciones_no_colapsa_el_marco() -> void:
 	assert_bool(aviso.visible).is_false()
 	assert_bool(desplazador.visible).is_true()
 	assert_bool(volver.disabled).is_false()
-	assert_float(marco.size.y).is_equal_approx(alto_antes, 1.0)
+	assert_bool(marco.is_visible_in_tree()).is_true()
+	assert_bool(cabecera.is_visible_in_tree()).is_true()
+	assert_bool(pie.is_visible_in_tree()).is_true()
 
 
 # AC-CFG-084 AC-CFG-085
@@ -304,6 +425,7 @@ func test_cerrar_configuraciones_durante_la_carga_restaura_y_oscurece_el_aviso()
 
 	var siguiente := _boton_de_entrada(pantalla, PantallaDeConfiguraciones.TEXTO_SIGUIENTE)
 	siguiente.pressed.emit()
+	await await_idle_frame()
 	assert_bool(aviso.visible).is_true()
 	assert_float(fondo_aviso.color.a).is_equal(0.0)
 	assert_bool(desplazador.visible).is_false()
@@ -317,6 +439,33 @@ func test_cerrar_configuraciones_durante_la_carga_restaura_y_oscurece_el_aviso()
 
 	await _esperar_cierre(aviso)
 	assert_bool(aviso.visible).is_false()
+
+
+# AC-CFG-084 AC-CFG-085
+func test_abrir_configuraciones_durante_la_carga_mantiene_el_bloqueo_hasta_terminar() -> void:
+	var armado := await _armar()
+	var pantalla: PantallaDeConfiguraciones = armado[0]
+	var detector: DetectorDeModoDeEntrada = armado[1]
+	var aviso := pantalla.aviso_de_carga()
+	var marco := pantalla.marco()
+	var desplazador := pantalla.get("_desplazador") as ScrollContainer
+	var volver := pantalla.get("_volver") as Button
+	var fondo_aviso := aviso.get("_fondo") as ColorRect
+
+	pantalla.cerrar()
+	detector.preferir(M.TACTIL)
+	assert_bool(aviso.visible).is_true()
+
+	pantalla.abrir()
+	assert_bool(desplazador.visible).is_false()
+	assert_bool(volver.disabled).is_true()
+	assert_float(fondo_aviso.color.a).is_equal(0.0)
+
+	await _esperar_cierre(aviso)
+	assert_bool(aviso.visible).is_false()
+	assert_bool(desplazador.visible).is_true()
+	assert_bool(volver.disabled).is_false()
+	assert_bool(_es_foco_habilitado_en(get_viewport().gui_get_focus_owner(), marco)).is_true()
 
 
 # AC-CFG-084

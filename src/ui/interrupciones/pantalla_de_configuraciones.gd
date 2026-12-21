@@ -85,6 +85,8 @@ var _separacion_de_la_fila: int = 0
 var _columnas: int = 1
 var _aviso_de_carga: AvisoDeCargaDeEntrada
 var _contenido_oculto_por_carga := false
+var _esperando_ocultar_por_carga := false
+var _foco_previo: Control
 
 
 func _enter_tree() -> void:
@@ -95,11 +97,12 @@ func _enter_tree() -> void:
 
 func _exit_tree() -> void:
 	DetectorDeModoDeEntrada.desuscribir_carga(_al_cambiar_la_carga)
-	_restaurar_vista_de_carga()
+	_restaurar_vista_de_carga(false)
 
 
 func _ready() -> void:
 	visible = false
+	set_process(false)
 	_titulo.text = TEXTO_DEL_TITULO
 	_volver.text = TEXTO_DE_VOLVER
 	_volver.pressed.connect(cerrar)
@@ -134,12 +137,15 @@ func preparar(preferencias: Preferencias) -> void:
 
 func abrir() -> void:
 	_pintar()
-	_restaurar_vista_de_carga()
-	visible = true
+	_restaurar_vista_de_carga(false)
 	_lugar_de_la_lista = 0
 	_desplazador.scroll_vertical = 0
-	if DetectorDeModoDeEntrada.cargando():
-		_sincronizar_vista_de_carga(true)
+	var cargando := DetectorDeModoDeEntrada.cargando()
+	if cargando:
+		_foco_previo = _primer_boton
+	visible = true
+	if cargando:
+		_sincronizar_vista_de_carga(true, not DetectorDeModoDeEntrada.hay_entrada_apoyada())
 	else:
 		_primer_boton.grab_focus(true)
 
@@ -152,7 +158,7 @@ func cerrar() -> void:
 		_controles.retroceder()
 		return
 	visible = false
-	_restaurar_vista_de_carga()
+	_restaurar_vista_de_carga(false)
 	preferencias_confirmadas.emit(_preferencias.copia())
 	cerrada.emit()
 
@@ -289,9 +295,12 @@ func _abrir_los_controles() -> void:
 
 func _al_cerrar_los_controles() -> void:
 	_marco.show()
-	_sincronizar_vista_de_carga(DetectorDeModoDeEntrada.cargando())
-	if not _contenido_oculto_por_carga:
-		_ajustar_controles.grab_focus(true)
+	if DetectorDeModoDeEntrada.cargando():
+		_foco_previo = _ajustar_controles
+		_sincronizar_vista_de_carga(true, not DetectorDeModoDeEntrada.hay_entrada_apoyada())
+		return
+	_sincronizar_vista_de_carga(false)
+	_ajustar_controles.grab_focus(true)
 
 
 func _al_cambiar_los_controles(asignacion: AsignacionDeControles) -> void:
@@ -378,27 +387,99 @@ func _en_configuraciones() -> bool:
 	return visible and (_controles == null or not _controles.visible)
 
 
-func _sincronizar_vista_de_carga(activa: bool) -> void:
+func _process(_delta: float) -> void:
+	if not DetectorDeModoDeEntrada.cargando() or not _en_configuraciones():
+		_esperando_ocultar_por_carga = false
+		set_process(false)
+		return
+	if not _esperando_ocultar_por_carga:
+		set_process(false)
+		return
+	if DetectorDeModoDeEntrada.hay_entrada_apoyada():
+		return
+	_aplicar_ocultamiento_por_carga()
+
+
+func _sincronizar_vista_de_carga(activa: bool, ocultar_ya: bool = false) -> void:
 	if activa and _en_configuraciones():
-		_contenido_oculto_por_carga = true
-		if _desplazador != null:
-			_desplazador.visible = false
-		if _volver != null:
-			_volver.disabled = true
 		if _aviso_de_carga != null and _desplazador != null:
 			_aviso_de_carga.configurar_fondo(true, _desplazador.get_global_rect())
+		if _contenido_oculto_por_carga:
+			return
+		if ocultar_ya and not DetectorDeModoDeEntrada.hay_entrada_apoyada():
+			_aplicar_ocultamiento_por_carga()
+		else:
+			_esperando_ocultar_por_carga = true
+			set_process(true)
 		return
-	_restaurar_vista_de_carga()
+	_restaurar_vista_de_carga(true)
 
 
-func _restaurar_vista_de_carga() -> void:
+func _aplicar_ocultamiento_por_carga() -> void:
+	_esperando_ocultar_por_carga = false
+	set_process(false)
+	_guardar_foco_si_corresponde()
+	_contenido_oculto_por_carga = true
+	if _desplazador != null:
+		_desplazador.visible = false
+	if _volver != null:
+		_volver.disabled = true
+	if _aviso_de_carga != null and _desplazador != null:
+		_aviso_de_carga.configurar_fondo(true, _desplazador.get_global_rect())
+
+
+func _restaurar_vista_de_carga(restaurar_foco: bool = true) -> void:
+	var debe_restaurar_foco := (
+		restaurar_foco and (_contenido_oculto_por_carga or _foco_previo != null)
+	)
+	var candidato := _foco_previo
+	_esperando_ocultar_por_carga = false
+	set_process(false)
 	_contenido_oculto_por_carga = false
+	_foco_previo = null
 	if _desplazador != null:
 		_desplazador.visible = true
 	if _volver != null:
 		_volver.disabled = false
 	if _aviso_de_carga != null:
 		_aviso_de_carga.configurar_fondo(false)
+	if debe_restaurar_foco and is_inside_tree() and _en_configuraciones():
+		var destino := _resolver_foco_al_restaurar(candidato)
+		if destino != null:
+			destino.grab_focus(true)
+
+
+func _guardar_foco_si_corresponde() -> void:
+	if not is_inside_tree():
+		return
+	var viewport := get_viewport()
+	if viewport == null:
+		return
+	var actual := viewport.gui_get_focus_owner()
+	if _es_foco_valido(actual):
+		_foco_previo = actual
+
+
+func _resolver_foco_al_restaurar(candidato: Control) -> Control:
+	if _es_foco_valido(candidato):
+		return candidato
+	if _es_foco_valido(_primer_boton):
+		return _primer_boton
+	return null
+
+
+func _es_foco_valido(control: Control) -> bool:
+	if control == null or not is_instance_valid(control):
+		return false
+	if not control.is_inside_tree() or not control.is_visible_in_tree():
+		return false
+	if control.focus_mode == Control.FOCUS_NONE:
+		return false
+	if _marco == null or not _marco.is_ancestor_of(control):
+		return false
+	if control is BaseButton and (control as BaseButton).disabled:
+		return false
+	return true
 
 
 func _ajustar_al_viewport() -> void:

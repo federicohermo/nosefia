@@ -458,9 +458,14 @@ cambio de modo de entrada. Un cambio de preferencia que no cambia el modo tácti
 aviso ni reacomodar las pantallas. CUANDO el cambio ocurre con Configuraciones abierta —sin la
 pantalla de controles encima—, el sistema DEBE conservar visibles el fondo y el marco de
 Configuraciones (cabecera y pie), ocultar su lista central de opciones, impedir la interacción con
-«Volver» y centrar el aviso sin fondo opaco en ese espacio libre; al terminar la carga, o si
-Configuraciones se cierra o se abre, DEBE restaurar la lista y «Volver». Fuera de Configuraciones, o
-con la pantalla de controles abierta, el aviso DEBE mostrarse sobre un fondo oscuro opaco.
+«Volver» y centrar el aviso sin fondo opaco en ese espacio libre; SI hay una entrada apoyada, la
+lista y «Volver» DEBEN esperar a que se suelte antes de ocultarse y bloquearse para que el gesto
+inicial no se pierda. Al terminar la carga, o si Configuraciones se cierra, DEBE restaurar la lista
+y «Volver», y devolver el foco a un control habilitado cuando Configuraciones sigue abierta. SI
+Configuraciones se abre mientras una carga sigue en curso, la lista central y «Volver» DEBEN seguir
+ocultos y bloqueados hasta que termine esa carga, y recuperar la interacción y el foco al cerrarse
+el aviso. Fuera de Configuraciones, o con la pantalla de controles abierta, el aviso DEBE mostrarse
+sobre un fondo oscuro opaco.
 
 ### BR-CFG-038 — El modo de entrada se guarda con las preferencias
 
@@ -1121,8 +1126,12 @@ se muestra sobre un fondo oscuro opaco.
 DADO el aviso «CARGANDO LA NUEVA ENTRADA» a la vista durante un cambio de modo táctil CUANDO el
 reacomodo termina y el diseño nuevo queda en pantalla ENTONCES el aviso se oculta, la partida no se
 reinicia y lo que se lleva en la mano sigue agarrado. DADO Configuraciones abierta durante la carga
-CUANDO el reacomodo termina —o si Configuraciones se cierra o se abre— ENTONCES la lista central
-vuelve a estar visible y «Volver» vuelve a responder.
+CUANDO el reacomodo termina —o si Configuraciones se cierra— ENTONCES la lista central vuelve a
+estar visible y «Volver» vuelve a responder; si Configuraciones sigue abierta sin la pantalla de
+controles encima, el foco vuelve a un control habilitado y la navegación vuelve a moverlo. DADO
+Configuraciones cerrada mientras la carga sigue en curso CUANDO se abre de nuevo ENTONCES la lista
+central y «Volver» permanecen ocultos y bloqueados hasta que termina la carga, y al cerrarse el
+aviso recuperan la interacción y el foco en un control habilitado.
 
 ### AC-CFG-086 — Mientras carga no entra otro cambio ni se avisa sin cambio *(verifica BR-CFG-037)*
 
