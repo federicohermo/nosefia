@@ -14,7 +14,10 @@ const PRIMER_PRODUCTO := 2
 const COLOR_CLARO := Color("f0f4d1")
 const COLOR_OSCURO := Color("1a1a1a")
 const COLOR_DEL_PANEL := Color("3f434a")
+const COLOR_TENUE := Color(0.611765, 0.65098, 0.568627, 1.0)
 const TAMANO_DEL_TEXTO := 34
+const TAMANO_DE_LA_PISTA := 24
+const TEXTO_DE_LA_PISTA := "ELEGÍ UN PRODUCTO"
 const ANCHO := 380.0
 const ALTO_DE_LA_LISTA := 429.0
 const ALTO_DEL_RENGLON := 95.0
@@ -25,6 +28,10 @@ const MARGEN_DEL_NOMBRE := 57.0
 const MARGEN_DEL_VACIO := 27.0
 const ANCHO_DEL_BORDE := 1
 const DURACION_DE_LA_ANIMACION := 0.15
+const TAMANO_DE_LA_FLECHA := Vector2(16.72, 29.28)
+const TAMANO_DE_LA_EQUIS := Vector2(17.04, 23.43)
+const TAMANO_DEL_NOMBRE := Vector2(268.0, 37.0)
+const TAMANO_DEL_TEXTO_DE_PISTA := Vector2(304.0, 37.0)
 
 const FLECHA := preload("res://assets/ui/manada/ticket_flecha.svg")
 const EQUIS := preload("res://assets/ui/manada/ticket_x.svg")
@@ -33,14 +40,18 @@ var _producto: Producto
 var _abierta := false
 var _lleno := _estilo(COLOR_CLARO)
 var _vacio := _estilo(COLOR_DEL_PANEL)
+var _estilo_abierto := StyleBoxEmpty.new()
 var _cabecera: Button
 var _borde: BordeDePixel
 var _flecha: TextureRect
 var _nombre: Label
+var _pista: Label
 var _equis: TextureRect
 var _lista: Panel
 var _limite_inferior := INF
 var _arriba_de_la_lista := NAN
+var _alto_del_renglon := ALTO_DEL_RENGLON
+var _con_pista := false
 var _alto_final := ALTO_DE_LA_LISTA
 var _progreso := 0.0
 var _animando := false
@@ -57,18 +68,22 @@ func armar(catalogo: Array[Producto]) -> void:
 	_borde = _borde_de_pixel()
 	_cabecera.add_child(_borde)
 	add_child(_cabecera)
-	_flecha = _textura(FLECHA, "Flecha", Vector2(16.72, 29.28))
-	_flecha.pivot_offset = _flecha.size / 2.0
+	_flecha = _textura(FLECHA, "Flecha", TAMANO_DE_LA_FLECHA)
+	_flecha.pivot_offset = TAMANO_DE_LA_FLECHA / 2.0
 	add_child(_flecha)
 	_nombre = Label.new()
 	_nombre.name = "Nombre"
 	_nombre.position = Vector2(MARGEN_DEL_NOMBRE, 29.0)
-	_nombre.size = Vector2(268.0, 37.0)
+	_nombre.size = TAMANO_DEL_NOMBRE
 	_nombre.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_nombre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_nombre.add_theme_font_size_override("font_size", TAMANO_DEL_TEXTO)
 	add_child(_nombre)
-	_equis = _textura(EQUIS, "Equis", Vector2(17.04, 23.43))
+	_pista = crear_pista(TEXTO_DE_LA_PISTA)
+	_pista.position = Vector2(MARGEN_DEL_NOMBRE, 29.0)
+	_pista.size = TAMANO_DEL_TEXTO_DE_PISTA
+	add_child(_pista)
+	_equis = _textura(EQUIS, "Equis", TAMANO_DE_LA_EQUIS)
 	_equis.position = Vector2(335.0, 36.0)
 	add_child(_equis)
 	_desplegar(0.0)
@@ -86,6 +101,19 @@ func mostrar_producto(producto: Producto) -> void:
 func limitar_hasta(limite: float, arriba: float = NAN) -> void:
 	_limite_inferior = limite
 	_arriba_de_la_lista = arriba
+	if _abierta or _animando:
+		_ajustar_el_alto_de_la_lista()
+		_desplegar(_progreso)
+
+
+func ajustar_renglon(alto: float, con_pista: bool = false) -> void:
+	if is_equal_approx(_alto_del_renglon, alto) and _con_pista == con_pista:
+		return
+	_alto_del_renglon = alto
+	_con_pista = con_pista
+	size = Vector2(ANCHO, alto)
+	_pintar()
+	_desplegar(_progreso)
 
 
 func elegido() -> Producto:
@@ -157,20 +185,38 @@ func _devolver_el_foco_a_la_cabecera() -> void:
 
 
 func _ajustar_el_alto_de_la_lista() -> void:
-	var arriba := position.y if is_nan(_arriba_de_la_lista) else _arriba_de_la_lista
+	var en_columna := not is_nan(_arriba_de_la_lista)
+	var arriba := _arriba_de_la_lista if en_columna else position.y
+	var margen := 0.0 if en_columna else MARGEN_INFERIOR
 	_lista.position.y = arriba - position.y
-	_alto_final = minf(ALTO_DE_LA_LISTA, _limite_inferior - MARGEN_INFERIOR - arriba)
+	_alto_final = minf(ALTO_DE_LA_LISTA, _limite_inferior - margen - arriba)
 	var desplazamiento := _lista.get_node("Desplazamiento") as Control
 	desplazamiento.size.y = _alto_final - ALTO_DE_LA_CABECERA - 1.0
 
 
 ## Despliega la lista y gira la flecha: 0 es el renglón cerrado y 1 la lista abierta.
+## Cuando la lista nace desde arriba de la columna, la cabecera sube con ella para no tapar ítems.
 func _desplegar(progreso: float) -> void:
 	_progreso = progreso
 	_lista.size.y = _alto_final * progreso
+	var desplazamiento_y := (
+		(_arriba_de_la_lista - position.y) * progreso if not is_nan(_arriba_de_la_lista) else 0.0
+	)
+	_cabecera.position.y = desplazamiento_y
+	_cabecera.size = Vector2(ANCHO, ALTO_DE_LA_CABECERA if _abierta else _alto_del_renglon)
+	var alto_actual := lerpf(_alto_del_renglon, ALTO_DE_LA_CABECERA, progreso)
 	_flecha.rotation_degrees = 90.0 * progreso
-	var centro := Vector2(34.07, 47.6).lerp(Vector2(25.66, 45.6), progreso)
-	_flecha.position = centro - _flecha.size / 2.0
+	var centro_cerrado := Vector2(34.07, _alto_del_renglon / 2.0)
+	var centro_abierto := Vector2(25.66, ALTO_DE_LA_CABECERA / 2.0)
+	var centro := centro_cerrado.lerp(centro_abierto, progreso)
+	_flecha.position = Vector2(centro.x, desplazamiento_y + centro.y) - TAMANO_DE_LA_FLECHA / 2.0
+	_flecha.size = TAMANO_DE_LA_FLECHA
+	_nombre.position.y = desplazamiento_y + (alto_actual - TAMANO_DEL_NOMBRE.y) / 2.0
+	_nombre.size = TAMANO_DEL_NOMBRE
+	_pista.position.y = desplazamiento_y + (alto_actual - TAMANO_DEL_TEXTO_DE_PISTA.y) / 2.0
+	_pista.size = TAMANO_DEL_TEXTO_DE_PISTA
+	_equis.position.y = desplazamiento_y + (alto_actual - TAMANO_DE_LA_EQUIS.y) / 2.0
+	_equis.size = TAMANO_DE_LA_EQUIS
 
 
 func _animar(hacia: float) -> void:
@@ -199,7 +245,7 @@ func _elegir(producto: Producto) -> void:
 
 func _pintar() -> void:
 	var relleno := _producto != null and not _abierta
-	var estilo: StyleBox = StyleBoxEmpty.new() if _abierta else (_lleno if relleno else _vacio)
+	var estilo: StyleBox = _estilo_abierto if _abierta else (_lleno if relleno else _vacio)
 	var color := COLOR_OSCURO if relleno else COLOR_CLARO
 	for estado: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"focus"]:
 		_cabecera.add_theme_stylebox_override(estado, estilo)
@@ -207,8 +253,9 @@ func _pintar() -> void:
 	_flecha.self_modulate = color
 	_equis.self_modulate = color
 	_equis.visible = _producto != null
+	_pista.visible = _producto == null and _con_pista
 	_borde.visible = not _abierta
-	var alto := ALTO_DE_LA_CABECERA if _abierta else ALTO_DEL_RENGLON
+	var alto := ALTO_DE_LA_CABECERA if _abierta else _alto_del_renglon
 	_cabecera.size = Vector2(ANCHO, alto)
 
 
@@ -266,7 +313,7 @@ func _item(producto: Producto) -> Button:
 	if producto == null:
 		item.name = "OpcionVacia"
 		return item
-	var equis := _textura(EQUIS, "EquisDelItem", Vector2(17.04, 23.43))
+	var equis := _textura(EQUIS, "EquisDelItem", TAMANO_DE_LA_EQUIS)
 	equis.position = Vector2(334.0, 19.0)
 	equis.self_modulate = COLOR_CLARO
 	item.add_child(equis)
@@ -307,3 +354,15 @@ static func _estilo(relleno: Color, margen: float = 0.0) -> StyleBoxFlat:
 	estilo.bg_color = relleno
 	estilo.content_margin_left = margen
 	return estilo
+
+
+static func crear_pista(texto: String) -> Label:
+	var pista := Label.new()
+	pista.name = "Pista"
+	pista.text = texto
+	pista.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	pista.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pista.add_theme_font_size_override("font_size", TAMANO_DE_LA_PISTA)
+	pista.add_theme_color_override("font_color", COLOR_TENUE)
+	pista.visible = false
+	return pista

@@ -164,6 +164,12 @@ var _jornada_del_celular: int = 0
 var _respondedor: RespondedorDeQuejas
 var _devolucion_en_espera: DevolucionDelJefe
 var _espera_del_celular := 0.0
+var _ahora: Callable = Time.get_ticks_usec
+var _ultimo_cuadro_usec: int = 0
+var _ultimo_pedido_usec: int = 0
+var _ultimo_reflexion_usec: int = 0
+var _preparando_entre_noches := false
+var _ultimo_estado_web := ""
 var _enlace_de_guardado: EnlaceDeGuardado
 var _salida_preparada := false
 var _salida: SalidaDelAlmacen
@@ -189,6 +195,12 @@ func _compradores_de_la_partida(jornada: int) -> Array[Comprador]:
 func _ready() -> void:
 	# Acá y no al declararla: quien arma la escena puede reemplazar la partida antes de entrar.
 	_jornada_preparada = _partida.jornada()
+	_ultimo_cuadro_usec = int(_ahora.call())
+	_ultimo_pedido_usec = _ultimo_cuadro_usec
+	_ultimo_reflexion_usec = _ultimo_cuadro_usec
+	# El reloj del turno descuenta la ausencia antes de que el almacén feche las respuestas.
+	if _reloj != null:
+		_reloj.process_priority = -1
 	azar_de_la_apertura.randomize()
 	_arranque_de_prueba = ArranqueDePrueba.new()
 	add_child(_arranque_de_prueba)
@@ -807,6 +819,7 @@ func _al_cerrar_la_jornada(jornada: int, _cumplidas: int) -> void:
 func _esperar_para_subir_el_celular(devolucion: DevolucionDelJefe) -> void:
 	_devolucion_en_espera = devolucion
 	_espera_del_celular = 0.0
+	_ultimo_cuadro_usec = int(_ahora.call())
 
 
 func _seguir_sin_celular(devolucion: DevolucionDelJefe) -> void:
@@ -926,6 +939,8 @@ func _preparar_lo_postergado() -> void:
 		pantalla.presentacion = PantallaDeCarga.Presentacion.ENTRE_NOCHES
 		capa.add_child(pantalla)
 		add_child(capa)
+		_preparando_entre_noches = true
+		_publicar_estado_web()
 		pantalla.mostrar()
 		pantalla.pintar(0.0)
 		await get_tree().process_frame
@@ -936,6 +951,8 @@ func _preparar_lo_postergado() -> void:
 			await _calentar_entre_noches(pantalla, _calentar_la_oscuridad)
 		pantalla.ocultar()
 		capa.queue_free()
+		_preparando_entre_noches = false
+		_publicar_estado_web()
 	# Recién al terminar: un calentamiento cortado no deja la jornada como preparada.
 	_jornada_preparada = siguiente
 
@@ -1012,6 +1029,8 @@ func _al_continuar_la_reflexion(identidad: String) -> void:
 	var reflexion := _partida.reflexion
 	if reflexion == null or not reflexion.continuar(identidad):
 		return
+	if reflexion.etapa() == ReflexionDeCierre.Etapa.ESPERA:
+		_ultimo_reflexion_usec = int(_ahora.call())
 	_anotar_el_paso()
 	_hipotesis.mostrar(reflexion)
 
@@ -1020,6 +1039,8 @@ func _al_elegir_la_hipotesis(identidad: String) -> void:
 	var reflexion := _partida.reflexion
 	if reflexion == null or reflexion.elegir(identidad) != ReflexionDeCierre.Eleccion.ACEPTADA:
 		return
+	if reflexion.etapa() == ReflexionDeCierre.Etapa.ESPERA:
+		_ultimo_reflexion_usec = int(_ahora.call())
 	_anotar_el_paso()
 	_hipotesis.mostrar(reflexion)
 
@@ -1293,24 +1314,69 @@ func _sonar_la_entrega(unidad: UnidadDeProducto) -> void:
 	)
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
+	var ahora: int = _ahora.call()
+	var transcurrido_celular := maxf(0.0, (ahora - _ultimo_cuadro_usec) / 1000000.0)
+	_ultimo_cuadro_usec = ahora
 	if _pedido != null and not get_tree().paused:
-		for respuesta: Mensaje in _pedido.avanzar(delta, _reloj.hora()):
-			_celular.recibir(Conversacion.Interlocutor.PROVEEDOR, respuesta)
-	if _partida.reflexion != null and _partida.reflexion.avanzar(delta):
-		_terminar_la_reflexion()
+		_avanzar_el_pedido(ahora)
+	if _partida.reflexion != null and not get_tree().paused:
+		if _partida.reflexion.etapa() == ReflexionDeCierre.Etapa.ESPERA:
+			var transcurrido_reflexion := maxf(0.0, (ahora - _ultimo_reflexion_usec) / 1000000.0)
+			_ultimo_reflexion_usec = ahora
+			if _partida.reflexion.avanzar(transcurrido_reflexion):
+				_terminar_la_reflexion()
+		else:
+			_ultimo_reflexion_usec = ahora
 	if _devolucion_en_espera != null and not get_tree().paused:
-		_espera_del_celular += delta
+		_espera_del_celular += transcurrido_celular
 		if DevolucionDelJefe.celular_a_la_vista(_espera_del_celular):
 			var devolucion := _devolucion_en_espera
 			_devolucion_en_espera = null
 			_pantalla.mostrar(devolucion)
+	_publicar_estado_web()
 	if _reproduciendo_cola and not _ventanilla_abierta and not get_tree().paused:
 		if not _hud.hay_subtitulo():
 			_avanzar_cola_de_pensamientos()
 	if _lugar_del_pensamiento.is_finite():
 		var distancia := _jugador.global_position.distance_to(_lugar_del_pensamiento)
 		_hud.alejarse(distancia - _distancia_al_pensar)
+
+
+func _avanzar_el_pedido(ahora: int) -> void:
+	var transcurrido := maxf(0.0, (ahora - _ultimo_pedido_usec) / 1000000.0)
+	_ultimo_pedido_usec = ahora
+	for respuesta: Mensaje in _pedido.avanzar(transcurrido, _reloj.hora()):
+		_celular.recibir(Conversacion.Interlocutor.PROVEEDOR, respuesta)
+
+
+func _publicar_estado_web() -> void:
+	if not OS.has_feature("web") or _reloj == null:
+		return
+	var respuestas := 0
+	for mensaje: Mensaje in _celular.bandeja().mensajes_de(Conversacion.Interlocutor.PROVEEDOR):
+		if mensaje.de_quien == PedidoAlProveedor.NOMBRE_DEL_PROVEEDOR:
+			respuestas += 1
+	var estado := (
+		(
+			'{"jornada":%d,"corriendo":%s,"en_curso":%s,"hora":"%s","restante":%d,"ritmo":%.2f,'
+			+ '"respuestas":%d,"pedido_con_wifi":%s,"carga_entre_noches":%s}'
+		)
+		% [
+			_partida.jornada(),
+			"true" if _reloj.corriendo() else "false",
+			"true" if _reloj.en_curso() else "false",
+			_reloj.hora(),
+			roundi(_reloj.tiempo_restante()),
+			_reloj.ritmo(),
+			respuestas,
+			"true" if (_pedido != null and _pedido.hubo_pedido_con_wifi()) else "false",
+			"true" if _preparando_entre_noches else "false",
+		]
+	)
+	if estado != _ultimo_estado_web:
+		_ultimo_estado_web = estado
+		JavaScriptBridge.eval("window.__estadoNoche=%s" % estado)
 
 
 ## Lo soltado que queda quieto afuera de las tres habitaciones piensa en la ventana. Se mira
@@ -1351,10 +1417,18 @@ func _vigilar_si_queda_afuera(nodo: Node3D) -> void:
 ## El jugador pulsó «Enviar»: el pedido sale con el wifi de ahora, y la tarea mira el último con
 ## wifi. Lo que se pide y cuándo cuenta lo decide `PedidoAlProveedor`.
 func _al_enviar_el_pedido() -> void:
+	var ahora := int(_ahora.call())
+	if _reloj != null and not get_tree().paused:
+		_reloj._process(0.0)
+	if _pedido != null and not get_tree().paused:
+		_avanzar_el_pedido(ahora)
+	if _reloj == null or not _reloj.en_curso():
+		return
 	var mensaje := _pedido.enviar(_wifi.hay_wifi(), _reloj.hora())
 	if mensaje != null:
 		_celular.recibir(Conversacion.Interlocutor.PROVEEDOR, mensaje)
 		_gestor_del_pedido.revisar(_pedido, _cajas_vacias)
+		_publicar_estado_web()
 
 
 func _al_agotar_el_turno(_jornada: int) -> void:
@@ -1480,6 +1554,11 @@ func _desbloquear(logro: Logros.Logro) -> void:
 func _notification(que: int) -> void:
 	if que == NOTIFICATION_APPLICATION_FOCUS_IN and _nube != null:
 		_nube.revisar_vencimiento()
+	elif que == NOTIFICATION_PAUSED or que == NOTIFICATION_UNPAUSED:
+		var ahora := int(_ahora.call())
+		_ultimo_cuadro_usec = ahora
+		_ultimo_pedido_usec = ahora
+		_ultimo_reflexion_usec = ahora
 
 
 func _input(evento: InputEvent) -> void:

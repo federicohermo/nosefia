@@ -55,9 +55,9 @@ func _esc() -> InputEventAction:
 	return esc
 
 
-## Cuenta `segundos` del cuadro del almacén, que es donde corre la espera.
+## Cuenta `segundos` del reloj de pared del almacén, que es donde corre la espera.
 func _esperar(almacen: Node3D, segundos: float) -> void:
-	almacen.call("_process", segundos)
+	AvanceDeDevolucion._avanzar_almacen(almacen, segundos)
 
 
 func _comprobar_que_sube_al_terminar_la_espera(almacen: Node3D) -> void:

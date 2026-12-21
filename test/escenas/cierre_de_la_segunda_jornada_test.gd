@@ -82,7 +82,7 @@ func test_la_reflexion_retiene_la_entrada_y_fija_las_notas() -> void:  # AC-SHF-
 	assert_bool(pantalla.visible).is_true()
 	assert_bool(_recuadro(almacen).visible).is_true()
 	assert_int(_celular(almacen).celular().chat()).is_equal(NOTAS)
-	almacen.call("_process", 30.0)
+	AvanceDeDevolucion._avanzar_almacen(almacen, 30.0)
 	almacen.call("_unhandled_input", _q())
 	_celular(almacen).pedir_volver()
 	assert_array(aperturas).is_empty()
@@ -98,7 +98,9 @@ func test_la_reflexion_retiene_la_entrada_y_fija_las_notas() -> void:  # AC-SHF-
 	assert_int(_celular(almacen).bandeja().mensajes_de(NOTAS).size()).is_equal(
 		ReflexionDeCierre.TEXTOS_DE_LA_PRIMERA.size()
 	)
-	almacen.call("_process", (almacen.get("_partida") as Partida).reflexion.restante())
+	AvanceDeDevolucion._avanzar_almacen(
+		almacen, (almacen.get("_partida") as Partida).reflexion.restante()
+	)
 	assert_bool(recuadro.visible).is_false()
 	AvanceDeDevolucion.terminar_movimiento(pantalla)
 	assert_array(aperturas).is_equal([4])
@@ -118,11 +120,13 @@ func test_elegir_guarda_y_la_espera_retiene_la_tercera() -> void:  # AC-INV-062,
 	assert_dict(guardado["elecciones"]).is_equal({4: "2B"})
 	assert_int(guardado["cierre_pendiente"]).is_zero()
 	var cuadro := 1.0 / 60.0
-	almacen.call("_process", ReflexionDeCierre.ESPERA_ANTES_DE_LA_NOCHE - cuadro)
+	AvanceDeDevolucion._avanzar_almacen(
+		almacen, ReflexionDeCierre.ESPERA_ANTES_DE_LA_NOCHE - cuadro
+	)
 	assert_bool(recuadro.visible).is_true()
 	assert_array(aperturas).is_empty()
-	almacen.call("_process", cuadro)
-	almacen.call("_process", 10.0)
+	AvanceDeDevolucion._avanzar_almacen(almacen, cuadro)
+	AvanceDeDevolucion._avanzar_almacen(almacen, 10.0)
 	assert_bool(recuadro.visible).is_false()
 	AvanceDeDevolucion.terminar_movimiento(pantalla)
 	assert_array(aperturas).is_equal([5])
@@ -153,7 +157,7 @@ func test_retomar_vuelve_a_la_eleccion_sin_la_devolucion() -> void:  # AC-SAV-02
 	assert_array(aperturas).is_empty()
 	recuadro.botones().back().pressed.emit()
 	assert_dict(Guardado.new().cargar()["elecciones"]).is_equal({4: "2A"})
-	almacen.call("_process", ReflexionDeCierre.ESPERA_ANTES_DE_LA_NOCHE)
+	AvanceDeDevolucion._avanzar_almacen(almacen, ReflexionDeCierre.ESPERA_ANTES_DE_LA_NOCHE)
 	AvanceDeDevolucion.terminar_movimiento(pantalla)
 	assert_array(aperturas).is_equal([5])
 	assert_int(pantalla.a_la_vista()).is_zero()
@@ -174,7 +178,7 @@ func test_retomar_vuelve_a_la_eleccion_sin_la_devolucion() -> void:  # AC-SAV-02
 	AvanceDeDevolucion.terminar_movimiento(pantalla)
 	assert_bool(recuadro.visible).is_true()
 	recuadro.botones().back().pressed.emit()
-	almacen.call("_process", ReflexionDeCierre.ESPERA_ANTES_DE_LA_NOCHE)
+	AvanceDeDevolucion._avanzar_almacen(almacen, ReflexionDeCierre.ESPERA_ANTES_DE_LA_NOCHE)
 	AvanceDeDevolucion.terminar_movimiento(pantalla)
 	# La noche del corte espera a que su oscuridad quede preparada.
 	for _cuadro in CUADROS_DEL_CALENTAMIENTO:
@@ -192,7 +196,7 @@ func test_las_notas_de_la_tercera_noche() -> void:  # AC-INV-064
 	var almacen: Node3D = await _almacen(_segunda_con(["2B"]))
 	var pantalla := await _hasta_la_reflexion(almacen)
 	_recuadro(almacen).botones().back().pressed.emit()
-	almacen.call("_process", ReflexionDeCierre.ESPERA_ANTES_DE_LA_NOCHE)
+	AvanceDeDevolucion._avanzar_almacen(almacen, ReflexionDeCierre.ESPERA_ANTES_DE_LA_NOCHE)
 	AvanceDeDevolucion.terminar_movimiento(pantalla)
 	almacen.get_node("Interfaz/PersianaDeLaNoche").terminar()
 	var bandeja := _celular(almacen).bandeja()
@@ -242,7 +246,7 @@ func test_la_pausa_congela_la_espera_del_tercer_texto() -> void:  # AC-INV-063
 	var reflexion := (almacen.get("_partida") as Partida).reflexion
 	for _texto: int in ReflexionDeCierre.TEXTOS_DE_LA_PRIMERA.size():
 		recuadro.botones().back().pressed.emit()
-	almacen.call("_process", 0.5)
+	AvanceDeDevolucion._avanzar_almacen(almacen, 0.5)
 	var restante := reflexion.restante()
 	var mostrado := recuadro.texto()
 	var pausa: ControlDePausa = almacen.get_node("Interfaz/ControlDePausa")
@@ -266,16 +270,18 @@ func test_la_quinta_jornada_cierra_eligiendo_y_pide_la_sexta() -> void:  # AC-IN
 	assert_bool(recuadro.visible).is_true()
 	assert_int(recuadro.botones().size()).is_equal(1)
 	assert_array(aperturas).is_empty()
-	almacen.call("_process", 10.0)
+	AvanceDeDevolucion._avanzar_almacen(almacen, 10.0)
 	assert_bool(recuadro.visible).is_true()
 	assert_array(aperturas).is_empty()
 	recuadro.botones().back().pressed.emit()
 	assert_str(partida.expediente.eleccion(GeneradorDeTickets.JORNADA_SIN_LECTOR)).is_equal("5P")
 	assert_array(aperturas).is_empty()
 	var cuadro := 1.0 / 60.0
-	almacen.call("_process", ReflexionDeCierre.ESPERA_ANTES_DE_LA_NOCHE - cuadro)
+	AvanceDeDevolucion._avanzar_almacen(
+		almacen, ReflexionDeCierre.ESPERA_ANTES_DE_LA_NOCHE - cuadro
+	)
 	assert_array(aperturas).is_empty()
-	almacen.call("_process", cuadro)
+	AvanceDeDevolucion._avanzar_almacen(almacen, cuadro)
 	AvanceDeDevolucion.terminar_movimiento(pantalla)
 	# La noche del corte espera a que su oscuridad quede preparada.
 	for _cuadro in CUADROS_DEL_CALENTAMIENTO:

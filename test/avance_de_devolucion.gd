@@ -41,7 +41,23 @@ static func esperar_el_celular(pantalla: PantallaDeDevolucion) -> void:
 	if subira and persiana.get("_bajando"):
 		terminar_la_bajada(persiana)
 	if almacen.get("_devolucion_en_espera") != null:
-		almacen.call("_process", DevolucionDelJefe.SEGUNDOS_DE_ESPERA_DEL_CELULAR)
+		_avanzar_almacen(almacen, DevolucionDelJefe.SEGUNDOS_DE_ESPERA_DEL_CELULAR)
+
+
+static func _avanzar_almacen(almacen: Node, segundos: float) -> void:
+	var lectura: Callable = almacen.get("_ahora")
+	var base := maxi(
+		int(almacen.get("_ultimo_cuadro_usec")),
+		maxi(int(almacen.get("_ultimo_pedido_usec")), int(almacen.get("_ultimo_reflexion_usec")))
+	)
+	almacen.set("_ultimo_cuadro_usec", base)
+	almacen.set("_ultimo_pedido_usec", base)
+	almacen.set("_ultimo_reflexion_usec", base)
+	var reloj := [base]
+	almacen.set("_ahora", func() -> int: return reloj[0])
+	reloj[0] += roundi(segundos * 1000000.0)
+	almacen.call("_process", 0.0)
+	almacen.set("_ahora", lectura)
 
 
 ## El reloj simulado avanza en cuadros normales; los saltos se prueban por separado.
@@ -68,7 +84,7 @@ static func pasar_la_reflexion(pantalla: PantallaDeDevolucion) -> void:
 		if reflexion.etapa() in [ReflexionDeCierre.Etapa.TEXTOS, ReflexionDeCierre.Etapa.ELEGIR]:
 			recuadro.botones().back().pressed.emit()
 	if reflexion.etapa() == ReflexionDeCierre.Etapa.ESPERA:
-		almacen.call("_process", reflexion.restante())
+		_avanzar_almacen(almacen, reflexion.restante())
 
 
 ## La persiana del cierre baja con su propio reloj: uno simulado la termina sin esperar.
