@@ -3,7 +3,7 @@ schema_version: 1
 capability_id: CAP-PLY
 status: ratified
 owner: por definir
-provenance: GDD «Controles»; fichas «8. Tarea: Reposición», «Notas», «Interfaces virtuales durante la jornada» y «Referencia de controles»; decisiones de #368, #369, #370, #373 y #382; migración de los specs 003, 004, 006, 014, 034, 043; fichas de interacción, limpieza y basura revisadas el 2026-10-15; decisiones de #425, bordes de GJ-52 (#428) e interacción directa con compradores (#429); ocho jornadas de #526; cuartito de limpieza de #541; depósito trabado en la jornada 1 y baño abierto en todas de #574; salida voluntaria de #573; ticket escrito de #580; agacharse de #177; empuje de útiles y bolsas de #563; hoja que se frena con lo pesado de #218; patada a la unidad de #219; compuerta del mostrador empujada de #695; Esc que sale de las interfaces de #607; joystick de #380; la fila «7B» de la lista de pistas e hipótesis y la fila «Palanca» de «Objetos interactuables», de #790; la fila «Llave» de «Objetos interactuables», de #810; la tapa del contenedor que ofrece lo mismo que el cuerpo de #868, ficha GJ-84; correr con Shift y agacharse en Ctrl, decididos por el dueño sin issue; correr a 1,4 y agacharse como interruptor, del QA de #942; vista en vertical y referencia dentro de la pantalla, GJ-107 y decisiones del 2026-12-11 (#988); el toque en modo táctil, decisiones del dueño del 2026-12-11 sobre los controles para celular, #987; controles en pantalla, GJ-107, frame «CONTROLES – TÁCTIL» y decisiones del 2026-12-11, #989; controles táctiles según la guía de Apple «Game controls», QA del 2026-12-12 sobre #989; los puestos del local con el dedo y en vertical, GJ-107 y decisiones del 2026-12-11, #992; diseño vertical propio de cada puesto y textos legibles a 390×844, QA del 2026-12-12 sobre #992; varios dedos a la vez, Agacharse al alcance del pulgar y la vista que sigue al paso, QA del 2026-12-13 en un Android sobre #989; los íconos de los botones de acción según la mano y la mira, QA del 2026-12-14 sobre #989; el ícono que sigue al objeto y no al verbo, con el lector, el producto y la caja de tickets, segunda parte del QA del 2026-12-14 sobre #989; el joystick que lleva al jugador en curva y la respuesta al toque con fundidos, tercera parte del QA del 2026-12-14 sobre #989; la mopa dentro del balde de #986, GJ-99, decisiones del 2026-12-10 y 2026-12-11
+provenance: GDD «Controles»; fichas «8. Tarea: Reposición», «Notas», «Interfaces virtuales durante la jornada» y «Referencia de controles»; decisiones de #368, #369, #370, #373 y #382; migración de los specs 003, 004, 006, 014, 034, 043; fichas de interacción, limpieza y basura revisadas el 2026-10-15; decisiones de #425, bordes de GJ-52 (#428) e interacción directa con compradores (#429); ocho jornadas de #526; cuartito de limpieza de #541; depósito trabado en la jornada 1 y baño abierto en todas de #574; salida voluntaria de #573; ticket escrito de #580; agacharse de #177; empuje de útiles y bolsas de #563; hoja que se frena con lo pesado de #218; patada a la unidad de #219; compuerta del mostrador empujada de #695; Esc que sale de las interfaces de #607; joystick de #380; la fila «7B» de la lista de pistas e hipótesis y la fila «Palanca» de «Objetos interactuables», de #790; la fila «Llave» de «Objetos interactuables», de #810; la tapa del contenedor que ofrece lo mismo que el cuerpo de #868, ficha GJ-84; correr con Shift y agacharse en Ctrl, decididos por el dueño sin issue; correr a 1,4 y agacharse como interruptor, del QA de #942; vista en vertical y referencia dentro de la pantalla, GJ-107 y decisiones del 2026-12-11 (#988); el toque en modo táctil, decisiones del dueño del 2026-12-11 sobre los controles para celular, #987; controles en pantalla, GJ-107, frame «CONTROLES – TÁCTIL» y decisiones del 2026-12-11, #989; controles táctiles según la guía de Apple «Game controls», QA del 2026-12-12 sobre #989; los puestos del local con el dedo y en vertical, GJ-107 y decisiones del 2026-12-11, #992; diseño vertical propio de cada puesto y textos legibles a 390×844, QA del 2026-12-12 sobre #992; varios dedos a la vez, Agacharse al alcance del pulgar y la vista que sigue al paso, QA del 2026-12-13 en un Android sobre #989; los íconos de los botones de acción según la mano y la mira, QA del 2026-12-14 sobre #989; el ícono que sigue al objeto y no al verbo, con el lector, el producto y la caja de tickets, segunda parte del QA del 2026-12-14 sobre #989; el joystick que lleva al jugador en curva y la respuesta al toque con fundidos, tercera parte del QA del 2026-12-14 sobre #989; la mopa dentro del balde de #986, GJ-99, decisiones del 2026-12-10 y 2026-12-11; orientación de la etiqueta de las cajas del depósito al apoyarlas en un estante, #1043
 ---
 
 # Capacidad: lo que el empleado puede hacer
@@ -190,6 +190,17 @@ toca no entra, ENTONCES el sistema DEBE probar alrededor de ese punto, sobre el 
 hasta un ancho de lo soltado. SI ahí tampoco entra, o la superficie no la admite, ENTONCES DEBE
 dejarla derecha en el piso al lado del jugador. Soltar suelta: el sistema NO DEBE devolverla a la
 mano.
+
+CUANDO se suelta una caja contenedora sobre un estante del depósito —que no sea de piso—, el sistema
+DEBE dejarla derecha y alineada con ese estante, con sus caras rotuladas mirando al pasillo de esa
+estantería, cualquiera sea el ángulo con que el jugador la llevaba o la apoyó. CUANDO se la suelta
+sobre otra caja contenedora, el sistema DEBE copiar el giro de la caja de abajo. En el piso o sobre
+algo a ras del piso, DEBE conservar el giro horizontal con que se la llevaba. Sobre otro mueble que
+no sea un estante del depósito, DEBE dejarla derecha en el cuarto de vuelta más cercano al giro
+horizontal con que se la llevaba. SI el giro nuevo impide que la caja entre justo en el punto
+apuntado, ENTONCES el sistema DEBE buscar el lugar cercano sobre el mismo apoyo y, si ahí tampoco
+entra, dejarla en el piso al lado del jugador con el giro con que se la llevaba. Los bidones de
+jabón no tienen etiqueta y conservan el giro con que se apoyan hoy.
 
 ### BR-PLY-019 — Cada noche arranca con las puertas cerradas
 
@@ -2638,6 +2649,31 @@ el balde ni la mopa.
 DADO la mano vacía y la mopa dentro del balde CUANDO la mira enfoca la mopa ENTONCES ofrece Agarrar
 y el primario saca sólo la mopa a la mano, dejando el balde vacío donde estaba. CUANDO la mira
 enfoca el balde ENTONCES ofrece Agarrar y el primario levanta el balde junto con la mopa adentro.
+
+### AC-PLY-311 — En un estante del depósito la caja queda con la etiqueta al pasillo *(verifica BR-PLY-018)*
+
+DADO una caja contenedora en la mano y un estante del depósito que no sea de piso —de las estanterías
+centrales o de la estantería del fondo— CUANDO el jugador la suelta mirándolo de frente, casi
+paralelo al pasillo o en diagonal justo a 45° de la normal del estante ENTONCES la caja queda derecha
+y alineada con el estante, con sus caras rotuladas mirando al pasillo de esa estantería, igual que
+las cajas que nadie movió. SI el giro nuevo cambia la huella y la caja no entra justo en el punto
+apuntado, ENTONCES busca el lugar cercano sobre el mismo estante y, si tampoco entra, queda en el
+piso al lado del jugador con el giro horizontal con que se la llevaba.
+
+### AC-PLY-312 — Sobre otra caja copia su giro *(verifica BR-PLY-018)*
+
+DADO una caja contenedora en la mano y otra caja contenedora apoyada en un estante del depósito
+—derecha o ya girada de costado— CUANDO el jugador la suelta sobre la tapa de la caja de abajo
+ENTONCES la caja de arriba queda con el mismo giro que la de abajo.
+
+### AC-PLY-313 — En el piso, sobre otros muebles y con bidones se conserva el giro actual *(verifica BR-PLY-018)*
+
+DADO una caja contenedora en la mano CUANDO el jugador la suelta en el piso o sobre algo a ras del
+piso ENTONCES conserva el giro horizontal con que se la llevaba; CUANDO la suelta sobre un mueble
+que no es un estante del depósito ENTONCES queda derecha en el cuarto de vuelta más cercano al giro
+horizontal con que se la llevaba. DADO un bidón de jabón en la mano CUANDO el jugador lo suelta sobre
+un estante del depósito ENTONCES conserva el giro derecho en el cuarto de vuelta más cercano al que
+traía en la mano, sin alinearse por etiqueta.
 
 ## No objetivos
 
