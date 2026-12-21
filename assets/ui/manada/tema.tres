@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=26 format=3]
+[gd_resource type="Theme" load_steps=30 format=3]
 
 [ext_resource type="FontFile" path="res://assets/ui/manada/unscii-16.ttf" id="1"]
 [ext_resource type="Texture2D" path="res://assets/ui/manada/barra_marco.png" id="barra_marco"]
@@ -228,6 +228,54 @@ texture_margin_top = 7.0
 texture_margin_right = 7.0
 texture_margin_bottom = 7.0
 
+[sub_resource type="StyleBoxFlat" id="ticket_principal"]
+bg_color = Color(0.941176, 0.956863, 0.819608, 1)
+border_color = Color(0.941176, 0.956863, 0.819608, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+
+[sub_resource type="StyleBoxFlat" id="ticket_principal_vacio"]
+bg_color = Color(0.941176, 0.956863, 0.819608, 0.14)
+border_color = Color(0.941176, 0.956863, 0.819608, 0.45)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+
+[sub_resource type="StyleBoxFlat" id="ticket_secundario"]
+bg_color = Color(0.164706, 0.188235, 0.211765, 1)
+border_color = Color(0.611765, 0.65098, 0.568627, 0.75)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+
+[sub_resource type="StyleBoxFlat" id="ticket_secundario_vacio"]
+bg_color = Color(0.164706, 0.188235, 0.211765, 1)
+border_color = Color(0.611765, 0.65098, 0.568627, 0.35)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+
 [resource]
 default_font = ExtResource("1")
 default_font_size = 40
@@ -386,3 +434,47 @@ DetalleDeCarga/font_sizes/font_size = 28
 Subtitulo/base_type = &"Label"
 Subtitulo/colors/font_outline_color = Color(0.01, 0.04, 0.05, 1)
 Subtitulo/constants/outline_size = 8
+BotonTicketPrincipal/base_type = &"Button"
+BotonTicketPrincipal/colors/font_color = Color(0.101961, 0.101961, 0.101961, 1)
+BotonTicketPrincipal/colors/font_focus_color = Color(0.101961, 0.101961, 0.101961, 1)
+BotonTicketPrincipal/colors/font_hover_color = Color(0.101961, 0.101961, 0.101961, 1)
+BotonTicketPrincipal/colors/font_hover_pressed_color = Color(0.101961, 0.101961, 0.101961, 1)
+BotonTicketPrincipal/colors/font_pressed_color = Color(0.101961, 0.101961, 0.101961, 1)
+BotonTicketPrincipal/styles/focus = SubResource("focus")
+BotonTicketPrincipal/styles/hover = SubResource("ticket_principal")
+BotonTicketPrincipal/styles/hover_pressed = SubResource("ticket_principal")
+BotonTicketPrincipal/styles/normal = SubResource("ticket_principal")
+BotonTicketPrincipal/styles/pressed = SubResource("ticket_principal")
+BotonTicketPrincipalVacio/base_type = &"Button"
+BotonTicketPrincipalVacio/colors/font_color = Color(0.941176, 0.956863, 0.819608, 0.65)
+BotonTicketPrincipalVacio/colors/font_focus_color = Color(0.941176, 0.956863, 0.819608, 0.65)
+BotonTicketPrincipalVacio/colors/font_hover_color = Color(0.941176, 0.956863, 0.819608, 0.65)
+BotonTicketPrincipalVacio/colors/font_hover_pressed_color = Color(0.941176, 0.956863, 0.819608, 0.65)
+BotonTicketPrincipalVacio/colors/font_pressed_color = Color(0.941176, 0.956863, 0.819608, 0.65)
+BotonTicketPrincipalVacio/styles/focus = SubResource("focus")
+BotonTicketPrincipalVacio/styles/hover = SubResource("ticket_principal_vacio")
+BotonTicketPrincipalVacio/styles/hover_pressed = SubResource("ticket_principal_vacio")
+BotonTicketPrincipalVacio/styles/normal = SubResource("ticket_principal_vacio")
+BotonTicketPrincipalVacio/styles/pressed = SubResource("ticket_principal_vacio")
+BotonTicketSecundario/base_type = &"Button"
+BotonTicketSecundario/colors/font_color = Color(0.611765, 0.65098, 0.568627, 1)
+BotonTicketSecundario/colors/font_focus_color = Color(0.611765, 0.65098, 0.568627, 1)
+BotonTicketSecundario/colors/font_hover_color = Color(0.611765, 0.65098, 0.568627, 1)
+BotonTicketSecundario/colors/font_hover_pressed_color = Color(0.611765, 0.65098, 0.568627, 1)
+BotonTicketSecundario/colors/font_pressed_color = Color(0.611765, 0.65098, 0.568627, 1)
+BotonTicketSecundario/styles/focus = SubResource("focus")
+BotonTicketSecundario/styles/hover = SubResource("ticket_secundario")
+BotonTicketSecundario/styles/hover_pressed = SubResource("ticket_secundario")
+BotonTicketSecundario/styles/normal = SubResource("ticket_secundario")
+BotonTicketSecundario/styles/pressed = SubResource("ticket_secundario")
+BotonTicketSecundarioVacio/base_type = &"Button"
+BotonTicketSecundarioVacio/colors/font_color = Color(0.611765, 0.65098, 0.568627, 0.55)
+BotonTicketSecundarioVacio/colors/font_focus_color = Color(0.611765, 0.65098, 0.568627, 0.55)
+BotonTicketSecundarioVacio/colors/font_hover_color = Color(0.611765, 0.65098, 0.568627, 0.55)
+BotonTicketSecundarioVacio/colors/font_hover_pressed_color = Color(0.611765, 0.65098, 0.568627, 0.55)
+BotonTicketSecundarioVacio/colors/font_pressed_color = Color(0.611765, 0.65098, 0.568627, 0.55)
+BotonTicketSecundarioVacio/styles/focus = SubResource("focus")
+BotonTicketSecundarioVacio/styles/hover = SubResource("ticket_secundario_vacio")
+BotonTicketSecundarioVacio/styles/hover_pressed = SubResource("ticket_secundario_vacio")
+BotonTicketSecundarioVacio/styles/normal = SubResource("ticket_secundario_vacio")
+BotonTicketSecundarioVacio/styles/pressed = SubResource("ticket_secundario_vacio")
