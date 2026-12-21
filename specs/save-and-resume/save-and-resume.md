@@ -261,13 +261,14 @@ trabar el menú.
 ### BR-SAV-027 — El menú de inicio, la pausa y la carga se usan con el dedo en apaisado
 
 MIENTRAS la pantalla usa el diseño táctil ([`player-actions`](../player-actions/player-actions.md),
-BR-PLY-100), el menú de inicio, el menú de pausa y la pantalla de carga DEBEN cumplir sus medidas:
-cada botón mide al menos 44×44 puntos, cada texto al menos 16, los botones del menú de inicio entran
-dentro de su marco con aire entre ellos y con las barras del marco, la pantalla de carga muestra sus
-barras, su marca y su progreso enteros dentro del área segura sin pisarse, y nada queda fuera del área
-segura. Lo que no entra en el alto DEBE desplazarse con el dedo, con los botones principales fijos.
-CUANDO el modo de entrada cambia con uno de ellos abierto, DEBE reacomodarse sin cerrarse. En apaisado
-de escritorio DEBEN verse como siempre.
+BR-PLY-100), el menú de inicio y el menú de pausa DEBEN cumplir sus medidas: cada botón mide al
+menos 44×44 puntos, cada texto al menos 16, los botones del menú de inicio entran dentro del marco
+con aire entre ellos y con las barras del marco, y nada queda fuera del área segura. Lo que no entra
+en el alto DEBE desplazarse con el dedo, con los botones principales fijos. CUANDO el modo de entrada
+cambia con uno de ellos abierto, DEBE reacomodarse sin cerrarse. En apaisado de escritorio DEBEN
+verse como siempre. La pantalla de carga, que no tiene controles táctiles, DEBE usar siempre el
+diseño de escritorio en apaisado aunque el modo táctil esté activo, escalado dentro del área segura
+sin recortes ni solapamientos, y reservar el diseño vertical con su marca para pantallas verticales.
 
 ## Criterios de aceptación
 
@@ -590,14 +591,16 @@ reanuda. DADO la pantalla de final ENTONCES no hay botón.
 
 ### AC-SAV-060 — El menú de inicio, la pausa y la carga en apaisado táctil *(verifica BR-SAV-027)*
 
-DADO el modo táctil en 863×308, 844×390 y en 1180×820 CUANDO se abre el menú de inicio, el menú de
-pausa y la pantalla de carga ENTONCES cada botón mide al menos 44×44 puntos, cada texto al menos 16,
-los botones del menú de inicio quedan dentro del marco con aire entre sí y respecto de las barras del
-marco, la pantalla de carga muestra sus adornos, su marca, su barra y sus textos enteros dentro del
-área segura sin solaparse, y nada queda fuera del área segura. DADO el menú con más botones de los que
-entran en el alto CUANDO se arrastra el dedo hacia arriba ENTONCES el menú se desplaza y los
-botones principales no se mueven del pie. DADO el menú de pausa abierto CUANDO el modo de entrada
-pasa a Teclado y mouse ENTONCES sigue abierto con el diseño de escritorio.
+DADO el modo táctil en 863×308, 844×390 y en 1180×820 CUANDO se abre el menú de inicio o el menú
+de pausa ENTONCES cada botón mide al menos 44×44 puntos, cada texto al menos 16, los botones del
+menú de inicio quedan dentro del marco con aire entre sí y respecto de las barras del marco, y nada
+queda fuera del área segura. DADO el modo táctil en 844×390, 1180×820 y 1920×1080 CUANDO se abre la
+pantalla de carga ENTONCES usa el mismo diseño de escritorio que sin modo táctil en esa resolución,
+sin marca visible y con sus adornos, su barra y sus textos enteros dentro del área segura sin
+solaparse. DADO el menú con más botones de los que entran en el alto CUANDO se arrastra el dedo
+hacia arriba ENTONCES el menú se desplaza y los botones principales no se mueven del pie. DADO el
+menú de pausa abierto CUANDO el modo de entrada pasa a Teclado y mouse ENTONCES sigue abierto con el
+diseño de escritorio.
 
 ## No objetivos
 

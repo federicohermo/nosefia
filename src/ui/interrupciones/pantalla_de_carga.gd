@@ -17,8 +17,6 @@ const DURACION_DEL_LATIDO := 0.9
 const DESFASE_DEL_PUNTO := 0.15
 const TAMANO_DE_LA_BARRA_VERTICAL := Vector2(972, 44)
 const SEPARACION_VERTICAL := 36
-const ALTO_MINIMO_DE_MARCA := 110.0
-const ALTO_MAXIMO_DE_MARCA := 200.0
 
 @export var presentacion: Presentacion = Presentacion.INICIAL
 @export var _marco: Control
@@ -62,7 +60,7 @@ func _ready() -> void:
 				punto.color = relleno.bg_color
 				_texto.add_child(punto)
 				_puntos.append(punto)
-	LienzoDeManada.admitir_diseno_tactil(_marco)
+	LienzoDeManada.admitir_vertical(_marco)
 	get_viewport().size_changed.connect(_acomodar)
 	_acomodar()
 	set_process(false)
@@ -133,12 +131,11 @@ func _latir(prendido: bool) -> void:
 		)
 
 
-## En vertical la barra se agranda y el detalle se parte en renglones en vez de recortarse.
-## En apaisado táctil el marco ancla sus barras arriba y abajo y centra marca y progreso adentro.
+## En vertical la barra se agranda, aparece la marca en el arranque y el detalle se parte en
+## renglones en vez de recortarse. En apaisado usa siempre el diseño de escritorio.
 func _acomodar() -> void:
-	var apaisado := LienzoDelTelefono.es_apaisada_tactil(size)
-	MarcoDeMenu.ajustar(_marco, size, not apaisado)
-	var vertical := LienzoDelTelefono.con_diseno_tactil(size)
+	MarcoDeMenu.ajustar(_marco, size)
+	var vertical := LienzoDelTelefono.es_vertical(size)
 	_marca.visible = vertical and presentacion == Presentacion.INICIAL
 	if vertical:
 		_centro.add_theme_constant_override(&"separation", SEPARACION_VERTICAL)
@@ -154,15 +151,14 @@ func _acomodar() -> void:
 		maxf(240.0, _marco.size.x - 2.0 * LienzoDelTelefono.MARGEN_DEL_CONTENIDO)
 	)
 	LienzoDeManada.agrandar_al_tacto(
-		_barra, size, Vector2(ancho_barra, TAMANO_DE_LA_BARRA_VERTICAL.y), letra
+		_barra, size, Vector2(ancho_barra, TAMANO_DE_LA_BARRA_VERTICAL.y), letra, vertical
 	)
-	LienzoDeManada.agrandar_al_tacto(_texto, size, Vector2.ZERO, letra)
+	LienzoDeManada.agrandar_al_tacto(_texto, size, Vector2.ZERO, letra, vertical)
 	LienzoDeManada.agrandar_al_tacto(
-		_detalle, size, Vector2.ZERO, LienzoDelTelefono.LETRA_DE_LECTURA
+		_detalle, size, Vector2.ZERO, LienzoDelTelefono.LETRA_DE_LECTURA, vertical
 	)
-	if apaisado:
-		_disponer_en_apaisado()
-	_posicionar_puntos_de_carga()
+	if vertical:
+		_posicionar_puntos_de_carga()
 
 
 func _posicionar_puntos_de_carga() -> void:
@@ -179,38 +175,6 @@ func _posicionar_puntos_de_carga() -> void:
 	)
 	pts_der.size = Vector2(157.0, 22.0) * escala_y
 	sup.queue_redraw()
-
-
-func _disponer_en_apaisado() -> void:
-	var barra_superior := _marco.get_node("BarraSuperior") as Control
-	var barra_inferior := _marco.get_node("BarraInferior") as Control
-	barra_inferior.anchor_top = 1.0
-	barra_inferior.anchor_bottom = 1.0
-	barra_inferior.offset_top = -76.0
-	barra_inferior.offset_bottom = 0.0
-	barra_inferior.queue_redraw()
-	var tope := barra_superior.offset_bottom + 8.0
-	var piso := _marco.size.y - 84.0
-	var disponible := piso - tope
-	_centro.update_minimum_size()
-	var alto_centro := _centro.get_combined_minimum_size().y
-	if _marca.visible:
-		var separacion := float(SEPARACION_VERTICAL)
-		var alto_marca := clampf(
-			(disponible - alto_centro - separacion) * 0.55,
-			ALTO_MINIMO_DE_MARCA,
-			ALTO_MAXIMO_DE_MARCA
-		)
-		var total := alto_marca + separacion + alto_centro
-		var y := tope + maxf(0.0, (disponible - total) / 2.0)
-		_marca.offset_top = y
-		_marca.offset_bottom = y + alto_marca
-		_centro.offset_top = y + alto_marca + separacion
-		_centro.offset_bottom = _centro.offset_top + alto_centro
-	else:
-		var y := tope + maxf(0.0, (disponible - alto_centro) / 2.0)
-		_centro.offset_top = y
-		_centro.offset_bottom = y + alto_centro
 
 
 ## Los puntos en fila desde `inicio`, cada uno latiendo un poco después del anterior.

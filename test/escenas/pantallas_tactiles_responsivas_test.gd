@@ -228,10 +228,55 @@ func test_logros_alinea_scroll_y_acota_bloqueados() -> void:  # AC-PLY-319
 		vista.free()
 
 
+func _medir_carga(carga: PantallaDeCarga) -> Dictionary:
+	var marco := carga.get_node("Marco") as Control
+	var datos := {
+		"marco_size": marco.size,
+		"marco_scale": marco.scale,
+		"marco_pos": marco.position,
+		"marca_visible": (marco.get_node("Marca") as Control).visible,
+		"rects": {},
+	}
+	for ruta: String in [
+		"BarraSuperior",
+		"BarraInferior",
+		"PuntosIzquierda",
+		"PuntosDerecha",
+		"Centro",
+		"Centro/Borde",
+		"Centro/Borde/Barra",
+		"Centro/Texto",
+		"Centro/Detalle",
+	]:
+		datos["rects"][ruta] = (marco.get_node(ruta) as Control).get_global_rect()
+	var barra := marco.get_node("Centro/Borde/Barra") as ProgressBar
+	var texto := marco.get_node("Centro/Texto") as Label
+	var detalle := marco.get_node("Centro/Detalle") as Label
+	datos["barra_min"] = barra.custom_minimum_size
+	datos["texto_font"] = texto.get_theme_font_size(&"font_size")
+	datos["detalle_font"] = detalle.get_theme_font_size(&"font_size")
+	datos["texto_override"] = texto.has_theme_font_size_override(&"font_size")
+	datos["detalle_override"] = detalle.has_theme_font_size_override(&"font_size")
+	datos["sep_override"] = (marco.get_node("Centro") as VBoxContainer).has_theme_constant_override(
+		&"separation"
+	)
+	return datos
+
+
 func test_pantalla_de_carga_sin_solapamiento_y_escala_proporcional() -> void:  # AC-PLY-320
-	var detector := _forzar_modo(M.TACTIL)
-	var barra_en_pantalla := {}
-	var letra_en_pantalla := {}
+	var detector := _forzar_modo(M.TECLADO_Y_MOUSE)
+	var referencia := {}
+	for tamano: Vector2i in PANTALLAS_APAISADAS_TACTILES:
+		var vista_esc := _vista(tamano)
+		var carga_esc: PantallaDeCarga = ESCENA_CARGA.instantiate()
+		vista_esc.add_child(carga_esc)
+		carga_esc.mostrar()
+		carga_esc.pintar(0.5)
+		carga_esc.contar_preparacion(2, 5)
+		await _cuadros()
+		referencia[tamano] = _medir_carga(carga_esc)
+		vista_esc.free()
+	detector.preferir(M.TACTIL)
 	for tamano: Vector2i in PANTALLAS_TACTILES:
 		var vista := _vista(tamano)
 		var carga: PantallaDeCarga = ESCENA_CARGA.instantiate()
@@ -251,6 +296,35 @@ func test_pantalla_de_carga_sin_solapamiento_y_escala_proporcional() -> void:  #
 		var texto := marco.get_node("Centro/Texto") as Label
 		var detalle := marco.get_node("Centro/Detalle") as Label
 		if tamano in PANTALLAS_APAISADAS_TACTILES:
+			var actual := _medir_carga(carga)
+			var esp: Dictionary = referencia[tamano]
+			assert_bool(actual["marca_visible"]).is_false()
+			assert_bool(actual["texto_override"]).is_false()
+			assert_bool(actual["detalle_override"]).is_false()
+			assert_bool(actual["sep_override"]).is_false()
+			(
+				assert_bool(actual["marco_size"].is_equal_approx(LienzoDeManada.TAMANO_DEL_DISENO))
+				. is_true()
+			)
+			assert_bool(actual["marco_size"].is_equal_approx(esp["marco_size"])).is_true()
+			assert_bool(actual["marco_scale"].is_equal_approx(esp["marco_scale"])).is_true()
+			assert_bool(actual["marco_pos"].is_equal_approx(esp["marco_pos"])).is_true()
+			assert_bool(actual["barra_min"].is_equal_approx(esp["barra_min"])).is_true()
+			assert_int(actual["texto_font"]).is_equal(esp["texto_font"])
+			assert_int(actual["detalle_font"]).is_equal(esp["detalle_font"])
+			var pantalla := Rect2(Vector2.ZERO, Vector2(tamano))
+			for ruta: String in esp["rects"]:
+				var r_act: Rect2 = actual["rects"][ruta]
+				var r_esp: Rect2 = esp["rects"][ruta]
+				assert_bool(r_act.is_equal_approx(r_esp)).is_true()
+				assert_bool(pantalla.grow(0.5).encloses(r_act)).is_true()
+			var rect_sup: Rect2 = actual["rects"]["BarraSuperior"]
+			var rect_inf: Rect2 = actual["rects"]["BarraInferior"]
+			var rect_centro: Rect2 = actual["rects"]["Centro"]
+			assert_float(rect_centro.position.y).is_greater_equal(rect_sup.end.y - 0.5)
+			assert_float(rect_centro.end.y).is_less_equal(rect_inf.position.y + 0.5)
+		else:
+			assert_bool(marca.visible).is_true()
 			assert_float(barra.custom_minimum_size.x).is_less_equal(
 				PantallaDeCarga.TAMANO_DE_LA_BARRA_VERTICAL.x + 0.5
 			)
@@ -266,44 +340,43 @@ func test_pantalla_de_carga_sin_solapamiento_y_escala_proporcional() -> void:  #
 			assert_int(centro.get_theme_constant(&"separation")).is_equal(
 				PantallaDeCarga.SEPARACION_VERTICAL
 			)
-			assert_bool(marca.visible).is_true()
-			assert_float(marca.size.y).is_between(
-				PantallaDeCarga.ALTO_MINIMO_DE_MARCA - 0.5,
-				PantallaDeCarga.ALTO_MAXIMO_DE_MARCA + 0.5
-			)
+			var pts_izq := marco.get_node("PuntosIzquierda") as Control
+			var pts_der := marco.get_node("PuntosDerecha") as Control
+			var chaflan := sup.position.x + CabeceraConSolapa.margen_del_chaflan(sup.size.y)
+			assert_float(pts_izq.position.x).is_greater_equal(chaflan)
+			assert_float(pts_der.position.y).is_greater_equal(sup.position.y + sup.size.y)
 			var rect_sup := sup.get_global_rect()
 			var rect_inf := inf.get_global_rect()
 			var rect_marca := marca.get_global_rect()
 			var rect_centro := centro.get_global_rect()
 			assert_float(rect_marca.position.y).is_greater_equal(rect_sup.end.y - 0.5)
-			assert_float(rect_centro.position.y).is_greater_equal(rect_marca.end.y - 0.5)
 			assert_float(rect_centro.end.y).is_less_equal(rect_inf.position.y + 0.5)
-			assert_float(rect_marca.get_center().x).is_equal_approx(tamano.x / 2.0, 2.0)
 			assert_float(rect_centro.get_center().x).is_equal_approx(tamano.x / 2.0, 2.0)
-			barra_en_pantalla[tamano] = barra.custom_minimum_size.x * marco.scale.x
-			letra_en_pantalla[tamano] = (
-				float(texto.get_theme_font_size(&"font_size")) * marco.scale.x
-			)
+			if tamano == CELULAR:
+				vista.size = APAISADO
+				await _cuadros()
+				var rotada := _medir_carga(carga)
+				var esp_apaisado: Dictionary = referencia[APAISADO]
+				assert_bool(rotada["marca_visible"]).is_false()
+				assert_bool(rotada["texto_override"]).is_false()
+				assert_bool(rotada["detalle_override"]).is_false()
+				assert_bool(rotada["sep_override"]).is_false()
+				(
+					assert_bool(
+						rotada["marco_size"].is_equal_approx(LienzoDeManada.TAMANO_DEL_DISENO)
+					)
+					. is_true()
+				)
+				for ruta: String in esp_apaisado["rects"]:
+					(
+						assert_bool(
+							(rotada["rects"][ruta] as Rect2).is_equal_approx(
+								esp_apaisado["rects"][ruta]
+							)
+						)
+						. is_true()
+					)
 		vista.free()
-	assert_float(barra_en_pantalla[TABLET_A]).is_greater(barra_en_pantalla[APAISADO])
-	assert_float(barra_en_pantalla[ESCRITORIO]).is_equal_approx(barra_en_pantalla[TABLET_A], 0.5)
-	assert_float(letra_en_pantalla[TABLET_A]).is_greater(letra_en_pantalla[APAISADO])
-	detector.preferir(M.TECLADO_Y_MOUSE)
-	var vista_esc := _vista(ESCRITORIO)
-	var carga_esc: PantallaDeCarga = ESCENA_CARGA.instantiate()
-	vista_esc.add_child(carga_esc)
-	carga_esc.mostrar()
-	await _cuadros()
-	assert_bool((carga_esc.get_node("Marco/Marca") as Control).visible).is_false()
-	(
-		assert_bool(
-			(carga_esc.get_node("Marco/Centro/Texto") as Label).has_theme_font_size_override(
-				&"font_size"
-			)
-		)
-		. is_false()
-	)
-	vista_esc.free()
 
 
 func test_instrucciones_y_pausa_centradas_y_acotadas() -> void:  # AC-PLY-321

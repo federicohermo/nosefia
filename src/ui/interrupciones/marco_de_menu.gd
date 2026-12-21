@@ -35,8 +35,8 @@ const MARGEN_DEL_TITULO_EN_SOLAPA := 68.0
 ## con `centrar_la_columna`.
 static func ajustar(marco: Control, disponible: Vector2, centrar: bool = true) -> void:
 	LienzoDeManada.ajustar(marco, disponible)
-	var vertical := LienzoDelTelefono.con_diseno_tactil(disponible)
-	var apaisado := LienzoDelTelefono.es_apaisada_tactil(disponible)
+	var vertical := LienzoDeManada.usa_diseno_tactil(marco, disponible)
+	var apaisado := vertical and LienzoDelTelefono.es_apaisada_tactil(disponible)
 	dar_aire(marco, disponible)
 	for bloque: Control in marco.get_children():
 		if bloque.has_meta(&"solo_vertical"):
@@ -205,7 +205,7 @@ static func _limitar_el_ancho(bloque: Control, marco: Control) -> void:
 ## Con el diseño táctil, `marco` deja libre `AIRE` arriba y abajo. Va después de
 ## `LienzoDeManada.ajustar`.
 static func dar_aire(marco: Control, disponible: Vector2) -> void:
-	if not LienzoDelTelefono.con_diseno_tactil(disponible):
+	if not LienzoDeManada.usa_diseno_tactil(marco, disponible):
 		return
 	marco.size.y -= 2.0 * LienzoDelTelefono.AIRE
 	marco.position.y += LienzoDelTelefono.AIRE * marco.scale.y
