@@ -34,6 +34,7 @@ var _en_la_web := OS.has_feature("web")
 var _ubicacion_de_los_puntos := ""
 var _ubicacion_de_la_barra := ""
 var _progreso_web := -1.0
+var _lectura_web := -1.0
 var _puntos: Array[ColorRect] = []
 var _tiempo_del_latido := 0.0
 var _aviso_segundo_plano: Label
@@ -79,6 +80,7 @@ func _ready() -> void:
 func mostrar() -> void:
 	_barra.value = _barra.min_value
 	_progreso_web = 0.0
+	_lectura_web = -1.0
 	_ubicacion_de_los_puntos = ""
 	_ubicacion_de_la_barra = ""
 	if _aviso_segundo_plano != null:
@@ -120,6 +122,12 @@ func progreso() -> float:
 
 func contar_lectura(progreso: float) -> void:
 	_detalle.text = LEYENDO % roundi(progreso * 100.0)
+	if (
+		_en_la_web
+		and (_lectura_web < 0.0 or absf(progreso - _lectura_web) >= 0.005 or progreso >= 1.0)
+	):
+		_lectura_web = progreso
+		JavaScriptBridge.eval("window.__cargaLectura=%.4f" % progreso)
 
 
 func contar_preparacion(hechos: int, total: int) -> void:

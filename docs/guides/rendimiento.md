@@ -457,47 +457,58 @@ En la web, la pantalla de carga avisa que retoma al volver.
 
 ### Resultado por navegador
 
-Estado en este worktree: **pendiente de medición**. Playwright y `export/web` no estaban
-disponibles en el entorno donde se implementó #983. No se registran números estimados.
+Mediciones reales tomadas el 2026-12-21 en Windows sobre `build/web-983` (130,8 MB, 9 archivos).
+Cada navegador Chromium se abrió sin los tres `--disable-*` que alteran el segundo plano.
+El script desconectó CDP mientras la pestaña estuvo oculta para confirmar `document.hidden === true`.
 
-| Navegador | Oculta 30 s durante la carga | Oculta 60 s durante la noche | Estado |
-|---|---|---|---|
-| Chrome (escritorio) | Pendiente (`[carga]`, `godot_programas_en_cola`, tiempo tras volver) | Pendiente (reloj y esperas al día, sin errores) | Pendiente |
-| Edge (escritorio) | Pendiente | Pendiente | Pendiente |
-| Firefox (escritorio) | Pendiente | Pendiente | Pendiente |
-| Safari (escritorio) | Pendiente | Pendiente | Pendiente |
-| Celular (iOS/Android) | Pendiente (no se rompe al volver) | Pendiente (no se rompe al volver) | Pendiente |
+| Navegador | Carga inicial (30 s oculta) | Carga entre noches (10 s oculta) | Noche (60 s oculta, `?jornada=6`) | Estado |
+|---|---|---|---|---|
+| Chrome `159.0.8154.112` (escritorio, `1536×760`) | Lectura `0.25 → 0.25`, barra `0 → 0`, cola `0 → 0`, `rAF 104 → 104`, volvió en `6629 ms`, 1 aviso | Barra `0.2917 → 0.2917`, cola `4 → 6`, `rAF 772 → 772`, volvió en `434 ms` | Pedido enviado; `20:04 → 21:06` (`3757 s`), respuestas `0 → 2`, `rAF 753 → 754`, sin errores | Medido (válido) |
+| Edge `159.0.4402.72` (escritorio, `1536×760`) | Lectura `0.25 → 0.25`, barra `0 → 0`, cola `0 → 0`, `rAF 98 → 98`, volvió en `6928 ms`, 1 aviso | Barra `0.2917 → 0.2941`, cola `6 → 6`, `rAF 846 → 846`, volvió en `679 ms` | Pedido enviado; `20:04 → 21:06` (`3757 s`), respuestas `0 → 2`, `rAF 740 → 740`, sin errores | Medido (válido) |
+| Chrome `159.0.8154.112` (emulación móvil `412×915`, no es teléfono físico) | Lectura `0.25 → 0.25`, barra `0 → 0`, cola `0 → 0`, `rAF 120 → 122`, volvió en `6297 ms`, 1 aviso | Barra `0.2917 → 0.2917`, cola `6 → 6`, `rAF 767 → 767`, volvió en `404 ms` | Sin pedido (`--movil`); `20:00 → 21:03` (`3759 s`), `rAF 559 → 559`, sin errores | Medido (emulado) |
+| Firefox `155.0` (escritorio, Playwright) | Bloqueado: WebGL2 deshabilitado incluso con `webgl.force-enabled=true` | Sin medir | Sin medir | Pendiente (manual) |
+| Safari real (macOS / iOS) | Sin macOS ni iOS en esta máquina (WebKit de Playwright no equivale a Safari real) | Sin medir | Sin medir | Pendiente (manual) |
+| Teléfono físico (iOS / Android) | Sin dispositivo conectado en esta máquina | Sin medir | Sin medir | Pendiente (manual) |
+
+En Chrome y Edge, la carga no avanza con la pestaña oculta y retoma al volver.
+La barra nunca retrocedió y `[carga] almacén en pantalla` salió exactamente una vez.
+En la noche, el reloj saltó los 60 s reales y entregó las 2 respuestas al volver.
+En Chrome móvil emulado ocurrió lo mismo sin errores, aunque falta probar un teléfono físico.
+Nota sobre el entorno: Playwright buscó `chromium-1243` y el caché tenía `chromium-1234`.
+Por eso el perfil móvil se corrió con `--canal=chrome --movil`.
 
 ### Cómo medirlo
 
 Con el export web servido localmente (`python .github/scripts/servir_export.py export/web 8060`) y
-Playwright instalado en el checkout principal:
+Playwright instalado:
 
 ```powershell
 node .github/scripts/medir_segundo_plano.mjs http://localhost:8060 reports/segundo-plano-chrome.json
 node .github/scripts/medir_segundo_plano.mjs http://localhost:8060 reports/segundo-plano-edge.json --canal=msedge
+node .github/scripts/medir_segundo_plano.mjs http://localhost:8060 reports/segundo-plano-chrome-movil.json --canal=chrome --movil
 node .github/scripts/medir_segundo_plano.mjs http://localhost:8060 reports/segundo-plano-firefox.json --navegador=firefox
-node .github/scripts/medir_segundo_plano.mjs http://localhost:8060 reports/segundo-plano-safari.json --navegador=webkit
 ```
 
-El script abre una ventana real sin los tres `--disable-*` de `medir_la_carga.mjs`.
-Abre otra pestaña con `context.newPage()` para ocultar la del juego.
-Comprueba `document.hidden` y registra `window.godot_programas_en_cola` y las líneas `[carga]`.
-También mide el tiempo restante tras volver.
-Verifica que `[carga] almacén en pantalla` aparezca una sola vez.
+En Chrome y Edge, el script excluye los tres `--disable-*` que alteran el segundo plano.
+También lanza el binario directo y desconecta CDP mientras la pestaña queda oculta.
+Así evita que `Emulation.setFocusEmulationEnabled(true)` mantenga `document.hidden` en `false`.
+Registra `window.__cargaLectura`, `pintarBarraCarga`, `window.godot_programas_en_cola` y `rAF` en `localStorage`.
+También cubre la carga entre noches (`?jornada=1&cierre=1`) y la noche con pedido (`?jornada=6`).
+Invalida la muestra si la pestaña no se ocultó, si ya había terminado o si duplica avisos.
 
 #### Procedimiento manual
 
-Usar este procedimiento en Safari, en celulares o si la automatización no oculta la pestaña.
+Usar este procedimiento en Firefox, Safari real (macOS/iOS) y teléfonos físicos.
 
 1. Abrir el export web con la consola de desarrollo abierta.
-2. Pulsar «Nuevo juego». Al aparecer «CARGANDO», cambiar de pestaña o minimizar por 30 s.
-3. Volver y anotar el último `[carga]` y si `window.godot_programas_en_cola` bajó. Medir cuánto
-   tarda `[carga] almacén en pantalla` tras volver. Confirmar que sale una sola vez y que la barra
-   no retrocede.
-4. En una noche con pedido enviado (`?jornada=6`), ocultar la pestaña 60 segundos. Al volver,
-   comprobar que el reloj saltó. Confirmar que la respuesta del proveedor llegó sin esperar la
-   demora de nuevo.
-5. En celular, cambiar de app entre 30 y 60 s durante la carga y la noche. Al volver, confirmar
-   que retoma o recarga limpio. No debe quedar congelado ni mostrar errores.
+2. Pulsar «Nuevo juego».
+   Al aparecer «CARGANDO», cambiar de pestaña o minimizar por 30 s.
+3. Volver y anotar `window.__cargaLectura`, la barra y `window.godot_programas_en_cola`.
+   Medir cuánto tarda `[carga] almacén en pantalla` tras volver.
+   Confirmar que sale una sola vez y que la barra no retrocede.
+4. Repetir con `?jornada=1&cierre=1` y ocultar 10 s durante la carga entre noches.
+5. En `?jornada=6`, enviar un pedido real y ocultar la pestaña 60 segundos.
+   Al volver, comprobar el salto del reloj y la llegada de la respuesta.
+6. En un teléfono físico, cambiar de app entre 30 y 60 s en carga y noche.
+   Confirmar que retoma o recarga limpio, sin congelarse ni mostrar errores.
 

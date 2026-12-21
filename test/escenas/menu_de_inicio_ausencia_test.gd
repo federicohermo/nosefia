@@ -1,32 +1,52 @@
-## La espera mínima de la pantalla de carga en el menú cuenta el tiempo real con el reloj de pared
-## inyectado, conserva el máximo progreso y muestra el aviso en la web.
+## La carga del menú cuenta el tiempo real con el reloj inyectado, cubre tanto la espera mínima
+## como el tramo final BARRA_LLENA y entra al almacén una sola vez al volver.
 extends GdUnitTestSuite
 
 const ESCENA_DEL_MENU := "res://src/escenas/menu_de_inicio.tscn"
-const ESCENA_DE_CARGA := preload("res://src/ui/interrupciones/pantalla_de_carga.tscn")
+const Menu := preload("res://src/escenas/menu_de_inicio.gd")
+
+var _escena_anterior: Node
+var _creados: Array[Node] = []
+
+
+class AlmacenDePrueba:
+	extends Node3D
+	var entradas: int = 0
+
+	func empezar_partida_nueva() -> void:
+		entradas += 1
+
+	func retomar_la_partida() -> void:
+		entradas += 1
+
+
+func before_test() -> void:
+	_escena_anterior = get_tree().current_scene
+	_creados.clear()
+
+
+func after_test() -> void:
+	get_tree().current_scene = _escena_anterior
+	for nodo: Node in _creados:
+		if is_instance_valid(nodo):
+			nodo.free()
+	_creados.clear()
 
 
 func _escena_vacia() -> PackedScene:
-	var raiz := Node3D.new()
+	var raiz := AlmacenDePrueba.new()
 	var escena := PackedScene.new()
 	escena.pack(raiz)
 	raiz.free()
 	return escena
 
 
-func _crear_pantalla(en_web: bool) -> PantallaDeCarga:
-	var pantalla: PantallaDeCarga = auto_free(ESCENA_DE_CARGA.instantiate())
-	pantalla.set("_en_la_web", en_web)
-	add_child(pantalla)
-	pantalla.mostrar()
-	return pantalla
-
-
-func test_ausencia_mayor_al_minimo_cumple_la_espera_con_delta_cero() -> void:
-	var menu: Control = auto_free(load(ESCENA_DEL_MENU).instantiate())
+func test_ausencia_cubre_espera_minima_y_barra_llena_con_una_sola_entrada() -> void:
+	var menu: Control = load(ESCENA_DEL_MENU).instantiate()
 	var reloj := [1000000]
 	menu.set("_ahora", func() -> int: return reloj[0])
 	add_child(menu)
+	_creados.append(menu)
 	await get_tree().process_frame
 	menu.set_process(false)
 	var hijos_antes := get_tree().root.get_children()
@@ -39,32 +59,24 @@ func test_ausencia_mayor_al_minimo_cumple_la_espera_con_delta_cero() -> void:
 	menu._process(0.0)
 	assert_bool(espera.puede_entrar()).is_true()
 	assert_object(menu.get("_espera")).is_null()
-	var calentamiento: CalentamientoDeShaders = menu.get("_calentamiento")
-	calentamiento.set_process(false)
+	var almacen: AlmacenDePrueba = null
 	for hijo: Node in get_tree().root.get_children():
 		if not hijos_antes.has(hijo):
-			hijo.free()
-
-
-func test_pantalla_de_carga_no_retrocede_la_barra() -> void:
-	var pantalla := _crear_pantalla(false)
-	pantalla.pintar(0.65)
-	pantalla.pintar(0.2)
-	assert_float(pantalla.progreso()).is_equal_approx(0.65, 1e-6)
-	pantalla.pintar(0.9)
-	assert_float(pantalla.progreso()).is_equal_approx(0.9, 1e-6)
-
-
-func test_pantalla_de_carga_muestra_aviso_de_segundo_plano_en_la_web() -> void:
-	var pantalla := _crear_pantalla(true)
-	var aviso: Label = pantalla.get("_aviso_segundo_plano")
-	assert_object(aviso).is_not_null()
-	assert_bool(aviso.visible).is_true()
-	assert_str(aviso.text).is_not_empty()
-
-
-func test_pantalla_de_carga_oculta_aviso_de_segundo_plano_fuera_de_la_web() -> void:
-	var pantalla := _crear_pantalla(false)
-	var aviso: Label = pantalla.get("_aviso_segundo_plano")
-	assert_object(aviso).is_not_null()
-	assert_bool(aviso.visible).is_false()
+			almacen = hijo as AlmacenDePrueba
+			_creados.append(hijo)
+	assert_object(almacen).is_not_null()
+	var pantalla: PantallaDeCarga = menu.get("_pantalla")
+	var cuadros := 0
+	while pantalla.progreso() < 1.0 and cuadros < 120:
+		reloj[0] += roundi(
+			(Menu.LLENADO_FINAL / float(Menu.CUADROS_DEL_LLENADO) + 0.05) * 1000000.0
+		)
+		await get_tree().process_frame
+		cuadros += 1
+	assert_float(pantalla.progreso()).is_equal_approx(1.0, 1e-4)
+	assert_int(almacen.entradas).is_zero()
+	reloj[0] += roundi((Menu.BARRA_LLENA + 2.0) * 1000000.0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_int(almacen.entradas).is_equal(1)
+	assert_object(get_tree().current_scene).is_same(almacen)
