@@ -1358,9 +1358,10 @@ func _process(_delta: float) -> void:
 		var distancia := _jugador.global_position.distance_to(_lugar_del_pensamiento)
 		_hud.alejarse(distancia - _distancia_al_pensar)
 	if not get_tree().paused and _reloj != null and _reloj.corriendo():
-		_partida.memoria.avanzar_temperatura(delta)
-		_avanzar_energia_jugador(delta)
-		_avanzar_temperaturas_de_unidades(delta)
+		var paso_real: float = minf(_delta, 0.25)
+		_partida.memoria.avanzar_temperatura(paso_real)
+		_avanzar_energia_jugador(paso_real)
+		_avanzar_temperaturas_de_unidades(paso_real)
 
 
 func _avanzar_el_pedido(ahora: int) -> void:
