@@ -2,10 +2,11 @@
 ## primera vez que se seca (BR-SUB-014), y la primera pista anotada, según su canal (BR-SUB-016).
 ## Los textos se copian de la ficha «Subtítulos».
 ##
-## **La mopa berreta espera al examen y la primera pista al celular.** Mientras se examina algo, la
-## línea muestra el texto fijo de lo examinado; con el celular abierto, éste tapa la línea. El
-## aviso queda pendiente y se entrega al terminar. Recién ahí cuenta como mostrado, para que un
-## cierre con el aviso pendiente no lo pierda.
+## **La mopa berreta sale una vez, sólo al secarse en la mano y sin otro texto ni diálogo.** Si no
+## se cumplen esas condiciones, no sale ni queda pendiente: espera al próximo secado válido.
+## **La primera pista espera al celular.** Con el celular abierto, éste tapa la línea; el aviso
+## queda pendiente y se entrega al cerrarlo. Recién ahí cuenta como mostrado, para que un cierre
+## con el aviso pendiente no lo pierda.
 class_name SubtitulosDeLosGestos
 extends RefCounted
 
@@ -74,7 +75,6 @@ const DE_LAS_MANCHAS: Dictionary[PisoDelLocal.Lugar, Id] = {
 ## Cuánto se espera que lo soltado quede quieto antes de mirar si cayó afuera.
 const SEGUNDOS_PARA_QUEDAR_QUIETO := 10.0
 
-var _berreta_pendiente := false
 var _primera_pista_pendiente := Id.NINGUNO
 
 
@@ -154,21 +154,11 @@ static func texto(id: Id) -> String:
 	return TEXTOS[id]
 
 
-## La identidad que hay que mostrar ya, o `NINGUNO` si no toca o si espera al examen.
-func al_secarse_la_mopa(partida: Partida, examinando: bool) -> Id:
-	if partida.mopa_secada() or _berreta_pendiente:
+## La identidad que hay que mostrar ya, o `NINGUNO` si ya salió, no está en la mano o hay otro
+## texto.
+func al_secarse_la_mopa(partida: Partida, mopa_en_la_mano: bool, hay_otro_texto: bool) -> Id:
+	if partida.mopa_secada() or not mopa_en_la_mano or hay_otro_texto:
 		return Id.NINGUNO
-	if examinando:
-		_berreta_pendiente = true
-		return Id.NINGUNO
-	partida.anotar_mopa_secada()
-	return Id.MOPA_BERRETA
-
-
-func al_terminar_el_examen(partida: Partida) -> Id:
-	if not _berreta_pendiente:
-		return Id.NINGUNO
-	_berreta_pendiente = false
 	partida.anotar_mopa_secada()
 	return Id.MOPA_BERRETA
 
@@ -198,5 +188,4 @@ func al_cerrar_el_celular(partida: Partida) -> Id:
 
 ## El cierre de la jornada tira los avisos que no llegaron a mostrarse: la partida sigue sin marca.
 func descartar() -> void:
-	_berreta_pendiente = false
 	_primera_pista_pendiente = Id.NINGUNO

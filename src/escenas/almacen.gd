@@ -156,6 +156,9 @@ var _gestos := SubtitulosDeLosGestos.new()
 ## Dónde nació el pensamiento que se ve, y a qué distancia estaba el jugador entonces.
 var _lugar_del_pensamiento := Vector3.INF
 var _distancia_al_pensar := 0.0
+var _ventanilla_abierta := false
+var _cola_de_pensamientos: Array[Dictionary] = []
+var _reproduciendo_cola := false
 var _jornada_del_celular: int = 0
 ## Lo crea el cableado del celular: `almacen.tscn` no se mergea y no se toca a mano.
 var _respondedor: RespondedorDeQuejas
@@ -294,6 +297,7 @@ func _ready() -> void:
 	_computadora.registro_actualizado.connect(_revisar_la_salida)
 	var ventanilla: PuestoDeVentanilla = $Estructura/Ventanilla
 	ventanilla.comprador_se_fue.connect(avisos.avisar_salida)
+	ventanilla.dialogo_cambiado.connect(_al_dialogo_cambiado)
 	ventanilla.pista_pedida.connect(_pedir_pista.bind(Pista.Canal.COMPRADOR))
 	ventanilla.entregas_abandonadas.connect(
 		_reposicion_manual.recibir_abandonadas.bind(ventanilla.apoyo_de_entregas)
@@ -541,6 +545,7 @@ func _al_abrir_la_jornada(jornada: int) -> void:
 	# está ahí.
 	_jugador.examen.terminar()
 	# Un pensamiento a medio desvanecer tampoco pasa a la noche nueva.
+	_vaciar_cola_de_pensamientos()
 	_hud.vaciar_subtitulo()
 	_agarre.vaciar_las_manos()
 	for de_una_pista: ObjetoAgarrable in [_colilla, _nota, _documento, _palanca, _llave]:
@@ -789,6 +794,7 @@ func _al_cerrar_la_jornada(jornada: int, _cumplidas: int) -> void:
 	_jornada_del_celular = jornada
 	_ganar_los_logros_del_cierre(jornada)
 	_gestos.descartar()
+	_vaciar_cola_de_pensamientos()
 	var persiana: PersianaDeLaNoche = get_node("Interfaz/PersianaDeLaNoche")
 	persiana.bajar()
 	_celular.cerrar_jornada()
@@ -870,6 +876,7 @@ func _al_forzar_la_puerta_del_jefe() -> void:
 		return
 	_reloj.retener()
 	_gestos.descartar()
+	_vaciar_cola_de_pensamientos()
 	_audio.callar_la_musica()
 	_jugador.suspender()
 	_enlace_de_guardado.guardar()
@@ -1198,8 +1205,9 @@ func _al_tenir_con(identidad: StringName, _agua: ReglasDeLaLimpieza.Agua) -> voi
 	_partida.anotar_uso_de_poetico(identidad, ReglasDeLaLimpieza.Resultado.BALDE_TENIDO, permitido)
 
 
-## Los gestos que salen mal piensan (BR-SUB-013), y la mopa berreta sale una vez por partida y
-## espera al examen (BR-SUB-014). Qué se piensa lo decide el dominio; acá sólo se traduce.
+## Los gestos que salen mal piensan (BR-SUB-013), y la mopa berreta sale una vez por partida, sólo
+## al secarse en la mano y sin otro texto, diálogo ni cola (BR-SUB-014). Qué se piensa lo decide el
+## dominio; acá sólo se traduce.
 func _cablear_los_gestos() -> void:
 	_recolector.tiro_pedido.connect(
 		func(sostenido: ObjetoDelAlmacen, tiro: ReglasDeLaBasura.Tiro) -> void:
@@ -1218,17 +1226,19 @@ func _cablear_los_gestos() -> void:
 	)
 	_limpiador.mopa_secada.connect(
 		func() -> void:
-			var examinando := _jugador.examen.esta_examinando()
-			_pensar_gesto(_gestos.al_secarse_la_mopa(_partida, examinando))
-	)
-	_jugador.examen.examen_terminado.connect(
-		func() -> void: _pensar_gesto(_gestos.al_terminar_el_examen(_partida))
+			if _cola_de_pensamientos.is_empty():
+				_avanzar_cola_de_pensamientos()
+			var mopa_en_la_mano := _jugador.id_en_la_mano() == ReglasDeLaLimpieza.ID_DE_LA_MOPA
+			var hay_otro_texto := _hud.hay_subtitulo() or _ventanilla_abierta or _reproduciendo_cola
+			_pensar_gesto(_gestos.al_secarse_la_mopa(_partida, mopa_en_la_mano, hay_otro_texto))
 	)
 	_agarre.objeto_soltado.connect(_vigilar_si_queda_afuera)
 
 
 func _pensar_gesto(id: SubtitulosDeLosGestos.Id) -> void:
-	_pensar(SubtitulosDeLosGestos.texto(id))
+	_pensar_en(
+		SubtitulosDeLosGestos.texto(id), Vector3.INF, id != SubtitulosDeLosGestos.Id.MOPA_BERRETA
+	)
 
 
 ## Los avisos de acciones duran lo mismo aunque el jugador camine.
@@ -1238,11 +1248,46 @@ func _pensar(texto: String) -> void:
 
 ## Un texto vacío no cambia la línea (BR-SUB-003). El lugar es contra el que se mide cuánto se
 ## aleja el jugador (BR-SUB-015); `Vector3.INF` es un pensamiento sin lugar, que dura entero.
-func _pensar_en(texto: String, lugar: Vector3) -> void:
+## Mientras la ventanilla está abierta o la cola se reproduce, se encola en FIFO salvo que
+## `encolar` sea falso (`MOPA_BERRETA`).
+func _pensar_en(texto: String, lugar: Vector3, encolar: bool = true) -> void:
 	if texto.is_empty():
 		return
+	if _ventanilla_abierta or _reproduciendo_cola:
+		if encolar:
+			_cola_de_pensamientos.append({"texto": texto, "lugar": lugar})
+		return
+	_mostrar_pensamiento(texto, lugar)
+
+
+func _mostrar_pensamiento(texto: String, lugar: Vector3) -> void:
 	_hud.pensar(texto)
 	_anclar_en(lugar)
+
+
+func _al_dialogo_cambiado(abierto: bool) -> void:
+	_ventanilla_abierta = abierto
+	if abierto:
+		_hud.vaciar_subtitulo()
+		_lugar_del_pensamiento = Vector3.INF
+		return
+	_avanzar_cola_de_pensamientos()
+
+
+func _avanzar_cola_de_pensamientos() -> void:
+	if _ventanilla_abierta or _hud.hay_subtitulo():
+		return
+	if _cola_de_pensamientos.is_empty():
+		_reproduciendo_cola = false
+		return
+	var siguiente: Dictionary = _cola_de_pensamientos.pop_front()
+	_reproduciendo_cola = true
+	_mostrar_pensamiento(siguiente["texto"], siguiente["lugar"])
+
+
+func _vaciar_cola_de_pensamientos() -> void:
+	_cola_de_pensamientos.clear()
+	_reproduciendo_cola = false
 
 
 func _anclar_en(lugar: Vector3) -> void:
@@ -1253,7 +1298,7 @@ func _anclar_en(lugar: Vector3) -> void:
 
 ## El texto de una entrega tiene el lugar de la figura al decirlo, y no la sigue si se va.
 func _decir_entrega(texto: String) -> void:
-	if texto.is_empty():
+	if texto.is_empty() or _ventanilla_abierta:
 		return
 	var ventanilla: PuestoDeVentanilla = $Estructura/Ventanilla
 	_hud.decir_comprador(texto)
@@ -1290,6 +1335,9 @@ func _process(_delta: float) -> void:
 			_devolucion_en_espera = null
 			_pantalla.mostrar(devolucion)
 	_publicar_estado_web()
+	if _reproduciendo_cola and not _ventanilla_abierta and not get_tree().paused:
+		if not _hud.hay_subtitulo():
+			_avanzar_cola_de_pensamientos()
 	if _lugar_del_pensamiento.is_finite():
 		var distancia := _jugador.global_position.distance_to(_lugar_del_pensamiento)
 		_hud.alejarse(distancia - _distancia_al_pensar)
