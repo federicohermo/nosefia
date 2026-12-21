@@ -25,7 +25,7 @@ const SEPARACION_DE_COLUMNAS := 48.0
 const COLUMNA_DE_LOS_RENGLONES := 462.0
 const ALTO_MINIMO_DEL_RENGLON_EN_COLUMNAS := 72.0
 const SEPARACION_DE_LOS_RENGLONES := 14.0
-const ALTO_TITULO_EN_COLUMNAS := 48.0
+const ALTO_TITULO_EN_COLUMNAS := 52.0
 const DESPLAZAMIENTO_SUBTITULO_EN_COLUMNAS := 52.0
 const ALTO_SUBTITULO_EN_COLUMNAS := 30.0
 const ALTO_BOTON_IMPRIMIR_EN_COLUMNAS := 68.0
@@ -249,20 +249,20 @@ func _acomodar_en_columnas(panel: Control) -> void:
 	var y_top := interior.position.y + MARGEN_INTERIOR_EN_COLUMNAS
 	var y_bot := interior.position.y + interior.size.y - MARGEN_INTERIOR_EN_COLUMNAS
 	var alto_util := y_bot - y_top
+	titulo.add_theme_font_size_override(&"font_size", TAMANO_TITULO_EN_COLUMNAS)
 	titulo.position = Vector2(x_izq, y_top)
 	titulo.size = Vector2(ANCHO_COLUMNA_IZQUIERDA, ALTO_TITULO_EN_COLUMNAS)
-	titulo.add_theme_font_size_override(&"font_size", TAMANO_TITULO_EN_COLUMNAS)
 	_subtitulo_de_modo.visible = true
 	_subtitulo_de_modo.position = Vector2(x_izq, y_top + DESPLAZAMIENTO_SUBTITULO_EN_COLUMNAS)
 	_subtitulo_de_modo.size = Vector2(ANCHO_COLUMNA_IZQUIERDA, ALTO_SUBTITULO_EN_COLUMNAS)
+	borrar.add_theme_font_size_override(&"font_size", TAMANO_BORRAR_EN_COLUMNAS)
 	borrar.position = Vector2(x_izq, y_bot - ALTO_BOTON_BORRAR_EN_COLUMNAS)
 	borrar.size = Vector2(ANCHO_COLUMNA_IZQUIERDA, ALTO_BOTON_BORRAR_EN_COLUMNAS)
-	borrar.add_theme_font_size_override(&"font_size", TAMANO_BORRAR_EN_COLUMNAS)
+	imprimir.add_theme_font_size_override(&"font_size", TAMANO_IMPRIMIR_EN_COLUMNAS)
 	imprimir.position = Vector2(
 		x_izq, borrar.position.y - SEPARACION_BOTONES_EN_COLUMNAS - ALTO_BOTON_IMPRIMIR_EN_COLUMNAS
 	)
 	imprimir.size = Vector2(ANCHO_COLUMNA_IZQUIERDA, ALTO_BOTON_IMPRIMIR_EN_COLUMNAS)
-	imprimir.add_theme_font_size_override(&"font_size", TAMANO_IMPRIMIR_EN_COLUMNAS)
 	_divisor_de_columnas.visible = true
 	_divisor_de_columnas.position = Vector2(
 		x_izq + ANCHO_COLUMNA_IZQUIERDA + (SEPARACION_DE_COLUMNAS - ANCHO_DEL_DIVISOR) / 2.0, y_top

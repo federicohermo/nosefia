@@ -28,6 +28,10 @@ const MARGEN_DEL_NOMBRE := 57.0
 const MARGEN_DEL_VACIO := 27.0
 const ANCHO_DEL_BORDE := 1
 const DURACION_DE_LA_ANIMACION := 0.15
+const TAMANO_DE_LA_FLECHA := Vector2(16.72, 29.28)
+const TAMANO_DE_LA_EQUIS := Vector2(17.04, 23.43)
+const TAMANO_DEL_NOMBRE := Vector2(268.0, 37.0)
+const TAMANO_DEL_TEXTO_DE_PISTA := Vector2(304.0, 37.0)
 
 const FLECHA := preload("res://assets/ui/manada/ticket_flecha.svg")
 const EQUIS := preload("res://assets/ui/manada/ticket_x.svg")
@@ -64,22 +68,22 @@ func armar(catalogo: Array[Producto]) -> void:
 	_borde = _borde_de_pixel()
 	_cabecera.add_child(_borde)
 	add_child(_cabecera)
-	_flecha = _textura(FLECHA, "Flecha", Vector2(16.72, 29.28))
-	_flecha.pivot_offset = _flecha.size / 2.0
+	_flecha = _textura(FLECHA, "Flecha", TAMANO_DE_LA_FLECHA)
+	_flecha.pivot_offset = TAMANO_DE_LA_FLECHA / 2.0
 	add_child(_flecha)
 	_nombre = Label.new()
 	_nombre.name = "Nombre"
 	_nombre.position = Vector2(MARGEN_DEL_NOMBRE, 29.0)
-	_nombre.size = Vector2(268.0, 37.0)
+	_nombre.size = TAMANO_DEL_NOMBRE
 	_nombre.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_nombre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_nombre.add_theme_font_size_override("font_size", TAMANO_DEL_TEXTO)
 	add_child(_nombre)
 	_pista = crear_pista(TEXTO_DE_LA_PISTA)
 	_pista.position = Vector2(MARGEN_DEL_NOMBRE, 29.0)
-	_pista.size = Vector2(304.0, 37.0)
+	_pista.size = TAMANO_DEL_TEXTO_DE_PISTA
 	add_child(_pista)
-	_equis = _textura(EQUIS, "Equis", Vector2(17.04, 23.43))
+	_equis = _textura(EQUIS, "Equis", TAMANO_DE_LA_EQUIS)
 	_equis.position = Vector2(335.0, 36.0)
 	add_child(_equis)
 	_desplegar(0.0)
@@ -107,7 +111,7 @@ func ajustar_renglon(alto: float, con_pista: bool = false) -> void:
 		return
 	_alto_del_renglon = alto
 	_con_pista = con_pista
-	size.y = alto
+	size = Vector2(ANCHO, alto)
 	_pintar()
 	_desplegar(_progreso)
 
@@ -199,15 +203,20 @@ func _desplegar(progreso: float) -> void:
 		(_arriba_de_la_lista - position.y) * progreso if not is_nan(_arriba_de_la_lista) else 0.0
 	)
 	_cabecera.position.y = desplazamiento_y
+	_cabecera.size = Vector2(ANCHO, ALTO_DE_LA_CABECERA if _abierta else _alto_del_renglon)
 	var alto_actual := lerpf(_alto_del_renglon, ALTO_DE_LA_CABECERA, progreso)
 	_flecha.rotation_degrees = 90.0 * progreso
 	var centro_cerrado := Vector2(34.07, _alto_del_renglon / 2.0)
 	var centro_abierto := Vector2(25.66, ALTO_DE_LA_CABECERA / 2.0)
 	var centro := centro_cerrado.lerp(centro_abierto, progreso)
-	_flecha.position = Vector2(centro.x, desplazamiento_y + centro.y) - _flecha.size / 2.0
-	_nombre.position.y = desplazamiento_y + (alto_actual - _nombre.size.y) / 2.0
-	_pista.position.y = desplazamiento_y + (alto_actual - _pista.size.y) / 2.0
-	_equis.position.y = desplazamiento_y + (alto_actual - _equis.size.y) / 2.0
+	_flecha.position = Vector2(centro.x, desplazamiento_y + centro.y) - TAMANO_DE_LA_FLECHA / 2.0
+	_flecha.size = TAMANO_DE_LA_FLECHA
+	_nombre.position.y = desplazamiento_y + (alto_actual - TAMANO_DEL_NOMBRE.y) / 2.0
+	_nombre.size = TAMANO_DEL_NOMBRE
+	_pista.position.y = desplazamiento_y + (alto_actual - TAMANO_DEL_TEXTO_DE_PISTA.y) / 2.0
+	_pista.size = TAMANO_DEL_TEXTO_DE_PISTA
+	_equis.position.y = desplazamiento_y + (alto_actual - TAMANO_DE_LA_EQUIS.y) / 2.0
+	_equis.size = TAMANO_DE_LA_EQUIS
 
 
 func _animar(hacia: float) -> void:
@@ -304,7 +313,7 @@ func _item(producto: Producto) -> Button:
 	if producto == null:
 		item.name = "OpcionVacia"
 		return item
-	var equis := _textura(EQUIS, "EquisDelItem", Vector2(17.04, 23.43))
+	var equis := _textura(EQUIS, "EquisDelItem", TAMANO_DE_LA_EQUIS)
 	equis.position = Vector2(334.0, 19.0)
 	equis.self_modulate = COLOR_CLARO
 	item.add_child(equis)
