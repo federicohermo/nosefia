@@ -72,7 +72,7 @@ func _ready() -> void:
 ## El pensamiento corre con el cuadro. Con la pausa abierta el árbol no procesa, y el tiempo
 ## del pensamiento queda donde estaba.
 func _process(delta: float) -> void:
-	if DetectorDeModoDeEntrada.tactil_activo() != _tactil:
+	if DetectorDeModoDeEntrada.tactil_en_pantalla() != _tactil:
 		_ajustar_la_letra_del_comprador()
 	_linea.avanzar(delta)
 	_pintar_el_subtitulo()
@@ -158,7 +158,10 @@ static func letra_del_dialogo(
 ) -> int:
 	if escala <= 0.0:
 		return base
-	if DetectorDeModoDeEntrada.tactil_activo() or LienzoDelTelefono.con_diseno_tactil(pantalla):
+	if (
+		DetectorDeModoDeEntrada.tactil_en_pantalla()
+		or LienzoDelTelefono.con_diseno_tactil(pantalla)
+	):
 		var en_pantalla := LETRA_TACTIL_DEL_COMPRADOR * ControlesTactiles.unidad_de(pantalla)
 		return maxi(base, ceili(en_pantalla / escala))
 	return base
@@ -173,7 +176,7 @@ static func letra_del_dialogo_en_pantalla(pantalla: Vector2, base: int = LETRA_D
 
 
 func _ajustar_la_letra_del_comprador() -> void:
-	_tactil = DetectorDeModoDeEntrada.tactil_activo()
+	_tactil = DetectorDeModoDeEntrada.tactil_en_pantalla()
 	var pantalla := get_viewport().get_visible_rect().size
 	_texto_del_comprador.add_theme_font_size_override(
 		&"normal_font_size", letra_del_dialogo_en_pantalla(pantalla)

@@ -99,7 +99,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if visible and _burbuja.visible and DetectorDeModoDeEntrada.tactil_activo() != _tactil:
+	if visible and _burbuja.visible and DetectorDeModoDeEntrada.tactil_en_pantalla() != _tactil:
 		_ajustar_al_viewport()
 
 
@@ -211,7 +211,7 @@ func _botones(hay_alguien: bool) -> void:
 
 
 func _ajustar_al_viewport() -> void:
-	_tactil = DetectorDeModoDeEntrada.tactil_activo()
+	_tactil = DetectorDeModoDeEntrada.tactil_en_pantalla()
 	var pantalla := get_viewport().get_visible_rect().size
 	_vertical = LienzoDelTelefono.ajustar(_marco, pantalla)
 	LienzoDelTelefono.ajustar(_fisico, pantalla)

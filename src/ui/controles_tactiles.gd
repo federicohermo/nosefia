@@ -324,7 +324,7 @@ func seguir_la_partida(partida: Partida) -> void:
 
 func _process(delta: float) -> void:
 	_soltar_el_agache_tocado()
-	var activo := DetectorDeModoDeEntrada.tactil_activo()
+	var activo := DetectorDeModoDeEntrada.tactil_en_pantalla()
 	if activo != _activo:
 		_cambiar_de_modo(activo)
 	if not _activo:

@@ -62,7 +62,7 @@ static func es_vertical(pantalla: Vector2) -> bool:
 
 ## El diseño que le toca a `pantalla`: la única decisión, que las pantallas no repiten.
 static func diseno_de(pantalla: Vector2) -> DisenoDeLaPantalla.Diseno:
-	return DisenoDeLaPantalla.de(pantalla, DetectorDeModoDeEntrada.tactil_activo())
+	return DisenoDeLaPantalla.de(pantalla, DetectorDeModoDeEntrada.tactil_en_pantalla())
 
 
 ## Si `pantalla` es apaisada y está en modo táctil.
