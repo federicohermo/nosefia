@@ -457,22 +457,28 @@ En la web, la pantalla de carga avisa que retoma al volver.
 
 ### Resultado por navegador
 
-Mediciones reales tomadas el 2026-12-21 en Windows sobre `build/web-983` (130,8 MB, 9 archivos).
+Mediciones reales tomadas el 2026-12-21 en Windows sobre el export web `build/web-983` (ronda 2).
 Cada navegador Chromium se abrió sin los tres `--disable-*` que alteran el segundo plano.
-El script desconectó CDP mientras la pestaña estuvo oculta para confirmar `document.hidden === true`.
+El script desconectó CDP mientras la pestaña estuvo oculta.
+Validó la duración continua oculta con `visibilitychange` y que la carga siguiera activa al ocultarse.
 
 | Navegador | Carga inicial (30 s oculta) | Carga entre noches (10 s oculta) | Noche (60 s oculta, `?jornada=6`) | Estado |
 |---|---|---|---|---|
-| Chrome `159.0.8154.112` (escritorio, `1536×760`) | Lectura `0.25 → 0.25`, barra `0 → 0`, cola `0 → 0`, `rAF 104 → 104`, volvió en `6629 ms`, 1 aviso | Barra `0.2917 → 0.2917`, cola `4 → 6`, `rAF 772 → 772`, volvió en `434 ms` | Pedido enviado; `20:04 → 21:06` (`3757 s`), respuestas `0 → 2`, `rAF 753 → 754`, sin errores | Medido (válido) |
-| Edge `159.0.4402.72` (escritorio, `1536×760`) | Lectura `0.25 → 0.25`, barra `0 → 0`, cola `0 → 0`, `rAF 98 → 98`, volvió en `6928 ms`, 1 aviso | Barra `0.2917 → 0.2941`, cola `6 → 6`, `rAF 846 → 846`, volvió en `679 ms` | Pedido enviado; `20:04 → 21:06` (`3757 s`), respuestas `0 → 2`, `rAF 740 → 740`, sin errores | Medido (válido) |
-| Chrome `159.0.8154.112` (emulación móvil `412×915`, no es teléfono físico) | Lectura `0.25 → 0.25`, barra `0 → 0`, cola `0 → 0`, `rAF 120 → 122`, volvió en `6297 ms`, 1 aviso | Barra `0.2917 → 0.2917`, cola `6 → 6`, `rAF 767 → 767`, volvió en `404 ms` | Sin pedido (`--movil`); `20:00 → 21:03` (`3759 s`), `rAF 559 → 559`, sin errores | Medido (emulado) |
+| Chrome `159.0.8154.112` (escritorio, `1536×760`) | Oculta `29962 ms` (`rAF 103 → 103`, `0` consultas ocultas). Última publicada `0.25 → 0.25`. 1.ª consulta del motor al reanudar: `0.25 → 0.4773` (estado `1`). Barra `0 → 0`, cola `0 → 0`, volvió en `7584 ms`, 1 aviso | Oculta `9473 ms` (`rAF 880 → 880`). Barra `0.2917 → 0.3282`, cola `4 → 6`, volvió en `626 ms`, 1 aviso | Oculta `59771 ms` (`rAF 817 → 817`). Pedido con wifi confirmado. `20:04 → 21:06` (`3758 s`, esperado `3758 ± 376 s`), respuestas `0 → 2`, sin errores | Medido (válido) |
+| Edge `159.0.4402.72` (escritorio, `1536×760`) | Oculta `29973 ms` (`rAF 107 → 107`, `0` consultas ocultas). Última publicada `0.25 → 0.25`. 1.ª consulta del motor al reanudar: `0.25 → 0.4773` (estado `1`). Barra `0 → 0`, cola `0 → 0`, volvió en `7241 ms`, 1 aviso | Oculta `9846 ms` (`rAF 856 → 856`). Barra `0.2917 → 0.3309`, cola `6 → 6`, volvió en `683 ms`, 1 aviso | Oculta `59894 ms` (`rAF 800 → 800`). Pedido con wifi confirmado. `20:04 → 21:06` (`3758 s`, esperado `3758 ± 376 s`), respuestas `0 → 2`, sin errores | Medido (válido) |
+| Chrome `159.0.8154.112` (emulación móvil `412×915`, no es teléfono físico) | Oculta `29989 ms` (`rAF 97 → 97`, `0` consultas ocultas). Última publicada `0.25 → 0.25`. 1.ª consulta del motor al reanudar: `0.25 → 0.4773` (estado `1`). Barra `0 → 0`, cola `0 → 0`, volvió en `7133 ms`, 1 aviso | Oculta `9520 ms` (`rAF 843 → 843`). Barra `0.2917 → 0.2917`, cola `4 → 6`, volvió en `456 ms`, 1 aviso | Oculta `59763 ms` (`rAF 594 → 594`). Sin pedido (`--movil`). `20:00 → 21:03` (`3756 s`, esperado `3756 ± 376 s`), sin errores | Medido (emulado) |
 | Firefox `155.0` (escritorio, Playwright) | Bloqueado: WebGL2 deshabilitado incluso con `webgl.force-enabled=true` | Sin medir | Sin medir | Pendiente (manual) |
 | Safari real (macOS / iOS) | Sin macOS ni iOS en esta máquina (WebKit de Playwright no equivale a Safari real) | Sin medir | Sin medir | Pendiente (manual) |
 | Teléfono físico (iOS / Android) | Sin dispositivo conectado en esta máquina | Sin medir | Sin medir | Pendiente (manual) |
 
-En Chrome y Edge, la carga no avanza con la pestaña oculta y retoma al volver.
-La barra nunca retrocedió y `[carga] almacén en pantalla` salió exactamente una vez.
-En la noche, el reloj saltó los 60 s reales y entregó las 2 respuestas al volver.
+Mientras la pestaña está oculta, no corren cuadros (`rAF` detenido, `0` consultas del motor).
+Por eso no se puede medir el avance intermedio durante la ausencia.
+El valor `0.25 → 0.25` de `window.__cargaLectura` sólo refleja el último valor publicado antes de ocultar.
+Al reanudar, antes de completar la carga, la primera consulta a `ResourceLoader.load_threaded_get_status` devolvió `0.4773` (estado `1`) en los tres casos.
+Esto muestra que la lectura reportó avance respecto de `0.25` al volver.
+No permite saber en qué instante ocurrió ese avance mientras no hubo cuadros.
+La barra nunca retrocedió y `[carga] almacén en pantalla` salió exactamente una vez en carga inicial y entre noches.
+En la noche, el reloj descontó exactamente el tiempo real multiplicado por el ritmo (`60`) y entregó las 2 respuestas al volver.
 En Chrome móvil emulado ocurrió lo mismo sin errores, aunque falta probar un teléfono físico.
 Nota sobre el entorno: Playwright buscó `chromium-1243` y el caché tenía `chromium-1234`.
 Por eso el perfil móvil se corrió con `--canal=chrome --movil`.
@@ -492,9 +498,10 @@ node .github/scripts/medir_segundo_plano.mjs http://localhost:8060 reports/segun
 En Chrome y Edge, el script excluye los tres `--disable-*` que alteran el segundo plano.
 También lanza el binario directo y desconecta CDP mientras la pestaña queda oculta.
 Así evita que `Emulation.setFocusEmulationEnabled(true)` mantenga `document.hidden` en `false`.
-Registra `window.__cargaLectura`, `pintarBarraCarga`, `window.godot_programas_en_cola` y `rAF` en `localStorage`.
-También cubre la carga entre noches (`?jornada=1&cierre=1`) y la noche con pedido (`?jornada=6`).
-Invalida la muestra si la pestaña no se ocultó, si ya había terminado o si duplica avisos.
+Registra `visibilitychange`, la consulta real del motor (`ResourceLoader.load_threaded_get_status`), `window.__cargaLectura`, `pintarBarraCarga`, `window.godot_programas_en_cola` y `rAF`.
+También cubre la carga entre noches (`?jornada=1&cierre=1`) y la noche con pedido confirmado con wifi (`?jornada=6`).
+Invalida la muestra si no hubo espera continua oculta, si volvió antes de tiempo o si la carga terminó antes de ocultarse.
+También invalida avisos distintos de 1, reloj fuera de tolerancia o respuestas faltantes en escritorio con pedido.
 
 #### Procedimiento manual
 

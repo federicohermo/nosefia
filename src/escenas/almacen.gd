@@ -1311,8 +1311,8 @@ func _publicar_estado_web() -> void:
 			respuestas += 1
 	var estado := (
 		(
-			'{"jornada":%d,"corriendo":%s,"en_curso":%s,"hora":"%s","restante":%d,"respuestas":%d,'
-			+ '"carga_entre_noches":%s}'
+			'{"jornada":%d,"corriendo":%s,"en_curso":%s,"hora":"%s","restante":%d,"ritmo":%.2f,'
+			+ '"respuestas":%d,"pedido_con_wifi":%s,"carga_entre_noches":%s}'
 		)
 		% [
 			_partida.jornada(),
@@ -1320,7 +1320,9 @@ func _publicar_estado_web() -> void:
 			"true" if _reloj.en_curso() else "false",
 			_reloj.hora(),
 			roundi(_reloj.tiempo_restante()),
+			_reloj.ritmo(),
 			respuestas,
+			"true" if (_pedido != null and _pedido.hubo_pedido_con_wifi()) else "false",
 			"true" if _preparando_entre_noches else "false",
 		]
 	)
@@ -1372,6 +1374,8 @@ func _al_enviar_el_pedido() -> void:
 		_reloj._process(0.0)
 	if _pedido != null and not get_tree().paused:
 		_avanzar_el_pedido(ahora)
+	if _reloj == null or not _reloj.en_curso():
+		return
 	var mensaje := _pedido.enviar(_wifi.hay_wifi(), _reloj.hora())
 	if mensaje != null:
 		_celular.recibir(Conversacion.Interlocutor.PROVEEDOR, mensaje)

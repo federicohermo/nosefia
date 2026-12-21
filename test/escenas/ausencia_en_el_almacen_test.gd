@@ -178,6 +178,36 @@ func test_envio_tras_ausencia_conserva_el_tiempo_del_pedido_anterior() -> void:
 	assert_array(_respuestas_del_proveedor(almacen)).has_size(1)
 
 
+func test_envio_tras_ausencia_que_agota_el_turno_no_envia_pero_entrega_anteriores() -> void:
+	var ctx := await _abrir(JORNADA_DEL_PEDIDO, true)
+	var almacen: Node3D = ctx["almacen"]
+	var reloj: RelojDelTurno = ctx["reloj_turno"]
+	var pedido: PedidoAlProveedor = almacen.get("_pedido")
+	_enviar_por_almacen(almacen)
+	pedido.abrir_lista()
+	pedido.marcar(pedido.productos_de_la_lista()[0].id)
+	var espera_para_agotar := reloj.tiempo_restante() / reloj.ritmo() + 10.0
+	_avanzar_ambos(ctx, espera_para_agotar)
+	almacen.call("_al_enviar_el_pedido")
+	assert_bool(reloj.en_curso()).is_false()
+	assert_bool(reloj.corriendo()).is_false()
+	assert_float(reloj.tiempo_restante()).is_zero()
+	assert_int(pedido.cantidad_de_enviados()).is_equal(1)
+	assert_array(_mensajes_propios_al_proveedor(almacen)).has_size(1)
+	var respuestas := _respuestas_del_proveedor(almacen)
+	assert_array(respuestas).has_size(PedidoAlProveedor.RESPUESTAS.size())
+	for mensaje: Mensaje in respuestas:
+		assert_str(mensaje.hora).is_equal(reloj.hora())
+	var espera_respuestas := (
+		PedidoAlProveedor.SEGUNDOS_HASTA_LA_PRIMERA
+		+ PedidoAlProveedor.SEGUNDOS_ENTRE_RESPUESTAS * PedidoAlProveedor.RESPUESTAS.size()
+		+ 1.0
+	)
+	_avanzar_ambos(ctx, espera_respuestas)
+	await get_tree().process_frame
+	assert_array(_respuestas_del_proveedor(almacen)).has_size(PedidoAlProveedor.RESPUESTAS.size())
+
+
 func test_ultima_eleccion_tras_ausencia_antes_del_primer_cuadro_no_salta_la_espera() -> void:
 	var ctx := await _abrir(COMPLETA, true)
 	var almacen: Node3D = ctx["almacen"]

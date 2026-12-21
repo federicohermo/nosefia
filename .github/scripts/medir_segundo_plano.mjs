@@ -30,6 +30,7 @@ import http from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const { chromium, firefox, webkit } = require('playwright');
@@ -44,12 +45,11 @@ const ARGS_EXCLUIDOS_SEGUNDO_PLANO = [
   '--disable-renderer-backgrounding',
 ];
 
+const esEjecucionDirecta =
+  Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
+
 const argumentos = process.argv.slice(2).filter((argumento) => !argumento.startsWith('--'));
-const urlBase = argumentos[0];
-if (!urlBase) {
-  console.error('uso: node .github/scripts/medir_segundo_plano.mjs <URL> [salida.json]');
-  process.exit(2);
-}
+const urlBase = argumentos[0] ?? '';
 const salida = argumentos[1];
 
 function opcion(nombre, defecto) {
@@ -67,21 +67,27 @@ const esperaEntreNochesSeg = Number(opcion('espera-entre-noches', '10'));
 const esperaNocheSeg = Number(opcion('espera-noche', '60'));
 const solo = opcion('solo', '');
 
-for (const [nombre, valor] of [
-  ['--espera-carga', esperaCargaSeg],
-  ['--espera-entre-noches', esperaEntreNochesSeg],
-  ['--espera-noche', esperaNocheSeg],
-]) {
-  if (!Number.isFinite(valor) || valor < 0) {
-    console.error(`${nombre} inválido: ${valor}`);
+const motores = { chromium, firefox, webkit };
+
+if (esEjecucionDirecta) {
+  if (!urlBase) {
+    console.error('uso: node .github/scripts/medir_segundo_plano.mjs <URL> [salida.json]');
     process.exit(2);
   }
-}
-
-const motores = { chromium, firefox, webkit };
-if (!motores[nombreNavegador]) {
-  console.error(`--navegador inválido: ${nombreNavegador}`);
-  process.exit(2);
+  for (const [nombre, valor] of [
+    ['--espera-carga', esperaCargaSeg],
+    ['--espera-entre-noches', esperaEntreNochesSeg],
+    ['--espera-noche', esperaNocheSeg],
+  ]) {
+    if (!Number.isFinite(valor) || valor < 0) {
+      console.error(`${nombre} inválido: ${valor}`);
+      process.exit(2);
+    }
+  }
+  if (!motores[nombreNavegador]) {
+    console.error(`--navegador inválido: ${nombreNavegador}`);
+    process.exit(2);
+  }
 }
 
 const esperar = (ms) => new Promise((listo) => setTimeout(listo, ms));
@@ -150,6 +156,8 @@ function scriptDeSonda() {
       retrocedio: false,
       raf: 0,
       traza: [],
+      visibilidad: [],
+      consultas_carga: [],
       errores: [],
     };
     window.__sondaEstado = estado;
@@ -160,6 +168,7 @@ function scriptDeSonda() {
       visibility: document.visibilityState,
       en_carga: Boolean(document.body && document.body.classList.contains('cargando')),
       lectura: typeof window.__cargaLectura === 'number' ? window.__cargaLectura : null,
+      consulta_motor: window.__cargaEstado ?? null,
       barra: estado.ultimo_barra,
       barra_max: estado.max_barra,
       barra_retrocedio: estado.retrocedio,
@@ -170,20 +179,67 @@ function scriptDeSonda() {
       almacen_ts: estado.almacen_ts.slice(-5),
       estado_noche: window.__estadoNoche ?? null,
     });
-    const guardar = (evento) => {
-      const snap = leerSnapshot(evento);
-      estado.traza.push(snap);
-      if (estado.traza.length > 180) estado.traza.shift();
+    const persistir = (snap) => {
       try {
-        localStorage.setItem(CLAVE, JSON.stringify({ ...snap, traza: estado.traza, errores: estado.errores }));
+        localStorage.setItem(
+          CLAVE,
+          JSON.stringify({
+            ...snap,
+            traza: estado.traza,
+            visibilidad: estado.visibilidad,
+            consultas_carga: estado.consultas_carga,
+            errores: estado.errores,
+          })
+        );
       } catch {
         // Sin almacenamiento no hay traza persistida.
       }
+    };
+    const guardar = (evento) => {
+      const snap = leerSnapshot(evento);
+      estado.traza.push(snap);
+      if (estado.traza.length > 240) estado.traza.shift();
+      persistir(snap);
       return snap;
     };
     window.__sondaReiniciar = (evento = 'inicio') => {
       estado.traza = [];
+      estado.visibilidad = [];
+      estado.consultas_carga = [];
       return guardar(evento);
+    };
+    window.__sondaLeer = () => {
+      try {
+        const guardado = JSON.parse(localStorage.getItem(CLAVE) || '{}');
+        return {
+          ...guardado,
+          traza: estado.traza,
+          visibilidad: estado.visibilidad,
+          consultas_carga: estado.consultas_carga,
+          errores: estado.errores,
+        };
+      } catch {
+        return {
+          traza: estado.traza,
+          visibilidad: estado.visibilidad,
+          consultas_carga: estado.consultas_carga,
+          errores: estado.errores,
+        };
+      }
+    };
+    window.__registrarConsultaCarga = (progreso, estadoCarga) => {
+      const entrada = {
+        t: Date.now(),
+        hidden: document.hidden,
+        visibility: document.visibilityState,
+        progreso: Number(progreso),
+        estado: Number(estadoCarga),
+        en_carga: Boolean(document.body && document.body.classList.contains('cargando')),
+        avisos_almacen: estado.almacen,
+      };
+      estado.consultas_carga.push(entrada);
+      if (estado.consultas_carga.length > 1000) estado.consultas_carga.shift();
+      guardar('consulta_carga');
     };
     window.__sondaSnapshot = leerSnapshot;
     window.__sondaGuardar = guardar;
@@ -250,7 +306,14 @@ function scriptDeSonda() {
       },
     });
 
-    document.addEventListener('visibilitychange', () => guardar('vischange'));
+    document.addEventListener('visibilitychange', () => {
+      const snap = leerSnapshot('vischange');
+      estado.visibilidad.push(snap);
+      if (estado.visibilidad.length > 200) estado.visibilidad.shift();
+      estado.traza.push(snap);
+      if (estado.traza.length > 240) estado.traza.shift();
+      persistir(snap);
+    });
     setInterval(() => guardar('tick'), 1000);
   };
 }
@@ -308,18 +371,310 @@ async function intentarEnviarPedido(pagina) {
   await pagina.mouse.click(box.x + box.width * 0.57, box.y + box.height * 0.32);
   await esperar(400);
   await pagina.mouse.click(box.x + box.width * 0.49, box.y + box.height * 0.86);
-  await esperar(300);
-  return true;
+  const inicio = Date.now();
+  while (Date.now() - inicio < 2000) {
+    try {
+      const confirmado = await pagina.evaluate(
+        'Boolean(window.__estadoNoche && window.__estadoNoche.pedido_con_wifi === true)'
+      );
+      if (confirmado) return true;
+    } catch {
+      // Sigue intentando mientras termina el clic.
+    }
+    await esperar(100);
+  }
+  return false;
 }
 
-function analizarTraza(traza, tOcultar, tReactivar) {
-  const mientrasOculta = traza.filter((s) => s.t >= tOcultar && s.t <= tReactivar + 1000);
-  const vioHidden = traza.some((s) => s.t >= tOcultar - 200 && s.hidden === true);
-  const ocultaSnaps = mientrasOculta.filter((s) => s.hidden === true);
+export function analizarTraza(datosSonda, tOcultar, tReactivar, esperaSeg) {
+  const traza = Array.isArray(datosSonda) ? datosSonda : (datosSonda?.traza ?? []);
+  const visibilidad = Array.isArray(datosSonda)
+    ? traza.filter((s) => s.ev === 'vischange')
+    : (datosSonda?.visibilidad ?? traza.filter((s) => s.ev === 'vischange'));
+  const consultas = Array.isArray(datosSonda) ? [] : (datosSonda?.consultas_carga ?? []);
+
+  const eventoOcultar =
+    visibilidad.find((v) => v.hidden === true && v.t >= tOcultar - 500 && v.t < tReactivar) ?? null;
+  const primeraVueltaAnticipada = eventoOcultar
+    ? visibilidad.find((v) => v.hidden === false && v.t > eventoOcultar.t && v.t < tReactivar) ??
+      null
+    : null;
+  const muestrasVisiblesEnEspera = eventoOcultar
+    ? traza.filter((s) => s.hidden === false && s.t > eventoOcultar.t && s.t < tReactivar)
+    : [];
+  const eventoMostrar = eventoOcultar
+    ? visibilidad.find((v) => v.hidden === false && v.t >= tReactivar) ?? null
+    : null;
+
+  const primerVisibleEnEspera = [primeraVueltaAnticipada, muestrasVisiblesEnEspera[0]]
+    .filter(Boolean)
+    .sort((a, b) => a.t - b.t)[0] ?? null;
+
+  const tFinContinuo = primerVisibleEnEspera
+    ? primerVisibleEnEspera.t
+    : eventoMostrar
+      ? eventoMostrar.t
+      : tReactivar;
+  const duracionOcultaMs = eventoOcultar ? Math.max(0, tFinContinuo - eventoOcultar.t) : 0;
+  const toleranciaMs = Math.min(2500, Math.max(500, esperaSeg * 200));
+  const duracionMinimaMs = Math.max(0, esperaSeg * 1000 - toleranciaMs);
+  const vueltaAnticipada = Boolean(primeraVueltaAnticipada);
+  const ocultaContinua =
+    Boolean(eventoOcultar) &&
+    !vueltaAnticipada &&
+    muestrasVisiblesEnEspera.length === 0 &&
+    duracionOcultaMs >= duracionMinimaMs;
+
+  const ocultaSnaps = eventoOcultar
+    ? traza.filter((s) => s.t >= eventoOcultar.t && s.t <= tReactivar && s.hidden === true)
+    : [];
   const antesDeVolver = ocultaSnaps.length > 0 ? ocultaSnaps[ocultaSnaps.length - 1] : null;
-  const rafInicio = traza.find((s) => s.t >= tOcultar)?.raf ?? null;
+  const vioHidden = Boolean(eventoOcultar) && ocultaContinua;
+  const rafInicio = traza.find((s) => s.t >= (eventoOcultar?.t ?? tOcultar))?.raf ?? null;
   const rafOcultoFin = antesDeVolver?.raf ?? null;
-  return { vioHidden, ocultaSnapsCount: ocultaSnaps.length, antesDeVolver, rafInicio, rafOcultoFin };
+
+  const consultasOcultas = eventoOcultar
+    ? consultas.filter((c) => c.hidden === true && c.t >= eventoOcultar.t && c.t < tFinContinuo)
+    : [];
+  const primeraConsultaAlReanudar = eventoOcultar
+    ? consultas.find((c) => c.t >= tReactivar && c.hidden === false) ??
+      consultas.find((c) => c.t >= tReactivar) ??
+      null
+    : null;
+
+  return {
+    vioHidden,
+    eventoOcultar,
+    eventoMostrar,
+    vueltaAnticipada,
+    muestrasVisiblesEnEsperaCount: muestrasVisiblesEnEspera.length,
+    duracionOcultaMs,
+    duracionMinimaMs,
+    ocultaContinua,
+    ocultaSnapsCount: ocultaSnaps.length,
+    antesDeVolver,
+    rafInicio,
+    rafOcultoFin,
+    consultasOcultasCount: consultasOcultas.length,
+    primeraConsultaAlReanudar,
+  };
+}
+
+function agregarMotivosVisibilidad(motivos, analisis, contexto) {
+  if (!analisis.eventoOcultar) {
+    motivos.push(`no hubo evento visibilitychange a oculta ${contexto}`);
+    return;
+  }
+  if (analisis.vueltaAnticipada || analisis.muestrasVisiblesEnEsperaCount > 0) {
+    motivos.push(`la pestaña volvió a ser visible antes de tiempo ${contexto}`);
+  }
+  if (analisis.duracionOcultaMs < analisis.duracionMinimaMs) {
+    motivos.push(
+      `la pestaña estuvo oculta ${Math.round(analisis.duracionOcultaMs)} ms ${contexto} (mínimo: ${Math.round(analisis.duracionMinimaMs)} ms)`
+    );
+  }
+}
+
+export function validarCarga(antes, final, analisis, finAlmacen, tReactivar) {
+  const antesVolver = analisis.antesDeVolver ?? final;
+  const motivos = [];
+  agregarMotivosVisibilidad(motivos, analisis, 'durante la carga');
+  if (!antes.en_carga) motivos.push('la pantalla de carga no estaba activa antes de ocultar');
+  if (antes.avisos_almacen > 0) motivos.push('la carga ya había terminado antes de ocultar');
+  if (analisis.eventoOcultar) {
+    if (!analisis.eventoOcultar.en_carga) {
+      motivos.push('la pantalla de carga terminó antes de ocultarse la pestaña');
+    }
+    if (analisis.eventoOcultar.avisos_almacen > 0) {
+      motivos.push('la carga ya había terminado al ocultarse la pestaña');
+    }
+  }
+  if (final.avisos_almacen !== 1) {
+    motivos.push(`el aviso del almacén salió ${final.avisos_almacen} veces (esperado: 1)`);
+  }
+  if (final.barra_retrocedio) motivos.push('la barra de carga retrocedió');
+
+  const lecturaAntesMotor = antes.consulta_motor?.progreso ?? null;
+  const primeraConsulta = analisis.primeraConsultaAlReanudar ?? null;
+  const lecturaAlReanudar = primeraConsulta?.progreso ?? null;
+  const progresoOcultoObservable = analisis.consultasOcultasCount > 0;
+  const lecturaAvanzoAlReanudar =
+    typeof lecturaAntesMotor === 'number' && typeof lecturaAlReanudar === 'number'
+      ? lecturaAlReanudar > lecturaAntesMotor
+      : null;
+
+  return {
+    valida: motivos.length === 0,
+    motivos_invalidez: motivos,
+    oculta_confirmada: analisis.ocultaContinua,
+    duracion_oculta_ms: Math.round(analisis.duracionOcultaMs),
+    duracion_minima_ms: Math.round(analisis.duracionMinimaMs),
+    vuelta_anticipada: analisis.vueltaAnticipada,
+    muestras_ocultas: analisis.ocultaSnapsCount,
+    raf_al_ocultar: analisis.rafInicio,
+    raf_ultimo_oculto: analisis.rafOcultoFin,
+    antes_de_ocultar: antes,
+    antes_de_volver: antesVolver,
+    consultas_motor_ocultas: analisis.consultasOcultasCount,
+    progreso_oculto_observable: progresoOcultoObservable,
+    primera_consulta_al_reanudar: primeraConsulta,
+    lectura_motor_antes: lecturaAntesMotor,
+    lectura_motor_al_reanudar: lecturaAlReanudar,
+    lectura_avanzo_al_reanudar: lecturaAvanzoAlReanudar,
+    lectura_publicada_antes: antes.lectura ?? null,
+    lectura_publicada_antes_volver: antesVolver.lectura ?? null,
+    barra_avanzo_oculta:
+      typeof antes.barra === 'number' && typeof antesVolver.barra === 'number'
+        ? antesVolver.barra > antes.barra
+        : null,
+    cola_bajo_oculta:
+      typeof antes.cola === 'number' && typeof antesVolver.cola === 'number'
+        ? antesVolver.cola < antes.cola
+        : null,
+    termino_oculta: antesVolver.avisos_almacen > 0 && antesVolver.hidden === true,
+    barra_retrocedio: final.barra_retrocedio,
+    tardo_tras_volver_ms: Math.max(0, finAlmacen - tReactivar),
+    avisos_almacen: final.avisos_almacen,
+  };
+}
+
+export function validarEntreNoches(antes, final, analisis, fin, tReactivar) {
+  const antesVolver = analisis.antesDeVolver ?? final;
+  const motivos = [];
+  agregarMotivosVisibilidad(motivos, analisis, 'durante la carga entre noches');
+  if (antes.estado_noche?.carga_entre_noches !== true) {
+    motivos.push('la carga entre noches no estaba activa antes de ocultar');
+  }
+  if (analisis.eventoOcultar && analisis.eventoOcultar.estado_noche?.carga_entre_noches !== true) {
+    motivos.push('la carga entre noches no seguía activa al ocultarse la pestaña');
+  }
+  if (antes.avisos_almacen !== 1) {
+    motivos.push(
+      `antes de ocultar entre noches el aviso del almacén salió ${antes.avisos_almacen} veces (esperado: 1)`
+    );
+  }
+  if (final.avisos_almacen !== 1) {
+    motivos.push(
+      `el aviso del almacén entre noches salió ${final.avisos_almacen} veces (esperado: 1)`
+    );
+  }
+  if (final.barra_retrocedio) motivos.push('la barra entre noches retrocedió');
+  return {
+    valida: motivos.length === 0,
+    motivos_invalidez: motivos,
+    oculta_confirmada: analisis.ocultaContinua,
+    duracion_oculta_ms: Math.round(analisis.duracionOcultaMs),
+    duracion_minima_ms: Math.round(analisis.duracionMinimaMs),
+    vuelta_anticipada: analisis.vueltaAnticipada,
+    muestras_ocultas: analisis.ocultaSnapsCount,
+    raf_al_ocultar: analisis.rafInicio,
+    raf_ultimo_oculto: analisis.rafOcultoFin,
+    antes_de_ocultar: antes,
+    antes_de_volver: antesVolver,
+    barra_avanzo_oculta:
+      typeof antes.barra === 'number' && typeof antesVolver.barra === 'number'
+        ? antesVolver.barra > antes.barra
+        : null,
+    cola_bajo_oculta:
+      typeof antes.cola === 'number' && typeof antesVolver.cola === 'number'
+        ? antesVolver.cola < antes.cola
+        : null,
+    barra_retrocedio: final.barra_retrocedio,
+    tardo_tras_volver_ms: Math.max(0, fin - tReactivar),
+    avisos_almacen: final.avisos_almacen,
+  };
+}
+
+export function validarNoche(antes, despues, analisis, { conPedido = false } = {}) {
+  const antesVolver = analisis.antesDeVolver ?? null;
+  const estAntes = antes.estado_noche;
+  const estDespues = despues.estado_noche;
+  const motivos = [];
+  agregarMotivosVisibilidad(motivos, analisis, 'durante la noche');
+  if (!estAntes || !estAntes.en_curso) {
+    motivos.push('el turno no estaba corriendo antes de ocultar');
+  }
+  if (analisis.eventoOcultar && analisis.eventoOcultar.estado_noche?.en_curso !== true) {
+    motivos.push('el turno no seguía en curso al ocultarse la pestaña');
+  }
+  if (conPedido && estAntes?.pedido_con_wifi !== true) {
+    motivos.push('el pedido con wifi no se confirmó antes de ocultar');
+  }
+
+  const transcurridoRealS =
+    typeof antes.t === 'number' && typeof despues.t === 'number' ? (despues.t - antes.t) / 1000 : null;
+  const ritmo = typeof estAntes?.ritmo === 'number' && estAntes.ritmo > 0 ? estAntes.ritmo : null;
+  const descontadoJuegoS = estAntes && estDespues ? estAntes.restante - estDespues.restante : null;
+  const esperadoJuegoS =
+    transcurridoRealS !== null && ritmo !== null ? transcurridoRealS * ritmo : null;
+  const toleranciaRealS =
+    transcurridoRealS !== null ? Math.max(3, Math.min(8, transcurridoRealS * 0.1)) : null;
+  const toleranciaJuegoS =
+    toleranciaRealS !== null && ritmo !== null ? toleranciaRealS * ritmo : null;
+
+  if (ritmo === null) {
+    motivos.push('no se pudo leer el ritmo del turno desde __estadoNoche');
+  } else if (estAntes && estDespues && esperadoJuegoS !== null && toleranciaJuegoS !== null) {
+    const esperabaCerrar = esperadoJuegoS >= estAntes.restante - toleranciaJuegoS;
+    if (esperabaCerrar) {
+      if (estDespues.corriendo && descontadoJuegoS < esperadoJuegoS - toleranciaJuegoS) {
+        motivos.push(
+          `el reloj descontó ${descontadoJuegoS} s de juego (esperado al cierre: >= ${Math.round(estAntes.restante - toleranciaJuegoS)} s)`
+        );
+      }
+    } else if (!estDespues.corriendo) {
+      motivos.push('el turno cerró antes de lo esperado');
+    } else if (Math.abs(descontadoJuegoS - esperadoJuegoS) > toleranciaJuegoS) {
+      motivos.push(
+        `el reloj descontó ${descontadoJuegoS} s de juego (esperado: ${Math.round(esperadoJuegoS)} ± ${Math.round(toleranciaJuegoS)} s)`
+      );
+    }
+  }
+
+  const respuestasLlegaron =
+    estAntes && estDespues ? estDespues.respuestas - estAntes.respuestas : null;
+  if (conPedido && transcurridoRealS !== null && transcurridoRealS >= 4 && respuestasLlegaron !== 2) {
+    motivos.push(`llegaron ${respuestasLlegaron} respuestas del proveedor (esperado: 2)`);
+  }
+
+  return {
+    valida: motivos.length === 0,
+    motivos_invalidez: motivos,
+    oculta_confirmada: analisis.ocultaContinua,
+    duracion_oculta_ms: Math.round(analisis.duracionOcultaMs),
+    duracion_minima_ms: Math.round(analisis.duracionMinimaMs),
+    vuelta_anticipada: analisis.vueltaAnticipada,
+    muestras_ocultas: analisis.ocultaSnapsCount,
+    pedido_intentado: Boolean(antes.pedido_intentado),
+    pedido_confirmado_con_wifi: estAntes?.pedido_con_wifi === true,
+    raf_al_ocultar: analisis.rafInicio,
+    raf_ultimo_oculto: analisis.rafOcultoFin,
+    antes_de_ocultar: antes,
+    antes_de_volver: antesVolver,
+    despues_de_volver: despues,
+    transcurrido_real_s:
+      transcurridoRealS !== null ? Number(transcurridoRealS.toFixed(2)) : null,
+    ritmo_turno: ritmo,
+    reloj_esperado_s: esperadoJuegoS !== null ? Math.round(esperadoJuegoS) : null,
+    tolerancia_s: toleranciaJuegoS !== null ? Math.round(toleranciaJuegoS) : null,
+    reloj_avanzo_s: descontadoJuegoS,
+    hora_cambio: estAntes && estDespues ? estAntes.hora !== estDespues.hora : null,
+    respuestas_antes: estAntes?.respuestas ?? null,
+    respuestas_despues: estDespues?.respuestas ?? null,
+    respuestas_llegaron: respuestasLlegaron,
+    avisos_almacen: despues.avisos_almacen,
+  };
+}
+
+async function leerSonda(pagina) {
+  return pagina.evaluate(() => {
+    if (typeof window.__sondaLeer === 'function') return window.__sondaLeer();
+    try {
+      return JSON.parse(localStorage.getItem('__nosefia_sonda') || '{}');
+    } catch {
+      return {};
+    }
+  });
 }
 
 async function correrEtapaChromium(etapa, url, esperaSeg, preparar, verificarDespues) {
@@ -407,13 +762,7 @@ async function correrEtapaChromium(etapa, url, esperaSeg, preparar, verificarDes
     const p1b = b2.contexts()[0].pages().find((p) => p.url().startsWith(urlBase));
     if (!p1b) throw new Error(`No se pudo reconectar a la pestaña del juego (${etapa})`);
     const despues = await verificarDespues(p1b, tOcultar, tReactivar, antesDeOcultar);
-    const guardado = await p1b.evaluate(() => {
-      try {
-        return JSON.parse(localStorage.getItem('__nosefia_sonda') || '{}');
-      } catch {
-        return {};
-      }
-    });
+    const guardado = await leerSonda(p1b);
     erroresEtapa = (guardado.errores ?? []).map((e) => ({ etapa, ...e }));
     await b2.close();
     return { version, resultado: despues, errores: erroresEtapa };
@@ -462,41 +811,9 @@ async function correrChromiumCompleto() {
         const finAlmacen = await p1.evaluate(() => window.__sondaEstado.almacen_ts[0] ?? Date.now());
         await esperar(600);
         const final = await p1.evaluate(() => window.__sondaGuardar('final'));
-        const guardado = await p1.evaluate(() => JSON.parse(localStorage.getItem('__nosefia_sonda') || '{}'));
-        const analisis = analizarTraza(guardado.traza ?? [], tOcultar, tReactivar);
-        const antesVolver = analisis.antesDeVolver ?? final;
-        const motivos = [];
-        if (!analisis.vioHidden) motivos.push('la página no quedó oculta (document.hidden !== true)');
-        if (!antes.en_carga) motivos.push('la pantalla de carga no estaba activa antes de ocultar');
-        if (antes.avisos_almacen > 0) motivos.push('la carga ya había terminado antes de ocultar');
-        if (final.avisos_almacen !== 1) motivos.push(`el aviso del almacén salió ${final.avisos_almacen} veces (esperado: 1)`);
-        if (final.barra_retrocedio) motivos.push('la barra de carga retrocedió');
-        return {
-          valida: motivos.length === 0,
-          motivos_invalidez: motivos,
-          oculta_confirmada: analisis.vioHidden,
-          muestras_ocultas: analisis.ocultaSnapsCount,
-          raf_al_ocultar: analisis.rafInicio,
-          raf_ultimo_oculto: analisis.rafOcultoFin,
-          antes_de_ocultar: antes,
-          antes_de_volver: antesVolver,
-          lectura_avanzo_oculta:
-            typeof antes.lectura === 'number' && typeof antesVolver.lectura === 'number'
-              ? antesVolver.lectura > antes.lectura
-              : null,
-          barra_avanzo_oculta:
-            typeof antes.barra === 'number' && typeof antesVolver.barra === 'number'
-              ? antesVolver.barra > antes.barra
-              : null,
-          cola_bajo_oculta:
-            typeof antes.cola === 'number' && typeof antesVolver.cola === 'number'
-              ? antesVolver.cola < antes.cola
-              : null,
-          termino_oculta: antesVolver.avisos_almacen > 0 && antesVolver.hidden === true,
-          barra_retrocedio: final.barra_retrocedio,
-          tardo_tras_volver_ms: Math.max(0, finAlmacen - tReactivar),
-          avisos_almacen: final.avisos_almacen,
-        };
+        const datosSonda = await leerSonda(p1);
+        const analisis = analizarTraza(datosSonda, tOcultar, tReactivar, esperaCargaSeg);
+        return validarCarga(antes, final, analisis, finAlmacen, tReactivar);
       }
     );
     version = version ?? r.version;
@@ -534,36 +851,9 @@ async function correrChromiumCompleto() {
         const fin = Date.now();
         await esperar(400);
         const final = await p1.evaluate(() => window.__sondaGuardar('final'));
-        const guardado = await p1.evaluate(() => JSON.parse(localStorage.getItem('__nosefia_sonda') || '{}'));
-        const analisis = analizarTraza(guardado.traza ?? [], tOcultar, tReactivar);
-        const antesVolver = analisis.antesDeVolver ?? final;
-        const motivos = [];
-        if (!analisis.vioHidden) motivos.push('la página no quedó oculta durante la carga entre noches');
-        if (antes.estado_noche?.carga_entre_noches !== true) {
-          motivos.push('la carga entre noches no estaba activa antes de ocultar');
-        }
-        if (final.barra_retrocedio) motivos.push('la barra entre noches retrocedió');
-        return {
-          valida: motivos.length === 0,
-          motivos_invalidez: motivos,
-          oculta_confirmada: analisis.vioHidden,
-          muestras_ocultas: analisis.ocultaSnapsCount,
-          raf_al_ocultar: analisis.rafInicio,
-          raf_ultimo_oculto: analisis.rafOcultoFin,
-          antes_de_ocultar: antes,
-          antes_de_volver: antesVolver,
-          barra_avanzo_oculta:
-            typeof antes.barra === 'number' && typeof antesVolver.barra === 'number'
-              ? antesVolver.barra > antes.barra
-              : null,
-          cola_bajo_oculta:
-            typeof antes.cola === 'number' && typeof antesVolver.cola === 'number'
-              ? antesVolver.cola < antes.cola
-              : null,
-          barra_retrocedio: final.barra_retrocedio,
-          tardo_tras_volver_ms: Math.max(0, fin - tReactivar),
-          avisos_almacen: final.avisos_almacen,
-        };
+        const datosSonda = await leerSonda(p1);
+        const analisis = analizarTraza(datosSonda, tOcultar, tReactivar, esperaEntreNochesSeg);
+        return validarEntreNoches(antes, final, analisis, fin, tReactivar);
       }
     );
     version = version ?? r.version;
@@ -572,6 +862,7 @@ async function correrChromiumCompleto() {
   }
 
   if ((!solo || solo === 'noche') && esperaNocheSeg > 0) {
+    const conPedido = !sinPedido && !esMovil;
     const r = await correrEtapaChromium(
       'noche',
       construirUrl({ jornada: 6 }),
@@ -597,37 +888,9 @@ async function correrChromiumCompleto() {
       async (p1, tOcultar, tReactivar, antes) => {
         await esperar(2500);
         const despues = await p1.evaluate(() => window.__sondaGuardar('despues_de_volver'));
-        const guardado = await p1.evaluate(() => JSON.parse(localStorage.getItem('__nosefia_sonda') || '{}'));
-        const analisis = analizarTraza(guardado.traza ?? [], tOcultar, tReactivar);
-        const antesVolver = analisis.antesDeVolver ?? null;
-        const estAntes = antes.estado_noche;
-        const estDespues = despues.estado_noche;
-        const motivos = [];
-        if (!analisis.vioHidden) motivos.push('la página no quedó oculta durante la noche');
-        if (!estAntes || !estAntes.en_curso) motivos.push('el turno no estaba corriendo antes de ocultar');
-        if (estAntes && estDespues && estDespues.restante >= estAntes.restante && estDespues.corriendo) {
-          motivos.push('el reloj no avanzó tras volver');
-        }
-        return {
-          valida: motivos.length === 0,
-          motivos_invalidez: motivos,
-          oculta_confirmada: analisis.vioHidden,
-          muestras_ocultas: analisis.ocultaSnapsCount,
-          pedido_intentado: Boolean(antes.pedido_intentado),
-          raf_al_ocultar: analisis.rafInicio,
-          raf_ultimo_oculto: analisis.rafOcultoFin,
-          antes_de_ocultar: antes,
-          antes_de_volver: antesVolver,
-          despues_de_volver: despues,
-          reloj_avanzo_s:
-            estAntes && estDespues ? estAntes.restante - estDespues.restante : null,
-          hora_cambio: estAntes && estDespues ? estAntes.hora !== estDespues.hora : null,
-          respuestas_antes: estAntes?.respuestas ?? null,
-          respuestas_despues: estDespues?.respuestas ?? null,
-          respuestas_llegaron:
-            estAntes && estDespues ? estDespues.respuestas - estAntes.respuestas : null,
-          avisos_almacen: despues.avisos_almacen,
-        };
+        const datosSonda = await leerSonda(p1);
+        const analisis = analizarTraza(datosSonda, tOcultar, tReactivar, esperaNocheSeg);
+        return validarNoche(antes, despues, analisis, { conPedido });
       }
     );
     version = version ?? r.version;
@@ -674,47 +937,25 @@ async function correrConPlaywrightDirecto() {
     );
     await esperar(400);
     const antes = await p.evaluate(() => window.__sondaReiniciar('antes_de_ocultar'));
+    const tOcultar = Date.now();
     const otra = await ctx.newPage();
     await otra.goto('about:blank');
     await otra.bringToFront();
-    await esperar(500);
-    const oculta = await p.evaluate(() => document.hidden);
     await esperar(esperaCargaSeg * 1000);
-    const antesVolver = await p.evaluate(() => window.__sondaSnapshot('antes_de_volver'));
+    const tReactivar = Date.now();
     await p.bringToFront();
-    const tVolvio = Date.now();
     await esperarCondicion(p, 'window.__sondaEstado && window.__sondaEstado.almacen >= 1', 'el aviso del almacén');
-    const tFin = Date.now();
+    const finAlmacen = await p.evaluate(() => window.__sondaEstado.almacen_ts[0] ?? Date.now());
+    await esperar(600);
+    const final = await p.evaluate(() => window.__sondaGuardar('final'));
+    const datosSonda = await leerSonda(p);
     await otra.close();
-    const motivos = [];
-    if (!oculta) motivos.push('la página no quedó oculta (document.hidden !== true)');
-    if (!antes.en_carga) motivos.push('la pantalla de carga no estaba activa antes de ocultar');
-    if (antes.avisos_almacen > 0) motivos.push('la carga ya había terminado antes de ocultar');
-    if (antesVolver.avisos_almacen > 1) motivos.push(`avisos duplicados (${antesVolver.avisos_almacen})`);
+    const analisis = analizarTraza(datosSonda, tOcultar, tReactivar, esperaCargaSeg);
+    const carga = validarCarga(antes, final, analisis, finAlmacen, tReactivar);
     await ctx.close();
     return {
       version,
-      carga: {
-        valida: motivos.length === 0,
-        motivos_invalidez: motivos,
-        oculta_confirmada: oculta,
-        antes_de_ocultar: antes,
-        antes_de_volver: antesVolver,
-        lectura_avanzo_oculta:
-          typeof antes.lectura === 'number' && typeof antesVolver.lectura === 'number'
-            ? antesVolver.lectura > antes.lectura
-            : null,
-        barra_avanzo_oculta:
-          typeof antes.barra === 'number' && typeof antesVolver.barra === 'number'
-            ? antesVolver.barra > antes.barra
-            : null,
-        cola_bajo_oculta:
-          typeof antes.cola === 'number' && typeof antesVolver.cola === 'number'
-            ? antesVolver.cola < antes.cola
-            : null,
-        tardo_tras_volver_ms: tFin - tVolvio,
-        avisos_almacen: antesVolver.avisos_almacen,
-      },
+      carga,
       carga_entre_noches: null,
       noche: null,
       errores,
@@ -724,38 +965,40 @@ async function correrConPlaywrightDirecto() {
   }
 }
 
-const datos =
-  nombreNavegador === 'chromium'
-    ? await correrChromiumCompleto()
-    : await correrConPlaywrightDirecto();
+if (esEjecucionDirecta) {
+  const datos =
+    nombreNavegador === 'chromium'
+      ? await correrChromiumCompleto()
+      : await correrConPlaywrightDirecto();
 
-const resultado = {
-  url: urlBase,
-  fecha: new Date().toISOString(),
-  navegador: nombreNavegador,
-  canal: canal ?? null,
-  movil: esMovil,
-  version: datos.version,
-  args_excluidos: nombreNavegador === 'chromium' ? ARGS_EXCLUIDOS_SEGUNDO_PLANO : [],
-  espera_carga_s: esperaCargaSeg,
-  espera_entre_noches_s: esperaEntreNochesSeg,
-  espera_noche_s: esperaNocheSeg,
-  carga: datos.carga,
-  carga_entre_noches: datos.carga_entre_noches,
-  noche: datos.noche,
-  errores: datos.errores,
-};
+  const resultado = {
+    url: urlBase,
+    fecha: new Date().toISOString(),
+    navegador: nombreNavegador,
+    canal: canal ?? null,
+    movil: esMovil,
+    version: datos.version,
+    args_excluidos: nombreNavegador === 'chromium' ? ARGS_EXCLUIDOS_SEGUNDO_PLANO : [],
+    espera_carga_s: esperaCargaSeg,
+    espera_entre_noches_s: esperaEntreNochesSeg,
+    espera_noche_s: esperaNocheSeg,
+    carga: datos.carga,
+    carga_entre_noches: datos.carga_entre_noches,
+    noche: datos.noche,
+    errores: datos.errores,
+  };
 
-console.log(JSON.stringify(resultado, null, 2));
-if (salida) {
-  writeFileSync(salida, JSON.stringify(resultado, null, 2));
-  console.log(`guardado en ${salida}`);
-}
+  console.log(JSON.stringify(resultado, null, 2));
+  if (salida) {
+    writeFileSync(salida, JSON.stringify(resultado, null, 2));
+    console.log(`guardado en ${salida}`);
+  }
 
-const invalida =
-  (resultado.carga && !resultado.carga.valida) ||
-  (resultado.carga_entre_noches && !resultado.carga_entre_noches.valida) ||
-  (resultado.noche && !resultado.noche.valida);
-if (invalida) {
-  process.exitCode = 1;
+  const invalida =
+    (resultado.carga && !resultado.carga.valida) ||
+    (resultado.carga_entre_noches && !resultado.carga_entre_noches.valida) ||
+    (resultado.noche && !resultado.noche.valida);
+  if (invalida) {
+    process.exitCode = 1;
+  }
 }
