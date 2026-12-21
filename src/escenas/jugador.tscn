@@ -45,6 +45,7 @@ physics_interpolation_mode = 2
 
 [node name="Camara" type="Camera3D" parent="Giro"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
+cull_mask = 786431
 script = ExtResource("7_camara")
 
 [node name="CampoDeInteraccion" type="Area3D" parent="Giro/Camara"]
@@ -112,3 +113,27 @@ punto_de_producto = NodePath("../Giro/Camara/PuntoDeProducto")
 script = ExtResource("3_examen")
 agarre = NodePath("../Agarre")
 punto_de_examen = NodePath("../Giro/Camara/PuntoDeExamen")
+
+[node name="CapaDeExamen" type="CanvasLayer" parent="."]
+layer = -1
+
+[node name="ContenedorDeExamen" type="SubViewportContainer" parent="CapaDeExamen"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+stretch = true
+
+[node name="VistaDeExamen" type="SubViewport" parent="CapaDeExamen/ContenedorDeExamen"]
+transparent_bg = true
+own_world_3d = false
+handle_input_locally = false
+msaa_3d = 1
+render_target_update_mode = 0
+
+[node name="CamaraDeExamen" type="Camera3D" parent="CapaDeExamen/ContenedorDeExamen/VistaDeExamen"]
+physics_interpolation_mode = 2
+cull_mask = 262144

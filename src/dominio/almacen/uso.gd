@@ -2,7 +2,7 @@
 class_name Uso
 extends RefCounted
 
-enum Efecto { NINGUNO, LIMPIAR, LLENAR, TENIR, MOJAR, VACIAR, ENJUAGAR, HUMEDECER }
+enum Efecto { NINGUNO, LIMPIAR, LLENAR, TENIR, MOJAR, VACIAR, ENJUAGAR, HUMEDECER, GUARDAR }
 
 const MANCHA: StringName = &"mancha"
 const PISO: StringName = &"piso"
@@ -28,6 +28,13 @@ static func para_el_almacen(jornada: int = ReglasDeLaPartida.PRIMERA_JORNADA) ->
 	uso.registrar(mopa, ReglasDeLaLimpieza.ID_DEL_INODORO, Efecto.ENJUAGAR)
 	uso.registrar(mopa, PISO, Efecto.HUMEDECER)
 	return uso
+
+
+## Sobre el balde vacío la mopa se mete adentro; con agua se moja.
+static func resolver_con_balde(efecto: Efecto, balde_con_agua: bool) -> Efecto:
+	if efecto == Efecto.MOJAR and not balde_con_agua:
+		return Efecto.GUARDAR
+	return efecto
 
 
 func registrar(herramienta: StringName, objetivo: StringName, efecto: Efecto) -> bool:

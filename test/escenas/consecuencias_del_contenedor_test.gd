@@ -125,6 +125,11 @@ func test_utiles_rechazados_sin_motivo_y_vuelven_al_cuartito() -> void:  # AC-CL
 	evento.button_index = MOUSE_BUTTON_LEFT
 	evento.pressed = true
 	var piso: PisoDelLocal = _almacen.get("_limpiador").piso()
+	var balde: ObjetoAgarrable = _almacen.get_node("Objetos/Balde")
+	var mopa: ObjetoAgarrable = _almacen.get_node("Objetos/Mopa")
+	balde.call("sacar_util")
+	mopa.volver_a_su_lugar()
+	piso.sacar_mopa()
 	piso.balde().llenar()
 	piso.balde().tenir(ReglasDeLaLimpieza.Agua.AZUL)
 	piso.mopa().mojar_en(piso.balde())

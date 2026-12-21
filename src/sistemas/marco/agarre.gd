@@ -82,6 +82,8 @@ func pedir_agarrar(datos: ObjetoDelAlmacen, nodo: Node3D, del_tacho: bool = fals
 		nodo.collision_mask = 0
 	_olvidar_contactos(nodo)
 	_colgar(nodo, _punto_de_carga())
+	if nodo.has_method("ocultar_colision_del_contenido"):
+		nodo.call("ocultar_colision_del_contenido")
 	objeto_agarrado.emit(nodo)
 	objeto_alzado.emit(nodo, del_tacho)
 	return true
@@ -112,6 +114,8 @@ func soltar(al_frente: bool) -> Node3D:
 		nodo.collision_layer = _capa_original
 		nodo.collision_mask = _mascara_original
 	objeto_soltado.emit(nodo)
+	if nodo != null and nodo.has_method("restaurar_colision_del_contenido"):
+		nodo.call("restaurar_colision_del_contenido")
 	return nodo
 
 

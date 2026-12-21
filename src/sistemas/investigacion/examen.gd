@@ -18,6 +18,10 @@ signal objeto_revelado(datos: ObjetoDelAlmacen, es_nuevo: bool)
 ## La E con las manos vacías sobre algo con texto: el subtítulo de lo que se mira, sin examen.
 signal pensamiento_pedido(texto: String)
 
+## Capa visual exclusiva de lo examinado (capa 19). La cámara principal la excluye y la cámara
+## del examen dibuja únicamente esta capa por encima del mundo.
+const CAPA_VISUAL := 1 << 18
+
 ## `Agarre` es de la misma capa, y entra por `@export` en vez de buscarse con `get_node()` hacia
 ## arriba: una escena que se reacomoda rompería la ruta sin que nada avise hasta correrla.
 @export var agarre: Agarre
@@ -30,6 +34,7 @@ var sensibilidad: float = ReglasDelJugador.SENSIBILIDAD_DEL_MOUSE
 var _hallazgos := Hallazgos.new()
 var _examinando: Node3D = null
 var _escala_de_mundo := Vector3.ONE
+var _capas_originales: Dictionary = {}
 
 
 func hallazgos() -> Hallazgos:
@@ -75,6 +80,7 @@ func iniciar(enfocado: ObjetoDelAlmacen = null, texto_del_enfocado: String = "")
 	_examinando = nodo
 	_escala_de_mundo = nodo.scale
 	nodo.scale = _escala_de_mundo * datos.escala_de_examen
+	_mover_a_capa_de_examen(nodo)
 	examen_iniciado.emit(nodo)
 	objeto_revelado.emit(datos, _hallazgos.registrar(datos))
 	return true
@@ -85,6 +91,7 @@ func iniciar(enfocado: ObjetoDelAlmacen = null, texto_del_enfocado: String = "")
 func terminar() -> void:
 	if _examinando == null:
 		return
+	_restaurar_capas_originales()
 	_examinando.scale = _escala_de_mundo
 	_examinando = null
 	if agarre != null:
@@ -172,3 +179,35 @@ static func _radio(nodo: Node3D) -> float:
 		for indice in 8:
 			radio = maxf(radio, (hasta_el_nodo * limites.get_endpoint(indice)).length())
 	return radio
+
+
+func _mover_a_capa_de_examen(nodo: Node3D) -> void:
+	_capas_originales.clear()
+	for visual: VisualInstance3D in _visuales_propios(nodo):
+		_capas_originales[visual] = visual.layers
+		visual.layers = CAPA_VISUAL
+
+
+func _restaurar_capas_originales() -> void:
+	for visual: Variant in _capas_originales:
+		if is_instance_valid(visual):
+			(visual as VisualInstance3D).layers = _capas_originales[visual]
+	_capas_originales.clear()
+
+
+static func _visuales_propios(nodo: Node3D) -> Array[VisualInstance3D]:
+	var propios: Array[VisualInstance3D] = []
+	if nodo is VisualInstance3D:
+		propios.append(nodo as VisualInstance3D)
+	for visual: VisualInstance3D in nodo.find_children("*", "VisualInstance3D", true, false):
+		var actual: Node = visual
+		var pertenece := true
+		while actual != nodo and actual is Node3D:
+			# Las gotas tienen coordenadas mundiales y no deben viajar a la capa de examen.
+			if (actual as Node3D).top_level:
+				pertenece = false
+				break
+			actual = actual.get_parent()
+		if pertenece:
+			propios.append(visual)
+	return propios

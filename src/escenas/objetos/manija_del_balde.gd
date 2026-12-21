@@ -79,10 +79,14 @@ func _process(delta: float) -> void:
 	if suspendido != _suspendido:
 		_suspendido = suspendido
 		_desde = _angulo
-		if not suspendido and is_instance_valid(observador):
-			var lado := to_local(observador.global_position).z
-			if absf(lado) > 0.001:
-				_reposo = -signf(lado) * REPOSO
+		if not suspendido:
+			var lado_contenido := _lado_del_contenido()
+			if lado_contenido != 0.0:
+				_reposo = -lado_contenido * REPOSO
+			elif is_instance_valid(observador):
+				var lado := to_local(observador.global_position).z
+				if absf(lado) > 0.001:
+					_reposo = -signf(lado) * REPOSO
 		_hasta = 0.0 if suspendido else _reposo
 		_tiempo = 0.0
 	# Conserva el ángulo al interrumpir el gesto; caminar no vuelve a elegir el lado de caída.
@@ -95,6 +99,12 @@ func _process(delta: float) -> void:
 func _pintar() -> void:
 	for pintura: ShaderMaterial in _pinturas + _contornos:
 		pintura.set_shader_parameter("angulo", _angulo)
+
+
+func _lado_del_contenido() -> float:
+	if _balde != null and _balde.has_method("lado_del_contenido"):
+		return float(_balde.call("lado_del_contenido"))
+	return 0.0
 
 
 func mostrar_contorno(material: ShaderMaterial) -> void:

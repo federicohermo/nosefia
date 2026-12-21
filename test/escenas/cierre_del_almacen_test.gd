@@ -80,6 +80,7 @@ func test_cajas_utiles_y_bolsas_siguen_su_habitacion_y_los_pasos() -> void:  # A
 	var caja: Node3D = _almacen.get("_cajas_de_productos")[0]
 	var util: Node3D = _almacen.get("_utiles_de_limpieza")[0]
 	var bolsa := BolsaEnLaMano.preparar(_almacen)
+	_almacen.get_node("Objetos/Balde").call("sacar_util")
 	for partes: Array[AABB] in [lector.local, lector.deposito, lector.bano, lector.cuartito]:
 		caja.global_position = _centro(partes)
 		util.global_position = _centro(lector.cuartito)
@@ -163,6 +164,7 @@ func test_el_util_en_la_mano_o_en_examen_cuenta_guardado_donde_este() -> void:  
 		if AnomaliasDeLaJornada.util_disponible(candidato.datos.id, _jornada()):
 			util = candidato
 			break
+	_almacen.get_node("Objetos/Balde").call("sacar_util")
 	var lugares: Array[Vector3] = [
 		_centro(lector.local),
 		_centro(lector.deposito),
