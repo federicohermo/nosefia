@@ -1205,6 +1205,8 @@ func _cablear_los_gestos() -> void:
 	)
 	_limpiador.mopa_secada.connect(
 		func() -> void:
+			if _cola_de_pensamientos.is_empty():
+				_avanzar_cola_de_pensamientos()
 			var mopa_en_la_mano := _jugador.id_en_la_mano() == ReglasDeLaLimpieza.ID_DE_LA_MOPA
 			var hay_otro_texto := _hud.hay_subtitulo() or _ventanilla_abierta or _reproduciendo_cola
 			_pensar_gesto(_gestos.al_secarse_la_mopa(_partida, mopa_en_la_mano, hay_otro_texto))

@@ -243,6 +243,30 @@ func test_con_otro_subtitulo_no_reemplaza_ni_marca() -> void:  # AC-SUB-065
 	assert_bool(partida.mopa_secada()).is_false()
 
 
+func test_secado_al_terminar_cola_de_un_pensamiento_muestra_y_marca() -> void:  # AC-SUB-019
+	var almacen := await _abrir()
+	_con_comprador(almacen)
+	var hud: Hud = almacen.get("_hud")
+	var partida: Partida = almacen.get("_partida")
+	_agarrar_mopa(almacen)
+	_pulsar_ventanilla(almacen)
+	var unico := "Único en cola."
+	almacen.call("_pensar", unico)
+	_pulsar_ventanilla(almacen)
+	assert_bool(almacen.get("_reproduciendo_cola")).is_true()
+	assert_array(almacen.get("_cola_de_pensamientos")).is_empty()
+	hud.call("_process", Subtitulo.duracion(unico) + Subtitulo.DESVANECIDO)
+	assert_bool(hud.hay_subtitulo()).is_false()
+	assert_bool(almacen.get("_reproduciendo_cola")).is_true()
+	_mojar_y_secar(almacen)
+	assert_bool(hud.hay_subtitulo()).is_true()
+	assert_str(_texto_de_la_linea(hud)).is_equal(
+		SubtitulosDeLosGestos.texto(SubtitulosDeLosGestos.Id.MOPA_BERRETA)
+	)
+	assert_bool(partida.mopa_secada()).is_true()
+	assert_bool(almacen.get("_reproduciendo_cola")).is_false()
+
+
 func test_con_ventanilla_abierta_no_muestra_ni_encola() -> void:  # AC-SUB-066
 	var almacen := await _abrir()
 	_con_comprador(almacen)
