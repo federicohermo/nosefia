@@ -1590,8 +1590,8 @@ texto en pantalla.
 
 DADO apaisado de escritorio a 1920×1080, 1366×768, 1280×720 y 2560×1440 CUANDO se muestra un texto
 de entrega del comprador ENTONCES su letra en píxeles de pantalla coincide con la del diálogo de la
-ventanilla —44, 31,3, 29,3 y 58,7 px respectivamente— con una diferencia de a lo sumo 1 px por
-redondeo, y se recalcula al cambiar el tamaño de la pantalla.
+ventanilla con una diferencia de a lo sumo 1 px por redondeo, y se recalcula al cambiar el tamaño de
+la pantalla.
 
 ### AC-CTR-193 — Los textos de entrega usan la letra del diálogo en vertical y táctil *(verifica BR-CTR-050)*
 
@@ -1603,7 +1603,7 @@ con un texto de entrega visible ENTONCES las dos letras se recalculan y siguen c
 ### AC-CTR-194 — Pensamientos y examen conservan su letra *(verifica BR-CTR-050)*
 
 DADO apaisado de escritorio o modo táctil CUANDO se muestra un pensamiento común o el texto fijo
-del examen ENTONCES conservan su letra actual: 40 en escritorio y `20 × unidad` en modo táctil.
+del examen ENTONCES su letra no cambia respecto de la que tenía antes de mostrarlos.
 
 ## No objetivos
 

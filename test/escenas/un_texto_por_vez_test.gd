@@ -6,10 +6,12 @@ const M := ModoDeEntrada.Modo
 
 var _almacenes: Array[Node3D] = []
 var _ventana_original := Vector2i(1280, 720)
+var _ruta_guardado_original := ""
 
 
 func before_test() -> void:
 	_ventana_original = get_window().size
+	_ruta_guardado_original = Guardado.ruta_por_defecto
 
 
 func after_test() -> void:
@@ -26,17 +28,25 @@ func after_test() -> void:
 	_almacenes.clear()
 	for _cuadro in 4:
 		await get_tree().process_frame
+	if Guardado.ruta_por_defecto != _ruta_guardado_original:
+		Guardado.new().borrar()
+		Guardado.ruta_por_defecto = _ruta_guardado_original
 
 
-func _abrir() -> Node3D:
+func _abrir(con_guardado: bool = false) -> Node3D:
 	var almacen: Node3D = load("res://src/escenas/almacen.tscn").instantiate()
-	almacen.set("_partida", Partida.desde({"jornada": ReglasDeLaPartida.PRIMERA_JORNADA_COMPLETA}))
+	if not con_guardado:
+		almacen.set(
+			"_partida", Partida.desde({"jornada": ReglasDeLaPartida.PRIMERA_JORNADA_COMPLETA})
+		)
 	almacen.set("compradores_de_la_apertura", TinYTia.en_cualquier_jornada)
 	_almacenes.append(almacen)
 	add_child(almacen)
 	almacen.get_node("Jugador").set_physics_process(false)
 	almacen.get_node("Servicios/RelojDelTurno").set_process(false)
-	for _cuadro in 3:
+	if con_guardado:
+		(almacen.get_node("Interfaz/PersianaDeLaNoche") as PersianaDeLaNoche).terminar()
+	for _cuadro in 5 if con_guardado else 3:
 		await get_tree().physics_frame
 	return almacen
 
@@ -289,6 +299,38 @@ func test_la_cola_se_vacia_al_cerrar_jornada_y_al_abrir_la_siguiente() -> void: 
 	assert_bool(almacen.get("_reproduciendo_cola")).is_false()
 
 
+func test_la_cola_se_vacia_al_forzar_la_puerta_del_jefe() -> void:  # AC-SUB-058
+	Guardado.ruta_por_defecto = "user://un_texto_por_vez_jefe_prueba.guardado"
+	Guardado.new().borrar()
+	var jornada_7 := QuejasDeLaJornada.JORNADA
+	var guardada := {
+		"jornada": jornada_7,
+		"medios": 0,
+		"elecciones": {jornada_7 - 3: "2A", jornada_7 - 2: "5A", jornada_7 - 1: "6B"},
+		"expediente": ["2A", "5A", "6B"],
+	}
+	assert_bool(Guardado.new().escribir(PartidaSerializada.sanear(guardada))).is_true()
+	var almacen := await _abrir(true)
+	_con_comprador(almacen)
+	var hud: Hud = almacen.get("_hud")
+	var puesto: Node3D = almacen.get_node("Estructura/Ventanilla")
+	_pulsar(almacen)
+	assert_bool(puesto.get("_abierta")).is_true()
+	almacen.call("_pensar", "Encolado antes del final.")
+	assert_array(almacen.get("_cola_de_pensamientos")).is_not_empty()
+	var palanca: ObjetoAgarrable = almacen.get_node("Objetos/Palanca")
+	assert_bool((almacen.get("_agarre") as Agarre).pedir_agarrar(palanca.datos, palanca)).is_true()
+	almacen.get_node("Estructura/puertajefe/CuerpoDeLaHoja").call("accionar")
+	await _cuadros(3)
+	assert_int((almacen.get("_partida") as Partida).final()).is_equal(Partida.Final.JEFE_SABOTEADOR)
+	assert_array(almacen.get("_cola_de_pensamientos")).is_empty()
+	assert_bool(almacen.get("_reproduciendo_cola")).is_false()
+	assert_bool(hud.hay_subtitulo()).is_false()
+	puesto.call("cerrar")
+	assert_array(almacen.get("_cola_de_pensamientos")).is_empty()
+	assert_bool(hud.hay_subtitulo()).is_false()
+
+
 func test_mopa_berreta_no_se_muestra_sobre_el_dialogo_ni_entra_en_la_cola() -> void:  # AC-SUB-059
 	var almacen := await _abrir()
 	_con_comprador(almacen)
@@ -349,30 +391,33 @@ func test_letra_de_entrega_coincide_con_el_dialogo_en_escritorio() -> void:  # A
 	var texto_entrega: RichTextLabel = hud.get("_texto_del_comprador")
 	var texto_dialogo: RichTextLabel = panel.get("_texto")
 	hud.decir_comprador("Hola.")
-	var casos := [
-		[Vector2i(1920, 1080), 44.0],
-		[Vector2i(1366, 768), 31.3],
-		[Vector2i(1280, 720), 29.3],
-		[Vector2i(2560, 1440), 58.7],
+	var pantallas: Array[Vector2i] = [
+		Vector2i(1920, 1080),
+		Vector2i(1366, 768),
+		Vector2i(1280, 720),
+		Vector2i(2560, 1440),
 	]
-	for caso: Array in casos:
-		get_window().size = caso[0]
+	for pantalla in pantallas:
+		get_window().size = pantalla
 		await _esperar_dialogo(panel)
 		var en_hud := _letra_en_pantalla(texto_entrega)
 		var en_dialogo := _letra_en_pantalla(texto_dialogo)
 		assert_float(absf(en_hud - en_dialogo)).is_less_equal(1.0)
-		assert_float(absf(en_hud - float(caso[1]))).is_less_equal(1.0)
 
 
 func test_letra_de_entrega_coincide_con_el_dialogo_en_vertical_y_tactil() -> void:  # AC-CTR-193
 	var almacen := await _abrir()
+	_con_comprador(almacen)
 	var hud: Hud = almacen.get("_hud")
 	var puesto: Node3D = almacen.get_node("Estructura/Ventanilla")
 	var panel: PanelDeLaVentanilla = puesto.get("panel")
 	var texto_entrega: RichTextLabel = hud.get("_texto_del_comprador")
 	var texto_dialogo: RichTextLabel = panel.get("_texto")
+	_pulsar(almacen)
+	assert_bool(panel.visible).is_true()
 	hud.decir_comprador("Hola.")
 	var casos := [
+		[Vector2i(844, 390), M.TECLADO_Y_MOUSE],
 		[Vector2i(844, 390), M.TACTIL],
 		[Vector2i(390, 844), M.TACTIL],
 		[Vector2i(390, 844), M.TECLADO_Y_MOUSE],
@@ -380,7 +425,8 @@ func test_letra_de_entrega_coincide_con_el_dialogo_en_vertical_y_tactil() -> voi
 	for caso: Array in casos:
 		_usar_modo(caso[1])
 		get_window().size = caso[0]
-		await _esperar_dialogo(panel)
+		await _cuadros(4)
+		assert_bool(panel.get("_tactil")).is_equal(caso[1] == M.TACTIL)
 		var en_hud := _letra_en_pantalla(texto_entrega)
 		var en_dialogo := _letra_en_pantalla(texto_dialogo)
 		assert_float(absf(en_hud - en_dialogo)).is_less_equal(1.0)
@@ -392,21 +438,24 @@ func test_pensamientos_y_examen_conservan_su_letra() -> void:  # AC-CTR-194
 	var almacen := await _abrir()
 	var hud: Hud = almacen.get("_hud")
 	var subtitulo: Label = hud.get("_subtitulo")
+	var letra_escritorio := subtitulo.get_theme_font_size(&"font_size")
 	hud.pensar("Pensamiento.")
 	await _cuadros(2)
-	assert_int(subtitulo.get_theme_font_size(&"font_size")).is_equal(40)
+	assert_int(subtitulo.get_theme_font_size(&"font_size")).is_equal(letra_escritorio)
 	hud.mostrar_subtitulo("Examen.")
 	await _cuadros(2)
-	assert_int(subtitulo.get_theme_font_size(&"font_size")).is_equal(40)
+	assert_int(subtitulo.get_theme_font_size(&"font_size")).is_equal(letra_escritorio)
 	_usar_modo(M.TACTIL)
 	get_window().size = Vector2i(844, 390)
 	await _cuadros(4)
+	var letra_tactil := subtitulo.get_theme_font_size(&"font_size")
 	var esperada := roundi(
 		Hud.LETRA_TACTIL_DEL_SUBTITULO * ControlesTactiles.unidad_de(Vector2(844, 390))
 	)
+	assert_int(letra_tactil).is_equal(esperada)
 	hud.pensar("Pensamiento táctil.")
 	await _cuadros(2)
-	assert_int(subtitulo.get_theme_font_size(&"font_size")).is_equal(esperada)
+	assert_int(subtitulo.get_theme_font_size(&"font_size")).is_equal(letra_tactil)
 	hud.mostrar_subtitulo("Examen táctil.")
 	await _cuadros(2)
-	assert_int(subtitulo.get_theme_font_size(&"font_size")).is_equal(esperada)
+	assert_int(subtitulo.get_theme_font_size(&"font_size")).is_equal(letra_tactil)

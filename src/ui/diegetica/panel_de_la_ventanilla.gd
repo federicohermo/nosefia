@@ -91,7 +91,7 @@ func _ready() -> void:
 	_despachar.pressed.connect(despacho_pedido.emit)
 	_blanco.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_texto.mouse_filter = Control.MOUSE_FILTER_STOP
-	_letra_del_dialogo = _texto.get_theme_font_size(&"normal_font_size")
+	_letra_del_dialogo = Hud.LETRA_DEL_DIALOGO
 	_texto.meta_underlined = false
 	_texto.meta_clicked.connect(func(identidad: Variant) -> void: pista_pedida.emit(str(identidad)))
 	_texto.meta_hover_started.connect(func(_identidad: Variant) -> void: _sobre_un_fragmento = true)
