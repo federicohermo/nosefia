@@ -26,6 +26,8 @@ extends CanvasLayer
 ## La letra del modo táctil, en puntos del diseño de los controles.
 const LETRA_TACTIL_DEL_SUBTITULO := 20.0
 const LETRA_TACTIL_DEL_COMPRADOR := 20.0
+## La letra base del diálogo de la ventanilla en su lienzo de diseño.
+const LETRA_DEL_DIALOGO := 44
 
 @export var _subtitulo: Label
 
@@ -41,12 +43,12 @@ var foco_presente: bool = false
 var _linea := Subtitulo.new()
 
 var _es_de_un_comprador: bool = false
+var _tactil: bool = false
 
 ## Los márgenes del subtítulo y del diálogo sin controles en pantalla, como los trae la escena.
 var _margenes_del_subtitulo := Vector4.ZERO
 var _margenes_del_comprador := Vector4.ZERO
 var _anclas_del_comprador := Vector2.ZERO
-var _letra_del_comprador := 0
 
 @onready var _mira: ColorRect = $Mira
 
@@ -55,7 +57,8 @@ func _ready() -> void:
 	_margenes_del_subtitulo = _margenes_de(_subtitulo)
 	_margenes_del_comprador = _margenes_de(_comprador)
 	_anclas_del_comprador = Vector2(_comprador.anchor_left, _comprador.anchor_right)
-	_letra_del_comprador = _texto_del_comprador.get_theme_font_size(&"normal_font_size")
+	get_viewport().size_changed.connect(_ajustar_la_letra_del_comprador)
+	_ajustar_la_letra_del_comprador()
 	var mitad := IndicacionDelFoco.TAMANO_DE_MIRA / 2.0
 	_mira.offset_left = -mitad
 	_mira.offset_top = -mitad
@@ -69,6 +72,8 @@ func _ready() -> void:
 ## El pensamiento corre con el cuadro. Con la pausa abierta el árbol no procesa, y el tiempo
 ## del pensamiento queda donde estaba.
 func _process(delta: float) -> void:
+	if DetectorDeModoDeEntrada.tactil_activo() != _tactil:
+		_ajustar_la_letra_del_comprador()
 	_linea.avanzar(delta)
 	_pintar_el_subtitulo()
 	if _linea.texto().is_empty():
@@ -99,6 +104,8 @@ func pensar(texto: String) -> void:
 func decir_comprador(texto: String) -> void:
 	_linea.decir_comprador(texto)
 	_es_de_un_comprador = _es_de_un_comprador or not texto.is_empty()
+	if not texto.is_empty():
+		_ajustar_la_letra_del_comprador()
 	_pintar_el_subtitulo()
 	if not texto.is_empty():
 		set_process(true)
@@ -136,10 +143,47 @@ func mostrar_referencia(lineas: PackedStringArray) -> void:
 	_controles.text = "\n".join(lineas)
 
 
+## La escala del lienzo físico del diálogo de la ventanilla en `pantalla`.
+static func escala_del_dialogo(pantalla: Vector2) -> float:
+	if LienzoDelTelefono.con_diseno_tactil(pantalla):
+		return LienzoDelTelefono.escala_en(pantalla)
+	var segura := LienzoDeManada.area_segura(pantalla)
+	var diseno := LienzoDeManada.TAMANO_DEL_DISENO
+	return minf(segura.size.x / diseno.x, segura.size.y / diseno.y)
+
+
+## La letra del diálogo de la ventanilla en unidades de su lienzo.
+static func letra_del_dialogo(
+	pantalla: Vector2, escala: float, base: int = LETRA_DEL_DIALOGO
+) -> int:
+	if escala <= 0.0:
+		return base
+	if DetectorDeModoDeEntrada.tactil_activo() or LienzoDelTelefono.con_diseno_tactil(pantalla):
+		var en_pantalla := LETRA_TACTIL_DEL_COMPRADOR * ControlesTactiles.unidad_de(pantalla)
+		return maxi(base, ceili(en_pantalla / escala))
+	return base
+
+
+## La letra del diálogo de la ventanilla en píxeles de pantalla.
+static func letra_del_dialogo_en_pantalla(pantalla: Vector2, base: int = LETRA_DEL_DIALOGO) -> int:
+	var escala := escala_del_dialogo(pantalla)
+	if escala <= 0.0:
+		return base
+	return roundi(letra_del_dialogo(pantalla, escala, base) * escala)
+
+
+func _ajustar_la_letra_del_comprador() -> void:
+	_tactil = DetectorDeModoDeEntrada.tactil_activo()
+	var pantalla := get_viewport().get_visible_rect().size
+	_texto_del_comprador.add_theme_font_size_override(
+		&"normal_font_size", letra_del_dialogo_en_pantalla(pantalla)
+	)
+
+
 ## Modo táctil: la referencia nombra teclas y no se pinta, y el subtítulo y el diálogo van en la
 ## `zona` que dejan libre los controles de una `pantalla`. El subtítulo crece hacia arriba hasta el
-## borde de la zona. La letra se mide como los controles: `unidad` son los píxeles de un punto de
-## su diseño.
+## borde de la zona. La letra del subtítulo se mide como los controles: `unidad` son los píxeles
+## de un punto de su diseño. La del comprador sigue la del diálogo de la ventanilla.
 func dejar_libres_los_controles(zona: Rect2, pantalla: Vector2, unidad: float) -> void:
 	var izquierda := zona.position.x
 	var derecha := pantalla.x - zona.end.x
@@ -148,23 +192,21 @@ func dejar_libres_los_controles(zona: Rect2, pantalla: Vector2, unidad: float) -
 	_subtitulo.add_theme_font_size_override(
 		&"font_size", roundi(LETRA_TACTIL_DEL_SUBTITULO * unidad)
 	)
-	_texto_del_comprador.add_theme_font_size_override(
-		&"normal_font_size", roundi(LETRA_TACTIL_DEL_COMPRADOR * unidad)
-	)
 	_poner_margenes(_subtitulo, Vector4(izquierda, zona.position.y - pantalla.y, -derecha, -abajo))
 	_comprador.anchor_left = 0.0
 	_comprador.anchor_right = 1.0
 	_poner_margenes(_comprador, Vector4(izquierda, -abajo, -derecha, -abajo))
+	_ajustar_la_letra_del_comprador()
 
 
 func volver_a_lo_ancho() -> void:
 	_controles.visible = true
 	_subtitulo.remove_theme_font_size_override(&"font_size")
-	_texto_del_comprador.add_theme_font_size_override(&"normal_font_size", _letra_del_comprador)
 	_poner_margenes(_subtitulo, _margenes_del_subtitulo)
 	_comprador.anchor_left = _anclas_del_comprador.x
 	_comprador.anchor_right = _anclas_del_comprador.y
 	_poner_margenes(_comprador, _margenes_del_comprador)
+	_ajustar_la_letra_del_comprador()
 
 
 static func _margenes_de(control: Control) -> Vector4:
@@ -220,9 +262,15 @@ func pausar(en_pausa: bool) -> void:
 	visible = not en_pausa
 
 
-## Borra la línea en el acto. La llaman el fin del examen y la jornada que se abre.
+## Si la línea muestra algo ahora mismo, incluido un texto que se desvanece.
+func hay_subtitulo() -> bool:
+	return not _linea.texto().is_empty()
+
+
+## Borra la línea en el acto. La llaman el fin del examen, la ventanilla y la jornada que se abre.
 func vaciar_subtitulo() -> void:
 	_linea.soltar()
+	_es_de_un_comprador = false
 	_pintar_el_subtitulo()
 	set_process(false)
 
