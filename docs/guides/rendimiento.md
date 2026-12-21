@@ -430,3 +430,74 @@ tiempo que pasó, sobre el que pasó más el que falta. Lo que falta del destape
 Lo que falta de la cola sale del ritmo de enlace medido, y antes de medirlo, de
 `SEGUNDOS_POR_PROGRAMA`. Sin enlace en paralelo, en web reparte por la cantidad de programas que
 faltan.
+
+## Segundo plano (pestaña oculta o minimizada)
+
+Con la pestaña oculta o la ventana minimizada, los navegadores detienen `requestAnimationFrame`.
+Por eso el motor web (`emscripten_set_main_loop(..., -1, false)`) deja de pedir cuadros.
+Las esperas de juego usan reloj de pared y se ponen al día al volver.
+Eso incluye `RelojDelTurno`, el proveedor en `PedidoAlProveedor` y la reflexión de cierre.
+También cubre la espera del celular tras la persiana y el mínimo de `EsperaDeLaCarga`.
+Ninguna depende del `delta` limitado del motor.
+El calentamiento de shaders sí necesita cuadros visibles.
+En la web, la pantalla de carga avisa que retoma al volver.
+
+### Límites conocidos de los navegadores
+
+- **`requestAnimationFrame`:** se detiene con la pestaña oculta o la ventana minimizada. Pasa en
+  Chrome, Edge, Firefox y Safari.
+- **Temporizadores JS (`setTimeout` / `setInterval`):** Chrome y Edge los frenan a 1 por segundo
+  con la pestaña oculta. Tras 5 minutos oculta y 30 s en silencio, los callbacks encadenados bajan
+  a 1 por minuto. Firefox los lleva a al menos 1 s. Safari los alinea a 1 s.
+- **Suspensión / Page Lifecycle:** iOS y Android suspenden o descargan la pestaña oculta. En
+  escritorio, el navegador puede congelarla o descartarla por ahorro de memoria. En ese caso el
+  juego recarga desde el principio.
+- **Ventana visible sin foco:** si la ventana sigue a la vista, el navegador puede seguir pidiendo
+  cuadros.
+
+### Resultado por navegador
+
+Estado en este worktree: **pendiente de medición**. Playwright y `export/web` no estaban
+disponibles en el entorno donde se implementó #983. No se registran números estimados.
+
+| Navegador | Oculta 30 s durante la carga | Oculta 60 s durante la noche | Estado |
+|---|---|---|---|
+| Chrome (escritorio) | Pendiente (`[carga]`, `godot_programas_en_cola`, tiempo tras volver) | Pendiente (reloj y esperas al día, sin errores) | Pendiente |
+| Edge (escritorio) | Pendiente | Pendiente | Pendiente |
+| Firefox (escritorio) | Pendiente | Pendiente | Pendiente |
+| Safari (escritorio) | Pendiente | Pendiente | Pendiente |
+| Celular (iOS/Android) | Pendiente (no se rompe al volver) | Pendiente (no se rompe al volver) | Pendiente |
+
+### Cómo medirlo
+
+Con el export web servido localmente (`python .github/scripts/servir_export.py export/web 8060`) y
+Playwright instalado en el checkout principal:
+
+```powershell
+node .github/scripts/medir_segundo_plano.mjs http://localhost:8060 reports/segundo-plano-chrome.json
+node .github/scripts/medir_segundo_plano.mjs http://localhost:8060 reports/segundo-plano-edge.json --canal=msedge
+node .github/scripts/medir_segundo_plano.mjs http://localhost:8060 reports/segundo-plano-firefox.json --navegador=firefox
+node .github/scripts/medir_segundo_plano.mjs http://localhost:8060 reports/segundo-plano-safari.json --navegador=webkit
+```
+
+El script abre una ventana real sin los tres `--disable-*` de `medir_la_carga.mjs`.
+Abre otra pestaña con `context.newPage()` para ocultar la del juego.
+Comprueba `document.hidden` y registra `window.godot_programas_en_cola` y las líneas `[carga]`.
+También mide el tiempo restante tras volver.
+Verifica que `[carga] almacén en pantalla` aparezca una sola vez.
+
+#### Procedimiento manual
+
+Usar este procedimiento en Safari, en celulares o si la automatización no oculta la pestaña.
+
+1. Abrir el export web con la consola de desarrollo abierta.
+2. Pulsar «Nuevo juego». Al aparecer «CARGANDO», cambiar de pestaña o minimizar por 30 s.
+3. Volver y anotar el último `[carga]` y si `window.godot_programas_en_cola` bajó. Medir cuánto
+   tarda `[carga] almacén en pantalla` tras volver. Confirmar que sale una sola vez y que la barra
+   no retrocede.
+4. En una noche con pedido enviado (`?jornada=6`), ocultar la pestaña 60 segundos. Al volver,
+   comprobar que el reloj saltó. Confirmar que la respuesta del proveedor llegó sin esperar la
+   demora de nuevo.
+5. En celular, cambiar de app entre 30 y 60 s durante la carga y la noche. Al volver, confirmar
+   que retoma o recarga limpio. No debe quedar congelado ni mostrar errores.
+

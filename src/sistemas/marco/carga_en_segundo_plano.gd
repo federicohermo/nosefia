@@ -52,7 +52,8 @@ func _process(_delta: float) -> void:
 	var avance: Array = []
 	var estado := ResourceLoader.load_threaded_get_status(_ruta, avance)
 	if estado == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-		_progreso = avance[0]
+		if not avance.is_empty():
+			_registrar_progreso(float(avance[0]))
 		return
 	var escena := (
 		ResourceLoader.load_threaded_get(_ruta) as PackedScene
@@ -74,6 +75,10 @@ func _entregar_la_cargada() -> void:
 	var escena := _cargadas[_ruta]
 	_terminar()
 	lista.emit(escena)
+
+
+func _registrar_progreso(valor: float) -> void:
+	_progreso = maxf(_progreso, valor)
 
 
 func _terminar() -> void:

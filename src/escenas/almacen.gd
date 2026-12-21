@@ -161,6 +161,8 @@ var _jornada_del_celular: int = 0
 var _respondedor: RespondedorDeQuejas
 var _devolucion_en_espera: DevolucionDelJefe
 var _espera_del_celular := 0.0
+var _ahora: Callable = Time.get_ticks_usec
+var _ultimo_cuadro_usec: int = 0
 var _enlace_de_guardado: EnlaceDeGuardado
 var _salida_preparada := false
 var _salida: SalidaDelAlmacen
@@ -186,6 +188,7 @@ func _compradores_de_la_partida(jornada: int) -> Array[Comprador]:
 func _ready() -> void:
 	# Acá y no al declararla: quien arma la escena puede reemplazar la partida antes de entrar.
 	_jornada_preparada = _partida.jornada()
+	_ultimo_cuadro_usec = int(_ahora.call())
 	azar_de_la_apertura.randomize()
 	_arranque_de_prueba = ArranqueDePrueba.new()
 	add_child(_arranque_de_prueba)
@@ -801,6 +804,7 @@ func _al_cerrar_la_jornada(jornada: int, _cumplidas: int) -> void:
 func _esperar_para_subir_el_celular(devolucion: DevolucionDelJefe) -> void:
 	_devolucion_en_espera = devolucion
 	_espera_del_celular = 0.0
+	_ultimo_cuadro_usec = int(_ahora.call())
 
 
 func _seguir_sin_celular(devolucion: DevolucionDelJefe) -> void:
@@ -1248,14 +1252,21 @@ func _sonar_la_entrega(unidad: UnidadDeProducto) -> void:
 	)
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
+	var ahora: int = _ahora.call()
+	var transcurrido := maxf(0.0, (ahora - _ultimo_cuadro_usec) / 1000000.0)
+	_ultimo_cuadro_usec = ahora
 	if _pedido != null and not get_tree().paused:
-		for respuesta: Mensaje in _pedido.avanzar(delta, _reloj.hora()):
+		for respuesta: Mensaje in _pedido.avanzar(transcurrido, _reloj.hora()):
 			_celular.recibir(Conversacion.Interlocutor.PROVEEDOR, respuesta)
-	if _partida.reflexion != null and _partida.reflexion.avanzar(delta):
+	if (
+		_partida.reflexion != null
+		and not get_tree().paused
+		and _partida.reflexion.avanzar(transcurrido)
+	):
 		_terminar_la_reflexion()
 	if _devolucion_en_espera != null and not get_tree().paused:
-		_espera_del_celular += delta
+		_espera_del_celular += transcurrido
 		if DevolucionDelJefe.celular_a_la_vista(_espera_del_celular):
 			var devolucion := _devolucion_en_espera
 			_devolucion_en_espera = null
@@ -1432,6 +1443,8 @@ func _desbloquear(logro: Logros.Logro) -> void:
 func _notification(que: int) -> void:
 	if que == NOTIFICATION_APPLICATION_FOCUS_IN and _nube != null:
 		_nube.revisar_vencimiento()
+	elif que == NOTIFICATION_PAUSED or que == NOTIFICATION_UNPAUSED:
+		_ultimo_cuadro_usec = int(_ahora.call())
 
 
 func _input(evento: InputEvent) -> void:
