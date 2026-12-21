@@ -92,7 +92,7 @@ var _foco_previo: Control
 func _enter_tree() -> void:
 	DetectorDeModoDeEntrada.suscribir_carga(_al_cambiar_la_carga)
 	if _desplazador != null:
-		_sincronizar_vista_de_carga(DetectorDeModoDeEntrada.cargando())
+		_sincronizar_vista_de_carga(DetectorDeModoDeEntrada.cargando(), true)
 
 
 func _exit_tree() -> void:
@@ -145,7 +145,7 @@ func abrir() -> void:
 		_foco_previo = _primer_boton
 	visible = true
 	if cargando:
-		_sincronizar_vista_de_carga(true, not DetectorDeModoDeEntrada.hay_entrada_apoyada())
+		_sincronizar_vista_de_carga(true, true)
 	else:
 		_primer_boton.grab_focus(true)
 
@@ -297,7 +297,7 @@ func _al_cerrar_los_controles() -> void:
 	_marco.show()
 	if DetectorDeModoDeEntrada.cargando():
 		_foco_previo = _ajustar_controles
-		_sincronizar_vista_de_carga(true, not DetectorDeModoDeEntrada.hay_entrada_apoyada())
+		_sincronizar_vista_de_carga(true, true)
 		return
 	_sincronizar_vista_de_carga(false)
 	_ajustar_controles.grab_focus(true)
@@ -376,11 +376,11 @@ func _pintar() -> void:
 
 
 func _al_cambiar_la_carga(activa: bool) -> void:
-	_sincronizar_vista_de_carga(activa)
+	_sincronizar_vista_de_carga(activa, false)
 
 
 func _al_cambiar_visibilidad() -> void:
-	_sincronizar_vista_de_carga(DetectorDeModoDeEntrada.cargando())
+	_sincronizar_vista_de_carga(DetectorDeModoDeEntrada.cargando(), true)
 
 
 func _en_configuraciones() -> bool:
@@ -406,7 +406,7 @@ func _sincronizar_vista_de_carga(activa: bool, ocultar_ya: bool = false) -> void
 			_aviso_de_carga.configurar_fondo(true, _desplazador.get_global_rect())
 		if _contenido_oculto_por_carga:
 			return
-		if ocultar_ya and not DetectorDeModoDeEntrada.hay_entrada_apoyada():
+		if ocultar_ya:
 			_aplicar_ocultamiento_por_carga()
 		else:
 			_esperando_ocultar_por_carga = true

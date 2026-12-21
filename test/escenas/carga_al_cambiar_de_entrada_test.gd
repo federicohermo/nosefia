@@ -363,7 +363,6 @@ func test_en_configuraciones_el_aviso_deja_el_marco_y_oculta_el_centro() -> void
 	siguiente.pressed.emit()
 	assert_bool(aviso.visible).is_true()
 	assert_str(aviso.texto()).contains(AvisoDeCargaDeEntrada.TEXTO)
-	assert_float(fondo_aviso.color.a).is_equal(0.0)
 
 	await await_idle_frame()
 	assert_bool(desplazador.visible).is_false()
@@ -391,12 +390,10 @@ func test_en_vertical_desde_configuraciones_no_colapsa_el_marco() -> void:
 	var velo := marco.get_node("Velo") as Control
 	var desplazador := pantalla.get("_desplazador") as ScrollContainer
 	var volver := pantalla.get("_volver") as Button
-	var fondo_aviso := aviso.get("_fondo") as ColorRect
 
 	var siguiente := _boton_de_entrada(pantalla, PantallaDeConfiguraciones.TEXTO_SIGUIENTE)
 	siguiente.pressed.emit()
 	assert_bool(aviso.visible).is_true()
-	assert_float(fondo_aviso.color.a).is_equal(0.0)
 
 	await await_idle_frame()
 	assert_bool(desplazador.visible).is_false()
@@ -427,7 +424,6 @@ func test_cerrar_configuraciones_durante_la_carga_restaura_y_oscurece_el_aviso()
 	siguiente.pressed.emit()
 	await await_idle_frame()
 	assert_bool(aviso.visible).is_true()
-	assert_float(fondo_aviso.color.a).is_equal(0.0)
 	assert_bool(desplazador.visible).is_false()
 	assert_bool(volver.disabled).is_true()
 
@@ -450,7 +446,6 @@ func test_abrir_configuraciones_durante_la_carga_mantiene_el_bloqueo_hasta_termi
 	var marco := pantalla.marco()
 	var desplazador := pantalla.get("_desplazador") as ScrollContainer
 	var volver := pantalla.get("_volver") as Button
-	var fondo_aviso := aviso.get("_fondo") as ColorRect
 
 	pantalla.cerrar()
 	detector.preferir(M.TACTIL)
@@ -459,8 +454,73 @@ func test_abrir_configuraciones_durante_la_carga_mantiene_el_bloqueo_hasta_termi
 	pantalla.abrir()
 	assert_bool(desplazador.visible).is_false()
 	assert_bool(volver.disabled).is_true()
-	assert_float(fondo_aviso.color.a).is_equal(0.0)
 
+	await _esperar_cierre(aviso)
+	assert_bool(aviso.visible).is_false()
+	assert_bool(desplazador.visible).is_true()
+	assert_bool(volver.disabled).is_false()
+	assert_bool(_es_foco_habilitado_en(get_viewport().gui_get_focus_owner(), marco)).is_true()
+
+
+# AC-CFG-084 AC-CFG-085
+func test_abrir_configuraciones_durante_la_carga_con_dedo_apoyado_bloquea_de_inmediato() -> void:
+	var armado := await _armar()
+	var pantalla: PantallaDeConfiguraciones = armado[0]
+	var detector: DetectorDeModoDeEntrada = armado[1]
+	var aviso := pantalla.aviso_de_carga()
+	var marco := pantalla.marco()
+	var desplazador := pantalla.get("_desplazador") as ScrollContainer
+	var volver := pantalla.get("_volver") as Button
+	var cerradas: Array[int] = [0]
+	pantalla.cerrada.connect(func() -> void: cerradas[0] += 1)
+
+	pantalla.cerrar()
+	cerradas[0] = 0
+	var dedo_uno := InputEventScreenTouch.new()
+	dedo_uno.index = 0
+	dedo_uno.pressed = true
+	detector.atender(dedo_uno)
+	var dedo_dos := InputEventScreenTouch.new()
+	dedo_dos.index = 1
+	dedo_dos.pressed = true
+	detector.atender(dedo_dos)
+	dedo_uno.pressed = false
+	detector.atender(dedo_uno)
+	assert_bool(DetectorDeModoDeEntrada.cargando()).is_true()
+	assert_bool(DetectorDeModoDeEntrada.hay_entrada_apoyada()).is_true()
+	assert_bool(aviso.visible).is_true()
+
+	pantalla.abrir()
+	assert_bool(aviso.visible).is_true()
+	assert_bool(desplazador.visible).is_false()
+	assert_bool(volver.disabled).is_true()
+
+	await await_idle_frame()
+	assert_bool(desplazador.visible).is_false()
+	assert_bool(volver.disabled).is_true()
+
+	var centro_volver := (
+		(volver.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, volver.size)).get_center()
+	)
+	var clic_down := InputEventMouseButton.new()
+	clic_down.button_index = MOUSE_BUTTON_LEFT
+	clic_down.position = centro_volver
+	clic_down.pressed = true
+	Input.parse_input_event(clic_down)
+	var clic_up := InputEventMouseButton.new()
+	clic_up.button_index = MOUSE_BUTTON_LEFT
+	clic_up.position = centro_volver
+	clic_up.pressed = false
+	Input.parse_input_event(clic_up)
+	Input.flush_buffered_events()
+	await await_idle_frame()
+	assert_int(cerradas[0]).is_equal(0)
+	assert_bool(pantalla.visible).is_true()
+	assert_bool(desplazador.visible).is_false()
+	assert_bool(volver.disabled).is_true()
+
+	dedo_dos.pressed = false
+	detector.atender(dedo_dos)
 	await _esperar_cierre(aviso)
 	assert_bool(aviso.visible).is_false()
 	assert_bool(desplazador.visible).is_true()
