@@ -22,6 +22,7 @@ enum Fase { QUIETO, ESPERANDO_AVISO, CERRANDO }
 const CUADROS_ANTES_DE_REACOMODAR := 2
 
 static var _preferido := ModoDeEntrada.Modo.AUTOMATICO
+static var _debug_entrada := false
 static var _fijado_por_la_url := false
 static var _ultimo_fue_un_toque := false
 static var _cambiando := false
@@ -45,7 +46,30 @@ var _cuadros_de_aviso := 0
 
 
 static func tactil_activo() -> bool:
-	return _fijado_por_la_url or ModoDeEntrada.tactil_activo(_preferido, _ultimo_fue_un_toque)
+	if _fijado_por_la_url:
+		return true
+	var modo := _preferido if _debug_entrada else ModoDeEntrada.Modo.AUTOMATICO
+	return ModoDeEntrada.tactil_activo(modo, _ultimo_fue_un_toque)
+
+
+static func cambio_de_entrada_habilitado() -> bool:
+	return _debug_entrada
+
+
+## Si el navegador soporta toques. Fuera de la web lo contesta el motor.
+## `JavaScriptBridge.eval` devuelve un booleano como `int`, y compararlo con `true` es un error.
+static func soporta_toques() -> bool:
+	if not OS.has_feature("web"):
+		return DisplayServer.is_touchscreen_available()
+	var hay := str(
+		JavaScriptBridge.eval(
+			(
+				"((navigator.maxTouchPoints || 0) > 0) || "
+				+ "(!!window.matchMedia && window.matchMedia('(any-pointer: coarse)').matches)"
+			)
+		)
+	)
+	return hay == "1" or hay == "true"
 
 
 ## El modo que rige el diseño en pantalla: durante la espera del aviso y de la liberación conserva
@@ -74,6 +98,7 @@ static func desuscribir_carga(oyente: Callable) -> void:
 ## Vuelve al estado de un juego recién abierto.
 static func olvidar() -> void:
 	_preferido = ModoDeEntrada.Modo.AUTOMATICO
+	_debug_entrada = false
 	_fijado_por_la_url = false
 	_ultimo_fue_un_toque = false
 	_cambiando = false
@@ -116,7 +141,8 @@ func _exit_tree() -> void:
 		_notificar_carga(false)
 
 
-## El modo elegido en Configuraciones.
+## El modo elegido en Configuraciones. Sin `?debug_entrada=1` se ignora al consultar
+## `tactil_activo()`, sin tocar las preferencias guardadas.
 func preferir(modo: ModoDeEntrada.Modo) -> void:
 	if _cambiando:
 		return
@@ -124,11 +150,16 @@ func preferir(modo: ModoDeEntrada.Modo) -> void:
 	_avisar()
 
 
-## Lo que pide la URL de la build web: el modo táctil hasta recargar, sin tocar las preferencias.
+## Lo que pide la URL de la build web: habilitar el cambio de entrada y/o fijar el modo táctil
+## hasta recargar, sin tocar las preferencias.
 func aplicar_la_prueba(prueba: PartidaDePrueba) -> void:
-	if prueba != null and prueba.tactil:
+	if prueba == null:
+		return
+	if prueba.debug_entrada:
+		_debug_entrada = true
+	if prueba.tactil:
 		_fijado_por_la_url = true
-		_avisar()
+	_avisar()
 
 
 ## Sin foco, el levantar del dedo puede no llegar.

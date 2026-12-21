@@ -16,10 +16,7 @@ func before_test() -> void:
 
 func after_test() -> void:
 	get_tree().paused = false
-	var detector := DetectorDeModoDeEntrada.new()
-	add_child(detector)
-	detector.preferir(M.TECLADO_Y_MOUSE)
-	detector.free()
+	DetectorDeModoDeEntrada.olvidar()
 	LienzoDelTelefono.restaurar_el_borde()
 	get_window().size = _ventana_original
 	for almacen in _almacenes:
@@ -109,6 +106,7 @@ func _esperar_dialogo(panel: PanelDeLaVentanilla) -> void:
 func _usar_modo(modo: M) -> void:
 	var detector := DetectorDeModoDeEntrada.new()
 	add_child(detector)
+	detector.aplicar_la_prueba(PartidaDePrueba.desde_busqueda("?debug_entrada=1"))
 	detector.preferir(modo)
 	detector.free()
 
