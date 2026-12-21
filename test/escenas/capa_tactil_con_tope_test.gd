@@ -131,6 +131,7 @@ func test_subtitulo_y_dialogo_usan_el_tope_y_se_recalculan() -> void:  # AC-PLY-
 	var detector: DetectorDeModoDeEntrada = auto_free(DetectorDeModoDeEntrada.new())
 	add_child(detector)
 	detector.preferir(M.TECLADO_Y_MOUSE)
+	await _esperar_carga()
 	await _cuadros(3)
 	assert_bool(subtitulo.has_theme_font_size_override(&"font_size")).is_false()
 	assert_int(comprador.get_theme_font_size(&"normal_font_size")).is_equal(

@@ -36,8 +36,18 @@ func after_test() -> void:
 func _forzar_modo(modo: ModoDeEntrada.Modo) -> DetectorDeModoDeEntrada:
 	var detector: DetectorDeModoDeEntrada = auto_free(DetectorDeModoDeEntrada.new())
 	add_child(detector)
+	detector.aplicar_la_prueba(PartidaDePrueba.desde_busqueda("?debug_entrada=1"))
 	detector.preferir(modo)
+	await _esperar_carga()
 	return detector
+
+
+func _esperar_carga(max_cuadros: int = 10) -> void:
+	var cuadros := 0
+	while DetectorDeModoDeEntrada.cargando() and cuadros < max_cuadros:
+		await get_tree().process_frame
+		cuadros += 1
+	assert_bool(DetectorDeModoDeEntrada.cargando()).is_false()
 
 
 func _vista(tamano: Vector2i) -> SubViewport:
@@ -94,7 +104,7 @@ func test_lienzo_tactil_escala() -> void:  # AC-PLY-317 AC-PLY-300 AC-PLY-301
 
 
 func test_cabecera_con_solapa_no_pisa_titulo_ni_volver() -> void:  # AC-PLY-318
-	_forzar_modo(M.TACTIL)
+	await _forzar_modo(M.TACTIL)
 	for tamano: Vector2i in PANTALLAS_TACTILES:
 		var vista := _vista(tamano)
 		var pausa: MenuDePausa = ESCENA_PAUSA.instantiate()
@@ -152,7 +162,7 @@ func test_cabecera_con_solapa_no_pisa_titulo_ni_volver() -> void:  # AC-PLY-318
 
 
 func test_controles_volver_y_pagina_tactil() -> void:  # AC-CFG-082 AC-PLY-307
-	var detector := _forzar_modo(M.TACTIL)
+	var detector := await _forzar_modo(M.TACTIL)
 	for tamano: Vector2i in PANTALLAS_APAISADAS_TACTILES:
 		var vista := _vista(tamano)
 		var controles: PantallaDeControles = ESCENA_CONTROLES.instantiate()
@@ -187,6 +197,7 @@ func test_controles_volver_y_pagina_tactil() -> void:  # AC-CFG-082 AC-PLY-307
 	assert_bool((controles_v.pagina_tactil.get_node("Leyendas") as BoxContainer).vertical).is_true()
 	vista_v.free()
 	detector.preferir(M.TECLADO_Y_MOUSE)
+	await _esperar_carga()
 	var vista_esc := _vista(ESCRITORIO)
 	var controles_esc: PantallaDeControles = ESCENA_CONTROLES.instantiate()
 	vista_esc.add_child(controles_esc)
@@ -201,7 +212,7 @@ func test_controles_volver_y_pagina_tactil() -> void:  # AC-CFG-082 AC-PLY-307
 
 
 func test_logros_alinea_scroll_y_acota_bloqueados() -> void:  # AC-PLY-319
-	_forzar_modo(M.TACTIL)
+	await _forzar_modo(M.TACTIL)
 	for tamano: Vector2i in PANTALLAS_APAISADAS_TACTILES:
 		var vista := _vista(tamano)
 		var logros: PantallaDeLogros = ESCENA_LOGROS.instantiate()
@@ -264,7 +275,7 @@ func _medir_carga(carga: PantallaDeCarga) -> Dictionary:
 
 
 func test_pantalla_de_carga_sin_solapamiento_y_escala_proporcional() -> void:  # AC-PLY-320
-	var detector := _forzar_modo(M.TECLADO_Y_MOUSE)
+	var detector := await _forzar_modo(M.TECLADO_Y_MOUSE)
 	var referencia := {}
 	for tamano: Vector2i in PANTALLAS_APAISADAS_TACTILES:
 		var vista_esc := _vista(tamano)
@@ -277,6 +288,7 @@ func test_pantalla_de_carga_sin_solapamiento_y_escala_proporcional() -> void:  #
 		referencia[tamano] = _medir_carga(carga_esc)
 		vista_esc.free()
 	detector.preferir(M.TACTIL)
+	await _esperar_carga()
 	for tamano: Vector2i in PANTALLAS_TACTILES:
 		var vista := _vista(tamano)
 		var carga: PantallaDeCarga = ESCENA_CARGA.instantiate()
@@ -380,7 +392,7 @@ func test_pantalla_de_carga_sin_solapamiento_y_escala_proporcional() -> void:  #
 
 
 func test_instrucciones_y_pausa_centradas_y_acotadas() -> void:  # AC-PLY-321
-	_forzar_modo(M.TACTIL)
+	await _forzar_modo(M.TACTIL)
 	for tamano: Vector2i in [TABLET_A, ESCRITORIO]:
 		var vista := _vista(tamano)
 		var inst: PantallaDeInstrucciones = ESCENA_INSTRUCCIONES.instantiate()
