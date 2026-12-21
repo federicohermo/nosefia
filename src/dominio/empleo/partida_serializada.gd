@@ -23,6 +23,7 @@ enum Campo {
 	SEMILLA,
 	POSES_DE_LAS_CAJAS,
 	SORTEOS,
+	VISTA_DESLIZADA,
 	MEMORIA_VIVA,
 }
 
@@ -56,6 +57,7 @@ const DEFECTOS: Dictionary[Campo, Variant] = {
 	## El camino que sorteó el expediente, por jornada (BR-SAV-023). Quien lo lee descarta lo que
 	## ninguna hipótesis respalda.
 	Campo.SORTEOS: {},
+	Campo.VISTA_DESLIZADA: false,
 	Campo.MEMORIA_VIVA: {},
 }
 

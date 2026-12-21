@@ -64,6 +64,8 @@ enum Superficie { PISO, PARED, TECHO }
 
 ## El script de las habitaciones no declara `class_name`: se preloadea para nombrar su `enum`.
 const ReglasDelCierre := preload("res://src/dominio/almacen/reglas_del_cierre.gd")
+## Resultado de éxito para guardar la mopa sin tocar `reglas_de_la_limpieza.gd` (sólo lectura).
+const MOPA_GUARDADA: int = ReglasDeLaLimpieza.Resultado.CHARCO_DEJADO + 1
 
 ## La habitación y la superficie de cada lugar: `[Habitacion, Superficie]`.
 const LUGARES: Dictionary[Lugar, Array] = {
@@ -211,7 +213,9 @@ static func de_la_jornada(jornada: int) -> PisoDelLocal:
 		return PisoDelLocal.new(manchas, jornada)
 	for lugar: Lugar in fila:
 		manchas[lugar] = Mancha.new(fila[lugar])
-	return PisoDelLocal.new(manchas, jornada)
+	var piso := PisoDelLocal.new(manchas, jornada)
+	piso._balde.meter_mopa()
+	return piso
 
 
 ## En qué habitación está ese lugar, según la pertenencia del cierre.
@@ -280,6 +284,18 @@ func tiene_derrames_sucios() -> bool:
 	return false
 
 
+func efecto(en_la_mano: StringName, objetivo: StringName) -> Uso.Efecto:
+	return Uso.resolver_con_balde(_uso.resolver(en_la_mano, objetivo), _balde.tiene_agua())
+
+
+func meter_mopa() -> bool:
+	return _balde.meter_mopa()
+
+
+func sacar_mopa() -> bool:
+	return _balde.sacar_mopa()
+
+
 ## Si no queda una sola mancha.
 ##
 ## Se recorren todas y no se lleva un contador de borradas: un contador se desincronizaría el día
@@ -298,18 +314,22 @@ func esta_limpio() -> bool:
 ## no es un gesto de limpiar —otro objeto, la mano vacía, uno de los gestos al revés— contesta
 ## `SIN_EFECTO` y no cambia nada. Sobre una mancha se pasa con `pasar()`, que sabe cuál.
 func usar(en_la_mano: StringName, objetivo: StringName) -> ReglasDeLaLimpieza.Resultado:
-	match _uso.resolver(en_la_mano, objetivo):
+	var resultado := ReglasDeLaLimpieza.Resultado.SIN_EFECTO
+	match efecto(en_la_mano, objetivo):
 		Uso.Efecto.LLENAR:
-			return _balde.llenar()
+			resultado = _balde.llenar()
 		Uso.Efecto.TENIR:
-			return _balde.tenir(ReglasDeLaLimpieza.agua_del_jabon(en_la_mano, _jornada))
+			resultado = _balde.tenir(ReglasDeLaLimpieza.agua_del_jabon(en_la_mano, _jornada))
 		Uso.Efecto.VACIAR:
-			return _balde.vaciar()
+			resultado = _balde.vaciar()
 		Uso.Efecto.MOJAR:
-			return _mopa.mojar_en(_balde)
+			resultado = _mopa.mojar_en(_balde)
+		Uso.Efecto.GUARDAR:
+			if _balde.meter_mopa():
+				resultado = MOPA_GUARDADA as ReglasDeLaLimpieza.Resultado
 		Uso.Efecto.ENJUAGAR:
-			return _mopa.enjuagar()
-	return ReglasDeLaLimpieza.Resultado.SIN_EFECTO
+			resultado = _mopa.enjuagar()
+	return resultado
 
 
 ## Pasa lo que se lleva en la mano por la mancha de ese lugar, y devuelve cómo salió.

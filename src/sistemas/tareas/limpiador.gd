@@ -18,6 +18,7 @@ signal balde_tenido(agua: ReglasDeLaLimpieza.Agua)
 signal balde_tenido_con(identidad: StringName, agua: ReglasDeLaLimpieza.Agua)
 signal balde_vaciado
 signal mopa_mojada(agua: ReglasDeLaLimpieza.Agua)
+signal mopa_guardada
 signal piso_humedecido
 
 ## La pasada que borra una mancha. Es la que suena con la mopa en la tabla de sonidos.
@@ -79,6 +80,8 @@ func usar(en_la_mano: StringName, objetivo: StringName) -> ReglasDeLaLimpieza.Re
 			balde_vaciado.emit()
 		ReglasDeLaLimpieza.Resultado.MOPA_MOJADA:
 			mopa_mojada.emit(_piso.mopa().agua())
+		PisoDelLocal.MOPA_GUARDADA:
+			mopa_guardada.emit()
 		_:
 			uso_rechazado.emit(resultado)
 	return resultado

@@ -479,9 +479,11 @@ func _apoyar_la_caja(nodo: Node3D) -> void:
 
 
 ## Cómo queda la caja sobre lo que la sostiene. Sobre otra caja copia su giro: girada encima de
-## otra del mismo tamaño le quedan las esquinas en el aire. Sobre un mueble va al cuarto de vuelta
-## más cercano al que tenía: derecha, y mirando todavía al jugador. En el piso queda como venía, y
-## también sobre lo que está a ras del piso: una alfombra no es un mueble.
+## otra del mismo tamaño le quedan las esquinas en el aire. Una caja del depósito sobre un estante
+## del depósito (sin ser de piso) queda alineada con la etiqueta mirando al pasillo. Sobre otro
+## mueble —o para un bidón de jabón— va al cuarto de vuelta más cercano al que tenía: derecha, y
+## mirando todavía al jugador. En el piso queda como venía, y también sobre lo que está a ras del
+## piso: una alfombra no es un mueble.
 func _giro_sobre(caja: RigidBody3D, apoyo: Node3D, punto: Vector3) -> Basis:
 	if apoyo == null or apoyo == suelo:
 		return caja.global_basis
@@ -489,6 +491,14 @@ func _giro_sobre(caja: RigidBody3D, apoyo: Node3D, punto: Vector3) -> Basis:
 		return caja.global_basis
 	if apoyo is CajaDelDeposito:
 		return apoyo.global_basis.orthonormalized()
+	if caja is CajaDelDeposito:
+		var tabla := apoyo.get_parent() as MeshInstance3D
+		if (
+			tabla != null
+			and str(tabla.name).begins_with("deposito_pallet_")
+			and not str(tabla.name).contains("_piso")
+		):
+			return tabla.global_basis.orthonormalized() * Basis(Vector3.UP, PI / 2.0)
 	var del_mueble := apoyo.global_basis.orthonormalized().x
 	var desde := atan2(-del_mueble.z, del_mueble.x)
 	var propio := caja.global_basis.orthonormalized().x

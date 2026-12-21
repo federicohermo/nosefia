@@ -19,12 +19,13 @@ content_margin_bottom = 15.0
 base_font = ExtResource("7")
 variation_embolden = 1.0
 
-[node name="PanelDeLaVentanilla" type="CanvasLayer" node_paths=PackedStringArray("_fondo", "_marco", "_titulo", "_cliente", "_pedido", "_cobro", "_salida", "_nombre", "_renglones", "_aviso", "_cobrar", "_despachar", "_fisico", "_blanco", "_burbuja", "_texto")]
+[node name="PanelDeLaVentanilla" type="CanvasLayer" node_paths=PackedStringArray("_fondo", "_marco", "_titulo", "_cabecera", "_cliente", "_pedido", "_cobro", "_salida", "_nombre", "_renglones", "_aviso", "_cobrar", "_despachar", "_fisico", "_blanco", "_burbuja", "_texto")]
 layer = 3
 script = ExtResource("1")
 _fondo = NodePath("Fondo")
 _marco = NodePath("Fondo/Panel")
 _titulo = NodePath("Fondo/Panel/Titulo")
+_cabecera = NodePath("Fondo/Panel/Cabecera")
 _cliente = NodePath("Fondo/Panel/Cliente")
 _pedido = NodePath("Fondo/Panel/Pedido")
 _cobro = NodePath("Fondo/Panel/Cobro")

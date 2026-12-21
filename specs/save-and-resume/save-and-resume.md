@@ -139,6 +139,13 @@ está abierta desde el menú de inicio, ENTONCES Esc DEBE cerrarla y dejar el me
 Lo mismo vale para la pantalla de logros: abierta desde la pausa, Esc la cierra y deja el menú de
 pausa, sin reanudar; abierta desde el menú de inicio, Esc la cierra y deja el menú de inicio.
 
+### BR-SAV-026 — En modo táctil, la pausa tiene un botón
+
+MIENTRAS el juego está en modo táctil ([`settings`](../settings/settings.md), BR-CFG-037), el
+botón de pausa y de salida ([`player-actions`](../player-actions/player-actions.md), BR-PLY-087)
+DEBE hacer lo mismo que Esc (BR-SAV-016): pausar o cerrar lo que está abierto. CUANDO Esc no hace
+nada, NO DEBE haber botón. En pausa tampoco: se reanuda y se vuelve atrás con los botones del menú.
+
 ### BR-SAV-017 — El menú de pausa muestra cuatro opciones
 
 El menú de pausa DEBE mostrar cuatro opciones, en este orden: **reanudar, configuraciones, logros
@@ -161,11 +168,12 @@ final NO DEBE reaparecer.
 CUANDO se guarda, el sistema DEBE escribir, además de la jornada y el legajo, las fallas de cada
 obligatoria fija, los llamados de cada motivo, R, los textos de las devoluciones recibidas con identidad, jornada cerrada y orden
 (BR-EMP-025, BR-EMP-031, BR-SAV-020), las noches de prueba anotadas (BR-EMP-041), si la mopa ya
-se secó una vez (BR-SUB-014) y si ya se mostró el pensamiento de la primera pista
-(BR-SUB-016). CUANDO se retoma, DEBE restaurarlos exactos: la devolución
+se secó una vez (BR-SUB-014), si ya se mostró el pensamiento de la primera pista
+(BR-SUB-016) y si la vista ya se giró deslizando
+([`player-actions`](../player-actions/player-actions.md), BR-PLY-084). CUANDO se retoma, DEBE restaurarlos exactos: la devolución
 siguiente cuenta desde ellos, y el chat de Enrique intercala instrucciones, aperturas y
 devoluciones según BR-INV-030. SI falta alguno o tiene otro tipo, ENTONCES DEBE sanearse (BR-SAV-006) con cero
-fallas, cero llamados, R = 0, ninguna devolución, ninguna noche de prueba, la mopa sin secarse y la primera pista sin pensar. Dentro de las cuentas, una obligatoria o un
+fallas, cero llamados, R = 0, ninguna devolución, ninguna noche de prueba, la mopa sin secarse, la primera pista sin pensar y la vista sin deslizar. Dentro de las cuentas, una obligatoria o un
 motivo desconocido, o un valor de otro tipo, DEBE ignorarse sin descartar los demás.
 
 ### BR-SAV-020 — Los mensajes nuevos conservan fecha y los antiguos no la inventan
@@ -249,6 +257,17 @@ logros y antes de la de configuraciones, y SI no, NO DEBE mostrarla. La opción 
 «Cerrar Sesión» con sesión iniciada. La opción de sesión DEBE estar siempre disponible. CUANDO se
 elige, DEBE abrir lo que decide [`cloud-save`](../cloud-save/cloud-save.md) (BR-CLD-019) y NO DEBE
 trabar el menú.
+
+### BR-SAV-027 — El menú de inicio, la pausa y la carga se usan con el dedo en apaisado
+
+MIENTRAS la pantalla usa el diseño táctil ([`player-actions`](../player-actions/player-actions.md),
+BR-PLY-100), el menú de inicio, el menú de pausa y la pantalla de carga DEBEN cumplir sus medidas:
+cada botón mide al menos 44×44 puntos, cada texto al menos 16, los botones del menú de inicio entran
+dentro de su marco con aire entre ellos y con las barras del marco, la pantalla de carga muestra sus
+barras, su marca y su progreso enteros dentro del área segura sin pisarse, y nada queda fuera del área
+segura. Lo que no entra en el alto DEBE desplazarse con el dedo, con los botones principales fijos.
+CUANDO el modo de entrada cambia con uno de ellos abierto, DEBE reacomodarse sin cerrarse. En apaisado
+de escritorio DEBEN verse como siempre.
 
 ## Criterios de aceptación
 
@@ -420,8 +439,8 @@ conserva 1 y la desconocida se ignora.
 ### AC-SAV-026 — La mopa recuerda que se secó *(verifica BR-SAV-005, BR-SAV-019)*
 
 DADO una partida marcada con la mopa ya secada CUANDO se guarda y se retoma ENTONCES sigue
-marcada, como booleano; lo mismo con el pensamiento de la primera pista ya mostrado. DADO un
-guardado sin el campo, o con un número en él, ENTONCES se retoma sin la marca.
+marcada, como booleano; lo mismo con el pensamiento de la primera pista ya mostrado y con la
+vista ya deslizada. DADO un guardado sin el campo, o con un número en él, ENTONCES se retoma sin la marca.
 
 ### AC-SAV-027 — El checkpoint de jornada 4 conserva el historial fechado *(verifica BR-SAV-020, BR-SAV-019, BR-SAV-005, BR-SAV-015)*
 
@@ -562,6 +581,23 @@ disponible con y sin guardado.
 DADO el juego en la web CUANDO se elige la opción de sesión dos veces seguidas ENTONCES cada
 elección emite un pedido de sesión, ninguna emite un pedido de nuevo juego, de continuar ni de
 salir, y el menú sigue aceptando un pedido de nuevo juego después.
+
+### AC-SAV-055 — El botón táctil pausa y el menú reanuda *(verifica BR-SAV-026, BR-SAV-016)*
+
+DADO modo táctil y la jornada corriendo CUANDO se toca el botón de pausa ENTONCES el árbol queda en
+pausa, se ve el menú y no hay botón. CUANDO se toca «Reanudar» en el menú ENTONCES la jornada se
+reanuda. DADO la pantalla de final ENTONCES no hay botón.
+
+### AC-SAV-060 — El menú de inicio, la pausa y la carga en apaisado táctil *(verifica BR-SAV-027)*
+
+DADO el modo táctil en 863×308, 844×390 y en 1180×820 CUANDO se abre el menú de inicio, el menú de
+pausa y la pantalla de carga ENTONCES cada botón mide al menos 44×44 puntos, cada texto al menos 16,
+los botones del menú de inicio quedan dentro del marco con aire entre sí y respecto de las barras del
+marco, la pantalla de carga muestra sus adornos, su marca, su barra y sus textos enteros dentro del
+área segura sin solaparse, y nada queda fuera del área segura. DADO el menú con más botones de los que
+entran en el alto CUANDO se arrastra el dedo hacia arriba ENTONCES el menú se desplaza y los
+botones principales no se mueven del pie. DADO el menú de pausa abierto CUANDO el modo de entrada
+pasa a Teclado y mouse ENTONCES sigue abierto con el diseño de escritorio.
 
 ## No objetivos
 

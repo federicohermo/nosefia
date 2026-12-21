@@ -156,11 +156,20 @@ var _gestos := SubtitulosDeLosGestos.new()
 ## Dónde nació el pensamiento que se ve, y a qué distancia estaba el jugador entonces.
 var _lugar_del_pensamiento := Vector3.INF
 var _distancia_al_pensar := 0.0
+var _ventanilla_abierta := false
+var _cola_de_pensamientos: Array[Dictionary] = []
+var _reproduciendo_cola := false
 var _jornada_del_celular: int = 0
 ## Lo crea el cableado del celular: `almacen.tscn` no se mergea y no se toca a mano.
 var _respondedor: RespondedorDeQuejas
 var _devolucion_en_espera: DevolucionDelJefe
 var _espera_del_celular := 0.0
+var _ahora: Callable = Time.get_ticks_usec
+var _ultimo_cuadro_usec: int = 0
+var _ultimo_pedido_usec: int = 0
+var _ultimo_reflexion_usec: int = 0
+var _preparando_entre_noches := false
+var _ultimo_estado_web := ""
 var _enlace_de_guardado: EnlaceDeGuardado
 var _salida_preparada := false
 var _salida: SalidaDelAlmacen
@@ -195,6 +204,12 @@ func _compradores_de_la_partida(jornada: int) -> Array[Comprador]:
 func _ready() -> void:
 	# Acá y no al declararla: quien arma la escena puede reemplazar la partida antes de entrar.
 	_jornada_preparada = _partida.jornada()
+	_ultimo_cuadro_usec = int(_ahora.call())
+	_ultimo_pedido_usec = _ultimo_cuadro_usec
+	_ultimo_reflexion_usec = _ultimo_cuadro_usec
+	# El reloj del turno descuenta la ausencia antes de que el almacén feche las respuestas.
+	if _reloj != null:
+		_reloj.process_priority = -1
 	azar_de_la_apertura.randomize()
 	_arranque_de_prueba = ArranqueDePrueba.new()
 	add_child(_arranque_de_prueba)
@@ -292,6 +307,7 @@ func _ready() -> void:
 	_computadora.registro_actualizado.connect(_revisar_la_salida)
 	var ventanilla: PuestoDeVentanilla = $Estructura/Ventanilla
 	ventanilla.comprador_se_fue.connect(avisos.avisar_salida)
+	ventanilla.dialogo_cambiado.connect(_al_dialogo_cambiado)
 	ventanilla.pista_pedida.connect(_pedir_pista.bind(Pista.Canal.COMPRADOR))
 	ventanilla.entregas_abandonadas.connect(
 		_reposicion_manual.recibir_abandonadas.bind(ventanilla.apoyo_de_entregas)
@@ -355,7 +371,10 @@ func _ready() -> void:
 	_recolector.bolsa_sacada.connect(_al_sacar_una_bolsa)
 	_jugador.uso_pedido.connect(_usar_un_tacho)
 	_jugador.consultar_interaccion_con(_contexto_sobre_un_tacho)
-	_jugador.referencia_cambiada.connect(_hud.pintar_referencia)
+	_jugador.referencia_cambiada.connect(_pintar_la_referencia)
+	var controles := get_node("Interfaz/ControlesTactiles") as ControlesTactiles
+	controles.seguir_la_partida(_partida)
+	controles.cubrir_con(_hay_algo_cubriendo_el_local)
 	_recolector.objeto_tirado.connect(_contenedor.recibir)
 	_recolector.objeto_tirado.connect(_al_tirar_un_objeto)
 	_repositor.agarre = _agarre
@@ -542,6 +561,7 @@ func _al_abrir_la_jornada(jornada: int) -> void:
 	# está ahí.
 	_jugador.examen.terminar()
 	# Un pensamiento a medio desvanecer tampoco pasa a la noche nueva.
+	_vaciar_cola_de_pensamientos()
 	_hud.vaciar_subtitulo()
 	_agarre.vaciar_las_manos()
 	for de_una_pista: ObjetoAgarrable in [_colilla, _nota, _documento, _palanca, _llave]:
@@ -790,6 +810,7 @@ func _al_cerrar_la_jornada(jornada: int, _cumplidas: int) -> void:
 	_jornada_del_celular = jornada
 	_ganar_los_logros_del_cierre(jornada)
 	_gestos.descartar()
+	_vaciar_cola_de_pensamientos()
 	var persiana: PersianaDeLaNoche = get_node("Interfaz/PersianaDeLaNoche")
 	persiana.bajar()
 	_celular.cerrar_jornada()
@@ -814,6 +835,7 @@ func _al_cerrar_la_jornada(jornada: int, _cumplidas: int) -> void:
 func _esperar_para_subir_el_celular(devolucion: DevolucionDelJefe) -> void:
 	_devolucion_en_espera = devolucion
 	_espera_del_celular = 0.0
+	_ultimo_cuadro_usec = int(_ahora.call())
 
 
 func _seguir_sin_celular(devolucion: DevolucionDelJefe) -> void:
@@ -870,6 +892,7 @@ func _al_forzar_la_puerta_del_jefe() -> void:
 		return
 	_reloj.retener()
 	_gestos.descartar()
+	_vaciar_cola_de_pensamientos()
 	_audio.callar_la_musica()
 	_jugador.suspender()
 	_enlace_de_guardado.guardar()
@@ -932,6 +955,8 @@ func _preparar_lo_postergado() -> void:
 		pantalla.presentacion = PantallaDeCarga.Presentacion.ENTRE_NOCHES
 		capa.add_child(pantalla)
 		add_child(capa)
+		_preparando_entre_noches = true
+		_publicar_estado_web()
 		pantalla.mostrar()
 		pantalla.pintar(0.0)
 		await get_tree().process_frame
@@ -942,6 +967,8 @@ func _preparar_lo_postergado() -> void:
 			await _calentar_entre_noches(pantalla, _calentar_la_oscuridad)
 		pantalla.ocultar()
 		capa.queue_free()
+		_preparando_entre_noches = false
+		_publicar_estado_web()
 	# Recién al terminar: un calentamiento cortado no deja la jornada como preparada.
 	_jornada_preparada = siguiente
 
@@ -988,6 +1015,8 @@ func cuerpos_sin_copias() -> Array[Node3D]:
 
 
 func retomar_la_partida() -> void:
+	if _nube != null:
+		_nube.registrar_actividad(true)
 	if _partida.reflexion == null:
 		_celular.dar_por_leidos_los_anteriores_a(_partida.jornada())
 		_entrar_a_la_jornada()
@@ -1016,6 +1045,8 @@ func _al_continuar_la_reflexion(identidad: String) -> void:
 	var reflexion := _partida.reflexion
 	if reflexion == null or not reflexion.continuar(identidad):
 		return
+	if reflexion.etapa() == ReflexionDeCierre.Etapa.ESPERA:
+		_ultimo_reflexion_usec = int(_ahora.call())
 	_anotar_el_paso()
 	_hipotesis.mostrar(reflexion)
 
@@ -1024,6 +1055,8 @@ func _al_elegir_la_hipotesis(identidad: String) -> void:
 	var reflexion := _partida.reflexion
 	if reflexion == null or reflexion.elegir(identidad) != ReflexionDeCierre.Eleccion.ACEPTADA:
 		return
+	if reflexion.etapa() == ReflexionDeCierre.Etapa.ESPERA:
+		_ultimo_reflexion_usec = int(_ahora.call())
 	_anotar_el_paso()
 	_hipotesis.mostrar(reflexion)
 
@@ -1047,9 +1080,11 @@ func _terminar_la_reflexion() -> void:
 
 
 func empezar_partida_nueva() -> void:
-	# La copia de la nube la borra el almacén que empieza. El menú y el almacén que se van se liberan,
-	# y un pedido en vuelo muere con ellos.
-	_nube.borrar_la_partida()
+	if _nube != null:
+		_nube.registrar_actividad(true)
+		# La copia de la nube la borra el almacén que empieza. El menú y el almacén que se van se
+		# liberan, y un pedido en vuelo muere con ellos.
+		_nube.borrar_la_partida()
 	_entrar_a_la_jornada()
 
 
@@ -1146,12 +1181,14 @@ func _estados_del_cierre() -> Array[ReglasDelCierre.Estado]:
 			clase = ReglasDelCierre.Clase.UTIL_DE_LIMPIEZA
 		elif nodo.get("datos") is UnidadDeProducto:
 			clase = ReglasDelCierre.Clase.UNIDAD_SUELTA
-		var en_mano := nodo == sostenido
+		var contenedor := _contenedor_del_util(nodo, sostenido)
+		var en_mano: bool = nodo == sostenido or (contenedor != null and contenedor == sostenido)
+		var ubicacion := contenedor.global_position if contenedor != null else nodo.global_position
 		var datos := nodo.get("datos") as ObjetoDelAlmacen
 		estados.append(
 			ReglasDelCierre.Estado.new(
 				clase,
-				_habitaciones.de(nodo.global_position),
+				_habitaciones.de(ubicacion),
 				en_mano,
 				datos.id if datos != null else ObjetoDelAlmacen.SIN_ID,
 				ReglasDelCierre.esta_eximido(datos, _levanta_una_pista(datos)),
@@ -1159,6 +1196,19 @@ func _estados_del_cierre() -> Array[ReglasDelCierre.Estado]:
 			)
 		)
 	return estados
+
+
+func _contenedor_del_util(nodo: Node3D, sostenido: Node3D) -> UtilDeLimpieza:
+	if sostenido is UtilDeLimpieza and (sostenido as UtilDeLimpieza).lleva_a(nodo):
+		return sostenido as UtilDeLimpieza
+	for util: ObjetoAgarrable in _utiles_de_limpieza:
+		if (
+			is_instance_valid(util)
+			and util is UtilDeLimpieza
+			and (util as UtilDeLimpieza).lleva_a(nodo)
+		):
+			return util as UtilDeLimpieza
+	return null
 
 
 func _al_tenir_con(identidad: StringName, _agua: ReglasDeLaLimpieza.Agua) -> void:
@@ -1171,8 +1221,9 @@ func _al_tenir_con(identidad: StringName, _agua: ReglasDeLaLimpieza.Agua) -> voi
 	_partida.anotar_uso_de_poetico(identidad, ReglasDeLaLimpieza.Resultado.BALDE_TENIDO, permitido)
 
 
-## Los gestos que salen mal piensan (BR-SUB-013), y la mopa berreta sale una vez por partida y
-## espera al examen (BR-SUB-014). Qué se piensa lo decide el dominio; acá sólo se traduce.
+## Los gestos que salen mal piensan (BR-SUB-013), y la mopa berreta sale una vez por partida, sólo
+## al secarse en la mano y sin otro texto, diálogo ni cola (BR-SUB-014). Qué se piensa lo decide el
+## dominio; acá sólo se traduce.
 func _cablear_los_gestos() -> void:
 	_recolector.tiro_pedido.connect(
 		func(sostenido: ObjetoDelAlmacen, tiro: ReglasDeLaBasura.Tiro) -> void:
@@ -1191,17 +1242,19 @@ func _cablear_los_gestos() -> void:
 	)
 	_limpiador.mopa_secada.connect(
 		func() -> void:
-			var examinando := _jugador.examen.esta_examinando()
-			_pensar_gesto(_gestos.al_secarse_la_mopa(_partida, examinando))
-	)
-	_jugador.examen.examen_terminado.connect(
-		func() -> void: _pensar_gesto(_gestos.al_terminar_el_examen(_partida))
+			if _cola_de_pensamientos.is_empty():
+				_avanzar_cola_de_pensamientos()
+			var mopa_en_la_mano := _jugador.id_en_la_mano() == ReglasDeLaLimpieza.ID_DE_LA_MOPA
+			var hay_otro_texto := _hud.hay_subtitulo() or _ventanilla_abierta or _reproduciendo_cola
+			_pensar_gesto(_gestos.al_secarse_la_mopa(_partida, mopa_en_la_mano, hay_otro_texto))
 	)
 	_agarre.objeto_soltado.connect(_vigilar_si_queda_afuera)
 
 
 func _pensar_gesto(id: SubtitulosDeLosGestos.Id) -> void:
-	_pensar(SubtitulosDeLosGestos.texto(id))
+	_pensar_en(
+		SubtitulosDeLosGestos.texto(id), Vector3.INF, id != SubtitulosDeLosGestos.Id.MOPA_BERRETA
+	)
 
 
 ## Los avisos de acciones duran lo mismo aunque el jugador camine.
@@ -1211,11 +1264,46 @@ func _pensar(texto: String) -> void:
 
 ## Un texto vacío no cambia la línea (BR-SUB-003). El lugar es contra el que se mide cuánto se
 ## aleja el jugador (BR-SUB-015); `Vector3.INF` es un pensamiento sin lugar, que dura entero.
-func _pensar_en(texto: String, lugar: Vector3) -> void:
+## Mientras la ventanilla está abierta o la cola se reproduce, se encola en FIFO salvo que
+## `encolar` sea falso (`MOPA_BERRETA`).
+func _pensar_en(texto: String, lugar: Vector3, encolar: bool = true) -> void:
 	if texto.is_empty():
 		return
+	if _ventanilla_abierta or _reproduciendo_cola:
+		if encolar:
+			_cola_de_pensamientos.append({"texto": texto, "lugar": lugar})
+		return
+	_mostrar_pensamiento(texto, lugar)
+
+
+func _mostrar_pensamiento(texto: String, lugar: Vector3) -> void:
 	_hud.pensar(texto)
 	_anclar_en(lugar)
+
+
+func _al_dialogo_cambiado(abierto: bool) -> void:
+	_ventanilla_abierta = abierto
+	if abierto:
+		_hud.vaciar_subtitulo()
+		_lugar_del_pensamiento = Vector3.INF
+		return
+	_avanzar_cola_de_pensamientos()
+
+
+func _avanzar_cola_de_pensamientos() -> void:
+	if _ventanilla_abierta or _hud.hay_subtitulo():
+		return
+	if _cola_de_pensamientos.is_empty():
+		_reproduciendo_cola = false
+		return
+	var siguiente: Dictionary = _cola_de_pensamientos.pop_front()
+	_reproduciendo_cola = true
+	_mostrar_pensamiento(siguiente["texto"], siguiente["lugar"])
+
+
+func _vaciar_cola_de_pensamientos() -> void:
+	_cola_de_pensamientos.clear()
+	_reproduciendo_cola = false
 
 
 func _anclar_en(lugar: Vector3) -> void:
@@ -1226,7 +1314,7 @@ func _anclar_en(lugar: Vector3) -> void:
 
 ## El texto de una entrega tiene el lugar de la figura al decirlo, y no la sigue si se va.
 func _decir_entrega(texto: String) -> void:
-	if texto.is_empty():
+	if texto.is_empty() or _ventanilla_abierta:
 		return
 	var ventanilla: PuestoDeVentanilla = $Estructura/Ventanilla
 	_hud.decir_comprador(texto)
@@ -1242,18 +1330,30 @@ func _sonar_la_entrega(unidad: UnidadDeProducto) -> void:
 	)
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
+	var ahora: int = _ahora.call()
+	var transcurrido_celular := maxf(0.0, (ahora - _ultimo_cuadro_usec) / 1000000.0)
+	_ultimo_cuadro_usec = ahora
 	if _pedido != null and not get_tree().paused:
-		for respuesta: Mensaje in _pedido.avanzar(delta, _reloj.hora()):
-			_celular.recibir(Conversacion.Interlocutor.PROVEEDOR, respuesta)
-	if _partida.reflexion != null and _partida.reflexion.avanzar(delta):
-		_terminar_la_reflexion()
+		_avanzar_el_pedido(ahora)
+	if _partida.reflexion != null and not get_tree().paused:
+		if _partida.reflexion.etapa() == ReflexionDeCierre.Etapa.ESPERA:
+			var transcurrido_reflexion := maxf(0.0, (ahora - _ultimo_reflexion_usec) / 1000000.0)
+			_ultimo_reflexion_usec = ahora
+			if _partida.reflexion.avanzar(transcurrido_reflexion):
+				_terminar_la_reflexion()
+		else:
+			_ultimo_reflexion_usec = ahora
 	if _devolucion_en_espera != null and not get_tree().paused:
-		_espera_del_celular += delta
+		_espera_del_celular += transcurrido_celular
 		if DevolucionDelJefe.celular_a_la_vista(_espera_del_celular):
 			var devolucion := _devolucion_en_espera
 			_devolucion_en_espera = null
 			_pantalla.mostrar(devolucion)
+	_publicar_estado_web()
+	if _reproduciendo_cola and not _ventanilla_abierta and not get_tree().paused:
+		if not _hud.hay_subtitulo():
+			_avanzar_cola_de_pensamientos()
 	if _lugar_del_pensamiento.is_finite():
 		var distancia := _jugador.global_position.distance_to(_lugar_del_pensamiento)
 		_hud.alejarse(distancia - _distancia_al_pensar)
@@ -1261,6 +1361,42 @@ func _process(delta: float) -> void:
 		_partida.memoria.avanzar_temperatura(delta)
 		_avanzar_energia_jugador(delta)
 		_avanzar_temperaturas_de_unidades(delta)
+
+
+func _avanzar_el_pedido(ahora: int) -> void:
+	var transcurrido := maxf(0.0, (ahora - _ultimo_pedido_usec) / 1000000.0)
+	_ultimo_pedido_usec = ahora
+	for respuesta: Mensaje in _pedido.avanzar(transcurrido, _reloj.hora()):
+		_celular.recibir(Conversacion.Interlocutor.PROVEEDOR, respuesta)
+
+
+func _publicar_estado_web() -> void:
+	if not OS.has_feature("web") or _reloj == null:
+		return
+	var respuestas := 0
+	for mensaje: Mensaje in _celular.bandeja().mensajes_de(Conversacion.Interlocutor.PROVEEDOR):
+		if mensaje.de_quien == PedidoAlProveedor.NOMBRE_DEL_PROVEEDOR:
+			respuestas += 1
+	var estado := (
+		(
+			'{"jornada":%d,"corriendo":%s,"en_curso":%s,"hora":"%s","restante":%d,"ritmo":%.2f,'
+			+ '"respuestas":%d,"pedido_con_wifi":%s,"carga_entre_noches":%s}'
+		)
+		% [
+			_partida.jornada(),
+			"true" if _reloj.corriendo() else "false",
+			"true" if _reloj.en_curso() else "false",
+			_reloj.hora(),
+			roundi(_reloj.tiempo_restante()),
+			_reloj.ritmo(),
+			respuestas,
+			"true" if (_pedido != null and _pedido.hubo_pedido_con_wifi()) else "false",
+			"true" if _preparando_entre_noches else "false",
+		]
+	)
+	if estado != _ultimo_estado_web:
+		_ultimo_estado_web = estado
+		JavaScriptBridge.eval("window.__estadoNoche=%s" % estado)
 
 
 ## Lo soltado que queda quieto afuera de las tres habitaciones piensa en la ventana. Se mira
@@ -1301,10 +1437,18 @@ func _vigilar_si_queda_afuera(nodo: Node3D) -> void:
 ## El jugador pulsó «Enviar»: el pedido sale con el wifi de ahora, y la tarea mira el último con
 ## wifi. Lo que se pide y cuándo cuenta lo decide `PedidoAlProveedor`.
 func _al_enviar_el_pedido() -> void:
+	var ahora := int(_ahora.call())
+	if _reloj != null and not get_tree().paused:
+		_reloj._process(0.0)
+	if _pedido != null and not get_tree().paused:
+		_avanzar_el_pedido(ahora)
+	if _reloj == null or not _reloj.en_curso():
+		return
 	var mensaje := _pedido.enviar(_wifi.hay_wifi(), _reloj.hora())
 	if mensaje != null:
 		_celular.recibir(Conversacion.Interlocutor.PROVEEDOR, mensaje)
 		_gestor_del_pedido.revisar(_pedido, _cajas_vacias)
+		_publicar_estado_web()
 
 
 func _al_agotar_el_turno(_jornada: int) -> void:
@@ -1431,6 +1575,21 @@ func _desbloquear(logro: Logros.Logro) -> void:
 	_guardar_los_logros()
 	var avisos: PilaDeNotificaciones = get_node("Interfaz/PilaDeNotificaciones")
 	avisos.avisar_logro(logro)
+
+
+func _notification(que: int) -> void:
+	if que == NOTIFICATION_APPLICATION_FOCUS_IN and _nube != null:
+		_nube.revisar_vencimiento()
+	elif que == NOTIFICATION_PAUSED or que == NOTIFICATION_UNPAUSED:
+		var ahora := int(_ahora.call())
+		_ultimo_cuadro_usec = ahora
+		_ultimo_pedido_usec = ahora
+		_ultimo_reflexion_usec = ahora
+
+
+func _input(evento: InputEvent) -> void:
+	if _nube != null and TraductorDeLaNube.es_gesto_de_entrada(evento):
+		_nube.registrar_actividad()
 
 
 func _unhandled_input(evento: InputEvent) -> void:
@@ -1622,6 +1781,21 @@ func _contexto_sobre_un_tacho(
 		return null
 	var con_bolsa := _recolector.tarea().tiene_bolsa(objetivo.tacho)
 	return ReferenciaDeControles.contexto_del_tacho(con_bolsa, sostenido != null)
+
+
+## La persiana de la noche o las instrucciones del jefe tapan el local: no queda ningún control.
+func _hay_algo_cubriendo_el_local() -> bool:
+	var persiana := get_node("Interfaz/PersianaDeLaNoche") as PersianaDeLaNoche
+	return persiana.en_pantalla() or _instrucciones.visible
+
+
+## El HUD escribe las líneas; las familias son de los íconos táctiles.
+func _pintar_la_referencia(
+	lineas: Array[ReferenciaDeControles.Linea],
+	_mano: ReferenciaDeControles.Familia,
+	_mira: ReferenciaDeControles.Familia
+) -> void:
+	_hud.pintar_referencia(lineas)
 
 
 func _al_sacar_una_bolsa(tacho: TareaDeLaBasura.Tacho) -> void:

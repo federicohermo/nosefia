@@ -3,7 +3,7 @@ schema_version: 1
 capability_id: CAP-CFG
 status: ratified
 owner: por definir
-provenance: fichas «2. Menú de inicio» (sección «Interfaz de configuraciones») y «Pausa y menú de pausa»; rangos, pasos y defectos decididos por el dueño en #378, provisorios hasta que el testing los ajuste; «Controles» (esquema de teclado y mouse) de la ficha «2. Menú de inicio», #379; esquema de joystick de la misma ficha y decisión del dueño del 2026-11-04, #380; pestañas y tecla secundaria de la pantalla de controles, bocetos aprobados por el dueño el 2026-11-08, #929; glifos según el joystick conectado y L3 y R3 como píldora, decisión del dueño del 2026-11-10
+provenance: fichas «2. Menú de inicio» (sección «Interfaz de configuraciones») y «Pausa y menú de pausa»; rangos, pasos y defectos decididos por el dueño en #378, provisorios hasta que el testing los ajuste; «Controles» (esquema de teclado y mouse) de la ficha «2. Menú de inicio», #379; esquema de joystick de la misma ficha y decisión del dueño del 2026-11-04, #380; pestañas y tecla secundaria de la pantalla de controles, bocetos aprobados por el dueño el 2026-11-08, #929; glifos según el joystick conectado y L3 y R3 como píldora, decisión del dueño del 2026-11-10; modo de entrada, decisiones del dueño del 2026-12-11 sobre los controles para celular, #987; diseño vertical y arrastre con el dedo, GJ-107 y las mismas decisiones, #990; pestaña TÁCTIL, frame «CONTROLES – TÁCTIL (celular)» y decisiones del dueño del 2026-12-11, #994
 ---
 
 # Capacidad: configuraciones
@@ -37,20 +37,28 @@ impide jugar.
 | **Principal** | la primera ranura de teclado o mouse de una acción. Nunca queda vacía | primaria, tecla 1 |
 | **Secundaria** | la segunda ranura de teclado o mouse de una acción. Puede estar vacía. Las de Movimiento traen las flechas de fábrica | alternativa, tecla 2 |
 | **Ranura vacía** | una secundaria sin entrada. La pantalla la muestra como un recuadro punteado tenue | libre, nula |
-| **Pestaña** | cada una de las dos vistas de la pantalla de controles: **TECLADO Y MOUSE** y **JOYSTICK**. Se muestra una sola a la vez | página, sección |
+| **Pestaña** | cada una de las tres vistas de la pantalla de controles: **TECLADO Y MOUSE**, **JOYSTICK** y **TÁCTIL**. Se muestra una sola a la vez | página, sección |
+| **Celular de ejemplo** | el dibujo de un teléfono apaisado, en la pestaña TÁCTIL, con los controles del local dentro | maqueta, mockup |
+| **Leyenda** | la lista de la pestaña TÁCTIL que dice qué hace cada control, con su ícono | ayuda, referencia |
 | **FIJO** | la marca de un renglón que se muestra y no se puede cambiar | bloqueado |
+| **Modo de entrada** | la preferencia que elige cuándo se juega con el dedo: Automático, Táctil o Teclado y mouse | tipo de control |
+| **Modo táctil** | el juego mientras se juega con el dedo | modo móvil, modo celular |
+| **Toque** | un dedo sobre la pantalla | tap, clic táctil |
 | **Esquema de fábrica** | la entrada que cada ranura tiene mientras nadie la cambió: las teclas que nombran los demás contratos, y las secundarias vacías, salvo las flechas de Movimiento | por omisión |
 
 ## Comportamiento normativo
 
-### BR-CFG-001 — Siete filas, en un orden fijo
+### BR-CFG-001 — Ocho filas, en un orden fijo
 
-Configuraciones DEBE mostrar siete filas, en este orden: **efectos, música, brillo,
-sensibilidad, textos, lenguaje y controles**. Las cinco primeras DEBEN ser una barra con un botón − a la
+Configuraciones DEBE mostrar ocho filas, en este orden: **efectos, música, brillo,
+sensibilidad, textos, lenguaje, controles y entrada**. Las cinco primeras DEBEN ser una barra con un botón − a la
 izquierda y un botón + a la derecha. Lenguaje DEBE mostrar el idioma elegido entre un botón < a
 la izquierda y un botón > a la derecha, que pasan al idioma anterior y al siguiente. Hoy hay un
 solo idioma, «ESPAÑOL», y por eso los dos botones DEBEN estar deshabilitados. Controles DEBE
-mostrar un botón «AJUSTAR» (`BR-CFG-015`).
+mostrar un botón «AJUSTAR» (`BR-CFG-015`). Entrada DEBE mostrar el modo de entrada elegido
+(`BR-CFG-037`) entre un botón < y un botón >, habilitados, que pasan al modo anterior y al
+siguiente en el orden **Automático, Táctil, Teclado y mouse**, y que desde un extremo DEBEN pasar
+al otro.
 
 ### BR-CFG-002 — Rango, paso y defecto de cada preferencia
 
@@ -311,25 +319,29 @@ botones de joystick, ENTONCES cada acción DEBE tener su botón de fábrica.
 
 ### BR-CFG-031 — La pantalla de controles tiene una pestaña por dispositivo
 
-La pantalla de controles DEBE tener dos pestañas, **TECLADO Y MOUSE** y **JOYSTICK**, cada una con
-el dibujo de su dispositivo, y DEBE mostrar una sola a la vez. CUANDO se abre, DEBE elegir la
-pestaña del último dispositivo que el jugador usó: un botón o un eje del joystick elige JOYSTICK, y
-una tecla o el mouse, TECLADO Y MOUSE; sin ninguna entrada todavía, o sin un joystick conectado,
-TECLADO Y MOUSE. Las pestañas DEBEN elegirse como cualquier botón: con el mouse y por foco, con las
-flechas, Tab o la cruceta, y X o ENTER. SI hay un joystick conectado, ENTONCES L1 y R1 DEBEN verse
-junto a las pestañas y cambiar de pestaña MIENTRAS la pantalla no espera una entrada; esperando una,
-DEBEN asignarse. La pestaña JOYSTICK DEBE mostrar «● JOYSTICK CONECTADO».
+La pantalla de controles DEBE tener tres pestañas, **TECLADO Y MOUSE**, **JOYSTICK** y **TÁCTIL**,
+en ese orden, cada una con el dibujo de su dispositivo, y DEBE mostrar una sola a la vez. La
+elegida DEBE verse con el fondo claro y el texto oscuro, salvo JOYSTICK sin joystick, que sigue
+apagada. CUANDO se abre, DEBE elegir la pestaña del
+último dispositivo que el jugador usó: un botón o un eje del joystick elige JOYSTICK, si hay uno
+conectado. SI no, ENTONCES DEBE elegir TÁCTIL en modo táctil (`BR-CFG-037`) y TECLADO Y MOUSE fuera
+de él. Las pestañas DEBEN elegirse como cualquier botón: con un toque, con el mouse y por foco, con
+las flechas, Tab o la cruceta, y X o ENTER. SI hay un joystick conectado, ENTONCES L1 y R1 DEBEN
+verse junto a las pestañas (salvo en vertical, `BR-CFG-058`) y pasar a la pestaña anterior y a la
+siguiente, sin dar la vuelta,
+MIENTRAS la pantalla no espera una entrada; esperando una, DEBEN asignarse. La pestaña JOYSTICK DEBE
+mostrar «● JOYSTICK CONECTADO».
 
 SI no hay un joystick conectado, ENTONCES la pantalla NO DEBE mostrar ningún botón del joystick, ni
 L1 y R1 junto a las pestañas. La pestaña JOYSTICK DEBE seguir
 visible pero apagada, y SI se la elige DEBE mostrar el aviso «CONECTÁ UN JOYSTICK PARA
 CONFIGURARLO» en lugar de las acciones. CUANDO un joystick se conecta con la pantalla abierta, la
-pestaña DEBE habilitarse y L1 y R1 DEBEN aparecer; la pestaña elegida NO DEBE cambiar. CUANDO se
-desconecta, la pestaña DEBE apagarse, L1 y R1 DEBEN desaparecer, y SI JOYSTICK estaba elegida, la
-pantalla DEBE pasar a TECLADO Y MOUSE.
+pestaña DEBE habilitarse y, salvo en vertical (`BR-CFG-058`), L1 y R1 DEBEN aparecer; la pestaña
+elegida NO DEBE cambiar. CUANDO se desconecta, la pestaña DEBE apagarse, L1 y R1 DEBEN
+desaparecer, y SI JOYSTICK estaba elegida, la pantalla DEBE pasar a TECLADO Y MOUSE.
 
-Cada pestaña DEBE tener una sola lista, con sus acciones, sin otro título que la cabecera
-de sus columnas. TECLADO Y MOUSE NO DEBE tener renglón de Visión. En JOYSTICK, Visión DEBE ir justo
+TECLADO Y MOUSE y JOYSTICK DEBEN tener cada una una sola lista, con sus acciones, sin otro título
+que la cabecera de sus columnas. TECLADO Y MOUSE NO DEBE tener renglón de Visión. En JOYSTICK, Visión DEBE ir justo
 después de Movimiento, y Movimiento, Visión y Pausa DEBEN llevar la marca **FIJO**, verse más tenues
 y no poder elegirse.
 Lo que no depende de ninguna acción —ENTER y las flechas en las interfaces, X y CÍRCULO en el
@@ -423,14 +435,117 @@ otra entrada de Agacharse —su secundaria, su botón de joystick o una principa
 Espacio— DEBE conservarse. Un archivo que ya tiene Correr NO DEBE cambiar Agacharse: lo que
 guarda lo eligió el jugador.
 
+### BR-CFG-037 — El modo de entrada decide cuándo se juega con el dedo
+
+El modo de entrada DEBE tener tres valores: **Automático**, que es el defecto, **Táctil** y
+**Teclado y mouse**. En Táctil el juego DEBE estar en modo táctil, aunque lleguen un mouse o una
+tecla. En Teclado y mouse NO DEBE estarlo, aunque lleguen toques. En Automático, el primer toque en
+la pantalla DEBE activar el modo táctil, y un movimiento del mouse, un clic del mouse o una tecla
+DEBEN apagarlo; manda el último que llegó. Antes de la primera entrada NO DEBE estar en modo táctil.
+Los movimientos y clics de mouse que el juego recibe como copia de un toque NO DEBEN contar como
+mouse: cuentan como el toque. En un dispositivo sin puntero fino —un teléfono sin mouse—, un
+movimiento o un clic de mouse NO DEBE apagar el modo táctil: el navegador entrega el dedo que se
+arrastra también como movimiento de mouse. Lo que se escribe en un campo de texto NO DEBE apagar
+el modo táctil: en el teléfono sale del teclado en pantalla. Un cambio de modo DEBE valer en el momento
+(`BR-CFG-009`), sin reiniciar y sin soltar lo que se lleva en la mano. Qué hace un toque en modo
+táctil es de [`player-actions`](../player-actions/player-actions.md). CUANDO el modo táctil
+cambia —sea desde Configuraciones o de forma automática—, el sistema DEBE mostrar el aviso
+«CARGANDO LA NUEVA ENTRADA» con el estilo de carga existente al menos un cuadro antes de reacomodar
+las pantallas, y DEBE ocultarlo cuando el diseño nuevo ya está en pantalla. SI hay un dedo o un
+botón del mouse apoyado, ENTONCES el reacomodo DEBE esperar a que se suelte y el aviso DEBE seguir
+a la vista hasta que termine. MIENTRAS el aviso está a la vista, el sistema NO DEBE aceptar otro
+cambio de modo de entrada. Un cambio de preferencia que no cambia el modo táctil NO DEBE mostrar el
+aviso ni reacomodar las pantallas. CUANDO el cambio ocurre con Configuraciones abierta —sin la
+pantalla de controles encima—, el sistema DEBE conservar visibles el fondo y el marco de
+Configuraciones (cabecera y pie), ocultar su lista central de opciones, impedir la interacción con
+«Volver» y mostrar el aviso sobre Configuraciones en ese espacio libre; SI la carga empieza con
+Configuraciones ya abierta y hay una entrada apoyada, la lista DEBE esperar a que se suelte antes
+de ocultarse y «Volver» antes de dejar de responder para que el gesto inicial no se pierda. Al
+terminar la carga, o si Configuraciones se cierra, DEBE restaurar la lista y «Volver», y devolver
+el foco a un control habilitado cuando Configuraciones sigue abierta. SI Configuraciones se abre
+mientras una carga sigue en curso, la lista central DEBE quedar oculta y «Volver» DEBE quedar sin
+respuesta de inmediato hasta que termine esa carga —aunque todavía haya una entrada apoyada—, y
+ambos DEBEN recuperar la interacción y el foco al cerrarse el aviso. Fuera de Configuraciones, o
+con la pantalla de controles abierta, el aviso DEBE mostrarse sobre toda la pantalla con fondo
+oscuro.
+
+### BR-CFG-038 — El modo de entrada se guarda con las preferencias
+
+El sistema DEBE guardar el modo de entrada en el mismo archivo de las preferencias, con su propia
+clave, y cada cambio DEBE llegar al disco en el momento (`BR-CFG-012`). SI el archivo no lo guarda,
+o guarda un valor que no es uno de los tres, ENTONCES DEBE usar Automático y conservar las demás
+preferencias y asignaciones. Volver al menú y empezar un nuevo juego NO DEBEN tocarlo
+(`BR-CFG-011`).
+
+### BR-CFG-047 — Con el diseño táctil, Configuraciones se usa con el dedo
+
+MIENTRAS la pantalla usa el diseño táctil ([`player-actions`](../player-actions/player-actions.md),
+BR-PLY-100), Configuraciones DEBE usar un diseño en columna: el nombre de cada fila arriba de sus
+controles, y los controles a lo ancho de la pantalla. En apaisado táctil las filas DEBEN
+repartirse en dos o tres columnas alineadas, con el nombre de cada fila a la izquierda de sus
+controles —todos los controles de una columna arrancando en el mismo borde izquierdo y las barras del
+mismo ancho—, de modo que todas entren sin desplazarse y «Volver» quede abajo a la derecha en la
+solapa del pie del marco, sin tapar ninguna (BR-PLY-101 de [`player-actions`](../player-actions/player-actions.md));
+se usan las menos columnas que lo logran. SI no entran en tres, ENTONCES quedan en una columna, con
+el nombre arriba y a lo sumo un ancho de lectura, y la lista se desplaza. En un teléfono de 390×844
+puntos, y en apaisado táctil de 863×308, 844×390 y de 1180×820, cada barra y cada botón DEBE medir al
+menos 44×44 puntos, y el texto al menos 16 puntos. Con la letra de siempre, en 390×844 la lista DEBE entrar entera, sin desplazarse. El lugar
+del bloque y su aire son los de BR-PLY-098 de
+[`player-actions`](../player-actions/player-actions.md). «Volver» DEBE quedar al pie del bloque, o abajo a la derecha en apaisado táctil,
+quieto mientras la lista se desplaza. Nada DEBE salirse a lo ancho, tampoco con la letra al máximo
+(`BR-CFG-008`). Nada DEBE quedar fuera del área segura del teléfono. En apaisado de
+escritorio la pantalla DEBE verse como antes de este diseño. CUANDO la pantalla gira, o el modo de
+entrada cambia, DEBE reacomodarse sin cerrarse, sin cambiar un valor y sin perder el lugar de la
+lista.
+
+### BR-CFG-048 — La lista se desplaza con el dedo, y la barra se arrastra
+
+SI las filas no entran en la pantalla, ENTONCES arrastrar el dedo fuera de las barras DEBE
+desplazar la lista, también cuando el arrastre empieza sobre un botón, y ese botón NO DEBE
+apretarse. Arrastrar sobre una barra DEBE cambiar su valor (`BR-CFG-004`) y NO DEBE desplazar la
+lista.
+
+### BR-CFG-057 — La pestaña TÁCTIL muestra cómo se juega con el dedo
+
+La pestaña **TÁCTIL** DEBE estar disponible siempre, en modo táctil o no, con cualquier modo de
+entrada y con o sin joystick. DEBE mostrar un celular de ejemplo con los controles del local del
+modo táctil (`player-actions`), en la orientación de la pantalla: apaisado en una pantalla
+apaisada y vertical en una vertical. Sus botones DEBEN ser los del local, con el mismo dibujo, en
+los mismos lugares y con los mismos tamaños que en una pantalla de esa orientación. El joystick,
+que en el local aparece donde apoya el pulgar, DEBE verse en la mitad izquierda bajo un dedo, con
+su tamaño y su dibujo, sin tapar ningún botón. El celular de ejemplo NO DEBE mostrar la hora.
+Debajo DEBE haber dos leyendas, cada renglón con su ícono y su texto. La primera: «Apoyá a la
+izquierda: Moverse», «Deslizar a la derecha: Mirar», «Interactuar», «Examinar» y «Agacharse». La
+segunda: «Agarrar / Soltar», «Abrir el celular», «Pausa» y «Salir de interfaces». Junto a las
+leyendas DEBE haber una nota que diga que Agarrar, Interactuar y Examinar aparecen cuando se pueden
+usar: en apaisado entre las dos, y en vertical debajo. En el diseño apaisado las leyendas llevan el
+tamaño de letra de su diseño, y en el vertical, el de la lista. La pestaña es sólo
+informativa: NO DEBE ofrecer reasignar nada, NO DEBE esperar una entrada y los controles dibujados
+NO DEBEN responder. En el diseño apaisado, una flecha a la izquierda DEBE pasar a la pestaña
+JOYSTICK.
+
+### BR-CFG-058 — La pantalla de controles tiene diseño táctil
+
+CUANDO la pantalla usa el diseño táctil ([`player-actions`](../player-actions/player-actions.md),
+BR-PLY-100), la pantalla de controles DEBE usar su diseño en columna, que ocupa la pantalla entera: el título arriba, la lista o el celular de ejemplo en el medio y, al
+pie, las pestañas en una fila y VOLVER, quietos mientras la lista se desplaza. En TÁCTIL las
+leyendas van debajo del celular en una sola columna, y el celular de ejemplo conserva la orientación de la
+pantalla. Lo que no entra en el alto DEBE alcanzarse
+desplazando la lista con el dedo, y nada DEBE salirse a lo ancho. En un teléfono de 360×800 a 430×932, y en apaisado táctil de 640×360 a 1180×820, el texto DEBE medir al menos 16 puntos, cada pestaña, cada tecla y VOLVER al menos 44×44
+puntos, y nada DEBE quedar fuera del área segura del teléfono. El diseño táctil
+no tiene flecha, porque las pestañas ya quedan a mano. Tampoco DEBE mostrar L1 y R1 junto a ellas,
+aunque haya un joystick conectado; los dos siguen pasando de pestaña. CUANDO la pantalla gira, o el modo de entrada cambia, el
+sistema DEBE cambiar de diseño en el momento, y NO DEBE cambiar la pestaña elegida ni dejar a medias
+la espera de una entrada. En apaisado de escritorio DEBE usar el diseño apaisado.
+
 ## Criterios de aceptación
 
-### AC-CFG-001 — Las siete filas *(verifica BR-CFG-001)*
+### AC-CFG-001 — Las ocho filas *(verifica BR-CFG-001)*
 
 DADO Configuraciones abierta ENTONCES muestra efectos, música, brillo, sensibilidad, textos,
-lenguaje y controles, en ese orden; cada una de las cinco primeras tiene un − a la izquierda de su barra y un
+lenguaje, controles y entrada, en ese orden; cada una de las cinco primeras tiene un − a la izquierda de su barra y un
 + a la derecha; lenguaje muestra «ESPAÑOL» entre un < y un >, y los dos están deshabilitados; controles muestra
-un botón «AJUSTAR».
+un botón «AJUSTAR»; entrada muestra el modo elegido entre un < y un >, y los dos están habilitados.
 
 ### AC-CFG-002 — La tabla de valores *(verifica BR-CFG-002)*
 
@@ -531,7 +646,7 @@ defecto.
 
 DADO Configuraciones abierta ENTONCES la fila «CONTROLES», con el botón «AJUSTAR», está debajo de
 lenguaje. CUANDO se aprieta «AJUSTAR» ENTONCES la pantalla de controles está en pantalla, con sus
-dos pestañas; CUANDO llega la tecla de Pausa ENTONCES vuelve Configuraciones y la pantalla
+tres pestañas; CUANDO llega la tecla de Pausa ENTONCES vuelve Configuraciones y la pantalla
 de controles ya no está. DADO Configuraciones abierta desde la pausa CUANDO se abre y se cierra la pantalla de
 controles ENTONCES el juego sigue en pausa y el cursor sigue suelto.
 
@@ -677,12 +792,12 @@ vuelve a CUADRADO. DADO Examinar y Agacharse guardadas las dos en L1 ENTONCES se
 completo: el joystick y las teclas tienen su entrada de fábrica y una música guardada en 30 % sigue
 en 30 %. DADO un archivo sin botones de joystick ENTONCES cada acción tiene su botón de fábrica.
 
-### AC-CFG-031 — Las dos pestañas *(verifica BR-CFG-031)*
+### AC-CFG-031 — Las tres pestañas *(verifica BR-CFG-031)*
 
-DADO la pantalla de controles abierta ENTONCES tiene las pestañas TECLADO Y MOUSE y JOYSTICK, cada
-una con el dibujo de su dispositivo, y se ve el contenido de una sola. DADO TECLADO Y MOUSE
-CUANDO se elige JOYSTICK ENTONCES se ve el contenido de JOYSTICK y no el de TECLADO Y MOUSE, y al
-revés. DADO cada pestaña ENTONCES tiene una sola lista. DADO TECLADO Y MOUSE ENTONCES no tiene renglón de
+DADO la pantalla de controles abierta ENTONCES tiene las pestañas TECLADO Y MOUSE, JOYSTICK y
+TÁCTIL, en ese orden, cada una con el dibujo de su dispositivo, y se ve el contenido de una sola.
+DADO TECLADO Y MOUSE CUANDO se elige JOYSTICK ENTONCES se ve el contenido de JOYSTICK y no el de
+TECLADO Y MOUSE, y al revés. DADO TECLADO Y MOUSE o JOYSTICK ENTONCES tiene una sola lista. DADO TECLADO Y MOUSE ENTONCES no tiene renglón de
 Visión, y DADO JOYSTICK, Visión va justo después de Movimiento. DADO cada pestaña ENTONCES sus renglones
 van pegados a la cabecera con el mismo paso, el alto que sobra queda debajo sin pisar la línea del
 pie, y la lista queda centrada respecto de las pestañas.
@@ -690,29 +805,32 @@ pie, y la lista queda centrada respecto de las pestañas.
 ### AC-CFG-032 — La pestaña con la que se abre *(verifica BR-CFG-031)*
 
 DADO que el último dispositivo usado fue un botón del joystick, o un eje inclinado a fondo CUANDO se
-abre la pantalla ENTONCES está elegida JOYSTICK. DADO que fue una tecla, un clic o mover el mouse
-ENTONCES está elegida TECLADO Y MOUSE. DADO que no hubo ninguna entrada todavía, o que el último dispositivo fue el
-joystick y ya no hay ninguno conectado, ENTONCES TECLADO Y MOUSE. DADO un eje del joystick en reposo ENTONCES no cuenta como una entrada.
+abre la pantalla ENTONCES está elegida JOYSTICK. DADO que fue una tecla, un clic o mover el mouse,
+fuera del modo táctil, ENTONCES está elegida TECLADO Y MOUSE. DADO que no hubo ninguna entrada
+todavía, o que el último dispositivo fue el joystick y ya no hay ninguno conectado, fuera del modo
+táctil, ENTONCES TECLADO Y MOUSE. DADO un eje del joystick en reposo ENTONCES no cuenta como una
+entrada. DADO el modo táctil CUANDO se abre ENTONCES está elegida TÁCTIL, también desde la pausa en
+plena noche. DADO el modo táctil y después un botón del joystick ENTONCES está elegida JOYSTICK.
 
 ### AC-CFG-033 — L1 y R1 cambian de pestaña *(verifica BR-CFG-031)*
 
 DADO un joystick conectado, TECLADO Y MOUSE y la pantalla sin esperar una entrada CUANDO llega R1
-ENTONCES se ve JOYSTICK;
-CUANDO llega L1 ENTONCES se ve TECLADO Y MOUSE; DADO JOYSTICK CUANDO llega R1 ENTONCES sigue en
-JOYSTICK, sin dar la vuelta. DADO la pantalla esperando un botón de joystick CUANDO llega L1
+ENTONCES se ve JOYSTICK; CUANDO llega otra vez R1 ENTONCES se ve TÁCTIL; una tercera vez, sigue en
+TÁCTIL, sin dar la vuelta. CUANDO llega L1 ENTONCES se ve JOYSTICK; otra vez, TECLADO Y MOUSE; una
+tercera, sigue en TECLADO Y MOUSE. DADO la pantalla esperando un botón de joystick CUANDO llega L1
 ENTONCES se asigna a la ranura elegida y la pestaña no cambia. DADO un joystick conectado CUANDO se
 elige JOYSTICK con el mouse, o por foco, ENTONCES se ve. DADO cada pestaña ENTONCES su botón puede
 tomar el foco.
 
 ### AC-CFG-034 — La pantalla detecta el joystick *(verifica BR-CFG-031)*
 
-DADO un joystick conectado ENTONCES la pestaña JOYSTICK dice «● JOYSTICK CONECTADO», está habilitada
-y L1 y R1 se ven junto a las pestañas; DADO ninguno ENTONCES no dice nada, está apagada y L1 y R1 no
+DADO el diseño apaisado y un joystick conectado ENTONCES la pestaña JOYSTICK dice
+«● JOYSTICK CONECTADO», está habilitada y L1 y R1 se ven junto a las pestañas; DADO ninguno ENTONCES no dice nada, está apagada y L1 y R1 no
 se ven. DADO ningún joystick CUANDO se elige JOYSTICK ENTONCES se ve el aviso de conectar un joystick
-y ninguna acción. DADO la pantalla abierta en TECLADO Y MOUSE CUANDO se conecta un joystick ENTONCES
-la pestaña se habilita, L1 y R1 aparecen y sigue elegida TECLADO Y MOUSE. DADO la pantalla abierta en
-JOYSTICK CUANDO se desconecta ENTONCES la pestaña se apaga, L1 y R1 desaparecen y pasa a TECLADO Y
-MOUSE.
+y ninguna acción. DADO el diseño apaisado y la pantalla abierta en TECLADO Y MOUSE CUANDO se conecta
+un joystick ENTONCES la pestaña se habilita, L1 y R1 aparecen y sigue elegida TECLADO Y MOUSE. DADO la
+pantalla abierta en JOYSTICK CUANDO se desconecta ENTONCES la pestaña se apaga, L1 y R1 desaparecen y
+pasa a TECLADO Y MOUSE.
 
 ### AC-CFG-035 — Los renglones fijos *(verifica BR-CFG-031)*
 
@@ -845,6 +963,194 @@ CUANDO se lee el archivo del disco ENTONCES guarda un tipo de entrada y el eje, 
 evento, y CUANDO se vuelve a abrir el juego ENTONCES sigue en el gatillo. DADO un archivo con el
 gatillo derecho guardado en Examinar ENTONCES Examinar vuelve a CUADRADO.
 
+### AC-CFG-048 — Los dos modos fijos *(verifica BR-CFG-037)*
+
+DADO el modo en Táctil, sin ninguna entrada todavía ENTONCES el juego está en modo táctil; CUANDO
+llegan un movimiento del mouse, un clic y una tecla ENTONCES sigue en modo táctil. DADO el modo en
+Teclado y mouse CUANDO llega un toque ENTONCES no está en modo táctil.
+
+### AC-CFG-049 — El modo Automático sigue al último dispositivo *(verifica BR-CFG-037)*
+
+DADO el modo en Automático, sin ninguna entrada todavía ENTONCES no está en modo táctil. CUANDO
+llega un toque ENTONCES lo está. CUANDO llegan el clic y el movimiento de mouse que copian ese
+toque ENTONCES sigue en modo táctil. CUANDO llega un movimiento del mouse ENTONCES se apaga. DADO
+lo mismo, con un clic del mouse o con una tecla en lugar del movimiento ENTONCES también se apaga.
+DADO sólo el clic que copia un toque ENTONCES el modo táctil se activa. DADO el modo táctil y el
+foco en un campo de texto CUANDO llega una tecla ENTONCES sigue en modo táctil. DADO el modo táctil
+en un dispositivo sin puntero fino CUANDO llegan un movimiento y un clic del mouse ENTONCES sigue en
+modo táctil, y CUANDO llega una tecla ENTONCES se apaga. Cada vez que el
+modo táctil se activa o se apaga se avisa una vez, y una entrada que no lo cambia no avisa.
+
+### AC-CFG-050 — El modo de entrada se guarda *(verifica BR-CFG-038)*
+
+DADO ninguna preferencia ajustada ENTONCES el modo es Automático. DADO el modo en Táctil CUANDO se
+escriben las preferencias y se leen en otro arranque ENTONCES sigue en Táctil. DADO un archivo sin
+el modo y con música en 30 % ENTONCES el modo es Automático y música queda en 30 %. DADO un archivo
+con un modo desconocido y música en 30 % ENTONCES el modo es Automático y música queda en 30 %. DADO
+el modo en Táctil y un guardado CUANDO se empieza un nuevo juego ENTONCES el guardado se borra y el
+modo sigue en Táctil.
+
+### AC-CFG-051 — La fila de entrada *(verifica BR-CFG-001, BR-CFG-037, BR-CFG-038)*
+
+DADO Configuraciones abierta con el modo en Automático CUANDO se aprieta > ENTONCES muestra
+Táctil; otra vez, Teclado y mouse; otra vez, Automático. CUANDO se aprieta < ENTONCES muestra
+Teclado y mouse. DADO cada cambio ENTONCES, antes de cerrar la pantalla, leer las preferencias del
+disco devuelve el modo mostrado, y el juego ya usa ese modo.
+
+### AC-CFG-058 — El diseño vertical entra en un teléfono *(verifica BR-CFG-047)*
+
+DADO Configuraciones en una pantalla de 390×844 ENTONCES el nombre de cada fila queda arriba de
+sus controles, cada barra y cada botón miden al menos 44×44 puntos y ninguno se sale a lo ancho,
+también con la letra al máximo. El texto mide al menos 16 puntos, nada queda fuera del área
+segura, y «Volver» queda al pie del bloque sin moverse cuando la lista llega al final. Con la letra de siempre,
+la lista entra entera y no se desplaza. DADO la pantalla en 1920×1080 ENTONCES cada nombre queda a la
+izquierda de sus controles, en la misma fila.
+
+### AC-CFG-059 — Arrastrar la lista y arrastrar una barra *(verifica BR-CFG-048, BR-CFG-004)*
+
+DADO Configuraciones en 360×640, donde la lista no entra entera, con pantalla táctil y la lista
+arriba de todo CUANDO se arrastra
+hacia arriba sobre el nombre de una fila, o sobre un botón, ENTONCES la lista se desplaza y ningún
+valor cambia. CUANDO se arrastra sobre una barra de un tope al otro ENTONCES la barra llega al
+tope y la lista no se mueve.
+
+### AC-CFG-060 — Girar no cierra ni pierde nada *(verifica BR-CFG-047)*
+
+DADO Configuraciones en 360×640, con un valor cambiado y la lista desplazada CUANDO la pantalla
+pasa a 640×360 y vuelve ENTONCES sigue abierta, con el mismo valor, el mismo control elegido y la
+lista en el mismo lugar.
+
+### AC-CFG-068 — TÁCTIL está siempre *(verifica BR-CFG-057, BR-CFG-031)*
+
+DADO ningún joystick conectado y el juego fuera del modo táctil CUANDO se elige TÁCTIL ENTONCES la
+pestaña está habilitada y se ven el celular de ejemplo y las dos leyendas. DADO el modo de entrada
+en Teclado y mouse, o un joystick conectado, ENTONCES TÁCTIL se ve igual. DADO cada pestaña elegida
+ENTONCES su botón tiene el fondo claro y los otros dos no, salvo JOYSTICK sin joystick, que sigue
+apagada.
+
+### AC-CFG-069 — El celular de ejemplo es el local *(verifica BR-CFG-057)*
+
+DADO la pestaña TÁCTIL y los controles del local en una pantalla de 904×430 ENTONCES Agarrar /
+Soltar, Interactuar, Examinar, Agacharse, la pausa y DESLIZAR del celular de ejemplo tienen el
+mismo lugar, el mismo tamaño y el mismo ícono que en el local. El botón del celular está en el
+mismo lugar y con el mismo tamaño que la zona que se toca en el local. El celular de ejemplo es más
+ancho que alto y no muestra la hora. DADO una pantalla de 430×904 ENTONCES pasa lo mismo, y el
+celular de ejemplo es más alto que ancho. En las dos, el joystick del ejemplo tiene el tamaño y el
+dibujo del local, está en la mitad izquierda con un dedo encima, y no pisa ningún botón.
+
+### AC-CFG-070 — Las leyendas *(verifica BR-CFG-057)*
+
+DADO la pestaña TÁCTIL ENTONCES hay dos leyendas, una de cinco renglones y otra de cuatro, cada
+renglón tiene un ícono y un texto, y está la nota de los botones que aparecen cuando se pueden usar,
+debajo del celular y sin pisar ninguna leyenda. DADO el diseño apaisado de 1920×1080 ENTONCES la
+pestaña entra entera sin desplazar. DADO el diseño apaisado ENTONCES la primera queda a la izquierda
+de la segunda, sin solaparse, las dos debajo del celular.
+
+### AC-CFG-071 — TÁCTIL es sólo informativa *(verifica BR-CFG-057)*
+
+DADO la pestaña TÁCTIL ENTONCES no tiene ninguna acción para reasignar ni marca FIJO. CUANDO llegan
+una tecla, un clic, SUPR o un botón de joystick que no cambia de pestaña ENTONCES ninguna asignación
+cambia y la pantalla no espera nada. CUANDO se toca un control del celular de ejemplo ENTONCES no
+pasa nada. CUANDO se aprieta la flecha ENTONCES se ve JOYSTICK.
+
+### AC-CFG-072 — El vertical *(verifica BR-CFG-058)*
+
+DADO una pantalla de 360×800, 390×844 o 430×932, en cada pestaña, ENTONCES las tres pestañas están
+en una fila al pie, sobre VOLVER, y no se mueven cuando la lista se desplaza hasta el final. Cada
+pestaña, cada tecla y VOLVER miden al menos 44×44 puntos y entran en la pantalla, y no hay flecha.
+El texto mide al menos 16 puntos, sin contar el dibujo del celular de ejemplo. Nada queda fuera
+del área segura, nada se
+sale a lo ancho, y lo que no entra en el alto está en la lista que se desplaza. DADO TÁCTIL ENTONCES el celular de ejemplo entra en el ancho y las dos leyendas
+quedan debajo, una encima de la otra, sin solaparse. CUANDO la pantalla pasa a 844×390 ENTONCES
+sigue la misma pestaña, con el diseño apaisado, y al volver a 390×844, el vertical.
+
+DADO un joystick conectado ENTONCES en 1920×1080 L1 y R1 se ven junto a las pestañas, y en 390×844
+no se ven. En 390×844, CUANDO llega R1 ENTONCES se pasa a la pestaña siguiente.
+
+### AC-CFG-073 — Girar no deja la espera a medias *(verifica BR-CFG-058)*
+
+DADO la pestaña JOYSTICK esperando un botón CUANDO la pantalla gira ENTONCES sigue esperando el
+botón de esa acción y lo dice, y el botón que llega después se le asigna.
+
+### AC-CFG-080 — Configuraciones en apaisado táctil *(verifica BR-CFG-047)*
+
+DADO Configuraciones con el modo táctil en 844×390 y en 1180×820 ENTONCES cada barra y cada botón
+miden al menos 44×44 puntos y ninguno se sale a lo ancho, también con la letra al máximo, y ningún
+control queda arriba de su nombre. El texto mide al menos 16 puntos, nada queda
+fuera del área segura, y «Volver» queda abajo a la derecha sin moverse cuando la lista llega al final. CUANDO
+la pantalla pasa de 844×390 a 1920×1080 sin modo táctil ENTONCES cada nombre queda a la izquierda
+de sus controles, y al volver al modo táctil la lista sigue en el mismo lugar y con el mismo valor.
+
+### AC-CFG-081 — Arrastrar la lista y una barra en apaisado táctil *(verifica BR-CFG-048, BR-CFG-004)*
+
+DADO Configuraciones con el modo táctil en 568×320, donde la lista no entra entera, y la lista
+arriba de todo CUANDO se arrastra hacia arriba sobre el nombre de una fila, o sobre un botón,
+ENTONCES la lista se desplaza y ningún valor cambia. CUANDO se arrastra sobre una barra de un tope
+al otro ENTONCES la barra llega al tope y la lista no se mueve.
+
+### AC-CFG-082 — Los controles en apaisado táctil *(verifica BR-CFG-058)*
+
+DADO una pantalla de 844×390 y otra de 1180×820, con el modo táctil, en cada pestaña, ENTONCES las
+tres pestañas están en una fila al pie, sobre VOLVER, y no se mueven cuando la lista se desplaza
+hasta el final. Cada pestaña, cada tecla y VOLVER miden al menos 44×44 puntos y entran en la
+pantalla, no hay flecha y, con un joystick conectado, no se ven L1 ni R1. El texto mide al menos 16
+puntos, sin contar el dibujo del celular de ejemplo, y nada queda fuera del área segura ni se sale
+a lo ancho. DADO TÁCTIL ENTONCES el celular de ejemplo se ve apaisado y las dos leyendas quedan
+debajo, una encima de la otra, sin solaparse. DADO la pestaña JOYSTICK esperando un botón CUANDO el
+modo de entrada cambia ENTONCES sigue esperando el botón de esa acción, en la misma pestaña.
+
+### AC-CFG-083 — Las filas entran sin desplazar en apaisado táctil *(verifica BR-CFG-047)*
+
+DADO Configuraciones con el modo táctil en 863×308, 915×340 y en 915×412 ENTONCES cada barra y cada
+botón de cada fila se ve entero dentro de la lista, sin desplazarla, mide al menos 44×44 puntos, queda
+dentro del área segura, los controles de cada columna arrancan alineados con las barras del mismo
+ancho, y ningún control pisa «Volver». DADO ocho filas de 44 puntos ENTONCES se usan las menos
+columnas, entre dos y tres, en que entran con «Volver» abajo a la derecha, y ninguna si no entran en
+tres. DADO Configuraciones con el modo táctil en 568×320, donde las filas, medidas con el ancho de su
+celda, no entran en tres columnas, ENTONCES quedan en una columna, con el nombre de cada fila arriba
+de sus controles, y la lista no llega a «Volver».
+
+### AC-CFG-084 — El aviso precede al reacomodo *(verifica BR-CFG-037)*
+
+DADO el juego fuera del modo táctil CUANDO el modo táctil se activa desde Configuraciones o por el
+primer toque ENTONCES el aviso «CARGANDO LA NUEVA ENTRADA» está a la vista al menos un cuadro antes
+de que empiece el reacomodo de las pantallas. DADO el juego en modo táctil CUANDO un movimiento del
+mouse, un clic o una tecla después de un toque, o un cambio en Configuraciones, lo apaga ENTONCES
+pasa lo mismo. DADO la pantalla en vertical CUANDO el modo táctil cambia ENTONCES el aviso se
+muestra igual. DADO Configuraciones abierta —sin la pantalla de controles encima— CUANDO el modo
+táctil cambia ENTONCES el fondo y el marco de Configuraciones siguen visibles, la lista central se
+oculta, «Volver» queda sin respuesta y el aviso se muestra sobre Configuraciones en ese espacio
+libre. DADO el cambio fuera de Configuraciones —o con la pantalla de controles abierta— ENTONCES
+el aviso se muestra sobre toda la pantalla con fondo oscuro.
+
+### AC-CFG-085 — El aviso se oculta al terminar y no reinicia *(verifica BR-CFG-037)*
+
+DADO el aviso «CARGANDO LA NUEVA ENTRADA» a la vista durante un cambio de modo táctil CUANDO el
+reacomodo termina y el diseño nuevo queda en pantalla ENTONCES el aviso se oculta, la partida no se
+reinicia y lo que se lleva en la mano sigue agarrado. DADO Configuraciones abierta durante la carga
+CUANDO el reacomodo termina —o si Configuraciones se cierra— ENTONCES la lista central vuelve a
+estar visible y «Volver» vuelve a responder; si Configuraciones sigue abierta sin la pantalla de
+controles encima, el foco vuelve a un control habilitado y la navegación vuelve a moverlo. DADO
+Configuraciones cerrada mientras la carga sigue en curso CUANDO se abre de nuevo —incluso con una
+entrada todavía apoyada— ENTONCES la lista central queda oculta y «Volver» deja de responder desde
+el primer instante hasta que termina la carga, y al cerrarse el aviso recuperan la interacción y el
+foco en un control habilitado.
+
+### AC-CFG-086 — Mientras carga no entra otro cambio ni se avisa sin cambio *(verifica BR-CFG-037)*
+
+DADO el aviso «CARGANDO LA NUEVA ENTRADA» a la vista CUANDO se aprieta < o > en la fila de entrada,
+o llega una entrada que cambiaría el modo táctil, ENTONCES el cambio no entra y el modo sigue siendo
+el de la carga en curso. DADO el juego en Automático sin toques previos —fuera del modo táctil—
+CUANDO la preferencia pasa a Teclado y mouse ENTONCES el modo táctil no cambia, no se muestra el
+aviso y las pantallas no se reacomodan.
+
+### AC-CFG-087 — Esperar a soltar o perder el foco mantiene el aviso *(verifica BR-CFG-037)*
+
+DADO un botón del mouse o un dedo apoyado CUANDO cambia el modo táctil ENTONCES el aviso se muestra
+y sigue a la vista mientras el reacomodo espera a que se suelte. DADO la carga en curso con un dedo
+o un botón apoyado CUANDO la ventana pierde el foco ENTONCES lo apoyado se olvida, el aviso sigue a
+la vista hasta que termina el reacomodo y luego se oculta.
+
 ## No objetivos
 
 - Esta capacidad NO ajusta el contraste, ni ofrece otro idioma que el español.
@@ -859,10 +1165,11 @@ gatillo derecho guardado en Examinar ENTONCES Examinar vuelve a CUADRADO.
 ## Contratos
 
 - **Entrada:** el + o el − de una barra, el valor arrastrado, la tecla o el botón elegido para
-  una ranura, el archivo de preferencias al arrancar.
+  una ranura, el < o el > del modo de entrada, los toques, el mouse y las teclas que llegan, el
+  archivo de preferencias al arrancar.
 - **Salida:** el valor de cada preferencia ya acotado a su rango y a su paso; si el gesto la
-  cambió; el volumen de cada bus, el brillo y la escala de la interfaz, el factor de giro y la entrada
-  de cada ranura.
+  cambió; el volumen de cada bus, el brillo y la escala de la interfaz, el factor de giro, la entrada
+  de cada ranura y si el juego está en modo táctil.
 - **Falla:** + en el máximo y − en el mínimo contestan que no cambió; un campo faltante, de otro
   tipo o fuera de rango vuelve con su defecto; un archivo ilegible o ausente devuelve todos los
   defectos; una escritura le contesta a quien la pidió si llegó al disco; una asignación a una
@@ -877,6 +1184,7 @@ gatillo derecho guardado en Examinar ENTONCES Examinar vuelve a CUADRADO.
   que ya había no la emite.
 - Configuraciones cerrada.
 - Pantalla de controles cerrada.
+- Modo táctil cambiado, una vez cada vez que se activa o se apaga.
 
 ## Dependencias
 
@@ -902,5 +1210,10 @@ gatillo derecho guardado en Examinar ENTONCES Examinar vuelve a CUADRADO.
   al paso más cercano?**
   - Por qué sigue abierta: el dueño decidió qué pasa con un valor fuera de rango —su defecto—,
     pero no con uno como 55 % de efectos, que sólo aparece en un archivo editado a mano.
+  - Decide: el dueño del repo.
+  - Bloquea: nada de los criterios, que no lo ejercen.
+- **OQ-CFG-005 — ¿El joystick apaga el modo táctil en Automático?**
+  - Por qué sigue abierta: el diseño nombra el mouse y las teclas como lo que lo apaga, y no nombra
+    el joystick. Hoy el joystick no lo cambia.
   - Decide: el dueño del repo.
   - Bloquea: nada de los criterios, que no lo ejercen.

@@ -1,3 +1,4 @@
+# gdlint:ignore=max-public-methods
 ## El estado del control del jugador: compone la mirada, la caminata y el foco, y los suspende
 ## JUNTOS.
 ##
@@ -65,6 +66,13 @@ func girar_con_el_joystick(inclinacion: Vector2, segundos: float) -> void:
 	if _suspendido:
 		return
 	_mirada.girar_en_radianes(inclinacion * ReglasDelJugador.GIRO_DEL_JOYSTICK * segundos)
+
+
+## La vista sigue al paso del joystick de la pantalla: `x` a la derecha e `y` adelante.
+func girar_al_paso(paso: Vector2, segundos: float) -> void:
+	if _suspendido:
+		return
+	_mirada.girar_en_radianes(Vector2(ReglasDelJugador.giro_al_paso(paso, segundos), 0.0))
 
 
 ## El giro que faltaba dibujar se descarta: es de la mirada anterior.

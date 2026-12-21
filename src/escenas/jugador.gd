@@ -1,3 +1,4 @@
+# gdlint:ignore=max-public-methods
 ## La cáscara del jugador: traduce el motor al dominio y de vuelta.
 extends CharacterBody3D
 
@@ -12,7 +13,11 @@ signal consumo_pedido
 ## Las líneas de la referencia de controles, cuando cambian. Se arman una vez por paso de física
 ## con la mano y la mira de ese momento: un cambio de los dos en el mismo cuadro no publica una
 ## combinación intermedia.
-signal referencia_cambiada(lineas: Array[ReferenciaDeControles.Linea])
+signal referencia_cambiada(
+	lineas: Array[ReferenciaDeControles.Linea],
+	mano: ReferenciaDeControles.Familia,
+	mira: ReferenciaDeControles.Familia
+)
 
 ## Cuando la cadencia dice que toca un paso. No se emite por cuadro: ver `CadenciaDePasos`.
 signal paso_dado
@@ -25,6 +30,19 @@ const HOLGURA_DE_LA_CAIDA := 0.01
 
 ## Resolución de la búsqueda del volumen libre para un útil largo junto a una pared.
 const PASOS_DEL_UTIL_EN_LA_MANO := 64
+
+## Tramo máximo frente al torso que se explora cuando la esquina de la caja (0.431 m) solapa
+## una pared lateral o trasera al girar a 45° con la cápsula (0.40 m). Es menor que el ancho de
+## cualquier pared y evita saltar al otro lado de un tabique.
+const MARGEN_ESQUINA_DE_LA_CAJA := 0.08
+const PASOS_DE_LA_CAJA := 8
+const PASOS_CORRECCION_DE_LA_CAJA := 8
+const HOLGURA_DE_LA_CAJA := 0.002
+const PASO_GRILLA_CANCELACION := 0.35
+const RADIO_MAX_GRILLA_CANCELACION := 6.0
+const TOPE_CELDAS_CANCELACION := 1500
+const ESCALON_MAX_CANCELACION := 0.45
+const DISTANCIAS_DE_MIRA_CANCELACION: Array[float] = [0.65, 0.90, 1.15, 1.45]
 
 ## La capa 3: los envases que hay en las góndolas. Sólo las manos y la caja la miran; el cuerpo del
 ## jugador y lo soltado no, porque dónde se apoya y dónde cae lo sigue decidiendo el metal.
@@ -51,6 +69,8 @@ const TapaDelContenedorLocal := preload("res://src/escenas/puestos/tapa_del_cont
 ## puerta cruzaría capas sin dejar rastro.
 @export var agarre: Agarre
 @export var examen: Examen
+## Los controles del modo táctil. Sin ellos se juega igual con teclado, mouse o joystick.
+@export var _controles_tactiles: ControlesTactiles
 
 ## Lo que un puesto cuenta de lo que se mira, antes de lo que el objeto dice de sí: la caja del
 ## depósito dice cuántas tiene, y eso lo sabe el puesto de esta noche. Lo cablea la escena; sin
@@ -89,6 +109,10 @@ var _en_pausa := false
 
 ## Lo último publicado: sólo se vuelve a publicar si cambia.
 var _referencia: Array[ReferenciaDeControles.Linea] = []
+## Las familias de la mano y de la mira publicadas junto con las líneas.
+var _familias := Vector2i.ZERO
+## Lo que se atiende mientras el control está suspendido; la mira no lo ve.
+var _atendiendo := ReferenciaDeControles.Familia.NINGUNA
 
 ## Lo que la mira tiene adelante ahora mismo. Se guarda el nodo y no el `id` porque agarrar
 ## necesita el `Node3D`; el dominio sigue viendo sólo el `int` que le pasa `_leer_la_mira()`.
@@ -99,6 +123,22 @@ var _enfocado: Node3D = null
 ## `RetornoDeLaMano`.
 var _largo_de_carga := 0.0
 var _largo_de_producto := 0.0
+var _largo_de_la_caja := 0.0
+var _desplazamiento_de_la_caja := Vector3.ZERO
+var _frente_ocupado := false
+var _caja_largo_valido := 0.0
+var _caja_offset_valido := Vector3.ZERO
+var _caja_yaw_valido := 0.0
+var _caja_posicion_valida := Vector3.ZERO
+var _tiene_pose_valida_de_la_caja := false
+var _util_en_mano: RigidBody3D = null
+var _util_pose_valida := Transform3D.IDENTITY
+var _util_yaw_valido := 0.0
+var _util_pitch_valido := 0.0
+var _util_posicion_valida := Vector3.ZERO
+var _tiene_pose_valida_del_util := false
+var _nodo_previo_al_agarre: Node3D = null
+var _pose_previa_al_agarre := Transform3D.IDENTITY
 
 ## Lo que el barrido de la caja no ve: lo mismo que excluyen los brazos, que no lo devuelven.
 var _excluidos: Array[RID] = []
@@ -144,6 +184,12 @@ var _vista_de_salida := false
 ## Lo que pisa el jugador: las unidades del piso entran acá sin chocar con él, y se patean.
 @onready var _pies: Area3D = $Pies
 
+## La capa transparente que dibuja lo examinado por encima del mundo y debajo del HUD.
+@onready var _contenedor_de_examen: SubViewportContainer = $CapaDeExamen/ContenedorDeExamen
+@onready var _vista_de_examen: SubViewport = $CapaDeExamen/ContenedorDeExamen/VistaDeExamen
+@onready
+var _camara_de_examen: Camera3D = $CapaDeExamen/ContenedorDeExamen/VistaDeExamen/CamaraDeExamen
+
 
 func _ready() -> void:
 	_aplicar_el_modo_del_cursor()
@@ -165,12 +211,19 @@ func _ready() -> void:
 	# a la vista del jugador cada vez que empieza una jornada.
 	_largo_de_carga = _brazo_de_carga.spring_length
 	_largo_de_producto = _brazo_de_producto.spring_length
+	_largo_de_la_caja = _brazo_de_la_caja.spring_length
 	# Examinar clava la cámara y la caminata. Se cablea acá y no adentro de `Examen` porque
 	# `sistemas/` no puede nombrar un nodo de `escenas/`: allá se emite lo que pasó, acá se
 	# traduce a lo que hay que hacer.
+	_vista_de_examen.msaa_3d = get_viewport().msaa_3d
 	examen.examen_iniciado.connect(_al_empezar_a_examinar)
-	examen.examen_terminado.connect(reanudar)
+	examen.examen_terminado.connect(_al_terminar_de_examinar)
+	agarre.objeto_agarrado.connect(_al_agarrar)
 	agarre.objeto_soltado.connect(_devolver_al_mundo)
+	if _controles_tactiles != null:
+		referencia_cambiada.connect(_controles_tactiles.pintar_referencia)
+		_controles_tactiles.mirada_deslizada.connect(_al_deslizar_la_mirada)
+		_controles_tactiles.seguir_al_jugador(suspendido, examen.esta_examinando)
 
 
 ## Deja de chocar con el detalle de un mueble: el cuerpo y los brazos chocan con su contorno.
@@ -198,6 +251,9 @@ func ignorar_el_detalle(cuerpo: PhysicsBody3D) -> void:
 
 
 func _unhandled_input(evento: InputEvent) -> void:
+	# En modo táctil un mouse es la copia de un toque: la interfaz ya lo atendió, y sobre el local
+	# no toma el cursor, no agarra, no usa y no gira. Lo examinado sí se gira arrastrando.
+	var tactil := DetectorDeModoDeEntrada.tactil_activo()
 	# El giro se descarta con el cursor suelto porque en `MOUSE_MODE_VISIBLE` el motor sigue
 	# entregando el `relative` del mouse: sin este filtro, mover el mouse hasta el botón de la
 	# pausa gira la cámara todo el camino.
@@ -208,7 +264,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 	if evento is InputEventMouseMotion:
 		var movimiento := evento as InputEventMouseMotion
 		if (
-			_el_cursor_esta_tomado()
+			not tactil
+			and _el_cursor_esta_tomado()
 			and (not _en_web or _leer_cursor.call() == Input.MOUSE_MODE_CAPTURED)
 		):
 			_control.girar(movimiento.relative)
@@ -216,6 +273,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 		else:
 			var con_el_clic := movimiento.button_mask & MOUSE_BUTTON_MASK_LEFT != 0
 			examen.arrastrar(movimiento.relative, con_el_clic)
+		return
+	if tactil and evento is InputEventMouseButton:
 		return
 	if (
 		_en_web
@@ -319,6 +378,15 @@ func _interactuar() -> void:
 		# Lo fijo se abre con el mismo clic y no suelta lo que se lleva.
 		_enfocado.call(ReglasDeLosObjetos.METODO_ACCIONAR)
 		return
+	if agarre.manos().sostenido() == null and _enfocado is RigidBody3D:
+		var cuerpo := _enfocado as RigidBody3D
+		if _es_candidato_a_cancelacion(cuerpo) and not _puede_devolver_sin_riesgo(cuerpo):
+			_nodo_previo_al_agarre = null
+			return
+		_nodo_previo_al_agarre = cuerpo
+		_pose_previa_al_agarre = cuerpo.global_transform
+	else:
+		_nodo_previo_al_agarre = null
 	agarre.alternar(datos, _enfocado)
 
 
@@ -341,8 +409,8 @@ func _physics_process(delta: float) -> void:
 	_empujar_lo_que_estorba()
 	_patear_lo_que_pisa(horizontal)
 
+	_acomodar_la_caja(delta)
 	_acomodar_las_manos(delta)
-	_acomodar_la_caja()
 	_leer_la_mira()
 	_publicar_la_referencia()
 
@@ -360,7 +428,7 @@ func _velocidad_horizontal() -> Vector3:
 		and cuerpo.call(ReglasDeLosObjetos.METODO_ES_GRANDE) == true
 	)
 	return _control.velocidad(
-		_entrada(),
+		_entrada_al_caminar(),
 		Input.is_action_pressed(ReglasDelJugador.ACCION_CORRER),
 		id_en_la_mano(),
 		balde_con_agua,
@@ -394,6 +462,7 @@ func _process(delta: float) -> void:
 	# dibujaría a saltos.
 	examen.girar(_entrada(), delta)
 	_mirar_con_el_joystick(delta)
+	_seguir_el_paso(delta)
 	_acomodar_la_vista(delta)
 	_control.avanzar_el_dibujo(delta)
 	var atrasado := _control.giro_atrasado()
@@ -403,6 +472,34 @@ func _process(delta: float) -> void:
 	_retomando_la_vista = _retomando_la_vista and atrasado
 	if _asomado:
 		_camara.global_transform = _vista_asomada
+	if examen.esta_examinando():
+		_sincronizar_camara_de_examen()
+
+
+## El dedo en la mitad derecha gira como el mouse: con la sensibilidad vigente y sumándose a él.
+func _al_deslizar_la_mirada(recorrido: Vector2) -> void:
+	_control.girar(recorrido)
+	_aplicar_la_rotacion()
+
+
+## Con el joystick de la pantalla, la vista sigue al paso. Cuánto gira lo decide el dominio.
+func _seguir_el_paso(delta: float) -> void:
+	if _controles_tactiles == null:
+		return
+	var paso := _controles_tactiles.paso_tactil()
+	if paso.is_zero_approx():
+		return
+	_control.girar_al_paso(paso, delta)
+	_aplicar_la_rotacion()
+
+
+## Con el joystick de la pantalla el paso va en curva: hacia adelante de la vista, que gira hacia
+## el lado de la perilla. Con teclado, mouse o mando, el paso es el de la entrada.
+func _entrada_al_caminar() -> Vector2:
+	var entrada := _entrada()
+	if _controles_tactiles != null and _controles_tactiles.camina_con_el_joystick():
+		return ReglasDelJugador.paso_en_curva(entrada)
+	return entrada
 
 
 ## `Input.get_vector` ya devuelve `x` a la derecha e `y` adelante, que es la convención con la
@@ -477,12 +574,46 @@ func _patear_lo_que_pisa(horizontal: Vector3) -> void:
 ## escritura sobre ellos es ésta. Colgarlos del brazo sería más corto, pero entonces el motor
 ## les escribiría la posición entera cada cuadro y el suavizado no tendría dónde entrar.
 func _acomodar_las_manos(delta: float) -> void:
-	_largo_de_carga = _acomodar(_brazo_de_carga, agarre.punto_de_carga, _largo_de_carga, delta)
-	_acomodar_lo_largo()
+	if _tiene_util_vertical_en_mano():
+		_largo_de_carga = _brazo_de_carga.spring_length
+		agarre.punto_de_carga.position = (
+			_brazo_de_carga.transform * Vector3(0.0, 0.0, _largo_de_carga)
+		)
+	else:
+		_largo_de_carga = _acomodar(_brazo_de_carga, agarre.punto_de_carga, _largo_de_carga, delta)
+	_acomodar_lo_largo(delta)
 	_largo_de_producto = _acomodar(
 		_brazo_de_producto, agarre.punto_de_producto, _largo_de_producto, delta
 	)
 	_acomodar_el_producto()
+
+
+func _util_vertical_en_mano() -> RigidBody3D:
+	if agarre == null or agarre.punto_de_carga == null:
+		return null
+	for nodo: RigidBody3D in agarre.punto_de_carga.find_children("*", "RigidBody3D", true, false):
+		var datos := _datos_de(nodo)
+		if datos != null and not datos.es_largo and nodo.has_method("resguardar_en_mano"):
+			return nodo
+	return null
+
+
+func _tiene_util_vertical_en_mano() -> bool:
+	return _util_vertical_en_mano() != null
+
+
+func _al_agarrar(nodo: Node3D) -> void:
+	if nodo != _nodo_previo_al_agarre:
+		_nodo_previo_al_agarre = null
+	if _brazo_de_carga != null:
+		_largo_de_carga = _brazo_de_carga.spring_length
+		if agarre != null and agarre.punto_de_carga != null:
+			agarre.punto_de_carga.position = (
+				_brazo_de_carga.transform * Vector3(0.0, 0.0, _largo_de_carga)
+			)
+	if _brazo_de_producto != null:
+		_largo_de_producto = _brazo_de_producto.spring_length
+	_limpiar_pose_valida_del_util()
 
 
 ## El uso ya habilitó el contacto con su recipiente. Descarta el retroceso previo contra él.
@@ -504,24 +635,921 @@ func _acomodar(brazo: SpringArm3D, punto: Node3D, largo: float, delta: float) ->
 ## La esfera del brazo protege la mano. La forma del objeto protege su extremo y sus costados,
 ## incluida la posición transitoria de la mopa al mojarla. El bidón cuelga de un punto propio
 ## dentro de la mano, por eso se busca en todo el subárbol.
-func _acomodar_lo_largo() -> void:
+func _acomodar_lo_largo(delta: float = -1.0) -> void:
 	for nodo: RigidBody3D in agarre.punto_de_carga.find_children("*", "RigidBody3D", true, false):
 		var datos := _datos_de(nodo)
 		if datos == null:
 			continue
-		if nodo.has_method("restaurar_pose_en_mano") and not datos.es_largo:
-			nodo.call("restaurar_pose_en_mano")
-			if nodo.call("cabe_delante_de_la_camara", _camara) and _cabe_el_util(nodo):
+		if nodo.has_method("resguardar_en_mano") and not datos.es_largo:
+			if nodo != _util_en_mano:
+				_limpiar_pose_valida_del_util()
+				_util_en_mano = nodo
+			if (
+				nodo.call("resguardar_en_mano", _camara, _cabe_el_util, delta)
+				and _util_cabe_todo(nodo)
+			):
+				_guardar_pose_valida_del_util(nodo)
 				return
-			if nodo.call("resguardar_en_mano", _camara, _cabe_el_util):
+			if _resguardar_pose_valida_del_util(nodo):
 				return
+			_resolver_o_cancelar_util_bloqueado(nodo)
+			return
 		var retroceso := _retroceso_libre(nodo)
 		if retroceso == 0.0:
 			return
 		_largo_de_carga -= retroceso
 		agarre.punto_de_carga.position = _brazo_de_carga.transform * Vector3(0, 0, _largo_de_carga)
-		agarre.punto_de_carga.reset_physics_interpolation()
 		return
+
+
+func _limpiar_pose_valida_del_util() -> void:
+	_util_en_mano = null
+	_tiene_pose_valida_del_util = false
+
+
+func _guardar_pose_valida_del_util(cuerpo: RigidBody3D) -> void:
+	_util_en_mano = cuerpo
+	_util_pose_valida = cuerpo.global_transform
+	_util_yaw_valido = _giro.rotation.y
+	_util_pitch_valido = _camara.rotation.x
+	_util_posicion_valida = global_position
+	_tiene_pose_valida_del_util = true
+
+
+func _util_cabe_todo(cuerpo: RigidBody3D) -> bool:
+	return (
+		cuerpo.has_method("cabe_delante_de_la_camara")
+		and cuerpo.call("cabe_delante_de_la_camara", _camara)
+		and _util_en_alcance_en_camara(cuerpo)
+		and _cabe_el_util(cuerpo)
+	)
+
+
+func _util_en_alcance_en_camara(cuerpo: RigidBody3D) -> bool:
+	if not cuerpo.has_method("esta_al_alcance"):
+		return true
+	return bool(cuerpo.call("esta_al_alcance", _camara))
+
+
+func _base_vertical_de_camara(cuerpo: RigidBody3D) -> Basis:
+	var derecha := _camara.global_basis.x
+	derecha.y = 0.0
+	if derecha.length_squared() < 0.000001:
+		return cuerpo.global_basis.orthonormalized()
+	derecha = derecha.normalized()
+	return Basis(derecha, Vector3.UP, derecha.cross(Vector3.UP))
+
+
+func _resguardar_pose_valida_del_util(cuerpo: RigidBody3D) -> bool:
+	if _tiene_pose_valida_del_util and cuerpo == _util_en_mano:
+		cuerpo.global_transform = _util_pose_valida
+		if _util_cabe_todo(cuerpo):
+			_guardar_pose_valida_del_util(cuerpo)
+			return true
+		if _limitar_vista_para_el_util(cuerpo):
+			_guardar_pose_valida_del_util(cuerpo)
+			return true
+	if _retroceder_util_valido(cuerpo):
+		_guardar_pose_valida_del_util(cuerpo)
+		return true
+	if (
+		cuerpo.has_method("resguardar_en_mano")
+		and cuerpo.call("resguardar_en_mano", _camara, _cabe_el_util, -1.0)
+		and _util_cabe_todo(cuerpo)
+	):
+		_guardar_pose_valida_del_util(cuerpo)
+		return true
+	return false
+
+
+func _resolver_o_cancelar_util_bloqueado(cuerpo: RigidBody3D) -> void:
+	var yaw_actual := _giro.rotation.y
+	var pos_actual := global_position
+	var atras := _giro.global_basis.z
+	atras.y = 0.0
+	if atras.length_squared() > 0.000001:
+		atras = atras.normalized()
+		for dist: float in [0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.40]:
+			if _mover_y_probar_util(cuerpo, pos_actual + atras * dist, yaw_actual):
+				return
+	for paso in range(1, 13):
+		var delta_yaw := deg_to_rad(15.0 * paso)
+		if _mover_y_probar_util(cuerpo, pos_actual, yaw_actual + delta_yaw):
+			return
+		if paso < 12 and _mover_y_probar_util(cuerpo, pos_actual, yaw_actual - delta_yaw):
+			return
+	global_position = pos_actual
+	_giro.rotation.y = yaw_actual
+	_cancelar_agarre_actual()
+
+
+func _cancelar_agarre_actual() -> void:
+	_frente_ocupado = false
+	_limpiar_pose_valida_de_la_caja()
+	_limpiar_pose_valida_del_util()
+	_desplazamiento_de_la_caja = Vector3.ZERO
+	if _forma_de_la_caja != null:
+		_forma_de_la_caja.disabled = true
+	if _brazo_de_la_caja != null:
+		_largo_de_la_caja = _brazo_de_la_caja.spring_length
+	if agarre == null or agarre.manos().sostenido() == null:
+		return
+	var nodo := agarre.entregar()
+	if nodo == null:
+		return
+	_devolver_objeto_cancelado(nodo)
+
+
+func _devolver_objeto_cancelado(nodo: Node3D) -> void:
+	var tiene_pose_previa := _nodo_previo_al_agarre == nodo
+	var pose_previa := _pose_previa_al_agarre
+	_nodo_previo_al_agarre = null
+	if not (nodo is RigidBody3D):
+		if nodo.has_method("volver_a_su_lugar"):
+			nodo.call("volver_a_su_lugar")
+		nodo.reset_physics_interpolation()
+		return
+	var cuerpo := nodo as RigidBody3D
+	var padre_origen := cuerpo.get("_padre_de_origen") as Node
+	if padre_origen == null:
+		padre_origen = get_parent()
+	var capa := int(cuerpo.get("_capa_de_origen")) if "_capa_de_origen" in cuerpo else 1
+	var mascara := _mascara_de_cancelacion(cuerpo)
+	var congelado_origen := (
+		bool(cuerpo.get("_congelado_de_origen")) if "_congelado_de_origen" in cuerpo else true
+	)
+	var visible_origen := (
+		bool(cuerpo.get("_visible_de_origen")) if "_visible_de_origen" in cuerpo else true
+	)
+	var origen: Transform3D = (
+		cuerpo.call("lugar_de_origen")
+		if cuerpo.has_method("lugar_de_origen")
+		else cuerpo.global_transform
+	)
+	cuerpo.freeze = true
+	cuerpo.linear_velocity = Vector3.ZERO
+	cuerpo.angular_velocity = Vector3.ZERO
+	cuerpo.collision_layer = 0
+	cuerpo.collision_mask = 0
+	cuerpo.top_level = false
+	if padre_origen != null and cuerpo.get_parent() != padre_origen:
+		cuerpo.reparent(padre_origen, false)
+	var ubicacion_valida := _ubicar_objeto_cancelado(
+		cuerpo, origen, mascara, tiene_pose_previa, pose_previa
+	)
+	if not ubicacion_valida:
+		push_error(
+			"No se encontró apoyo libre para devolver %s tras cancelar el agarre" % cuerpo.name
+		)
+		cuerpo.global_transform = pose_previa if tiene_pose_previa else origen
+		cuerpo.collision_layer = 0
+		cuerpo.collision_mask = 0
+		cuerpo.visible = visible_origen
+		cuerpo.freeze = true
+		if "_contenido_oculto" in cuerpo:
+			cuerpo.set("_contenido_oculto", false)
+		cuerpo.reset_physics_interpolation()
+		return
+	cuerpo.collision_layer = capa
+	cuerpo.collision_mask = mascara
+	cuerpo.visible = visible_origen
+	if cuerpo is CajaDelDeposito:
+		cuerpo.call("quedarse_quieta")
+	else:
+		cuerpo.freeze = congelado_origen
+	if cuerpo.has_method("restaurar_colision_del_contenido"):
+		cuerpo.call("restaurar_colision_del_contenido")
+	cuerpo.reset_physics_interpolation()
+
+
+func _es_candidato_a_cancelacion(cuerpo: RigidBody3D) -> bool:
+	if cuerpo is CajaDelDeposito:
+		return true
+	var datos := _datos_de(cuerpo)
+	return (
+		datos != null
+		and not datos.es_largo
+		and (ReglasDeLaLimpieza.JABONES.has(datos.id) or cuerpo.has_method("resguardar_en_mano"))
+	)
+
+
+func _mascara_de_cancelacion(cuerpo: RigidBody3D) -> int:
+	if "_mascara_de_origen" in cuerpo:
+		return int(cuerpo.get("_mascara_de_origen"))
+	return (
+		cuerpo.collision_mask
+		if cuerpo.collision_mask > 0
+		else ReglasDeLosObjetos.MASCARA_DEL_PRODUCTO
+	)
+
+
+func _puede_devolver_sin_riesgo(cuerpo: RigidBody3D) -> bool:
+	if not is_inside_tree():
+		return true
+	var antes := cuerpo.global_transform
+	var mascara := _mascara_de_cancelacion(cuerpo)
+	var origen: Transform3D = (
+		cuerpo.call("lugar_de_origen") if cuerpo.has_method("lugar_de_origen") else antes
+	)
+	var estado_bfs := _nuevo_estado_alcanzable()
+	var valida := (
+		_pose_de_cancelacion_valida(cuerpo, antes, mascara, estado_bfs, true)
+		or _pose_de_cancelacion_valida(cuerpo, origen, mascara, estado_bfs, true)
+		or _buscar_pose_libre_para_cancelar(cuerpo, origen, mascara, true, antes, estado_bfs, true)
+	)
+	cuerpo.global_transform = antes
+	_sincronizar_contenido(cuerpo)
+	return valida
+
+
+func _ubicar_objeto_cancelado(
+	cuerpo: RigidBody3D,
+	origen: Transform3D,
+	mascara: int,
+	tiene_pose_previa: bool,
+	pose_previa: Transform3D
+) -> bool:
+	var estado_bfs := _nuevo_estado_alcanzable()
+	for exigir_admite: bool in [true, false]:
+		if (
+			(
+				tiene_pose_previa
+				and _pose_de_cancelacion_valida(
+					cuerpo, pose_previa, mascara, estado_bfs, exigir_admite
+				)
+			)
+			or _pose_de_cancelacion_valida(cuerpo, origen, mascara, estado_bfs, exigir_admite)
+			or _buscar_pose_libre_para_cancelar(
+				cuerpo, origen, mascara, tiene_pose_previa, pose_previa, estado_bfs, exigir_admite
+			)
+		):
+			return true
+	return false
+
+
+func _pose_de_cancelacion_valida(
+	cuerpo: RigidBody3D,
+	pose: Transform3D,
+	mascara: int,
+	estado_bfs: Dictionary,
+	exigir_admite: bool
+) -> bool:
+	var antes := cuerpo.global_transform
+	cuerpo.global_transform = pose
+	var formas := _formas_de(cuerpo)
+	if formas.is_empty():
+		cuerpo.global_transform = antes
+		_sincronizar_contenido(cuerpo)
+		return false
+	var limites := _limites_de(cuerpo, formas)
+	var base_centro := (
+		cuerpo.global_position
+		+ Vector3(limites.get_center().x, limites.position.y, limites.get_center().z)
+	)
+	var espacio := get_world_3d().direct_space_state
+	var rayo := PhysicsRayQueryParameters3D.create(
+		base_centro + Vector3.UP * (ReglasDeLosObjetos.ROCE + 0.01),
+		base_centro + Vector3.DOWN * (ReglasDeLosObjetos.ROCE + 0.05),
+		mascara,
+		_rids_del_conjunto(cuerpo, [get_rid()])
+	)
+	var apoyo := espacio.intersect_ray(rayo)
+	if apoyo.is_empty() or not _soporta_cancelacion(apoyo, exigir_admite):
+		cuerpo.global_transform = antes
+		_sincronizar_contenido(cuerpo)
+		return false
+	cuerpo.global_position.y += (apoyo["position"].y + ReglasDeLosObjetos.ROCE) - base_centro.y
+	if not _volumen_libre_para_cancelar(cuerpo, formas, mascara):
+		cuerpo.global_transform = antes
+		_sincronizar_contenido(cuerpo)
+		return false
+	var formas_propias := _formas_de(cuerpo, false)
+	var limites_mira := (
+		_limites_de(cuerpo, formas_propias) if not formas_propias.is_empty() else limites
+	)
+	if not _hay_puesto_de_mira_alcanzable(
+		cuerpo, limites_mira, mascara, apoyo["position"], estado_bfs
+	):
+		cuerpo.global_transform = antes
+		_sincronizar_contenido(cuerpo)
+		return false
+	return true
+
+
+func _soporta_cancelacion(apoyo: Dictionary, exigir_admite: bool) -> bool:
+	var normal_y: float = apoyo["normal"].y
+	if exigir_admite:
+		return ReglasDeLosObjetos.admite_lo_soltado(normal_y, _datos_de(apoyo["collider"]))
+	return ReglasDeLosObjetos.se_puede_apoyar_en(normal_y)
+
+
+func _volumen_libre_para_cancelar(
+	cuerpo: RigidBody3D, formas: Array[CollisionShape3D], mascara: int
+) -> bool:
+	_sincronizar_contenido(cuerpo)
+	var espacio := get_world_3d().direct_space_state
+	var excluidos := _rids_del_conjunto(cuerpo)
+	var mascara_consulta := mascara | ReglasDeLosObjetos.CAPA_DEL_CONTORNO
+	for forma: CollisionShape3D in formas:
+		var consulta := PhysicsShapeQueryParameters3D.new()
+		consulta.shape = forma.shape
+		consulta.transform = forma.global_transform
+		consulta.collision_mask = mascara_consulta
+		consulta.exclude = excluidos
+		if not espacio.intersect_shape(consulta, 1).is_empty() or _ocupa_una_reserva(forma):
+			return false
+	return true
+
+
+func _buscar_pose_libre_para_cancelar(
+	cuerpo: RigidBody3D,
+	origen: Transform3D,
+	mascara: int,
+	tiene_pose_previa: bool,
+	pose_previa: Transform3D,
+	estado_bfs: Dictionary,
+	exigir_admite: bool
+) -> bool:
+	var formas := _formas_de(cuerpo)
+	if formas.is_empty():
+		return false
+	var antes := cuerpo.global_transform
+	cuerpo.global_basis = _derecho(origen.basis)
+	var limites := _limites_de(cuerpo, formas)
+	if _buscar_en_grilla_alcanzable(cuerpo, formas, limites, mascara, estado_bfs, exigir_admite):
+		return true
+	var centros_locales: Array[Vector3] = [global_position]
+	if tiene_pose_previa:
+		centros_locales.append(pose_previa.origin)
+	var lados := maxi(ReglasDeLosObjetos.LADOS_ALREDEDOR, 12)
+	if _probar_anillos_locales(
+		cuerpo, formas, limites, centros_locales, lados, 8, mascara, estado_bfs, exigir_admite
+	):
+		return true
+	cuerpo.global_transform = antes
+	return false
+
+
+func _nuevo_estado_alcanzable() -> Dictionary:
+	return {
+		"inicio_listo": false,
+		"tiene_inicio": false,
+		"inicio": Vector3.ZERO,
+		"bfs_listo": false,
+		"ok": false,
+		"celdas": {},
+		"lista": [],
+	}
+
+
+func _asegurar_inicio_alcanzable(
+	estado_bfs: Dictionary,
+	espacio: PhysicsDirectSpaceState3D,
+	mascara: int,
+	rids_excluidos: Array[RID]
+) -> bool:
+	if bool(estado_bfs["inicio_listo"]):
+		return bool(estado_bfs["tiene_inicio"])
+	estado_bfs["inicio_listo"] = true
+	var excluidos: Array[RID] = rids_excluidos.duplicate()
+	excluidos.append(get_rid())
+	var inicios := _primer_inicio_bfs_libre(
+		espacio, global_position, mascara, excluidos, rids_excluidos
+	)
+	if inicios.is_empty():
+		return false
+	estado_bfs["tiene_inicio"] = true
+	estado_bfs["inicio"] = inicios[0]
+	return true
+
+
+func _asegurar_bfs_alcanzable(
+	estado_bfs: Dictionary,
+	espacio: PhysicsDirectSpaceState3D,
+	mascara: int,
+	rids_excluidos: Array[RID]
+) -> bool:
+	if bool(estado_bfs["bfs_listo"]):
+		return bool(estado_bfs["ok"])
+	estado_bfs["bfs_listo"] = true
+	if not _asegurar_inicio_alcanzable(estado_bfs, espacio, mascara, rids_excluidos):
+		return false
+	var inicio: Vector3 = estado_bfs["inicio"]
+	var excluidos: Array[RID] = rids_excluidos.duplicate()
+	excluidos.append(get_rid())
+	var cola: Array[Vector3] = [inicio]
+	var cola_celdas: Array[Vector2i] = [Vector2i.ZERO]
+	var celdas_pos: Dictionary[Vector2i, Vector3] = {Vector2i.ZERO: inicio}
+	var vecinos: Array[Vector2i] = [
+		Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)
+	]
+	var radio_sq := RADIO_MAX_GRILLA_CANCELACION * RADIO_MAX_GRILLA_CANCELACION
+	var indice := 0
+	while indice < cola.size():
+		var actual: Vector3 = cola[indice]
+		var celda: Vector2i = cola_celdas[indice]
+		indice += 1
+		for paso: Vector2i in vecinos:
+			var vecina := celda + paso
+			if celdas_pos.has(vecina) or celdas_pos.size() >= TOPE_CELDAS_CANCELACION:
+				continue
+			var dx := vecina.x * PASO_GRILLA_CANCELACION
+			var dz := vecina.y * PASO_GRILLA_CANCELACION
+			if dx * dx + dz * dz > radio_sq:
+				continue
+			var prueba := Vector3(inicio.x + dx, actual.y, inicio.z + dz)
+			var piso_vec := _piso_caminable_en(espacio, prueba, 0.6, 1.2, mascara, excluidos)
+			if piso_vec.is_empty():
+				continue
+			var pos_vec: Vector3 = piso_vec["position"]
+			if absf(pos_vec.y - actual.y) > ESCALON_MAX_CANCELACION:
+				continue
+			if not _capsula_libre_para_cancelar(pos_vec, rids_excluidos):
+				continue
+			if not _paso_capsula_libre(espacio, actual, pos_vec, rids_excluidos):
+				continue
+			celdas_pos[vecina] = pos_vec
+			cola.append(pos_vec)
+			cola_celdas.append(vecina)
+	estado_bfs["celdas"] = celdas_pos
+	estado_bfs["lista"] = cola
+	estado_bfs["ok"] = true
+	return true
+
+
+func _pie_conectado_a_alcanzables(
+	espacio: PhysicsDirectSpaceState3D,
+	pie: Vector3,
+	estado_bfs: Dictionary,
+	rids_excluidos: Array[RID]
+) -> bool:
+	if not bool(estado_bfs["ok"]):
+		return false
+	var inicio: Vector3 = estado_bfs["inicio"]
+	var celdas_pos: Dictionary = estado_bfs["celdas"]
+	var cx := roundi((pie.x - inicio.x) / PASO_GRILLA_CANCELACION)
+	var cz := roundi((pie.z - inicio.z) / PASO_GRILLA_CANCELACION)
+	for ox: int in [-1, 0, 1]:
+		for oz: int in [-1, 0, 1]:
+			var clave := Vector2i(cx + ox, cz + oz)
+			if not celdas_pos.has(clave):
+				continue
+			var pos_celda: Vector3 = celdas_pos[clave]
+			if absf(pie.y - pos_celda.y) > ESCALON_MAX_CANCELACION:
+				continue
+			if _paso_capsula_libre(espacio, pos_celda, pie, rids_excluidos):
+				return true
+	return false
+
+
+func _probar_anillos_locales(
+	cuerpo: RigidBody3D,
+	formas: Array[CollisionShape3D],
+	limites: AABB,
+	centros: Array[Vector3],
+	lados: int,
+	anillos: int,
+	mascara: int,
+	estado_bfs: Dictionary,
+	exigir_admite: bool
+) -> bool:
+	var espacio := get_world_3d().direct_space_state
+	var radio_base := (
+		Vector2(limites.size.x, limites.size.z).length() * 0.5 + ReglasDeLosObjetos.ROCE
+	)
+	var paso_radio := maxf(maxf(limites.size.x, limites.size.z) * 0.5, 0.25)
+	var excluidos := _rids_del_conjunto(cuerpo, [get_rid()])
+	for centro: Vector3 in centros:
+		for anillo in range(1, anillos + 1):
+			var radio := radio_base + paso_radio * (anillo - 1)
+			var lugares := LugaresDelPiso.alrededor(
+				espacio,
+				centro,
+				frente(),
+				radio,
+				limites.size.y,
+				ReglasDeLosObjetos.CAIDA_HASTA_EL_PISO,
+				lados,
+				mascara,
+				excluidos
+			)
+			for punto: Vector3 in lugares:
+				if _intentar_apoyo_accesible(
+					cuerpo, formas, limites, punto, mascara, excluidos, estado_bfs, exigir_admite
+				):
+					return true
+	return false
+
+
+func _buscar_en_grilla_alcanzable(
+	cuerpo: RigidBody3D,
+	formas: Array[CollisionShape3D],
+	limites: AABB,
+	mascara: int,
+	estado_bfs: Dictionary,
+	exigir_admite: bool
+) -> bool:
+	var espacio := get_world_3d().direct_space_state
+	var rids_cuerpo := _rids_del_conjunto(cuerpo)
+	if not _asegurar_bfs_alcanzable(estado_bfs, espacio, mascara, rids_cuerpo):
+		return false
+	var excluidos := _rids_del_conjunto(cuerpo, [get_rid()])
+	var inicio: Vector3 = estado_bfs["inicio"]
+	var lista: Array = estado_bfs["lista"]
+	var margen_inicio := 0.45 + Vector2(limites.size.x, limites.size.z).length() * 0.5
+	var margen_sq := margen_inicio * margen_inicio
+	for apartar_inicio: bool in [true, false]:
+		for actual: Vector3 in lista:
+			var dist_sq := Vector2(actual.x - inicio.x, actual.z - inicio.z).length_squared()
+			if apartar_inicio and dist_sq < margen_sq:
+				continue
+			if _intentar_apoyo_accesible(
+				cuerpo, formas, limites, actual, mascara, excluidos, estado_bfs, exigir_admite
+			):
+				return true
+	return false
+
+
+func _primer_inicio_bfs_libre(
+	espacio: PhysicsDirectSpaceState3D,
+	semilla: Vector3,
+	mascara: int,
+	excluidos: Array[RID],
+	rids_excluidos: Array[RID]
+) -> Array[Vector3]:
+	var piso := _piso_caminable_en(espacio, semilla, 0.6, 1.2, mascara, excluidos)
+	if (
+		not piso.is_empty()
+		and not (piso["collider"] is RigidBody3D)
+		and _capsula_libre_para_cancelar(piso["position"], rids_excluidos)
+		and _paso_capsula_libre(espacio, semilla, piso["position"], rids_excluidos)
+	):
+		return [piso["position"]]
+	if not _capsula_libre_para_cancelar(semilla, rids_excluidos):
+		return []
+	for distancia: float in [0.65, 1.0, 1.4]:
+		for lado in 8:
+			var angulo := TAU * lado / 8.0
+			var prueba := Vector3(
+				semilla.x + cos(angulo) * distancia, semilla.y, semilla.z + sin(angulo) * distancia
+			)
+			var paso := _piso_caminable_en(espacio, prueba, 0.6, 1.2, mascara, excluidos)
+			if paso.is_empty() or paso["collider"] is RigidBody3D:
+				continue
+			var pie: Vector3 = paso["position"]
+			if absf(pie.y - semilla.y) > ESCALON_MAX_CANCELACION:
+				continue
+			if not _capsula_libre_para_cancelar(pie, rids_excluidos):
+				continue
+			if _paso_capsula_libre(espacio, semilla, pie, rids_excluidos):
+				return [pie]
+	return []
+
+
+func _intentar_apoyo_accesible(
+	cuerpo: RigidBody3D,
+	formas: Array[CollisionShape3D],
+	limites: AABB,
+	punto: Vector3,
+	mascara: int,
+	excluidos: Array[RID],
+	estado_bfs: Dictionary,
+	exigir_admite: bool
+) -> bool:
+	var espacio := get_world_3d().direct_space_state
+	var golpe := _apoyo_en(espacio, punto, mascara, excluidos, exigir_admite)
+	if golpe.is_empty():
+		return false
+	var centro_limites := limites.get_center()
+	cuerpo.global_position = (
+		punto
+		+ Vector3(
+			-centro_limites.x,
+			golpe["position"].y - punto.y + ReglasDeLosObjetos.ROCE - limites.position.y,
+			-centro_limites.z
+		)
+	)
+	if not _volumen_libre_para_cancelar(cuerpo, formas, mascara):
+		return false
+	var formas_propias := _formas_de(cuerpo, false)
+	var limites_mira := (
+		_limites_de(cuerpo, formas_propias) if not formas_propias.is_empty() else limites
+	)
+	return _hay_puesto_de_mira_alcanzable(
+		cuerpo, limites_mira, mascara, golpe["position"], estado_bfs
+	)
+
+
+func _hay_puesto_de_mira_alcanzable(
+	cuerpo: RigidBody3D, limites: AABB, mascara: int, referencia: Vector3, estado_bfs: Dictionary
+) -> bool:
+	var espacio := get_world_3d().direct_space_state
+	var rids_cuerpo := _rids_del_conjunto(cuerpo)
+	if not _asegurar_inicio_alcanzable(estado_bfs, espacio, mascara, rids_cuerpo):
+		return false
+	var excluidos := _rids_del_conjunto(cuerpo, [get_rid()])
+	var inicio: Vector3 = estado_bfs["inicio"]
+	if (
+		_paso_capsula_libre(espacio, global_position, inicio, rids_cuerpo)
+		and _mira_despejada_desde(espacio, inicio, cuerpo, limites, excluidos)
+	):
+		return true
+	var centro := cuerpo.global_position + limites.get_center()
+	for distancia: float in DISTANCIAS_DE_MIRA_CANCELACION:
+		for lado in 8:
+			var angulo := TAU * lado / 8.0
+			var prueba := Vector3(
+				centro.x + cos(angulo) * distancia, referencia.y, centro.z + sin(angulo) * distancia
+			)
+			var piso := _piso_caminable_en(espacio, prueba, 0.8, 1.5, mascara, excluidos)
+			if piso.is_empty():
+				continue
+			var pie: Vector3 = piso["position"]
+			if not _capsula_libre_para_cancelar(pie, rids_cuerpo):
+				continue
+			if not _mira_despejada_desde(espacio, pie, cuerpo, limites, excluidos):
+				continue
+			if not _asegurar_bfs_alcanzable(estado_bfs, espacio, mascara, rids_cuerpo):
+				return false
+			if _pie_conectado_a_alcanzables(espacio, pie, estado_bfs, rids_cuerpo):
+				return true
+	return false
+
+
+func _mira_despejada_desde(
+	espacio: PhysicsDirectSpaceState3D,
+	pie: Vector3,
+	cuerpo: RigidBody3D,
+	limites: AABB,
+	excluidos: Array[RID]
+) -> bool:
+	var centro := cuerpo.global_position + limites.get_center()
+	var puntos: Array[Vector3] = [
+		centro,
+		centro + Vector3(0.0, limites.size.y * 0.4, 0.0),
+		centro + Vector3(limites.size.x * 0.4, 0.0, 0.0),
+		centro + Vector3(-limites.size.x * 0.4, 0.0, 0.0),
+		centro + Vector3(0.0, 0.0, limites.size.z * 0.4),
+		centro + Vector3(0.0, 0.0, -limites.size.z * 0.4),
+	]
+	var mascara_mira := _campo.collision_mask if _campo != null else 1
+	for altura: float in [ReglasDelJugador.ALTURA_DE_LA_CAMARA, ReglasDelJugador.ALTURA_AGACHADO]:
+		var ojo := pie + Vector3.UP * altura
+		for punto: Vector3 in puntos:
+			if ReglasDelJugador.proximidad(ojo, punto) > ReglasDelJugador.ALCANCE_DE_LA_MIRA:
+				continue
+			var excl := excluidos.duplicate()
+			var consulta := PhysicsRayQueryParameters3D.create(ojo, punto, mascara_mira, excl)
+			var golpe := espacio.intersect_ray(consulta)
+			while golpe.get("collider") is ManchaEnElPiso:
+				excl.append((golpe["collider"] as CollisionObject3D).get_rid())
+				consulta.exclude = excl
+				golpe = espacio.intersect_ray(consulta)
+			if golpe.is_empty():
+				return true
+	return false
+
+
+func _piso_caminable_en(
+	espacio: PhysicsDirectSpaceState3D,
+	punto: Vector3,
+	arriba: float,
+	abajo: float,
+	mascara: int,
+	excluidos: Array[RID]
+) -> Dictionary:
+	var consulta := PhysicsRayQueryParameters3D.create(
+		punto + Vector3.UP * arriba, punto + Vector3.DOWN * abajo, mascara, excluidos
+	)
+	var golpe := espacio.intersect_ray(consulta)
+	if golpe.is_empty() or not ReglasDeLosObjetos.se_puede_apoyar_en(golpe["normal"].y):
+		return {}
+	return golpe
+
+
+func _capsula_libre_para_cancelar(pie: Vector3, rids_excluidos: Array[RID]) -> bool:
+	if _forma_del_cuerpo == null or _forma_del_cuerpo.shape == null:
+		return false
+	var consulta := PhysicsShapeQueryParameters3D.new()
+	consulta.shape = _forma_del_cuerpo.shape
+	consulta.transform = Transform3D(
+		Basis.IDENTITY, pie + _forma_del_cuerpo.position + Vector3.UP * 0.02
+	)
+	consulta.collision_mask = collision_mask
+	var excluidos: Array[RID] = rids_excluidos.duplicate()
+	excluidos.append(get_rid())
+	consulta.exclude = excluidos
+	return get_world_3d().direct_space_state.intersect_shape(consulta, 1).is_empty()
+
+
+func _paso_capsula_libre(
+	espacio: PhysicsDirectSpaceState3D, desde: Vector3, hasta: Vector3, rids_excluidos: Array[RID]
+) -> bool:
+	if _forma_del_cuerpo == null or _forma_del_cuerpo.shape == null:
+		return false
+	var desplazamiento := hasta - desde
+	if desplazamiento.length_squared() < 0.000001:
+		return true
+	var consulta := PhysicsShapeQueryParameters3D.new()
+	consulta.shape = _forma_del_cuerpo.shape
+	consulta.transform = Transform3D(
+		Basis.IDENTITY, desde + _forma_del_cuerpo.position + Vector3.UP * 0.04
+	)
+	consulta.motion = desplazamiento
+	consulta.collision_mask = collision_mask
+	var excluidos: Array[RID] = rids_excluidos.duplicate()
+	excluidos.append(get_rid())
+	consulta.exclude = excluidos
+	return espacio.cast_motion(consulta)[0] >= 0.999
+
+
+func _apoyo_en(
+	espacio: PhysicsDirectSpaceState3D,
+	punto: Vector3,
+	mascara: int,
+	excluidos: Array[RID],
+	exigir_admite: bool = true
+) -> Dictionary:
+	var consulta := PhysicsRayQueryParameters3D.create(
+		punto + Vector3.UP * (ReglasDeLosObjetos.ROCE + 0.02),
+		punto - Vector3.UP * (ReglasDeLosObjetos.ROCE + 0.02),
+		mascara,
+		excluidos
+	)
+	var apoyo := espacio.intersect_ray(consulta)
+	if apoyo.is_empty() or not _soporta_cancelacion(apoyo, exigir_admite):
+		return {}
+	return apoyo
+
+
+func _acomodar_util_en_vista_actual(delta: float = -1.0) -> bool:
+	var util := _util_vertical_en_mano()
+	if util == null:
+		return true
+	if _util_cabe_todo(util):
+		_guardar_pose_valida_del_util(util)
+		return true
+	if util.call("resguardar_en_mano", _camara, _cabe_el_util, delta) and _util_cabe_todo(util):
+		_guardar_pose_valida_del_util(util)
+		return true
+	if (
+		delta >= 0.0
+		and util.call("resguardar_en_mano", _camara, _cabe_el_util, -1.0)
+		and _util_cabe_todo(util)
+	):
+		_guardar_pose_valida_del_util(util)
+		return true
+	if _retroceder_util_valido(util) and _util_cabe_todo(util):
+		_guardar_pose_valida_del_util(util)
+		return true
+	return false
+
+
+func _mover_y_probar_util(cuerpo: RigidBody3D, pos: Vector3, yaw: float) -> bool:
+	var pos_antes := global_position
+	var yaw_antes := _giro.rotation.y
+	var desplazamiento := pos - pos_antes
+	if not desplazamiento.is_zero_approx() and test_move(global_transform, desplazamiento):
+		return false
+	global_position = pos
+	_giro.rotation.y = yaw
+	if (
+		_caja_libre_en_vista_actual()
+		and (
+			_retroceder_util_valido(cuerpo)
+			or (
+				cuerpo.has_method("resguardar_en_mano")
+				and cuerpo.call("resguardar_en_mano", _camara, _cabe_el_util, -1.0)
+			)
+		)
+		and _util_cabe_todo(cuerpo)
+	):
+		_ajustar_caja_en_vista_actual()
+		_control.orientar(yaw)
+		_guardar_pose_valida_del_util(cuerpo)
+		return true
+	global_position = pos_antes
+	_giro.rotation.y = yaw_antes
+	return false
+
+
+func _retroceder_util_valido(cuerpo: RigidBody3D) -> bool:
+	var punto_antes := agarre.punto_de_carga.position
+	var largo_antes := _largo_de_carga
+	var util_antes := cuerpo.global_transform
+	var vertical := _base_vertical_de_camara(cuerpo)
+	var largo_min := _largo_minimo_delante_de_la_camara(cuerpo, vertical)
+	var largo_inicio := maxf(largo_antes, largo_min)
+	for paso in PASOS_DEL_UTIL_EN_LA_MANO + 1:
+		var largo := lerpf(largo_inicio, largo_min, float(paso) / PASOS_DEL_UTIL_EN_LA_MANO)
+		agarre.punto_de_carga.position = _brazo_de_carga.transform * Vector3(0.0, 0.0, largo)
+		cuerpo.global_transform = Transform3D(vertical, agarre.punto_de_carga.global_position)
+		if _util_cabe_todo(cuerpo):
+			_largo_de_carga = largo
+			return true
+	agarre.punto_de_carga.position = punto_antes
+	_largo_de_carga = largo_antes
+	cuerpo.global_transform = util_antes
+	return false
+
+
+func _limitar_vista_para_el_util(cuerpo: RigidBody3D) -> bool:
+	var yaw_actual := _giro.rotation.y
+	var pitch_actual := _camara.rotation.x
+	var pos_actual := global_position
+	var util_antes := cuerpo.global_transform
+	if _intentar_limitar_vista(
+		cuerpo,
+		_util_yaw_valido,
+		_util_pitch_valido,
+		pos_actual,
+		yaw_actual,
+		pitch_actual,
+		pos_actual
+	):
+		return true
+	if _intentar_limitar_vista(
+		cuerpo,
+		_util_yaw_valido,
+		_util_pitch_valido,
+		_util_posicion_valida,
+		yaw_actual,
+		pitch_actual,
+		pos_actual
+	):
+		return true
+	_aplicar_vista_temporal(yaw_actual, pitch_actual, pos_actual)
+	cuerpo.global_transform = util_antes
+	return false
+
+
+func _intentar_limitar_vista(
+	cuerpo: RigidBody3D,
+	yaw_ok: float,
+	pitch_ok: float,
+	pos_ok: Vector3,
+	yaw_meta: float,
+	pitch_meta: float,
+	pos_meta: Vector3
+) -> bool:
+	_aplicar_vista_temporal(yaw_ok, pitch_ok, pos_ok)
+	cuerpo.global_transform = _util_pose_valida
+	if not _util_cabe_todo(cuerpo) or not _caja_libre_en_vista_actual():
+		return false
+	var lo := 0.0
+	var hi := 1.0
+	for _i in PASOS_DE_LA_CAJA:
+		var medio := (lo + hi) * 0.5
+		_aplicar_vista_temporal(
+			lerp_angle(yaw_ok, yaw_meta, medio),
+			lerpf(pitch_ok, pitch_meta, medio),
+			pos_ok.lerp(pos_meta, medio)
+		)
+		cuerpo.global_transform = _util_pose_valida
+		if _util_cabe_todo(cuerpo) and _caja_libre_en_vista_actual():
+			lo = medio
+		else:
+			hi = medio
+	var yaw := lerp_angle(yaw_ok, yaw_meta, lo)
+	var pitch := lerpf(pitch_ok, pitch_meta, lo)
+	var pos := pos_ok.lerp(pos_meta, lo)
+	_aplicar_vista_temporal(yaw, pitch, pos)
+	cuerpo.global_transform = _util_pose_valida
+	if not _util_cabe_todo(cuerpo) or not _caja_libre_en_vista_actual():
+		return false
+	_ajustar_caja_en_vista_actual()
+	_control.orientar(yaw)
+	_mirada.girar_en_radianes(Vector2(0.0, -pitch))
+	return true
+
+
+func _aplicar_vista_temporal(yaw: float, pitch: float, pos: Vector3) -> void:
+	global_position = pos
+	_giro.rotation.y = yaw
+	_camara.rotation.x = pitch
+
+
+func _largo_minimo_delante_de_la_camara(cuerpo: RigidBody3D, base: Basis) -> float:
+	var dir_z := _brazo_de_carga.basis.z.z
+	if dir_z >= -0.001:
+		return _largo_de_carga
+	var z_necesario := 0.0
+	if cuerpo.has_method("distancia_minima_de_camara"):
+		z_necesario = -float(cuerpo.call("distancia_minima_de_camara", _camara, base))
+	else:
+		var malla := cuerpo.get_node_or_null("Malla") as MeshInstance3D
+		if malla == null or malla.mesh == null:
+			return 0.0
+		var limites := malla.get_aabb()
+		var inv_camara := _camara.global_basis.inverse()
+		var max_z := -INF
+		for indice in 8:
+			var punto_local := malla.transform * limites.get_endpoint(indice)
+			max_z = maxf(max_z, (inv_camara * (base * punto_local)).z)
+		z_necesario = -_camara.near - max_z - 0.005
+	return clampf(
+		(z_necesario - _brazo_de_carga.position.z) / dir_z, 0.0, _brazo_de_carga.spring_length
+	)
 
 
 ## La esfera del brazo no cubre un envase grande: el producto retrocede por su brazo lo que haga
@@ -544,19 +1572,22 @@ func _acomodar_el_producto() -> void:
 
 
 func _cabe_el_util(cuerpo: RigidBody3D) -> bool:
+	var excluidos := _rids_del_conjunto(cuerpo, _excluidos)
+	if "contacto_del_movimiento" in cuerpo:
+		var recipiente: PhysicsBody3D = cuerpo.get("contacto_del_movimiento")
+		if is_instance_valid(recipiente):
+			excluidos.append(recipiente.get_rid())
+	var rayo := PhysicsRayQueryParameters3D.create(
+		_camara.global_position, cuerpo.global_position, _brazo_de_carga.collision_mask, excluidos
+	)
+	if not get_world_3d().direct_space_state.intersect_ray(rayo).is_empty():
+		return false
 	var consultas: Array[PhysicsShapeQueryParameters3D] = []
 	for forma: CollisionShape3D in _formas_de(cuerpo):
 		var consulta := _consulta_de(forma, cuerpo)
 		consulta.margin = HOLGURA_DE_LA_CAIDA
 		consulta.collision_mask = _brazo_de_carga.collision_mask
-		var excluidos: Array[RID] = _excluidos.duplicate()
-		excluidos.append(cuerpo.get_rid())
 		consulta.exclude = excluidos
-		if "contacto_del_movimiento" in cuerpo:
-			var recipiente: PhysicsBody3D = cuerpo.get("contacto_del_movimiento")
-			if is_instance_valid(recipiente):
-				excluidos.append(recipiente.get_rid())
-				consulta.exclude = excluidos
 		consultas.append(consulta)
 	return _libres(consultas, Vector3.ZERO)
 
@@ -576,8 +1607,7 @@ func _retroceso_libre(cuerpo: RigidBody3D, brazo: SpringArm3D = null) -> float:
 		consulta.collision_mask = brazo.collision_mask
 		# Sin la malla de detalle de los muebles, igual que los brazos: probar una forma contra sus
 		# cientos de triángulos en cada cuadro es el costo que ignorar el detalle evita.
-		var excluidos: Array[RID] = _excluidos.duplicate()
-		excluidos.append(cuerpo.get_rid())
+		var excluidos := _rids_del_conjunto(cuerpo, _excluidos)
 		# Sólo el recipiente de la mojada admite contacto durante ese gesto.
 		if "contacto_del_movimiento" in cuerpo:
 			var recipiente: PhysicsBody3D = cuerpo.get("contacto_del_movimiento")
@@ -624,29 +1654,298 @@ func _libres(consultas: Array[PhysicsShapeQueryParameters3D], corrimiento: Vecto
 func ocupar_el_frente(ocupado: bool) -> void:
 	# Primero se la acomoda y después se enciende: encender el volumen donde no entra —que es lo
 	# que pasa sacando una caja de un estante pegado a él— empuja al jugador.
-	_acomodar_la_caja()
-	_forma_de_la_caja.disabled = not ocupado
+	if not ocupado:
+		_frente_ocupado = false
+		_limpiar_pose_valida_de_la_caja()
+		_forma_de_la_caja.disabled = true
+		_desplazamiento_de_la_caja = Vector3.ZERO
+		if _brazo_de_la_caja != null:
+			_largo_de_la_caja = _brazo_de_la_caja.spring_length
+		_acomodar_la_caja(-1.0)
+		return
+	_frente_ocupado = true
+	_limpiar_pose_valida_de_la_caja()
+	_desplazamiento_de_la_caja = Vector3.ZERO
+	_acomodar_la_caja(-1.0)
+	if (
+		_tiene_pose_valida_de_la_caja
+		and _caja_libre_en(_punto_de_la_caja.position)
+		and _acomodar_util_en_vista_actual(-1.0)
+	):
+		_forma_de_la_caja.disabled = false
+		return
+	if _buscar_vista_valida_de_la_caja():
+		_forma_de_la_caja.disabled = false
+		return
+	_cancelar_agarre_actual()
 
 
 ## Corre la caja sobre el eje de su brazo, hasta donde haya lugar.
 ##
-## Sin suavizado, al revés que las manos: el volumen se enciende justo en el punto libre. Un punto
-## intermedio quedaría adentro de la madera.
-func _acomodar_la_caja() -> void:
-	# Barre acá y no lee el brazo: su barrido es de antes de `move_and_slide()`, y con ese largo la
-	# forma quedaba adentro de la pared y rebotaba el cuerpo.
+## Con `delta >= 0.0` (física), retrae de inmediato ante un sólido y vuelve hacia afuera suavizado
+## con `RetornoDeLaMano`. Con `delta < 0.0` (al agarrar o desde tests), coloca en el lugar libre
+## en el acto para no encender `FormaDeLaCaja` adentro de un mueble.
+func _acomodar_la_caja(delta: float = -1.0) -> void:
 	var brazo := _brazo_de_la_caja
-	var barrido := PhysicsShapeQueryParameters3D.new()
-	barrido.shape = brazo.shape
-	barrido.transform = brazo.global_transform
-	barrido.motion = brazo.global_basis.z * brazo.spring_length
-	barrido.collision_mask = brazo.collision_mask
-	barrido.exclude = _excluidos
-	var libre := get_world_3d().direct_space_state.cast_motion(barrido)[0]
-	var lugar := brazo.transform * Vector3(0.0, 0.0, brazo.spring_length * libre)
+	var solucion := _resolver_ubicacion_de_la_caja()
+	var libre_largo: float = solucion[0]
+	var libre_offset: Vector3 = solucion[1]
+	var es_libre: bool = solucion[2]
+	if es_libre:
+		var nuevo_largo := RetornoDeLaMano.siguiente_acotado(_largo_de_la_caja, libre_largo, delta)
+		var nuevo_offset := (
+			libre_offset
+			if delta < 0.0
+			else RetornoDeLaMano.acercar(_desplazamiento_de_la_caja, libre_offset, delta)
+		)
+		var lugar := brazo.transform * Vector3(0.0, 0.0, nuevo_largo) + nuevo_offset
+		if not _caja_libre_en(lugar):
+			nuevo_largo = libre_largo
+			nuevo_offset = libre_offset
+			lugar = brazo.transform * Vector3(0.0, 0.0, nuevo_largo) + nuevo_offset
+		if _caja_libre_en(lugar):
+			_aplicar_pose_de_la_caja(nuevo_largo, nuevo_offset, delta)
+			_guardar_pose_valida_de_la_caja(nuevo_largo, nuevo_offset)
+			if _frente_ocupado:
+				_forma_de_la_caja.disabled = false
+			return
+	if not _frente_ocupado:
+		return
+	if _resguardar_pose_valida_de_la_caja(delta):
+		_forma_de_la_caja.disabled = false
+		return
+	_forma_de_la_caja.disabled = true
+
+
+func _limpiar_pose_valida_de_la_caja() -> void:
+	_tiene_pose_valida_de_la_caja = false
+
+
+func _guardar_pose_valida_de_la_caja(largo: float, offset: Vector3) -> void:
+	_caja_largo_valido = largo
+	_caja_offset_valido = offset
+	_caja_yaw_valido = _giro.rotation.y
+	_caja_posicion_valida = global_position
+	_tiene_pose_valida_de_la_caja = true
+
+
+func _aplicar_pose_de_la_caja(largo: float, offset: Vector3, delta: float) -> void:
+	var lugar := _brazo_de_la_caja.transform * Vector3(0.0, 0.0, largo) + offset
+	_largo_de_la_caja = largo
+	_desplazamiento_de_la_caja = offset
 	_punto_de_la_caja.position = lugar
 	# El cuerpo no gira: la forma se gira con el yaw a mano.
 	_forma_de_la_caja.transform = _giro.transform * Transform3D(Basis.IDENTITY, lugar)
+	if delta < 0.0:
+		_punto_de_la_caja.reset_physics_interpolation()
+
+
+func _caja_libre_en_vista_actual() -> bool:
+	if not _frente_ocupado:
+		return true
+	if _tiene_pose_valida_de_la_caja:
+		var lugar_ok := (
+			_brazo_de_la_caja.transform * Vector3(0.0, 0.0, _caja_largo_valido)
+			+ _caja_offset_valido
+		)
+		if _caja_libre_en(lugar_ok):
+			return true
+	var solucion := _resolver_ubicacion_de_la_caja()
+	if not solucion[2]:
+		return false
+	var largo: float = solucion[0]
+	var offset: Vector3 = solucion[1]
+	var lugar := _brazo_de_la_caja.transform * Vector3(0.0, 0.0, largo) + offset
+	return _caja_libre_en(lugar)
+
+
+func _ajustar_caja_en_vista_actual() -> bool:
+	if not _frente_ocupado:
+		return true
+	var solucion := _resolver_ubicacion_de_la_caja()
+	if solucion[2]:
+		var largo: float = solucion[0]
+		var offset: Vector3 = solucion[1]
+		var lugar := _brazo_de_la_caja.transform * Vector3(0.0, 0.0, largo) + offset
+		if _caja_libre_en(lugar):
+			_aplicar_pose_de_la_caja(largo, offset, -1.0)
+			_guardar_pose_valida_de_la_caja(largo, offset)
+			_forma_de_la_caja.disabled = false
+			return true
+	if _tiene_pose_valida_de_la_caja:
+		var lugar_ok := (
+			_brazo_de_la_caja.transform * Vector3(0.0, 0.0, _caja_largo_valido)
+			+ _caja_offset_valido
+		)
+		if _caja_libre_en(lugar_ok):
+			_aplicar_pose_de_la_caja(_caja_largo_valido, _caja_offset_valido, -1.0)
+			_guardar_pose_valida_de_la_caja(_caja_largo_valido, _caja_offset_valido)
+			_forma_de_la_caja.disabled = false
+			return true
+	return false
+
+
+func _resguardar_pose_valida_de_la_caja(delta: float = -1.0) -> bool:
+	if not _tiene_pose_valida_de_la_caja:
+		return false
+	var lugar_ok := (
+		_brazo_de_la_caja.transform * Vector3(0.0, 0.0, _caja_largo_valido) + _caja_offset_valido
+	)
+	var yaw_actual := _giro.rotation.y
+	var pos_actual := global_position
+	if _caja_libre_en(lugar_ok):
+		_aplicar_pose_de_la_caja(_caja_largo_valido, _caja_offset_valido, -1.0)
+		_guardar_pose_valida_de_la_caja(_caja_largo_valido, _caja_offset_valido)
+		return true
+	if _intentar_limitar_vista_de_la_caja(
+		_caja_yaw_valido, pos_actual, yaw_actual, pos_actual, lugar_ok, delta
+	):
+		return true
+	if _intentar_limitar_vista_de_la_caja(
+		_caja_yaw_valido, _caja_posicion_valida, yaw_actual, pos_actual, lugar_ok, delta
+	):
+		return true
+	global_position = pos_actual
+	_giro.rotation.y = yaw_actual
+	return false
+
+
+func _intentar_limitar_vista_de_la_caja(
+	yaw_ok: float,
+	pos_ok: Vector3,
+	yaw_meta: float,
+	pos_meta: Vector3,
+	lugar: Vector3,
+	delta: float = -1.0
+) -> bool:
+	global_position = pos_ok
+	_giro.rotation.y = yaw_ok
+	if not _caja_libre_en(lugar):
+		return false
+	var lo := 0.0
+	var hi := 1.0
+	for _i in PASOS_DE_LA_CAJA:
+		var medio := (lo + hi) * 0.5
+		global_position = pos_ok.lerp(pos_meta, medio)
+		_giro.rotation.y = lerp_angle(yaw_ok, yaw_meta, medio)
+		if _caja_libre_en(lugar):
+			lo = medio
+		else:
+			hi = medio
+	var yaw := lerp_angle(yaw_ok, yaw_meta, lo)
+	var pos := pos_ok.lerp(pos_meta, lo)
+	global_position = pos
+	_giro.rotation.y = yaw
+	if not _caja_libre_en(lugar):
+		return false
+	if not _acomodar_util_en_vista_actual(delta):
+		global_position = pos_ok
+		_giro.rotation.y = yaw_ok
+		if not _caja_libre_en(lugar) or not _acomodar_util_en_vista_actual(delta):
+			return false
+		yaw = yaw_ok
+		pos = pos_ok
+	_control.orientar(yaw)
+	_aplicar_pose_de_la_caja(_caja_largo_valido, _caja_offset_valido, -1.0)
+	_guardar_pose_valida_de_la_caja(_caja_largo_valido, _caja_offset_valido)
+	return true
+
+
+func _buscar_vista_valida_de_la_caja() -> bool:
+	var yaw_actual := _giro.rotation.y
+	for paso in range(1, 37):
+		var delta_yaw := deg_to_rad(5.0 * paso)
+		for signo: float in [1.0, -1.0]:
+			if paso == 36 and signo < 0.0:
+				continue
+			var yaw := yaw_actual + signo * delta_yaw
+			_giro.rotation.y = yaw
+			var solucion := _resolver_ubicacion_de_la_caja()
+			if not solucion[2]:
+				continue
+			var largo: float = solucion[0]
+			var offset: Vector3 = solucion[1]
+			var lugar := _brazo_de_la_caja.transform * Vector3(0.0, 0.0, largo) + offset
+			if not _caja_libre_en(lugar):
+				continue
+			if not _acomodar_util_en_vista_actual(-1.0):
+				continue
+			_control.orientar(yaw)
+			_aplicar_pose_de_la_caja(largo, offset, -1.0)
+			_guardar_pose_valida_de_la_caja(largo, offset)
+			return true
+	_giro.rotation.y = yaw_actual
+	return false
+
+
+## Barre la forma de la caja desde el cuerpo comprobando primero solapamiento inicial.
+## Si arranca solapada por la semidiagonal a 45° (0.431 m contra la cápsula de 0.40 m), explora
+## un margen corto frente al torso y, si no hay lugar en el eje, la separa de la pared.
+func _resolver_ubicacion_de_la_caja() -> Array:
+	# Barre acá y no lee el brazo: su barrido es de antes de `move_and_slide()`, y con ese largo la
+	# forma quedaba adentro de la pared y rebotaba el cuerpo.
+	var brazo := _brazo_de_la_caja
+	var largo_max := 0.0 if _tiene_util_vertical_en_mano() else brazo.spring_length
+	var espacio := get_world_3d().direct_space_state
+	var eje := brazo.global_basis.z
+	var barrido := PhysicsShapeQueryParameters3D.new()
+	barrido.shape = brazo.shape
+	barrido.transform = brazo.global_transform
+	barrido.collision_mask = brazo.collision_mask
+	barrido.exclude = _excluidos
+	barrido.motion = Vector3.ZERO
+	if espacio.intersect_shape(barrido, 1).is_empty():
+		if largo_max <= 0.0:
+			return [0.0, Vector3.ZERO, true]
+		barrido.motion = eje * largo_max
+		return [largo_max * espacio.cast_motion(barrido)[0], Vector3.ZERO, true]
+	if largo_max > 0.0:
+		var tope := minf(MARGEN_ESQUINA_DE_LA_CAJA, largo_max)
+		for paso in range(1, PASOS_DE_LA_CAJA + 1):
+			var inicio := tope * paso / PASOS_DE_LA_CAJA
+			barrido.transform.origin = brazo.global_position + eje * inicio
+			barrido.motion = Vector3.ZERO
+			if not espacio.intersect_shape(barrido, 1).is_empty():
+				continue
+			var restante := largo_max - inicio
+			barrido.motion = eje * restante
+			return [inicio + restante * espacio.cast_motion(barrido)[0], Vector3.ZERO, true]
+	return _separar_caja_de_la_pared(barrido, espacio)
+
+
+func _separar_caja_de_la_pared(
+	barrido: PhysicsShapeQueryParameters3D, espacio: PhysicsDirectSpaceState3D
+) -> Array:
+	var base_origen := _brazo_de_la_caja.global_position
+	var origen := base_origen
+	barrido.motion = Vector3.ZERO
+	for _iter in PASOS_CORRECCION_DE_LA_CAJA:
+		barrido.transform.origin = origen
+		if espacio.intersect_shape(barrido, 1).is_empty():
+			return [0.0, _giro.global_basis.inverse() * (origen - base_origen), true]
+		var puntos := espacio.collide_shape(barrido, TOPE_DE_CHOQUES)
+		var mayor_len_sq := 0.0
+		var empuje := Vector3.ZERO
+		for indice in range(0, puntos.size() - 1, 2):
+			var sep := puntos[indice + 1] - puntos[indice]
+			var len_sq := sep.length_squared()
+			if len_sq > mayor_len_sq:
+				mayor_len_sq = len_sq
+				empuje = sep
+		if mayor_len_sq <= 0.0000001:
+			break
+		var dist := sqrt(mayor_len_sq)
+		origen += empuje / dist * (dist + HOLGURA_DE_LA_CAJA)
+	return [0.0, _giro.global_basis.inverse() * (origen - base_origen), false]
+
+
+func _caja_libre_en(lugar: Vector3) -> bool:
+	var consulta := PhysicsShapeQueryParameters3D.new()
+	consulta.shape = _brazo_de_la_caja.shape
+	consulta.transform = _giro.global_transform * Transform3D(Basis.IDENTITY, lugar)
+	consulta.collision_mask = _brazo_de_la_caja.collision_mask
+	consulta.exclude = _excluidos
+	return get_world_3d().direct_space_state.intersect_shape(consulta, 1).is_empty()
 
 
 ## Desde dónde y hacia dónde mira. La pide `reposicion_manual.gd` para saber dónde quiere el
@@ -705,6 +2004,12 @@ func declarar_la_pausa(pausada: bool) -> void:
 	_publicar_la_referencia()
 
 
+## Quien atiende al jugador con el control suspendido declara aquí a quién; `NINGUNA` al soltarlo.
+func declarar_la_atencion(familia: ReferenciaDeControles.Familia) -> void:
+	_atendiendo = familia
+	_publicar_la_referencia()
+
+
 ## Arma la referencia con la mano y la mira de este momento, y la publica si cambió. Qué líneas
 ## valen lo decide `ReferenciaDeControles`; acá se traduce lo enfocado a su clase.
 func _publicar_la_referencia() -> void:
@@ -721,10 +2026,28 @@ func _publicar_la_referencia() -> void:
 	var lineas := ReferenciaDeControles.lineas(
 		sostenido != null, mira, contexto, suspendido, examinando
 	)
-	if lineas == _referencia:
+	var mano := ReferenciaDeControles.familia_de(sostenido)
+	var familias := Vector2i(mano, _familia_de_la_mira(contexto, suspendido))
+	if lineas == _referencia and familias == _familias:
 		return
 	_referencia = lineas
-	referencia_cambiada.emit(lineas)
+	_familias = familias
+	referencia_cambiada.emit(lineas, mano, familias.y)
+
+
+## Lo fijo lo declara quien lo atiende; lo levantable se conoce por sus datos.
+func _familia_de_la_mira(
+	contexto: ReferenciaDeControles.Contexto, suspendido: bool
+) -> ReferenciaDeControles.Familia:
+	if _en_pausa:
+		return ReferenciaDeControles.Familia.NINGUNA
+	if suspendido:
+		return _atendiendo
+	if contexto.familia != ReferenciaDeControles.Familia.NINGUNA:
+		return contexto.familia
+	if _enfocado is Casillero:
+		return ReferenciaDeControles.Familia.PRODUCTO
+	return ReferenciaDeControles.familia_de(_datos_de(_enfocado))
 
 
 func _mira_sobre(cuerpo: Node3D) -> ReferenciaDeControles.Mira:
@@ -816,7 +2139,7 @@ func tomar_el_cursor_desde_entrada() -> void:
 
 
 func _aplicar_el_modo_del_cursor(desde_entrada: bool = false) -> void:
-	var tomado := _el_cursor_esta_tomado()
+	var tomado := _el_cursor_esta_tomado() and not DetectorDeModoDeEntrada.tactil_activo()
 	var modo := Input.MOUSE_MODE_CAPTURED if tomado else Input.MOUSE_MODE_VISIBLE
 	if _leer_cursor.call() == modo:
 		return
@@ -942,16 +2265,49 @@ func texto_al_examinar_de(nodo: Node3D) -> String:
 	return datos.texto_al_examinar() if datos != null else ""
 
 
-## Traduce «empezó un examen» a «el jugador no controla». El argumento se descarta: quién es el
-## nodo ya lo sabe `Examen`, que es el que lo está moviendo.
+## Traduce «empezó un examen» a «el jugador no controla» y enciende la capa visual del examen.
 func _al_empezar_a_examinar(_nodo: Node3D) -> void:
+	if _contenedor_de_examen != null and _vista_de_examen != null:
+		_sincronizar_camara_de_examen()
+		_contenedor_de_examen.visible = true
+		_vista_de_examen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	suspender()
+
+
+func _al_terminar_de_examinar() -> void:
+	if _contenedor_de_examen != null:
+		_contenedor_de_examen.visible = false
+	if _vista_de_examen != null:
+		_vista_de_examen.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	reanudar()
+	if _vista_de_salida or not is_inside_tree() or agarre == null:
+		return
+	if _forma_de_la_caja != null and (_frente_ocupado or not _forma_de_la_caja.disabled):
+		_acomodar_la_caja(-1.0)
+	if agarre.punto_de_carga != null:
+		_acomodar_lo_largo(-1.0)
+
+
+func _sincronizar_camara_de_examen() -> void:
+	if _camara_de_examen == null or _camara == null:
+		return
+	_camara_de_examen.global_transform = _camara.global_transform
+	_camara_de_examen.fov = _camara.fov
+	_camara_de_examen.near = _camara.near
+	_camara_de_examen.far = _camara.far
+	_camara_de_examen.projection = _camara.projection
+	_camara_de_examen.size = _camara.size
+	_camara_de_examen.keep_aspect = _camara.keep_aspect
 
 
 ## Lo soltado vuelve a colgar del mundo y no del punto de soltado, que se mueve con la cámara.
 ## Es cableado —quién es «el mundo» sólo lo sabe la escena— y por eso `Agarre` deja el objeto en
 ## el punto y avisa, en vez de salir a buscar dónde ponerlo.
 func _devolver_al_mundo(nodo: Node3D) -> void:
+	if nodo == _nodo_previo_al_agarre:
+		_nodo_previo_al_agarre = null
+	if nodo == _util_en_mano:
+		_limpiar_pose_valida_del_util()
 	var mundo := get_parent()
 	if nodo == null or mundo == null or not nodo.is_inside_tree():
 		return
@@ -1020,7 +2376,7 @@ func _apoyar_derecho_sobre_lo_mirado(cuerpo: RigidBody3D) -> bool:
 	var espacio := get_world_3d().direct_space_state
 	var consulta := PhysicsRayQueryParameters3D.new()
 	consulta.collision_mask = cuerpo.collision_mask
-	consulta.exclude = [get_rid(), cuerpo.get_rid()]
+	consulta.exclude = _rids_del_conjunto(cuerpo, [get_rid()])
 	var antes := cuerpo.global_position
 	var punto: Vector3 = golpe["position"]
 	# El piso tiene malla y volumen superpuestos: se identifica el apoyo con el mismo rayo
@@ -1059,6 +2415,7 @@ func _apoyar_derecho_sobre_lo_mirado(cuerpo: RigidBody3D) -> bool:
 			if _entra_entero(cuerpo, formas):
 				return true
 	cuerpo.global_position = antes
+	_sincronizar_contenido(cuerpo)
 	return false
 
 
@@ -1152,7 +2509,7 @@ func _metido_en_el_cuerpo(cuerpo: RigidBody3D) -> bool:
 		consulta.shape = forma.shape
 		consulta.transform = forma.global_transform
 		consulta.collision_mask = collision_layer
-		var otros: Array[RID] = [cuerpo.get_rid()]
+		var otros := _rids_del_conjunto(cuerpo)
 		var lo_toca := false
 		for choque in espacio.intersect_shape(consulta, TOPE_DE_CHOQUES):
 			if choque["rid"] == get_rid():
@@ -1192,7 +2549,7 @@ func _dejar_al_lado(cuerpo: RigidBody3D) -> bool:
 		ReglasDeLosObjetos.CAIDA_HASTA_EL_PISO,
 		ReglasDeLosObjetos.LADOS_ALREDEDOR,
 		cuerpo.collision_mask,
-		[cuerpo.get_rid(), get_rid()]
+		_rids_del_conjunto(cuerpo, [get_rid()])
 	)
 	var centro := limites.get_center()
 	for punto in lugares:
@@ -1209,13 +2566,15 @@ func _dejar_al_lado(cuerpo: RigidBody3D) -> bool:
 ## Si lo soltado entra entero donde está, cuerpo del jugador incluido. El hueco comercial
 ## conserva su reserva lógica aunque los contornos físicos dejen ese aire libre.
 func _entra_entero(cuerpo: RigidBody3D, formas: Array[CollisionShape3D]) -> bool:
+	_sincronizar_contenido(cuerpo)
 	var espacio := get_world_3d().direct_space_state
+	var excluidos := _rids_del_conjunto(cuerpo)
 	for forma in formas:
 		var lugar := PhysicsShapeQueryParameters3D.new()
 		lugar.shape = forma.shape
 		lugar.transform = forma.global_transform
 		lugar.collision_mask = cuerpo.collision_mask | ReglasDeLosObjetos.CAPA_DEL_CONTORNO
-		lugar.exclude = [cuerpo.get_rid()]
+		lugar.exclude = excluidos
 		if not espacio.intersect_shape(lugar, 1).is_empty() or _ocupa_una_reserva(forma):
 			return false
 	return true
@@ -1251,13 +2610,34 @@ static func _derecho(base: Basis) -> Basis:
 	return Basis(costado, Vector3.UP, costado.cross(Vector3.UP))
 
 
-## Las formas con las que el cuerpo choca: las apagadas no cuentan.
-static func _formas_de(cuerpo: RigidBody3D) -> Array[CollisionShape3D]:
+## Las formas con las que el cuerpo choca: las apagadas no cuentan. Incluye el contenido guardado
+## salvo que se pida validar sólo el cuerpo propio (como el foco de la mira).
+static func _formas_de(
+	cuerpo: RigidBody3D, incluir_contenido: bool = true
+) -> Array[CollisionShape3D]:
 	var formas: Array[CollisionShape3D] = []
 	for forma: CollisionShape3D in cuerpo.find_children("*", "CollisionShape3D", false, false):
 		if not forma.disabled and forma.shape != null:
 			formas.append(forma)
+	if incluir_contenido and cuerpo.has_method("formas_del_contenido"):
+		for extra: CollisionShape3D in cuerpo.call("formas_del_contenido"):
+			if extra != null and not extra.disabled and extra.shape != null:
+				formas.append(extra)
 	return formas
+
+
+static func _rids_del_conjunto(cuerpo: RigidBody3D, base: Array[RID] = []) -> Array[RID]:
+	var excluidos: Array[RID] = base.duplicate()
+	excluidos.append(cuerpo.get_rid())
+	if cuerpo.has_method("rids_del_contenido"):
+		for rid: RID in cuerpo.call("rids_del_contenido"):
+			excluidos.append(rid)
+	return excluidos
+
+
+static func _sincronizar_contenido(cuerpo: RigidBody3D) -> void:
+	if cuerpo.has_method("sincronizar_contenido"):
+		cuerpo.call("sincronizar_contenido")
 
 
 ## Dónde toca la mira una superficie que admite lo soltado. Vacío si no toca nada o no lo admite.
@@ -1266,7 +2646,7 @@ func _golpe_de_la_mira(cuerpo: RigidBody3D) -> Dictionary:
 	var consulta := PhysicsRayQueryParameters3D.create(
 		ojo, ReglasDelJugador.fin_de_la_mira(ojo, -_camara.global_basis.z), cuerpo.collision_mask
 	)
-	consulta.exclude = [get_rid(), cuerpo.get_rid()]
+	consulta.exclude = _rids_del_conjunto(cuerpo, [get_rid()])
 	var golpe := get_world_3d().direct_space_state.intersect_ray(consulta)
 	if (
 		golpe.is_empty()
@@ -1289,7 +2669,7 @@ func _consulta_de(
 	consulta.transform.origin += corrimiento
 	consulta.margin = safe_margin
 	consulta.collision_mask = cuerpo.collision_mask
-	consulta.exclude = [get_rid(), cuerpo.get_rid()]
+	consulta.exclude = _rids_del_conjunto(cuerpo, [get_rid()])
 	return consulta
 
 
@@ -1300,6 +2680,12 @@ static func _limites_de(cuerpo: RigidBody3D, formas: Array[CollisionShape3D]) ->
 		var forma := formas[indice]
 		var suyos := (
 			Transform3D(cuerpo.global_basis) * forma.transform * LimitesDeForma.de(forma.shape)
+			if forma.get_parent() == cuerpo
+			else (
+				Transform3D(Basis.IDENTITY, -cuerpo.global_position)
+				* forma.global_transform
+				* LimitesDeForma.de(forma.shape)
+			)
 		)
 		limites = suyos if indice == 0 else limites.merge(suyos)
 	return limites

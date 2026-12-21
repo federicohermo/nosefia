@@ -175,6 +175,31 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      # El local y las pantallas en un teléfono y una tablet emulados, en las dos orientaciones.
+      # Sale en rojo ante un error de consola, y deja las capturas para mirarlas. Por software:
+      # el runner no tiene GPU.
+      - name: Las pantallas en un teléfono y una tablet
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          mkdir -p reports/pantallas
+          python .github/scripts/servir_export.py export/web 8061 > reports/pantallas/servidor.log 2>&1 &
+          servidor=$!
+          trap 'kill "$servidor" 2>/dev/null || true' EXIT
+          for intento in $(seq 30); do
+            curl -fs -o /dev/null http://localhost:8061/index.html && break
+            sleep 1
+          done
+          node .github/scripts/capturar_pantallas.mjs http://localhost:8061 reports/pantallas --software
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pantallas
+          path: reports/pantallas/
+          if-no-files-found: ignore
+          retention-days: 7
+
       # `vercel.json` se copia ADENTRO del directorio que se publica porque es ahí donde la CLI
       # lo lee: en la raíz del repo lo leería un build de Vercel, y acá no hay build de Vercel.
       # Y la URL sale del stdout de la CLI en vez de escribirse a mano: escrita, verificaríamos

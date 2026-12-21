@@ -12,7 +12,13 @@ from xml.etree import ElementTree
 # Las suites de 8 s o más del JUnit de `staging` que siguen activas en la suite.
 # Son estimaciones para balancear particiones, nunca el inventario.
 SEGUNDOS_ESTIMADOS: Mapping[str, float] = MappingProxyType({
+    "test/escenas/puestos_tactiles_en_el_almacen_test.gd": 274.0,
+    "test/escenas/ventanilla_con_el_dedo_test.gd": 162.0,
+    "test/escenas/botones_tactiles_en_el_almacen_test.gd": 148.0,
+    "test/escenas/joystick_tactil_en_el_almacen_test.gd": 115.0,
     "test/escenas/reposicion_manual_test.gd": 75.0,
+    "test/escenas/celular_de_ejemplo_en_el_almacen_test.gd": 44.0,
+    "test/escenas/modo_tactil_en_el_almacen_test.gd": 31.0,
     "test/escenas/puestos/caja_registradora_test.gd": 23.0,
     "test/escenas/jornada_integrada_test.gd": 23.0,
     "test/escenas/cierre_anticipado_en_el_almacen_test.gd": 20.0,

@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://src/ui/diegetica/app_caja.gd" id="1"]
 
-[node name="AppCaja" type="Control" node_paths=PackedStringArray("_titulo", "_subtitulo", "_ayuda", "_operador", "_salida", "_atajo_de_salida", "_titulo_de_tabla", "_columna_imagen", "_columna_marca", "_columna_producto", "_columna_precio", "_columna_vendido", "_cantidad", "_desplazamiento", "_etiqueta_del_total", "_filas", "_scroll", "_total")]
+[node name="AppCaja" type="Control" node_paths=PackedStringArray("_titulo", "_subtitulo", "_ayuda", "_operador", "_salida", "_atajo_de_salida", "_titulo_de_tabla", "_columna_imagen", "_columna_marca", "_columna_producto", "_columna_precio", "_columna_vendido", "_cantidad", "_desplazamiento", "_etiqueta_del_total", "_filas", "_scroll", "_total", "_columnas", "_panel_de_informacion", "_informacion_contenido", "_espacio", "_tabla", "_encabezado", "_encabezado_margenes", "_encabezado_columnas", "_pie", "_informacion_del_pie", "_panel_del_total", "_columnas_del_total", "_separador")]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -28,8 +28,21 @@ _etiqueta_del_total = NodePath("Columnas/Tabla/Contenido/Pie/Total/Columnas/Etiq
 _filas = NodePath("Columnas/Tabla/Contenido/Desplazamiento/Margen/Filas")
 _scroll = NodePath("Columnas/Tabla/Contenido/Desplazamiento")
 _total = NodePath("Columnas/Tabla/Contenido/Pie/Total/Columnas/Valor")
+_columnas = NodePath("Columnas")
+_espacio = NodePath("Columnas/Informacion/Margenes/Contenido/Espacio")
+_tabla = NodePath("Columnas/Tabla")
+_encabezado = NodePath("Columnas/Tabla/Contenido/Encabezado")
+_pie = NodePath("Columnas/Tabla/Contenido/Pie")
+_panel_de_informacion = NodePath("Columnas/Informacion")
+_informacion_contenido = NodePath("Columnas/Informacion/Margenes/Contenido")
+_encabezado_margenes = NodePath("Columnas/Tabla/Contenido/Encabezado/Margenes")
+_encabezado_columnas = NodePath("Columnas/Tabla/Contenido/Encabezado/Margenes/Columnas")
+_informacion_del_pie = NodePath("Columnas/Tabla/Contenido/Pie/Informacion")
+_panel_del_total = NodePath("Columnas/Tabla/Contenido/Pie/Total")
+_columnas_del_total = NodePath("Columnas/Tabla/Contenido/Pie/Total/Columnas")
+_separador = NodePath("Columnas/Informacion/Margenes/Contenido/Separador")
 
-[node name="Columnas" type="HBoxContainer" parent="."]
+[node name="Columnas" type="BoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -185,7 +198,7 @@ size_flags_horizontal = 3
 theme_override_constants/separation = 10
 mouse_filter = 1
 
-[node name="Pie" type="HBoxContainer" parent="Columnas/Tabla/Contenido"]
+[node name="Pie" type="BoxContainer" parent="Columnas/Tabla/Contenido"]
 custom_minimum_size = Vector2(0, 106)
 layout_mode = 2
 theme_override_constants/separation = 24
@@ -217,7 +230,7 @@ size_flags_vertical = 4
 theme_type_variation = &"ImporteDelRegistro"
 mouse_filter = 2
 
-[node name="Columnas" type="HBoxContainer" parent="Columnas/Tabla/Contenido/Pie/Total"]
+[node name="Columnas" type="BoxContainer" parent="Columnas/Tabla/Contenido/Pie/Total"]
 layout_mode = 2
 theme_override_constants/separation = 24
 mouse_filter = 2

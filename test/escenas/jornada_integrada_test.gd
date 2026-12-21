@@ -239,21 +239,21 @@ func _registrar(almacen: Node3D) -> void:
 	assert_int(filas.get_child_count()).is_equal(Catalogo.todos().size())
 	for indice in productos.size():
 		for unidad in atender.vendidas_de(productos[indice]):
-			_boton_de_la_fila(filas, indice, 6).pressed.emit()
+			_boton_de_la_fila(filas, indice, "Sumar").pressed.emit()
 	assert_bool(tarea.completada()).is_true()
 	# Una unidad de más la descumple, y sacarla la vuelve a cumplir.
-	_boton_de_la_fila(filas, 0, 6).pressed.emit()
+	_boton_de_la_fila(filas, 0, "Sumar").pressed.emit()
 	assert_bool(tarea.completada()).is_false()
-	_boton_de_la_fila(filas, 0, 4).pressed.emit()
+	_boton_de_la_fila(filas, 0, "Restar").pressed.emit()
 	await get_tree().process_frame
 	assert_bool(reloj.corriendo()).is_true()
 	assert_bool(tarea.completada()).is_true()
 	escritorio.call("cerrar")
 
 
-## Los botones de una fila de la planilla: «−» en la columna 4 y «+» en la 6.
-func _boton_de_la_fila(filas: Node, indice: int, columna: int) -> Button:
-	return filas.get_child(indice).get_child(0).get_child(columna)
+## Los botones de una fila de la planilla, «−» y «+», por su nombre.
+func _boton_de_la_fila(filas: Node, indice: int, nombre: String) -> Button:
+	return filas.get_child(indice).find_child(nombre, true, false)
 
 
 func _pulsar_ventanilla(ventanilla: Node3D) -> void:
@@ -323,6 +323,9 @@ func _limpiar(almacen: Node3D) -> void:
 			AnomaliasDeLaJornada.id_de_poetico() if sustituto else jabon.get("datos").id
 		)
 		var pedida := ReglasDeLaLimpieza.agua_del_jabon(identidad, jornada)
+		if _piso(almacen).balde().tiene_mopa():
+			_agarrar(agarre, mopa)
+			_soltar_lejos(agarre)
 		_agarrar(agarre, balde)
 		_usar_sobre(jugador, inodoro)
 		_usar_sobre(jugador, lavatorio)
