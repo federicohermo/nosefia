@@ -25,6 +25,7 @@ func _almacen(preferido: ModoDeEntrada.Modo, web: bool) -> Node3D:
 	var preferencias := Preferencias.new()
 	preferencias.poner_modo_de_entrada(preferido)
 	ArchivoDePreferencias.new().escribir(preferencias)
+	DetectorDeModoDeEntrada.olvidar()
 	var detector := DetectorDeModoDeEntrada.new()
 	detector.aplicar_la_prueba(PartidaDePrueba.desde_busqueda("?debug_entrada=1"))
 	detector.free()
