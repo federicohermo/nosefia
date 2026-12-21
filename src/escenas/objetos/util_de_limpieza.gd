@@ -27,6 +27,7 @@ const LIMITE_LATERAL_MAX := 0.50
 const LIMITE_ALTURA_MIN := -0.58
 const LIMITE_ALTURA_MAX := -0.05
 const LIMITE_PROFUNDIDAD_MAX := -0.72
+const MARGEN_DE_PROFUNDIDAD_CON_NEAR := 0.05
 
 ## Radios crecientes para salir de un obstáculo por el camino más corto en espacio de cámara.
 const RADIOS_DE_EVASION: Array[float] = [0.04, 0.08, 0.14, 0.22, 0.32, 0.44, 0.58, 0.74, 0.92]
@@ -108,6 +109,9 @@ var _angulo_malla_medida := NAN
 var _puntos_fijos := PackedVector3Array()
 var _vertices_manija := PackedVector3Array()
 var _puntos_envolvente := PackedVector3Array()
+var _malla_guardada_medida: Mesh
+var _transform_malla_guardada := Transform3D.IDENTITY
+var _puntos_envolvente_guardada := PackedVector3Array()
 var _util_guardado: ObjetoAgarrable
 var _formas_propias: Array[CollisionShape3D] = []
 var _formas_guardadas: Array[CollisionShape3D] = []
@@ -262,6 +266,9 @@ func sacar_util(restaurar_colision: bool = true) -> ObjetoAgarrable:
 	_formas_guardadas.clear()
 	_rids_guardados.clear()
 	_fibras_guardadas = null
+	_malla_guardada_medida = null
+	_transform_malla_guardada = Transform3D.IDENTITY
+	_puntos_envolvente_guardada = PackedVector3Array()
 	_fibras_sincronizadas = false
 	_lado_de_la_mopa = -1.0
 	_actualizar_mallas_conjunto()
@@ -994,7 +1001,8 @@ func restaurar_pose_en_mano() -> void:
 
 ## Indica si el útil sigue dentro de la caja de alcance en espacio de cámara.
 func esta_al_alcance(camara: Camera3D) -> bool:
-	return _esta_en_alcance_de_camara(camara.to_local(global_position), camara.near)
+	var d_near := distancia_minima_de_camara(camara, _base_vertical(camara))
+	return _esta_en_alcance_de_camara(camara.to_local(global_position), camara.near, d_near)
 
 
 ## Acomoda de manera continua el útil vertical delante de la cámara sin atravesar sólidos.
@@ -1018,7 +1026,7 @@ func resguardar_en_mano(camara: Camera3D, cabe: Callable, delta: float = -1.0) -
 		if es_inicial or delta < 0.0
 		else _acotar_en_camara(RetornoDeLaMano.acercar(p_base, p_reposo_seguro, delta), d_near)
 	)
-	if _pose_cabe(camara, cabe, vertical, p_cand):
+	if _pose_cabe(camara, cabe, vertical, p_cand, d_near):
 		_aplicar_pose_en_mano(camara, vertical, p_cand, p_reposo, es_inicial)
 		return true
 	var alternativa := _pose_libre_alternativa(
@@ -1045,9 +1053,9 @@ func _pose_libre_alternativa(
 ) -> Array[Vector3]:
 	var p_prev_seguro := _acotar_en_camara(p_actual, d_near)
 	if not es_inicial and delta >= 0.0:
-		if _pose_cabe(camara, cabe, vertical, p_prev_seguro):
-			var limite := _biseccionar_pose(camara, cabe, vertical, p_prev_seguro, p_cand)
-			return [_deslizar_hacia_reposo(camara, cabe, vertical, limite, p_cand)]
+		if _pose_cabe(camara, cabe, vertical, p_prev_seguro, d_near):
+			var limite := _biseccionar_pose(camara, cabe, vertical, p_prev_seguro, p_cand, d_near)
+			return [_deslizar_hacia_reposo(camara, cabe, vertical, limite, p_cand, d_near)]
 		return _buscar_pose_libre_cercana(
 			camara,
 			cabe,
@@ -1057,7 +1065,7 @@ func _pose_libre_alternativa(
 			RADIO_DE_EVASION_CONTINUO,
 			p_reposo_seguro
 		)
-	if not es_inicial and _esta_en_alcance_de_camara(p_actual, camara.near):
+	if not es_inicial and _esta_en_alcance_de_camara(p_actual, camara.near, d_near):
 		var desde_prev := _buscar_pose_libre_cercana(
 			camara, cabe, vertical, p_prev_seguro, d_near, INF, p_reposo_seguro
 		)
@@ -1095,12 +1103,30 @@ func _max_z_conjunto_en_camara(camara: Camera3D, base_util: Basis) -> float:
 		for parte: MeshInstance3D in _mallas_conjunto:
 			if parte == null or parte.mesh == null or parte == malla:
 				continue
-			var offset := pose_mopa * parte.transform
-			var limites := parte.get_aabb()
-			for indice in 8:
-				var punto_local := offset * limites.get_endpoint(indice)
-				max_z = maxf(max_z, eje_z_local.dot(punto_local))
+			var envolvente := _envolvente_guardada(parte)
+			if not envolvente.is_empty():
+				for punto: Vector3 in envolvente:
+					max_z = maxf(max_z, eje_z_local.dot(pose_mopa * punto))
+			else:
+				var offset := pose_mopa * parte.transform
+				var limites := parte.get_aabb()
+				for indice in 8:
+					var punto_local := offset * limites.get_endpoint(indice)
+					max_z = maxf(max_z, eje_z_local.dot(punto_local))
 	return max_z
+
+
+func _envolvente_guardada(parte: MeshInstance3D) -> PackedVector3Array:
+	if (
+		parte.mesh == _malla_guardada_medida
+		and parte.transform.is_equal_approx(_transform_malla_guardada)
+		and not _puntos_envolvente_guardada.is_empty()
+	):
+		return _puntos_envolvente_guardada
+	_malla_guardada_medida = parte.mesh
+	_transform_malla_guardada = parte.transform
+	_puntos_envolvente_guardada = _puntos_convexos_de(parte.mesh, parte.transform)
+	return _puntos_envolvente_guardada
 
 
 func _max_z_malla_en_camara(camara: Camera3D, base_util: Basis) -> float:
@@ -1151,7 +1177,7 @@ func _extraer_envolvente_base(tiene_manija: bool) -> void:
 	_puntos_fijos = PackedVector3Array()
 	_vertices_manija = PackedVector3Array()
 	if not tiene_manija:
-		_puntos_fijos = _puntos_convexos_de(malla.mesh)
+		_puntos_fijos = _puntos_convexos_de(malla.mesh, malla.transform)
 		return
 	var origen := malla.mesh
 	if not _tiene_marcas_de_manija(origen):
@@ -1162,13 +1188,13 @@ func _extraer_envolvente_base(tiene_manija: bool) -> void:
 	_extraer_fijos_y_manija(origen)
 
 
-func _puntos_convexos_de(origen: Mesh) -> PackedVector3Array:
+func _puntos_convexos_de(origen: Mesh, transform_parte: Transform3D) -> PackedVector3Array:
 	var puntos := PackedVector3Array()
 	var convexa := origen.create_convex_shape(true, false)
 	if convexa != null and not convexa.points.is_empty():
 		puntos.resize(convexa.points.size())
 		for i in convexa.points.size():
-			puntos[i] = malla.transform * convexa.points[i]
+			puntos[i] = transform_parte * convexa.points[i]
 	return puntos
 
 
@@ -1228,9 +1254,9 @@ func _extraer_fijos_y_manija(origen: Mesh) -> void:
 		datos_fijos.resize(Mesh.ARRAY_MAX)
 		datos_fijos[Mesh.ARRAY_VERTEX] = fijos_tri
 		malla_fija.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, datos_fijos)
-		_puntos_fijos = _puntos_convexos_de(malla_fija)
+		_puntos_fijos = _puntos_convexos_de(malla_fija, malla.transform)
 	if _puntos_fijos.is_empty():
-		_puntos_fijos = _puntos_convexos_de(origen)
+		_puntos_fijos = _puntos_convexos_de(origen, malla.transform)
 
 
 func _reconstruir_envolvente(tiene_manija: bool, angulo: float) -> void:
@@ -1269,8 +1295,10 @@ static func _girar_vertice_de_manija(vertice: Vector3, angulo: float) -> Vector3
 	)
 
 
-func _pose_cabe(camara: Camera3D, cabe: Callable, vertical: Basis, pose_cam: Vector3) -> bool:
-	if not _esta_en_alcance_de_camara(pose_cam, camara.near):
+func _pose_cabe(
+	camara: Camera3D, cabe: Callable, vertical: Basis, pose_cam: Vector3, d_near: float
+) -> bool:
+	if not _esta_en_alcance_de_camara(pose_cam, camara.near, d_near):
 		return false
 	var candidato := Transform3D(vertical, camara.to_global(pose_cam))
 	if not _cabe_en_transform(camara, candidato):
@@ -1281,13 +1309,18 @@ func _pose_cabe(camara: Camera3D, cabe: Callable, vertical: Basis, pose_cam: Vec
 
 
 func _biseccionar_pose(
-	camara: Camera3D, cabe: Callable, vertical: Basis, libre: Vector3, bloqueado: Vector3
+	camara: Camera3D,
+	cabe: Callable,
+	vertical: Basis,
+	libre: Vector3,
+	bloqueado: Vector3,
+	d_near: float
 ) -> Vector3:
 	var lo := libre
 	var hi := bloqueado
 	for _i in PASOS_BISECCION:
 		var medio := (lo + hi) * 0.5
-		if _pose_cabe(camara, cabe, vertical, medio):
+		if _pose_cabe(camara, cabe, vertical, medio, d_near):
 			lo = medio
 		else:
 			hi = medio
@@ -1295,7 +1328,7 @@ func _biseccionar_pose(
 
 
 func _deslizar_hacia_reposo(
-	camara: Camera3D, cabe: Callable, vertical: Basis, base: Vector3, meta: Vector3
+	camara: Camera3D, cabe: Callable, vertical: Basis, base: Vector3, meta: Vector3, d_near: float
 ) -> Vector3:
 	var actual := base
 	for eje in 3:
@@ -1303,10 +1336,10 @@ func _deslizar_hacia_reposo(
 			continue
 		var intento := actual
 		intento[eje] = meta[eje]
-		if _pose_cabe(camara, cabe, vertical, intento):
+		if _pose_cabe(camara, cabe, vertical, intento, d_near):
 			actual = intento
 		else:
-			actual = _biseccionar_pose(camara, cabe, vertical, actual, intento)
+			actual = _biseccionar_pose(camara, cabe, vertical, actual, intento, d_near)
 	return actual
 
 
@@ -1355,10 +1388,10 @@ func _buscar_pose_en_radios(
 				cand.z < z_min_permitido - TOLERANCIA_DE_ALCANCE
 				or cand.is_equal_approx(origen)
 				or cand.distance_to(origen) > radio_maximo
-				or not _pose_cabe(camara, cabe, vertical, cand)
+				or not _pose_cabe(camara, cabe, vertical, cand, d_near)
 			):
 				continue
-			var borde := _biseccionar_pose(camara, cabe, vertical, cand, origen)
+			var borde := _biseccionar_pose(camara, cabe, vertical, cand, origen, d_near)
 			if borde.z < z_min_permitido - TOLERANCIA_DE_ALCANCE:
 				continue
 			var costo := _costo_pose_de_evasion(borde, origen, p_reposo_seguro)
@@ -1441,21 +1474,28 @@ func _aplicar_pose_en_mano(
 			_util_guardado.reset_physics_interpolation()
 
 
+static func _profundidad_maxima_de_camara(d_near: float) -> float:
+	return minf(LIMITE_PROFUNDIDAD_MAX, -d_near - MARGEN_DE_PROFUNDIDAD_CON_NEAR)
+
+
 static func _acotar_en_camara(punto: Vector3, d_near: float) -> Vector3:
 	return Vector3(
 		clampf(punto.x, LIMITE_LATERAL_MIN, LIMITE_LATERAL_MAX),
 		clampf(punto.y, LIMITE_ALTURA_MIN, LIMITE_ALTURA_MAX),
-		clampf(punto.z, LIMITE_PROFUNDIDAD_MAX, -d_near)
+		clampf(punto.z, _profundidad_maxima_de_camara(d_near), -d_near)
 	)
 
 
-static func _esta_en_alcance_de_camara(pose_cam: Vector3, cerca: float) -> bool:
+static func _esta_en_alcance_de_camara(
+	pose_cam: Vector3, cerca: float, d_near: float = 0.0
+) -> bool:
+	var profundidad_max := _profundidad_maxima_de_camara(maxf(cerca, d_near))
 	return (
 		pose_cam.x >= LIMITE_LATERAL_MIN - TOLERANCIA_DE_ALCANCE
 		and pose_cam.x <= LIMITE_LATERAL_MAX + TOLERANCIA_DE_ALCANCE
 		and pose_cam.y >= LIMITE_ALTURA_MIN - TOLERANCIA_DE_ALCANCE
 		and pose_cam.y <= LIMITE_ALTURA_MAX + TOLERANCIA_DE_ALCANCE
-		and pose_cam.z >= LIMITE_PROFUNDIDAD_MAX - TOLERANCIA_DE_ALCANCE
+		and pose_cam.z >= profundidad_max - TOLERANCIA_DE_ALCANCE
 		and pose_cam.z <= -cerca + TOLERANCIA_DE_ALCANCE
 	)
 

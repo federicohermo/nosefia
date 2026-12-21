@@ -17,13 +17,15 @@ func after_test() -> void:
 	Guardado.new().borrar()
 
 
-func _armar_almacen() -> Node3D:
+func _armar_almacen(jornada: int = -1) -> Node3D:
 	var almacen: Node3D = auto_free(load(ESCENA_DEL_ALMACEN).instantiate())
 	almacen.set("compradores_de_la_apertura", func(_n: int) -> Array[Comprador]: return [])
+	if jornada > 0:
+		almacen.set("_partida", Partida.desde({"jornada": jornada}))
 	add_child(almacen)
 	await get_tree().process_frame
-	await get_tree().physics_frame
-	await get_tree().physics_frame
+	for _i in 4:
+		await get_tree().physics_frame
 	var persiana: PersianaDeLaNoche = almacen.get_node("Interfaz/PersianaDeLaNoche")
 	persiana.terminar()
 	return almacen
@@ -933,3 +935,344 @@ func test_bordes_cubiculo_giro_360_pitch_extremo_examen_y_soltar_junto_a_pared()
 		)
 		util.global_transform = pose_origen
 		await get_tree().physics_frame
+
+
+func _max_z_malla_directa_en_camara(parte: MeshInstance3D, camara: Camera3D) -> float:
+	if parte == null or parte.mesh == null:
+		return -INF
+	var max_z := -INF
+	for superficie in parte.mesh.get_surface_count():
+		var arrays := parte.mesh.surface_get_arrays(superficie)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		for v: Vector3 in vertices:
+			max_z = maxf(max_z, camara.to_local(parte.to_global(v)).z)
+	return max_z
+
+
+func _max_z_conjunto_real_en_camara(util: RigidBody3D, camara: Camera3D) -> float:
+	var max_z := _max_z_malla_en_camara(util, camara)
+	var guardado: Node3D = util.get("_util_guardado")
+	if guardado != null and "malla" in guardado:
+		max_z = maxf(max_z, _max_z_malla_directa_en_camara(guardado.get("malla"), camara))
+	return max_z
+
+
+func _apuntar_hacia(jugador: CharacterBody3D, objetivo: Vector3) -> void:
+	var camara: Camera3D = jugador.get("_camara")
+	var dir := objetivo - camara.global_position
+	var horiz := Vector2(dir.x, dir.z).length()
+	var yaw := atan2(-dir.x, -dir.z)
+	var pitch := clampf(
+		atan2(dir.y, maxf(horiz, 0.0001)),
+		ReglasDelJugador.PITCH_MINIMO,
+		ReglasDelJugador.PITCH_MAXIMO
+	)
+	_orientar_vista(jugador, yaw, pitch)
+
+
+func _clic_agarrar(jugador: CharacterBody3D) -> void:
+	var evento := InputEventAction.new()
+	evento.action = ReglasDeLosObjetos.ACCION_AGARRAR
+	evento.pressed = true
+	jugador.call("_unhandled_input", evento)
+
+
+func _afirmar_balde_con_mopa_en_mano(
+	jugador: CharacterBody3D, balde: RigidBody3D, mopa: RigidBody3D, etiqueta: String
+) -> Vector3:
+	var camara: Camera3D = jugador.get("_camara")
+	var agarre: Agarre = jugador.get("agarre")
+	(
+		assert_object(agarre.cuerpo_sostenido())
+		. override_failure_message("Agarre cancelado o soltado en %s" % etiqueta)
+		. is_same(balde)
+	)
+	(
+		assert_bool(balde.call("lleva_a", mopa))
+		. override_failure_message("La mopa se desacopló del balde en %s" % etiqueta)
+		. is_true()
+	)
+	(
+		assert_bool(balde.call("esta_al_alcance", camara))
+		. override_failure_message("Balde con mopa fuera de alcance en %s" % etiqueta)
+		. is_true()
+	)
+	(
+		assert_bool(balde.call("cabe_delante_de_la_camara", camara))
+		. override_failure_message("Balde con mopa cruzó near en %s" % etiqueta)
+		. is_true()
+	)
+	var max_z := _max_z_conjunto_real_en_camara(balde, camara)
+	(
+		assert_float(max_z)
+		. override_failure_message(
+			(
+				"Balde+mopa tiene vértice detrás de near (%.4f >= %.4f) en %s"
+				% [max_z, -camara.near, etiqueta]
+			)
+		)
+		. is_less(-camara.near + 0.0005)
+	)
+	(
+		assert_bool(jugador.call("_cabe_el_util", balde))
+		. override_failure_message("Balde con mopa atravesó un sólido en %s" % etiqueta)
+		. is_true()
+	)
+	assert_float(balde.global_basis.y.dot(Vector3.UP)).is_greater(0.999)
+	var pos_cam := camara.to_local(balde.global_position)
+	var vertical: Basis = balde.call("_base_vertical", camara)
+	var d_near: float = balde.call("distancia_minima_de_camara", camara, vertical)
+	var profundidad_max := UtilDeLimpieza._profundidad_maxima_de_camara(d_near)
+	(
+		assert_float(pos_cam.z)
+		. override_failure_message(
+			(
+				"Balde con mopa fuera de profundidad dinamica (%.4f < %.4f) en %s"
+				% [pos_cam.z, profundidad_max, etiqueta]
+			)
+		)
+		. is_greater_equal(profundidad_max - TOLERANCIA_ALCANCE)
+	)
+	return pos_cam
+
+
+func _restaurar_balde_con_mopa(
+	jugador: CharacterBody3D, balde: RigidBody3D, pose: Transform3D
+) -> void:
+	_limpiar_manos(jugador)
+	balde.global_transform = pose
+	balde.linear_velocity = Vector3.ZERO
+	balde.angular_velocity = Vector3.ZERO
+	balde.call("sincronizar_contenido")
+
+
+func _probar_agarre_desde_mira_en_cuartito(
+	jugador: CharacterBody3D, balde: RigidBody3D, mopa: RigidBody3D
+) -> void:
+	var pose_cuartito := balde.global_transform
+	var pos_balde := pose_cuartito.origin
+	var probados := 0
+	for offset: Vector3 in [
+		Vector3(-0.65, 0.0, 0.0),
+		Vector3(-0.75, 0.0, -0.35),
+		Vector3(-1.05, 0.0, 0.0),
+		Vector3(-0.90, 0.0, -0.45),
+		Vector3(-0.90, 0.0, 0.45),
+		Vector3(0.0, 0.0, -0.70),
+		Vector3(0.0, 0.0, -0.95),
+		Vector3(0.0, 0.0, 0.95),
+		Vector3(0.95, 0.0, 0.0),
+	]:
+		var pie := Vector3(pos_balde.x + offset.x, 0.09, pos_balde.z + offset.z)
+		if not _capsula_libre_en(jugador, pie):
+			continue
+		jugador.ubicar(Transform3D(Basis.IDENTITY, pie))
+		_apuntar_hacia(jugador, pos_balde + offset.normalized() * 0.14)
+		await get_tree().physics_frame
+		jugador.call("_leer_la_mira")
+		if jugador.enfocado() != balde:
+			continue
+		probados += 1
+		_clic_agarrar(jugador)
+		await get_tree().physics_frame
+		for paso in 6:
+			jugador.call("_acomodar_la_caja", DELTA)
+			jugador.call("_acomodar_las_manos", DELTA)
+			_afirmar_balde_con_mopa_en_mano(
+				jugador, balde, mopa, "cuartito offset=%s paso=%d" % [offset, paso]
+			)
+		# Girar levemente y dar unos pasos en el cuartito sin soltar ni atravesar nada.
+		var giro: Node3D = jugador.get("_giro")
+		var yaw_base := giro.rotation.y
+		for paso in 6:
+			_orientar_vista(jugador, yaw_base + deg_to_rad(5.0 * paso), deg_to_rad(-25.0))
+			_avanzar_fisica(jugador, Vector3.ZERO)
+			_afirmar_balde_con_mopa_en_mano(
+				jugador, balde, mopa, "cuartito giro offset=%s paso=%d" % [offset, paso]
+			)
+		_restaurar_balde_con_mopa(jugador, balde, pose_cuartito)
+		await get_tree().physics_frame
+	assert_int(probados).is_greater(0)
+
+
+func _probar_cuatro_lados_y_pitches_con_mopa(
+	jugador: CharacterBody3D, balde: RigidBody3D, mopa: RigidBody3D
+) -> void:
+	var camara: Camera3D = jugador.get("_camara")
+	var zona := Vector3(270.0, 0.0, 270.0)
+	_agregar_pared(zona + Vector3(0.0, -0.1, 0.0), Vector3(14.0, 0.2, 14.0))
+	var pose_zona := Transform3D(Basis.IDENTITY, zona + Vector3(0.0, 0.16, 0.0))
+	balde.global_transform = pose_zona
+	balde.call("sincronizar_contenido")
+	await get_tree().physics_frame
+
+	# Agarrar desde los 4 lados alrededor del balde apuntando con la mira hacia abajo.
+	for lado: Vector3 in [
+		Vector3(0.0, 0.0, 0.95),
+		Vector3(0.0, 0.0, -0.95),
+		Vector3(0.95, 0.0, 0.0),
+		Vector3(-0.95, 0.0, 0.0),
+	]:
+		jugador.ubicar(Transform3D(Basis.IDENTITY, zona + lado))
+		var lateral := Vector3.UP.cross(lado).normalized()
+		_apuntar_hacia(jugador, pose_zona.origin + lado.normalized() * 0.14 + lateral * 0.08)
+		await get_tree().physics_frame
+		jugador.call("_leer_la_mira")
+		assert_object(jugador.enfocado()).is_same(balde)
+		_clic_agarrar(jugador)
+		await get_tree().physics_frame
+		jugador.call("_acomodar_la_caja", DELTA)
+		jugador.call("_acomodar_las_manos", DELTA)
+		_afirmar_balde_con_mopa_en_mano(jugador, balde, mopa, "lado %s" % lado)
+		_restaurar_balde_con_mopa(jugador, balde, pose_zona)
+		await get_tree().physics_frame
+
+	# Barrido de pitches de 0° a -75° tanto al agarrar como con ambos lados de la mopa.
+	var agarre: Agarre = jugador.get("agarre")
+	for lado_mopa: float in [-1.0, 1.0]:
+		balde.set("_lado_de_la_mopa", lado_mopa)
+		balde.call("sincronizar_contenido")
+		for pitch_deg: float in [0.0, -15.0, -30.0, -35.0, -45.0, -55.0, -65.0, -75.0]:
+			jugador.ubicar(Transform3D(Basis.IDENTITY, zona + Vector3(0.0, 0.0, 1.0)))
+			_orientar_vista(jugador, 0.0, deg_to_rad(pitch_deg))
+			await get_tree().physics_frame
+			assert_bool(agarre.pedir_agarrar(balde.get("datos"), balde)).is_true()
+			await get_tree().physics_frame
+			jugador.call("_acomodar_la_caja", DELTA)
+			jugador.call("_acomodar_las_manos", DELTA)
+			var pos_cam := _afirmar_balde_con_mopa_en_mano(
+				jugador, balde, mopa, "agarre lado=%.0f pitch=%.0f°" % [lado_mopa, pitch_deg]
+			)
+			if is_zero_approx(pitch_deg):
+				assert_float(pos_cam.z).is_greater_equal(
+					UtilDeLimpieza.LIMITE_PROFUNDIDAD_MAX - TOLERANCIA_ALCANCE
+				)
+			# Verificar proyección convexa de la mopa: sin inflación por esquinas AABB a 45°.
+			var base_45 := Basis(Vector3.UP, deg_to_rad(45.0))
+			var d_near: float = balde.call("distancia_minima_de_camara", camara, base_45)
+			balde.global_transform = Transform3D(
+				base_45, camara.to_global(Vector3(0.0, 0.0, -d_near))
+			)
+			balde.call("sincronizar_contenido")
+			var max_z := _max_z_conjunto_real_en_camara(balde, camara)
+			assert_float(max_z).is_less(-camara.near)
+			var holgura := (-camara.near) - max_z
+			(
+				assert_float(holgura)
+				. override_failure_message(
+					(
+						"Balde+mopa infla d_near en lado=%.0f pitch=%.0f°: holgura=%.4f m"
+						% [lado_mopa, pitch_deg, holgura]
+					)
+				)
+				. is_less(0.035)
+			)
+			_restaurar_balde_con_mopa(jugador, balde, pose_zona)
+			await get_tree().physics_frame
+	balde.set("_lado_de_la_mopa", -1.0)
+	balde.call("sincronizar_contenido")
+
+	# Barrido continuo 0° -> -75° -> 0° sosteniendo el balde con mopa: vuelve a z >= -0.72 en 0°.
+	jugador.ubicar(Transform3D(Basis.IDENTITY, zona + Vector3(0.0, 0.0, 1.0)))
+	_orientar_vista(jugador, 0.0, 0.0)
+	await get_tree().physics_frame
+	assert_bool(agarre.pedir_agarrar(balde.get("datos"), balde)).is_true()
+	await get_tree().physics_frame
+	jugador.call("_acomodar_la_caja", DELTA)
+	jugador.call("_acomodar_las_manos", DELTA)
+	var anterior := _afirmar_balde_con_mopa_en_mano(jugador, balde, mopa, "barrido inicio")
+	for paso in range(1, 31):
+		var t := float(paso) / 15.0 if paso <= 15 else float(30 - paso) / 15.0
+		_orientar_vista(jugador, 0.0, deg_to_rad(-75.0 * t))
+		_avanzar_fisica(jugador, Vector3.ZERO)
+		var actual := _afirmar_balde_con_mopa_en_mano(
+			jugador, balde, mopa, "barrido pitch paso %d" % paso
+		)
+		assert_float(actual.distance_to(anterior)).is_less_equal(SALTO_MAXIMO_SALIDA)
+		anterior = actual
+	assert_float(anterior.z).is_greater_equal(
+		UtilDeLimpieza.LIMITE_PROFUNDIDAD_MAX - TOLERANCIA_ALCANCE
+	)
+	_restaurar_balde_con_mopa(jugador, balde, pose_zona)
+	await get_tree().physics_frame
+
+
+func _probar_entrar_y_salir_de_cubiculo_con_mopa(
+	almacen: Node3D, jugador: CharacterBody3D, balde: RigidBody3D, mopa: RigidBody3D
+) -> void:
+	var agarre: Agarre = jugador.get("agarre")
+	var inodoro: Node3D = almacen.get_node("Estructura/inodoro/StaticBody3D")
+	var puerta: Node3D = almacen.get_node("Estructura/bano_puerta_1")
+	var mancha: Node3D = almacen.get_node("LimpiezaDelAlmacen/ManchaEnElPisoDelOtroInodoro")
+	var dentro := _punto_libre_cercano(
+		jugador, Vector3(mancha.global_position.x, 0.09, mancha.global_position.z)
+	)
+	var dir_salida := Vector3(
+		puerta.global_position.x - inodoro.global_position.x,
+		0.0,
+		puerta.global_position.z - inodoro.global_position.z
+	)
+	dir_salida = dir_salida.normalized()
+	var afuera := _punto_libre_cercano(jugador, dentro + dir_salida * 1.45)
+	var yaw_entrar := atan2(dir_salida.x, dir_salida.z)
+	var vel := ReglasDelJugador.VELOCIDAD_DE_CAMINATA
+
+	jugador.ubicar(Transform3D(Basis.IDENTITY, afuera))
+	_orientar_vista(jugador, yaw_entrar, deg_to_rad(-18.0))
+	await get_tree().physics_frame
+	assert_bool(agarre.pedir_agarrar(balde.get("datos"), balde)).is_true()
+	await get_tree().physics_frame
+	jugador.call("_acomodar_la_caja", DELTA)
+	jugador.call("_acomodar_las_manos", DELTA)
+
+	# Entrar al cubículo llevando el balde con mopa adentro.
+	var anterior := _afirmar_balde_con_mopa_en_mano(jugador, balde, mopa, "cubiculo entrada inicio")
+	var inicio_entrada := jugador.global_position
+	for paso in 45:
+		_orientar_vista(jugador, yaw_entrar, deg_to_rad(-18.0))
+		_avanzar_fisica(jugador, -dir_salida * vel)
+		var actual := _afirmar_balde_con_mopa_en_mano(
+			jugador, balde, mopa, "cubiculo entrada paso %d" % paso
+		)
+		assert_float(actual.distance_to(anterior)).is_less_equal(SALTO_MAXIMO_SALIDA)
+		anterior = actual
+	var avance_entrada := (jugador.global_position - inicio_entrada).dot(-dir_salida)
+	assert_float(avance_entrada).is_greater(0.75)
+
+	# Mirar hacia abajo adentro del cubículo y girar antes de salir.
+	for pitch_deg: float in [-35.0, -55.0, -18.0]:
+		_orientar_vista(jugador, yaw_entrar, deg_to_rad(pitch_deg))
+		_avanzar_fisica(jugador, Vector3.ZERO)
+		anterior = _afirmar_balde_con_mopa_en_mano(
+			jugador, balde, mopa, "cubiculo pitch %.0f°" % pitch_deg
+		)
+
+	# Salir del cubículo retrocediendo y girando junto al marco.
+	var inicio_salida := jugador.global_position
+	for paso in 55:
+		var giro_progreso := clampf(float(paso) / 40.0, 0.0, 1.0)
+		_orientar_vista(jugador, yaw_entrar - deg_to_rad(45.0) * giro_progreso, deg_to_rad(-15.0))
+		_avanzar_fisica(jugador, dir_salida * vel)
+		var actual := _afirmar_balde_con_mopa_en_mano(
+			jugador, balde, mopa, "cubiculo salida paso %d" % paso
+		)
+		assert_float(actual.distance_to(anterior)).is_less_equal(SALTO_MAXIMO_SALIDA)
+		anterior = actual
+	var avance_salida := (jugador.global_position - inicio_salida).dot(dir_salida)
+	assert_float(avance_salida).is_greater(0.85)
+	_limpiar_manos(jugador)
+
+
+func test_agarrar_balde_con_mopa_en_cuartito_pitches_lados_y_cubiculo() -> void:
+	var almacen := await _armar_almacen(ReglasDeLaPartida.PRIMERA_JORNADA_COMPLETA - 1)
+	await _abrir_puertas_del_bano(almacen)
+	var jugador: CharacterBody3D = almacen.get_node("Jugador")
+	jugador.set_physics_process(false)
+	jugador.set_process(false)
+	var balde: RigidBody3D = almacen.get_node("Objetos/Balde")
+	var mopa: RigidBody3D = almacen.get_node("Objetos/Mopa")
+	assert_bool(balde.call("lleva_a", mopa)).is_true()
+
+	await _probar_agarre_desde_mira_en_cuartito(jugador, balde, mopa)
+	await _probar_cuatro_lados_y_pitches_con_mopa(jugador, balde, mopa)
+	await _probar_entrar_y_salir_de_cubiculo_con_mopa(almacen, jugador, balde, mopa)
