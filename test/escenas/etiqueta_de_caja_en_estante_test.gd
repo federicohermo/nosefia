@@ -260,7 +260,9 @@ func test_sobre_otra_caja_copia_su_giro() -> void:  # AC-PLY-312
 		await _apoyar_en_punto_desde_el_jugador(local, caja, tapa_base, yaw_diagonal, base)
 		var apoyo_final := _apoyo_debajo(local, caja, tolerancia)
 		assert_object(apoyo_final.get("collider")).is_same(base)
-		assert_bool(caja.global_basis.orthonormalized().is_equal_approx(giro_base)).is_true()
+		var giro_final_base := base.global_basis.orthonormalized()
+		assert_bool(giro_final_base.is_equal_approx(giro_base)).is_true()
+		assert_bool(caja.global_basis.orthonormalized().is_equal_approx(giro_final_base)).is_true()
 
 	# Restaura las demás cajas.
 	for par: Array in otras_pos:
