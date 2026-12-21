@@ -22,6 +22,8 @@ signal entregas_abandonadas(cuerpos: Array[Node3D])
 signal comprador_se_fue(comprador: Comprador, dejo_productos: bool)
 ## Sale con la identidad de la pista cuando el jugador pulsa su fragmento en el diálogo.
 signal pista_pedida(identidad: String)
+## Sale cuando la ventanilla se abre (`true`) o se cierra (`false`).
+signal dialogo_cambiado(abierto: bool)
 
 ## El script del jugador se preloadea para poder tiparlo: los scripts de `escenas/` son cáscara y
 ## no declaran `class_name`, así que sin esto el tipo estático sería `CharacterBody3D` y llamarle
@@ -309,7 +311,10 @@ func accionar() -> void:
 
 ## Encuadra la atención sin mover el cuerpo del jugador.
 func abrir() -> void:
+	var ya_abierta := _abierta
 	_abierta = true
+	if not ya_abierta:
+		dialogo_cambiado.emit(true)
 	var referencia := borde_superior.global_transform
 	var soporte: AABB = (
 		referencia.affine_inverse() * antepecho.global_transform * antepecho.get_aabb()
@@ -338,6 +343,7 @@ func cerrar() -> void:
 	jugador.declarar_la_atencion(ReferenciaDeControles.Familia.NINGUNA)
 	if reloj.corriendo():
 		jugador.reanudar()
+	dialogo_cambiado.emit(false)
 
 
 ## Si el clic derecho sale ahora. Con un comprador físico no hay salida, y ahí Esc pausa.

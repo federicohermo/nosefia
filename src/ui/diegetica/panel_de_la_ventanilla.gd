@@ -64,6 +64,7 @@ const ALTO_MINIMO_DEL_ESTADO := 72.0
 
 var _version_fisica: bool = false
 var _vertical: bool = false
+var _tactil: bool = false
 var _letra_del_dialogo: int = 0
 ## Si el cursor está sobre un fragmento de pista: ese clic es de la pista y no avanza el diálogo.
 var _sobre_un_fragmento: bool = false
@@ -95,6 +96,11 @@ func _ready() -> void:
 	_texto.meta_clicked.connect(func(identidad: Variant) -> void: pista_pedida.emit(str(identidad)))
 	_texto.meta_hover_started.connect(func(_identidad: Variant) -> void: _sobre_un_fragmento = true)
 	_texto.meta_hover_ended.connect(func(_identidad: Variant) -> void: _sobre_un_fragmento = false)
+
+
+func _process(_delta: float) -> void:
+	if visible and _burbuja.visible and DetectorDeModoDeEntrada.tactil_activo() != _tactil:
+		_ajustar_al_viewport()
 
 
 func preparar(fisica: bool) -> void:
@@ -163,10 +169,7 @@ func _mostrar_comprador(atencion: Atencion) -> void:
 func _acomodar_dialogo() -> void:
 	var pantalla := get_viewport().get_visible_rect().size
 	var vertical := LienzoDelTelefono.con_diseno_tactil(pantalla)
-	var letra := _letra_del_dialogo
-	if DetectorDeModoDeEntrada.tactil_activo() or vertical:
-		var en_pantalla := Hud.LETRA_TACTIL_DEL_COMPRADOR * ControlesTactiles.unidad_de(pantalla)
-		letra = maxi(letra, ceili(en_pantalla / _fisico.scale.y))
+	var letra := Hud.letra_del_dialogo(pantalla, _fisico.scale.y, _letra_del_dialogo)
 	for propiedad: StringName in [&"normal_font_size", &"bold_font_size"]:
 		_texto.add_theme_font_size_override(propiedad, letra)
 	var pie := PIE_DEL_DIALOGO
@@ -208,6 +211,7 @@ func _botones(hay_alguien: bool) -> void:
 
 
 func _ajustar_al_viewport() -> void:
+	_tactil = DetectorDeModoDeEntrada.tactil_activo()
 	var pantalla := get_viewport().get_visible_rect().size
 	_vertical = LienzoDelTelefono.ajustar(_marco, pantalla)
 	LienzoDelTelefono.ajustar(_fisico, pantalla)
