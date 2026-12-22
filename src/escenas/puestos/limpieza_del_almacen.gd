@@ -102,6 +102,9 @@ func _al_guardar_la_mopa() -> void:
 
 ## El agua se agita del lado por el que cruza la mopa: baja al entrar y sube al salir.
 func _agitar_con_la_mopa(fuerza: float) -> void:
+	# La superficie sigue visible mientras se vacía: manda el dominio.
+	if limpiador.piso() == null or not limpiador.piso().balde().tiene_agua():
+		return
 	var lado := Vector2(0.0, balde.lado_del_contenido() * 0.5)
 	(balde.carga as SuperficieLiquida).sacudir(fuerza, lado)
 

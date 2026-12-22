@@ -336,6 +336,29 @@ func test_sin_agua_o_sin_lugar_la_mopa_no_agita_el_balde() -> void:
 	assert_float(await _agitacion(agua)).is_zero()
 
 
+# AC-CLN-085
+func test_meter_la_mopa_mientras_el_balde_se_vacia_no_agita_el_agua() -> void:
+	var almacen := await _abrir()
+	var par := _mopa_y_balde(almacen)
+	var mopa: Node3D = par[0]
+	var balde: Node3D = par[1]
+	var agua: MeshInstance3D = balde.get("carga")
+	var limpiador: Limpiador = almacen.get("_limpiador")
+	_clic(almacen, mopa)
+	limpiador.piso().balde().llenar()
+	almacen.get("_limpieza").call("repintar")
+	await _calmar(agua)
+	limpiador.usar(ReglasDeLaLimpieza.ID_DEL_BALDE, ReglasDeLaLimpieza.ID_DEL_INODORO)
+	assert_bool(limpiador.piso().balde().tiene_agua()).is_false()
+	assert_bool(agua.visible).is_true()
+	# El vaciado también mueve el agua: se mira el golpe del clic, sin avanzar un cuadro.
+	var ondas: RefCounted = agua.get("_ondas")
+	var antes: PackedFloat32Array = ondas.get("_velocidades").duplicate()
+	_clic(almacen, balde)
+	assert_bool(limpiador.piso().balde().tiene_mopa()).is_true()
+	assert_array(ondas.get("_velocidades")).is_equal(antes)
+
+
 # AC-CLN-082 AC-CLN-068
 func test_bloqueos_con_mopa_adentro_por_clic_no_suenan_ni_sueltan() -> void:
 	var almacen := await _abrir()
