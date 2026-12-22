@@ -85,6 +85,17 @@ siguientes:
 var reloj := auto_free(Reloj.new())   # se libera al terminar el test
 ```
 
+## Presupuesto de tiempo en la suite
+
+`almacen.tscn` se instancia cientos de veces en toda la suite.
+Si un comportamiento vive en dominio o en un puesto, no instancies el local entero.
+Tampoco repitas instancias completas dentro de bucles `for` cuando alcanza con una instancia o dominio puro.
+
+Las pruebas de rendimiento afirman invariantes deterministas, no milisegundos de reloj.
+Verificá reutilización de cachés con `is_same`, conteos de señales y construcción diferida en `test/performance/`.
+`verificar.py` reporta las suites más lentas y avisa si alguna se desvía de `SEGUNDOS_ESTIMADOS`.
+Para recalibrar esas estimaciones desde reportes locales, corré `python .claude/scripts/lib/particiones_de_tests.py`.
+
 ## Cómo sale rojo gdUnit4, y qué se lee en la salida cruda
 
 **Desde gdUnit4 6.2.1, lo que no llega a afirmar sale rojo.** Medido el 2026-09-30, con una suite

@@ -91,6 +91,15 @@ Modos de falla que **cargan la escena sin un solo error**:
   `_ready()` contra un estado que le da el cableado muere con el mismo mensaje. **Quien pinta es
   el cableado**, cuando abre la jornada.
 
+## Presupuesto de carga de `almacen.tscn`
+
+El `_ready()` del local y sus puestos corre al entrar al juego y en cientos de tests.
+Cualquier trabajo sin caché en ese arranque multiplica su costo en toda la suite.
+
+- **Cacheá geometría y formas derivadas.** Mallas transformadas, `ConvexPolygonShape3D` y tablas de atlas se comparten con `static var`.
+- **Diferí pantallas cerradas.** Grillas y listas de menús cerrados se construyen al abrirse, no en `_ready()`.
+- **Agrupá cambios de tema.** Mutar un `Theme` fuera de bloque dispara cascadas de `NOTIFICATION_THEME_CHANGED` en todo el árbol.
+
 ## Los textos que ve el jugador
 
 Van en español rioplatense y en un solo lugar por pantalla, no repartidos entre el `.tscn` y el
