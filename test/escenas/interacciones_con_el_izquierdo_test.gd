@@ -105,7 +105,7 @@ func test_el_primario_sobre_el_balde_deja_el_jabon_y_mete_la_mopa() -> void:
 	_accion(almacen, balde, true)
 	assert_object(agarre.cuerpo_sostenido()).is_null()
 	assert_bool(limpiador.piso().balde().tiene_mopa()).is_true()
-	assert_bool(limpiador.piso().mopa().esta_mojada()).is_false()
+	assert_int(limpiador.piso().mopa().agua()).is_equal(ReglasDeLaLimpieza.Agua.LIMPIA)
 
 
 func test_los_seis_pares_usan_su_gesto_y_el_otro_no() -> void:  # AC-CLN-067 AC-PLY-097

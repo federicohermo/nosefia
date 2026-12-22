@@ -1,4 +1,5 @@
-## La mopa arranca en el balde vacío; meterla no cambia su humedad ni el agua, y bloquea el balde.
+## La mopa arranca en el balde vacío; meterla no gasta el agua y bloquea el balde. Con agua se moja
+## al entrar y no se seca adentro.
 extends GdUnitTestSuite
 
 
@@ -37,6 +38,8 @@ func test_meter_mopa_en_balde_vacio_conserva_humedad_y_no_rechaza() -> void:
 	assert_bool(piso.balde().tiene_mopa()).is_true()
 	assert_int(piso.mopa().agua()).is_equal(ReglasDeLaLimpieza.Agua.LIMPIA)
 	assert_float(piso.mopa().carga_restante()).is_equal(carga)
+	piso.desgastar_mopa(ObjetoDelAlmacen.SIN_ID, 1.0, 0.0)
+	assert_float(piso.mopa().carga_restante()).is_less(carga)
 	# Usar mopa sobre balde que ya la tiene adentro devuelve SIN_EFECTO.
 	(
 		assert_int(piso.usar(ReglasDeLaLimpieza.ID_DE_LA_MOPA, ReglasDeLaLimpieza.ID_DEL_BALDE))
@@ -72,23 +75,45 @@ func test_mojar_en_balde_con_agua_no_la_mete() -> void:  # AC-CLN-022
 
 
 # AC-CLN-081 AC-CLN-085
-func test_con_agua_el_primario_la_mete_sin_mojarla_ni_cambiar_el_agua() -> void:
+func test_con_agua_el_primario_la_mete_y_la_moja_de_lo_que_tiene_el_balde() -> void:
 	var piso := PisoDelLocal.de_la_jornada(ReglasDeLaPartida.PRIMERA_JORNADA_COMPLETA)
 	var mopa := ReglasDeLaLimpieza.ID_DE_LA_MOPA
 	var balde := ReglasDeLaLimpieza.ID_DEL_BALDE
 	piso.sacar_mopa()
 	piso.balde().llenar()
 	assert_int(piso.usar(mopa, balde)).is_equal(PisoDelLocal.MOPA_GUARDADA)
-	assert_bool(piso.balde().tiene_mopa()).is_true()
-	assert_bool(piso.mopa().esta_mojada()).is_false()
-	piso.sacar_mopa()
-	piso.balde().tenir(ReglasDeLaLimpieza.Agua.ROSA)
-	piso.mopa().enjuagar()
-	assert_int(piso.usar(mopa, balde)).is_equal(PisoDelLocal.MOPA_GUARDADA)
 	assert_int(piso.mopa().agua()).is_equal(ReglasDeLaLimpieza.Agua.LIMPIA)
+	assert_float(piso.mopa().carga_restante()).is_equal(1.0)
+	piso.sacar_mopa()
+	piso.balde().vaciar()
+	piso.balde().llenar()
+	piso.balde().tenir(ReglasDeLaLimpieza.Agua.AZUL)
+	piso.usar(mopa, balde, false)
+	piso.balde().vaciar()
+	piso.balde().llenar()
+	piso.balde().tenir(ReglasDeLaLimpieza.Agua.ROSA)
+	piso.mopa().desgastar(ReglasDeLaLimpieza.DURACION_DE_LA_CARGA * 0.5, 0.0)
+	assert_int(piso.usar(mopa, balde)).is_equal(PisoDelLocal.MOPA_GUARDADA)
+	assert_int(piso.mopa().agua()).is_equal(ReglasDeLaLimpieza.Agua.ROSA)
+	assert_float(piso.mopa().carga_restante()).is_equal(1.0)
 	assert_int(piso.balde().agua()).is_equal(ReglasDeLaLimpieza.Agua.ROSA)
-	assert_bool(piso.sacar_mopa()).is_true()
-	assert_int(piso.balde().agua()).is_equal(ReglasDeLaLimpieza.Agua.ROSA)
+
+
+# AC-CLN-085
+func test_adentro_del_balde_con_agua_no_se_seca_y_afuera_vuelve_a_secarse() -> void:
+	var piso := PisoDelLocal.de_la_jornada(ReglasDeLaPartida.PRIMERA_JORNADA_COMPLETA)
+	var mopa := ReglasDeLaLimpieza.ID_DE_LA_MOPA
+	piso.sacar_mopa()
+	piso.balde().llenar()
+	piso.usar(mopa, ReglasDeLaLimpieza.ID_DEL_BALDE)
+	var secada := piso.desgastar_mopa(
+		ObjetoDelAlmacen.SIN_ID, ReglasDeLaLimpieza.DURACION_DE_LA_CARGA, 0.0
+	)
+	assert_bool(secada).is_false()
+	assert_float(piso.mopa().carga_restante()).is_equal(1.0)
+	piso.sacar_mopa()
+	piso.desgastar_mopa(mopa, ReglasDeLaLimpieza.DURACION_DE_LA_CARGA * 0.5, 0.0)
+	assert_float(piso.mopa().carga_restante()).is_less(1.0)
 
 
 func test_con_la_mopa_adentro_no_se_llena_ni_tine_ni_vacia() -> void:  # AC-CLN-082

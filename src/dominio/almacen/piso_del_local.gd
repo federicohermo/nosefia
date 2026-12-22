@@ -247,8 +247,12 @@ func efecto(en_la_mano: StringName, objetivo: StringName) -> Uso.Efecto:
 	return _uso.resolver(en_la_mano, objetivo)
 
 
+## Al entrar se moja de lo que tiene el balde. Con el balde vacío queda como estaba.
 func meter_mopa() -> bool:
-	return _balde.meter_mopa()
+	if not _balde.meter_mopa():
+		return false
+	_mopa.mojar_en(_balde)
+	return true
 
 
 func sacar_mopa() -> bool:
@@ -286,7 +290,7 @@ func usar(
 		Uso.Efecto.MOJAR:
 			resultado = _mopa.mojar_en(_balde)
 		Uso.Efecto.GUARDAR:
-			if _balde.meter_mopa():
+			if meter_mopa():
 				resultado = MOPA_GUARDADA as ReglasDeLaLimpieza.Resultado
 		Uso.Efecto.ENJUAGAR:
 			resultado = _mopa.enjuagar()
@@ -301,9 +305,11 @@ func pasar(en_la_mano: StringName, lugar: Lugar) -> ReglasDeLaLimpieza.Resultado
 	return mancha.borrar_con(_mopa)
 
 
-## El tiempo gasta la mopa esté donde esté; los metros, sólo si es lo que se lleva en la mano.
-## Devuelve si la mopa se secó en este paso.
+## El tiempo gasta la mopa salvo adentro del balde con agua; los metros, sólo si es lo que se lleva
+## en la mano. Devuelve si la mopa se secó en este paso.
 func desgastar_mopa(en_la_mano: StringName, segundos: float, metros: float) -> bool:
+	if _balde.tiene_mopa() and _balde.tiene_agua():
+		return false
 	var recorrido := metros if en_la_mano == ReglasDeLaLimpieza.ID_DE_LA_MOPA else 0.0
 	return _mopa.desgastar(segundos, recorrido)
 

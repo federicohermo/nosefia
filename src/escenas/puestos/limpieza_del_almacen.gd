@@ -81,6 +81,10 @@ func _al_agarrar(nodo: Node3D) -> void:
 		balde.sacar_util(false)
 		if limpiador.piso() != null:
 			limpiador.piso().sacar_mopa()
+			# Lo caminado mientras estaba adentro no se descuenta.
+			_posicion_previa = jugador.global_position
+			_muestreada = true
+			repintar()
 
 
 func _al_guardar_la_mopa() -> void:
@@ -91,6 +95,7 @@ func _al_guardar_la_mopa() -> void:
 	if jugador.agarre.cuerpo_sostenido() == mopa:
 		jugador.agarre.entregar()
 	balde.guardar_util(mopa)
+	repintar()
 
 
 func _al_mojar_la_mopa() -> void:
@@ -215,6 +220,14 @@ func _al_pedir_uso(objetivo: Node3D) -> void:
 		return
 	var destino := _destino_de(objetivo)
 	if destino != &"":
+		# Sin lugar para quedar adentro no se pide el uso: el dominio la mojaría igual.
+		if (
+			objetivo == balde
+			and jugador.uso_es_primario()
+			and jugador.id_en_la_mano() == ReglasDeLaLimpieza.ID_DE_LA_MOPA
+			and not balde.guardar_util(mopa, true)
+		):
+			return
 		_recipiente_de_la_mojada = objetivo
 		limpiador.usar(jugador.id_en_la_mano(), destino, jugador.uso_es_primario())
 		_recipiente_de_la_mojada = null

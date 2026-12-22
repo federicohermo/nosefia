@@ -30,7 +30,7 @@ static func para_el_almacen(jornada: int = ReglasDeLaPartida.PRIMERA_JORNADA) ->
 	return uso
 
 
-## El par mopa sobre balde tiene dos gestos: el primario la mete y el secundario la moja.
+## El par mopa sobre balde tiene dos gestos: el primario la mete y el secundario la moja en la mano.
 static func resolver_con_gesto(efecto: Efecto, primario: bool) -> Efecto:
 	if efecto == Efecto.MOJAR and primario:
 		return Efecto.GUARDAR

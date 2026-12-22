@@ -157,13 +157,15 @@ func test_meter_mopa_en_balde_vacio_conserva_humedad_y_no_rechaza() -> void:
 
 
 # AC-CLN-022 AC-CLN-081 AC-CLN-085
-func test_con_agua_el_derecho_la_moja_y_el_izquierdo_la_mete_y_se_vuelve_a_sacar() -> void:
+func test_con_agua_el_izquierdo_la_mete_y_la_moja_y_sale_cargada() -> void:
 	var almacen := await _abrir()
 	var par := _mopa_y_balde(almacen)
 	var mopa: Node3D = par[0]
 	var balde: Node3D = par[1]
 	var agarre: Agarre = almacen.get("_agarre")
 	var limpiador: Limpiador = almacen.get("_limpiador")
+	var limpieza: Node3D = almacen.get("_limpieza")
+	var jugador: Node3D = almacen.get("_jugador")
 	_clic(almacen, mopa)
 	limpiador.piso().balde().llenar()
 	limpiador.piso().balde().tenir(ReglasDeLaLimpieza.Agua.AZUL)
@@ -176,17 +178,24 @@ func test_con_agua_el_derecho_la_moja_y_el_izquierdo_la_mete_y_se_vuelve_a_sacar
 	assert_bool(limpiador.piso().balde().tiene_mopa()).is_true()
 	assert_bool(balde.call("lleva_a", mopa)).is_true()
 	assert_int(limpiador.piso().balde().agua()).is_equal(ReglasDeLaLimpieza.Agua.ROSA)
-	assert_int(limpiador.piso().mopa().agua()).is_equal(ReglasDeLaLimpieza.Agua.AZUL)
+	assert_int(limpiador.piso().mopa().agua()).is_equal(ReglasDeLaLimpieza.Agua.ROSA)
+	assert_float(limpiador.piso().mopa().carga_restante()).is_equal(1.0)
+	assert_that(mopa.call("color_de_la_carga")).is_equal(limpiador.piso().mopa().color())
+	limpieza.call("_physics_process", ReglasDeLaLimpieza.DURACION_DE_LA_CARGA)
+	assert_float(limpiador.piso().mopa().carga_restante()).is_equal(1.0)
+	# Lo caminado mientras estaba adentro no se descuenta al sacarla.
+	jugador.global_position += Vector3.RIGHT * ReglasDeLaLimpieza.RECORRIDO_DE_LA_CARGA
 	_clic(almacen, mopa)
-	assert_object(agarre.cuerpo_sostenido()).is_same(mopa)
-	assert_bool(limpiador.piso().balde().tiene_mopa()).is_false()
-	assert_int(limpiador.piso().balde().agua()).is_equal(ReglasDeLaLimpieza.Agua.ROSA)
-	assert_int(limpiador.piso().mopa().agua()).is_equal(ReglasDeLaLimpieza.Agua.AZUL)
-	_clic(almacen, balde, false)
+	limpieza.call("_physics_process", 0.0)
 	assert_object(agarre.cuerpo_sostenido()).is_same(mopa)
 	assert_bool(limpiador.piso().balde().tiene_mopa()).is_false()
 	assert_bool(balde.call("lleva_a", mopa)).is_false()
+	assert_int(limpiador.piso().balde().agua()).is_equal(ReglasDeLaLimpieza.Agua.ROSA)
 	assert_int(limpiador.piso().mopa().agua()).is_equal(ReglasDeLaLimpieza.Agua.ROSA)
+	assert_float(limpiador.piso().mopa().carga_restante()).is_equal(1.0)
+	assert_that(mopa.call("color_de_la_carga")).is_equal(limpiador.piso().mopa().color())
+	limpieza.call("_physics_process", ReglasDeLaLimpieza.DURACION_DE_LA_CARGA * 0.5)
+	assert_float(limpiador.piso().mopa().carga_restante()).is_less(1.0)
 
 
 # AC-CLN-082 AC-CLN-068
