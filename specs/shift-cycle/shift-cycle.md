@@ -58,6 +58,14 @@ con el otro abierto, o soltar otra retención, NO DEBE reanudarlo. Con el tiempo
 noche sigue en curso: se puede enviar el pedido al proveedor y rige BR-SHF-075. La computadora
 sola NO DEBE detenerlo.
 
+MIENTRAS el turno está detenido así, el entorno del local DEBE quedar detenido: el auto que pasa,
+la lluvia en el vidrio, la persiana que se mece, la silueta de la banquina, el parpadeo del tubo,
+el agua del baño y del balde, los charcos, el secado de la mopa y los compradores que ya se van.
+Los sonidos del entorno —auto, lluvia, compresor y ambiente del local y de afuera— DEBEN callar.
+La pausa manual NO DEBE reanudarlos. CUANDO el turno se reanuda, cada cosa DEBE seguir desde donde
+quedó. La música y los sonidos de la interfaz siguen. El celular fijo de después del cierre NO DEBE
+detener el entorno.
+
 ### BR-SHF-004 — El turno no baja de cero
 
 MIENTRAS queda turno, el sistema DEBE descontar hasta cero y no más. Con cero o menos, el turno
@@ -590,6 +598,20 @@ cerró con el celular o el diálogo abiertos CUANDO empieza la siguiente ENTONCE
 DADO una noche en curso con el celular o el diálogo abiertos ENTONCES la confirmación para cerrar
 la página sigue pedida. DADO la jornada 6 con el celular abierto CUANDO se envía el pedido al
 proveedor ENTONCES sale.
+
+### AC-SHF-170 — El entorno se detiene con el turno *(verifica BR-SHF-003)*
+
+DADO una noche con un auto pasando CUANDO se abre el celular ENTONCES el auto, la lluvia en el
+vidrio y los sonidos del entorno quedan detenidos, aunque se pause y se reanude el juego, y quien
+ya se iba no avanza. CUANDO se cierra ENTONCES cada cosa sigue desde donde quedó, y suenan sólo
+los emisores del ambiente que admite el tope (BR-AMB-017).
+
+### AC-SHF-171 — El entorno sigue las mismas causas que el turno *(verifica BR-SHF-003)*
+
+DADO el celular y el diálogo abiertos a la vez CUANDO se cierra uno ENTONCES el entorno sigue
+detenido, hasta cerrar el otro. DADO una noche que cerró con el celular abierto CUANDO empieza la
+siguiente ENTONCES el entorno se mueve. DADO el celular fijo de después del cierre ENTONCES el
+entorno se mueve.
 
 ### AC-SHF-024 — Seguir anuncia la jornada siguiente una vez *(verifica BR-SHF-019, BR-SHF-003)*
 
