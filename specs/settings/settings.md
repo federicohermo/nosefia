@@ -541,9 +541,12 @@ JOYSTICK.
 
 CUANDO la pantalla usa el diseño táctil ([`player-actions`](../player-actions/player-actions.md),
 BR-PLY-100), la pantalla de controles DEBE usar su diseño en columna, que ocupa la pantalla entera: el título arriba, la lista o el celular de ejemplo en el medio y, al
-pie, las pestañas en una fila y VOLVER, quietos mientras la lista se desplaza. En TÁCTIL las
-leyendas van debajo del celular en una sola columna, y el celular de ejemplo conserva la orientación de la
-pantalla. Lo que no entra en el alto DEBE alcanzarse
+pie, las pestañas en una fila y VOLVER, quietos mientras la lista se desplaza. En apaisado táctil,
+las pestañas van en la columna izquierda y VOLVER va abajo a la derecha, alojado en la solapa del
+pie del marco igual que en Logros y Configuraciones, sin pisar la línea del pie. En TÁCTIL en
+vertical las leyendas van debajo del celular en una sola columna; en apaisado táctil con ancho
+suficiente se reparten en dos columnas balanceadas debajo del celular, centradas junto con él, y el
+celular de ejemplo conserva la orientación de la pantalla con tamaño legible. Lo que no entra en el alto DEBE alcanzarse
 desplazando la lista con el dedo, y nada DEBE salirse a lo ancho. En un teléfono de 360×800 a 430×932, y en apaisado táctil de 640×360 a 1180×820, el texto DEBE medir al menos 16 puntos, cada pestaña, cada tecla y VOLVER al menos 44×44
 puntos, y nada DEBE quedar fuera del área segura del teléfono. El diseño táctil
 no tiene flecha, porque las pestañas ya quedan a mano. Tampoco DEBE mostrar L1 y R1 junto a ellas,
@@ -1107,12 +1110,13 @@ al otro ENTONCES la barra llega al tope y la lista no se mueve.
 ### AC-CFG-082 — Los controles en apaisado táctil *(verifica BR-CFG-058)*
 
 DADO una pantalla de 844×390 y otra de 1180×820, con el modo táctil, en cada pestaña, ENTONCES las
-tres pestañas están en una fila al pie, sobre VOLVER, y no se mueven cuando la lista se desplaza
-hasta el final. Cada pestaña, cada tecla y VOLVER miden al menos 44×44 puntos y entran en la
+tres pestañas están en la columna izquierda y VOLVER queda abajo a la derecha dentro de la solapa
+del pie, sin pisar la línea del pie ni moverse cuando la lista se desplaza hasta el final. Cada pestaña, cada tecla y VOLVER miden al menos 44×44 puntos y entran en la
 pantalla, no hay flecha y, con un joystick conectado, no se ven L1 ni R1. El texto mide al menos 16
 puntos, sin contar el dibujo del celular de ejemplo, y nada queda fuera del área segura ni se sale
-a lo ancho. DADO TÁCTIL ENTONCES el celular de ejemplo se ve apaisado y las dos leyendas quedan
-debajo, una encima de la otra, sin solaparse. DADO la pestaña JOYSTICK esperando un botón CUANDO el
+a lo ancho. DADO TÁCTIL en apaisado táctil con ancho suficiente ENTONCES el celular de ejemplo se ve
+apaisado con tamaño legible y las dos columnas de leyendas quedan balanceadas debajo, centradas junto
+con el celular, sin solaparse. DADO la pestaña JOYSTICK esperando un botón CUANDO el
 modo de entrada cambia ENTONCES sigue esperando el botón de esa acción, en la misma pestaña.
 
 ### AC-CFG-083 — Las filas entran sin desplazar en apaisado táctil *(verifica BR-CFG-047)*

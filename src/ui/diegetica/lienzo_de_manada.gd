@@ -43,16 +43,22 @@ static func area_segura(disponible: Vector2) -> Rect2:
 	return AreaSegura.en(disponible)
 
 
+## Si `marco` usa el diseño táctil en `disponible`: en vertical siempre que admita vertical, y en
+## apaisado táctil sólo si además admitió diseño táctil.
+static func usa_diseno_tactil(marco: Control, disponible: Vector2) -> bool:
+	var vertical := tamano_del_diseno(disponible) == TAMANO_VERTICAL
+	var tactil := (
+		marco.has_meta(_CON_DISENO_TACTIL) and LienzoDelTelefono.con_diseno_tactil(disponible)
+	)
+	return marco.has_meta(_CON_DISENO_VERTICAL) and (vertical or tactil)
+
+
 ## Escala `marco` para que el lienzo entre en el área segura de una pantalla de `disponible`
 ## píxeles, y lo centra ahí. Un marco con diseño vertical, en vertical, toma el lienzo del
 ## teléfono: llena el área segura con la escala de toda la interfaz. Lo mismo hace un marco con
 ## diseño táctil en apaisado con el modo táctil.
 static func ajustar(marco: Control, disponible: Vector2) -> void:
-	var vertical := tamano_del_diseno(disponible) == TAMANO_VERTICAL
-	var tactil := (
-		marco.has_meta(_CON_DISENO_TACTIL) and LienzoDelTelefono.con_diseno_tactil(disponible)
-	)
-	if marco.has_meta(_CON_DISENO_VERTICAL) and (vertical or tactil):
+	if usa_diseno_tactil(marco, disponible):
 		LienzoDelTelefono.ajustar(marco, disponible)
 		return
 	if marco.has_meta(_CON_DISENO_VERTICAL):
@@ -81,15 +87,15 @@ static func colocar_al_tacto(control: Control, disponible: Vector2, lugar: Rect2
 
 
 ## El lienzo táctil entra en un teléfono a menos de la mitad: con las medidas del apaisado, un
-## dedo no le acierta a un botón. Mientras `disponible` use el diseño táctil, `control` toma
-## `tamano` y `letra`. Después recupera su tamaño mínimo y la letra del tema, así que no puede
-## traer una letra propia.
+## dedo no le acierta a un botón. Mientras `disponible` use el diseño táctil y `activo` sea
+## verdadero, `control` toma `tamano` y `letra`. Después recupera su tamaño mínimo y la letra del
+## tema, así que no puede traer una letra propia.
 static func agrandar_al_tacto(
-	control: Control, disponible: Vector2, tamano: Vector2, letra: int
+	control: Control, disponible: Vector2, tamano: Vector2, letra: int, activo: bool = true
 ) -> void:
 	if not control.has_meta(_TAMANO_APAISADO):
 		control.set_meta(_TAMANO_APAISADO, control.custom_minimum_size)
-	if LienzoDelTelefono.con_diseno_tactil(disponible):
+	if activo and LienzoDelTelefono.con_diseno_tactil(disponible):
 		control.custom_minimum_size = tamano
 		control.add_theme_font_size_override(&"font_size", letra)
 		return

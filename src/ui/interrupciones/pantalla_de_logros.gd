@@ -65,6 +65,7 @@ const ARRIBA_DE_LA_FILA_VERTICAL := 140.0
 const LADO_DE_LA_FLECHA := Vector2(36, 63)
 ## Ancho sobre alto del lugar de la imagen de cada pista en la grilla de apaisado táctil.
 const PROPORCION_DE_LA_TARJETA := 1.5
+const ALTO_MAXIMO_DE_LA_TARJETA := 320.0
 const RADIO_DE_LOS_PUNTOS := 12.0
 const SEPARACION_DE_LOS_PUNTOS := 48.0
 ## La opacidad del punto de una sección que no se ve.
@@ -541,7 +542,8 @@ func _acomodar_las_entradas(disponible: Vector2) -> void:
 	var ancho := ANCHO_DE_LA_COLUMNA_VERTICAL
 	var columnas := 1
 	# Una foto entera, con su nombre debajo, entra en lo que se ve de la lista.
-	var alto_de_la_foto := _desplazador.size.y - LienzoDelTelefono.LADO_TOCABLE
+	var alto_de_la_lista := _marco.size.y + _desplazador.offset_bottom - _desplazador.offset_top
+	var alto_de_la_foto := maxf(0.0, alto_de_la_lista - LienzoDelTelefono.LADO_TOCABLE)
 	if _en_apaisado:
 		var libre := _ancho_de_la_lista()
 		columnas = LienzoDelTelefono.columnas_de_la_grilla(libre)
@@ -573,9 +575,11 @@ func _acomodar_las_entradas(disponible: Vector2) -> void:
 				HORIZONTAL_ALIGNMENT_CENTER if foto else HORIZONTAL_ALIGNMENT_LEFT
 			)
 			if tarjeta:
-				imagen.custom_minimum_size = Vector2(
-					0, minf(ancho / PROPORCION_DE_LA_TARJETA, alto_de_la_foto)
+				var alto_tarjeta := minf(
+					ancho / PROPORCION_DE_LA_TARJETA,
+					minf(alto_de_la_foto, ALTO_MAXIMO_DE_LA_TARJETA)
 				)
+				imagen.custom_minimum_size = Vector2(0, alto_tarjeta)
 			elif foto:
 				var proporcion := imagen.texture.get_size().aspect()
 				imagen.custom_minimum_size = Vector2(0, ancho / proporcion)
