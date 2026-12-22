@@ -434,3 +434,27 @@ func test_instrucciones_y_pausa_centradas_y_acotadas() -> void:  # AC-PLY-321
 		assert_float(opciones.position.y - cabecera.get_rect().end.y).is_greater_equal(64.0)
 		assert_float(pie.position.y - opciones.get_rect().end.y).is_greater_equal(64.0)
 		vista.free()
+
+
+func test_bordes_del_tema_emiten_un_solo_cambio_por_transicion() -> void:  # AC-PLY-308
+	await _forzar_modo(M.TACTIL)
+	LienzoDelTelefono.restaurar_el_borde()
+	var marco: Control = auto_free(Control.new())
+	var estilo := LienzoDelTelefono.TEMA.get_stylebox(&"normal", &"Button") as StyleBoxFlat
+	var borde_de_escritorio := estilo.get_border_width(SIDE_LEFT)
+	var avisos: Array[int] = [0]
+	var contar := func() -> void: avisos[0] += 1
+	LienzoDelTelefono.TEMA.changed.connect(contar)
+	LienzoDelTelefono.ajustar(marco, Vector2(APAISADO))
+	var avisos_al_entrar := avisos[0]
+	var borde_al_entrar := estilo.get_border_width(SIDE_LEFT)
+	LienzoDelTelefono.ajustar(marco, Vector2(APAISADO))
+	var avisos_sin_cambio := avisos[0]
+	LienzoDelTelefono.restaurar_el_borde()
+	LienzoDelTelefono.TEMA.changed.disconnect(contar)
+	var esperado := LienzoDelTelefono.borde_en(LienzoDelTelefono.escala_en(Vector2(APAISADO)))
+	assert_int(avisos_al_entrar).is_equal(1)
+	assert_int(borde_al_entrar).is_equal(esperado)
+	assert_int(avisos_sin_cambio).is_equal(1)
+	assert_int(avisos[0]).is_equal(2)
+	assert_int(estilo.get_border_width(SIDE_LEFT)).is_equal(borde_de_escritorio)

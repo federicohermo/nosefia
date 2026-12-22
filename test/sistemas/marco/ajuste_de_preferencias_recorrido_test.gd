@@ -89,7 +89,12 @@ func test_la_primera_aplicacion_recorre_aunque_sean_las_de_fabrica() -> void:
 	var primero: AjusteDePreferencias = auto_free(AjusteDePreferencias.new())
 	add_child(primero)
 	primero.aplicar(Preferencias.new())
-	assert_int(control.lecturas).is_greater(0)
+	var conectado := control.theme_changed.get_connections().any(
+		func(conn: Dictionary) -> bool:
+			return (conn["callable"] as Callable).get_object() == primero
+	)
+	assert_bool(conectado).is_true()
+	assert_int(control.lecturas).is_zero()
 	assert_float(control.modulate.r).is_equal_approx(1.0, 1e-5)
 	assert_float(control.modulate.a).is_equal_approx(MARCA.a, 1e-5)
 
@@ -119,6 +124,37 @@ func test_cambiar_solo_la_letra_escala_los_tamanos_propios_y_deja_el_brillo() ->
 	_ajuste.cambiar(_con(C.TEXTOS, 1.5))
 	assert_int(control.get_theme_font_size("font_size")).is_equal(66)
 	assert_that(control.modulate).is_equal(MARCA)
+
+
+func test_escalar_la_letra_avisa_una_vez_y_sin_leer_propiedades() -> void:  # AC-CFG-008
+	var control := _control_marcado()
+	control.add_theme_font_size_override(&"font_size", 44)
+	var texto: RichTextLabel = auto_free(RichTextLabel.new())
+	texto.theme = TEMA
+	texto.add_theme_font_size_override(&"normal_font_size", 30)
+	add_child(texto)
+	control.lecturas = 0
+	var avisos: Array[int] = [0]
+	var contar := func() -> void: avisos[0] += 1
+	TEMA.changed.connect(contar)
+	_ajuste.cambiar(_con(C.TEXTOS, 1.5))
+	var avisos_al_escalar := avisos[0]
+	var tamano_control := control.get_theme_font_size(&"font_size")
+	var tamano_texto := texto.get_theme_font_size(&"normal_font_size")
+	# Un tamaño propio cambiado mientras la escala está activa se escala desde el nuevo valor.
+	control.add_theme_font_size_override(&"font_size", 20)
+	var tamano_actualizado := control.get_theme_font_size(&"font_size")
+	avisos[0] = 0
+	_ajuste.cambiar(Preferencias.new())
+	TEMA.changed.disconnect(contar)
+	assert_int(avisos_al_escalar).is_equal(1)
+	assert_int(tamano_control).is_equal(66)
+	assert_int(tamano_texto).is_equal(45)
+	assert_int(tamano_actualizado).is_equal(30)
+	assert_int(avisos[0]).is_equal(1)
+	assert_int(control.lecturas).is_zero()
+	assert_int(control.get_theme_font_size(&"font_size")).is_equal(20)
+	assert_int(texto.get_theme_font_size(&"normal_font_size")).is_equal(30)
 
 
 func test_volver_despues_de_previsualizar_escala_la_letra_pendiente() -> void:  # AC-CFG-008

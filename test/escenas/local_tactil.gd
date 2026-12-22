@@ -40,7 +40,11 @@ func after_test() -> void:
 	]:
 		Input.action_release(accion)
 	Input.flush_buffered_events()
+	if is_instance_valid(_almacen):
+		_almacen.free()
+	_almacen = null
 	DetectorDeModoDeEntrada.olvidar()
+	LienzoDelTelefono.restaurar_el_borde()
 	get_window().size = _tamano_anterior
 
 
