@@ -98,8 +98,13 @@ func test_el_dialogo_de_la_ventanilla_detiene_el_turno_y_cerrarlo_lo_reanuda() -
 
 ## Un cuadro del reloj después de `segundos` reales sin ninguno, como al volver de otra pestaña.
 func _pasar(reloj: RelojDelTurno, segundos: float) -> void:
-	reloj.set("_ultimo_cuadro_usec", Time.get_ticks_usec() - roundi(segundos * 1000000.0))
+	_sin_cuadros(reloj, segundos)
 	reloj._process(0.0)
+
+
+## Segundos reales que el reloj todavía no vio: la entrada llega antes que su cuadro.
+func _sin_cuadros(reloj: RelojDelTurno, segundos: float) -> void:
+	reloj.set("_ultimo_cuadro_usec", Time.get_ticks_usec() - roundi(segundos * 1000000.0))
 
 
 # AC-CTR-039, AC-CTR-041, AC-STK-054, AC-STK-056
@@ -284,6 +289,46 @@ func test_vencer_devuelve_producto_y_descarta_ticket_sin_venderlo() -> void:
 	RelojDePrueba.avanzar_turno(reloj, Reglas.DURACION_DEL_TURNO)
 	assert_bool(reloj.corriendo()).is_false()
 	assert_bool(reloj.obligatoria(Tarea.Tipo.REGISTRAR).completada()).is_true()
+
+
+# AC-CTR-040
+func test_el_ticket_entregado_tras_el_limite_antes_del_cuadro_no_vende() -> void:
+	var almacen := await _abrir()
+	var puesto: Puesto = almacen.get_node("Estructura/Ventanilla")
+	var reloj: RelojDelTurno = almacen.get("_reloj")
+	var atenciones: Ventanilla = almacen.get("_atenciones")
+	var agarre: Agarre = almacen.get("_agarre")
+	var compras: Array[bool] = []
+	atenciones.compra_realizada.connect(func() -> void: compras.append(true))
+	RelojDePrueba.avanzar_hasta(reloj, Vector2i(22, 0))
+	puesto.abrir()
+	_conversar(almacen)
+	var atendida := atenciones.atencion()
+	_entregar_sin_ticket(almacen, false)
+	var entregados: Array = puesto.get("_recibidos")[atendida.comprador()].duplicate()
+	assert_array(entregados).is_not_empty()
+	var papel := _ticket(almacen, atendida.comprador().pedido())
+	assert_bool(agarre.pedir_agarrar(papel.datos, papel)).is_true()
+	# Deja el límite a un segundo real y pasa dos sin un cuadro del reloj.
+	_pasar(reloj, 0.0)
+	var transcurrido := Reglas.DURACION_DEL_TURNO - reloj.tiempo_restante()
+	RelojDePrueba.avanzar_turno(
+		reloj, atendida.comprador().horario.y - transcurrido - Ritmo.escalar(1.0)
+	)
+	assert_object(atenciones.tarea().en_ventanilla()).is_same(atendida.comprador())
+	_sin_cuadros(reloj, 2.0)
+	_pulsar(almacen)
+	assert_bool(atendida.vendida()).is_false()
+	assert_array(compras).is_empty()
+	assert_int(atenciones.tarea().mal_atendidos()).is_equal(1)
+	for producto in atendida.comprador().pedido().productos():
+		assert_int(atenciones.tarea().vendidas_de(producto)).is_zero()
+	for _cuadro in 30:
+		await get_tree().physics_frame
+	var sueltas: Array = almacen.get("_reposicion_manual").unidades_sueltas()
+	for cuerpo: ObjetoAgarrable in entregados:
+		assert_array(sueltas).contains([cuerpo])
+		assert_bool(cuerpo.visible).is_true()
 
 
 func _entregar_sin_ticket(almacen: Node3D, solo_una: bool) -> void:

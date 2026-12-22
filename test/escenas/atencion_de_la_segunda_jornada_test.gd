@@ -508,6 +508,9 @@ func test_la_venta_de_las_032959_cuenta_aunque_siga_la_despedida() -> void:
 	for producto in atendida.comprador().pedido().productos():
 		_retirar(almacen, producto)
 		await _pulsar(almacen)
+	# El clic pone al día el reloj: retenido, el instante no se corre con lo que tarda la prueba.
+	reloj.ponerse_al_dia()
+	reloj.retener()
 	_ir_a(almacen, 3, 29, 59)
 	await _entregar_ticket(almacen, atendida.comprador().pedido())
 	assert_bool(atendida.vendida()).is_true()

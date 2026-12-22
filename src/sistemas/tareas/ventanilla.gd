@@ -39,6 +39,10 @@ func pedir_interaccion(objeto: ObjetoDelAlmacen) -> RecepcionDeCompra.Resultado:
 	var en_curso := atencion()
 	if en_curso == null:
 		return RecepcionDeCompra.Resultado.BLOQUEADA
+	# El plazo puede haber vencido sin que el reloj tuviera un cuadro para contarlo.
+	reloj.ponerse_al_dia()
+	if atencion() != en_curso:
+		return RecepcionDeCompra.Resultado.BLOQUEADA
 	var iniciada := en_curso.conversacion_iniciada()
 	var resultado := en_curso.interactuar(objeto)
 	if not iniciada and en_curso.conversacion_iniciada():

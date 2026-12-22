@@ -36,6 +36,11 @@ var _hora_al_cierre: String = ""
 ## El navegador puede suspender los cuadros de una pestaña oculta. El reloj monotónico sigue
 ## contando: al volver se recibe todo el intervalo, sin depender del delta limitado del motor.
 func _process(_delta: float) -> void:
+	ponerse_al_dia()
+
+
+## Descuenta lo transcurrido sin esperar al cuadro: la entrada del jugador llega antes.
+func ponerse_al_dia() -> void:
 	_anotar_lo_transcurrido()
 	if _pendiente_usec > 0:
 		var segundos := _pendiente_usec / 1000000.0
