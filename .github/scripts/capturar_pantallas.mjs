@@ -167,15 +167,20 @@ function manejar(pagina) {
 }
 
 mkdirSync(carpeta, { recursive: true });
-const navegador = await chromium.launch({
+// Cada recorrido arranca su propio Chromium y evita /dev/shm en software:
+// bajo SwiftShader, compartir un único proceso entre doce cargas WebGL de Godot
+// acumula memoria en el proceso GPU y hace caer la pestaña a mitad de la corrida.
+const opcionesDeLanzamiento = {
   args: software
-    ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+    ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage']
     : process.platform === 'win32' ? ['--use-angle=d3d11'] : [],
-});
+};
 const problemas = [];
-try {
-  for (const dispositivo of dispositivos) {
-    for (const recorrido of RECORRIDOS) {
+for (const dispositivo of dispositivos) {
+  for (const recorrido of RECORRIDOS) {
+    const navegador = await chromium.launch(opcionesDeLanzamiento);
+    let pantalla = 'la carga';
+    try {
       const contexto = await navegador.newContext({
         viewport: dispositivo.viewport,
         deviceScaleFactor: software ? 1 : dispositivo.densidad,
@@ -188,27 +193,22 @@ try {
         if (mensaje.type() === 'error') problemas.push(`${dispositivo.nombre}: ${mensaje.text()}`);
       });
       const juego = manejar(pagina);
-      let pantalla = 'la carga';
-      try {
-        const busqueda = [recorrido.busqueda, parametros].filter(Boolean).join('&');
-        await pagina.goto(`${url.replace(/\/$/, '')}/?${busqueda}`, { timeout: ESPERA });
-        for (const paso of recorrido.pantallas) {
-          pantalla = paso.nombre;
-          await paso.llegar(juego);
-          await pagina.waitForTimeout(paso.asentado ?? ASENTADO);
-          const archivo = join(carpeta, `${paso.nombre}-${dispositivo.nombre}.png`);
-          await pagina.screenshot({ path: archivo, scale: 'css', timeout: ESPERA });
-          console.log(archivo);
-        }
-      } catch (error) {
-        problemas.push(`${dispositivo.nombre}, ${pantalla}: ${error.message}`);
-      } finally {
-        await contexto.close();
+      const busqueda = [recorrido.busqueda, parametros].filter(Boolean).join('&');
+      await pagina.goto(`${url.replace(/\/$/, '')}/?${busqueda}`, { timeout: ESPERA });
+      for (const paso of recorrido.pantallas) {
+        pantalla = paso.nombre;
+        await paso.llegar(juego);
+        await pagina.waitForTimeout(paso.asentado ?? ASENTADO);
+        const archivo = join(carpeta, `${paso.nombre}-${dispositivo.nombre}.png`);
+        await pagina.screenshot({ path: archivo, scale: 'css', timeout: ESPERA });
+        console.log(archivo);
       }
+    } catch (error) {
+      problemas.push(`${dispositivo.nombre}, ${pantalla}: ${error.message}`);
+    } finally {
+      await navegador.close();
     }
   }
-} finally {
-  await navegador.close();
 }
 
 if (problemas.length > 0) {
