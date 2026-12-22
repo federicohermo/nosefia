@@ -157,6 +157,8 @@ var _gestos := SubtitulosDeLosGestos.new()
 var _lugar_del_pensamiento := Vector3.INF
 var _distancia_al_pensar := 0.0
 var _ventanilla_abierta := false
+## Lo que se mueve solo en el local, y se frena con el turno.
+var _entorno: Array[Node] = []
 var _cola_de_pensamientos: Array[Dictionary] = []
 var _reproduciendo_cola := false
 var _jornada_del_celular: int = 0
@@ -286,6 +288,14 @@ func _ready() -> void:
 	_ciclo.jornada_abierta.connect(_reloj_de_mesa.declarar_jornada)
 	var vida: VidaDelTurno = $Estructura/ArquitecturaDelSalon/VidaDelTurno
 	vida.preparar($Exterior)
+	_entorno = [
+		vida,
+		$Ambiente/AguaDelBano,
+		$Ambiente/AguaDelBanoSegunda,
+		# Trae los charcos y el secado de la mopa.
+		_limpieza,
+		_limpieza.balde.carga,
+	]
 	_cablear_el_corte_de_luz()
 	_ciclo.jornada_abierta.connect(vida.abrir_jornada)
 	_corte.luz_cambiada.connect(vida.cambiar_luz)
@@ -1624,7 +1634,23 @@ func _cablear_el_celular() -> void:
 
 ## Se deriva de lo que está abierto: cerrar una interfaz no reanuda el tiempo si queda la otra.
 func _detener_el_tiempo_con_las_interfaces() -> void:
-	_reloj.detener(_ventanilla_abierta or _celular.celular().abierto())
+	var celular := _celular.celular()
+	_reloj.detener(_ventanilla_abierta or celular.abierto())
+	# El celular fijo llega con el turno ya cerrado: ahí el local sigue vivo.
+	_frenar_el_entorno(_ventanilla_abierta or (celular.abierto() and not celular.fijo()))
+
+
+## Desactivar el nodo frena su proceso y pausa su audio, y la pausa manual no los retoma.
+func _frenar_el_entorno(frenado: bool) -> void:
+	var modo := Node.PROCESS_MODE_DISABLED if frenado else Node.PROCESS_MODE_INHERIT
+	for nodo: Node in _entorno:
+		nodo.process_mode = modo
+	var ventanilla: PuestoDeVentanilla = $Estructura/Ventanilla
+	ventanilla.frenar_a_los_que_se_van(modo)
+	for evento: EntradaSonora.Evento in [
+		EntradaSonora.Evento.AMBIENTE_DEL_LOCAL, EntradaSonora.Evento.AMBIENTE_EXTERIOR
+	]:
+		_audio.reproductor.frenar_los_emisores(evento, modo)
 
 
 func _al_abrir_el_celular() -> void:
