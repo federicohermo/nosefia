@@ -36,7 +36,7 @@ signal salida_rechazada
 ## Qué aviso da una puerta que no abre.
 enum Traba { NINGUNA, PUERTA, PORTON }
 
-## Metros que el sensor de la compuerta se adelanta a cada cara de la hoja.
+## Metros que el sensor del empuje se adelanta a cada cara de la hoja.
 const ALCANCE_DEL_EMPUJE := 0.25
 
 ## Metros. Lo menos que se le exige a un objeto para decir que la hoja lo puede correr.
@@ -55,10 +55,15 @@ const CORRIMIENTO_MINIMO := 0.05
 ## `MeshInstance3D` hijos de este cuerpo, que no tiene ninguno: la puerta se vería sin contorno.
 @export var mallas: Array[MeshInstance3D] = []
 
-## La compuerta del mostrador: además del clic, el cuerpo la abre al pasar. Sólo gira hacia
-## `sentido_del_giro`, el lado de sus bisagras: desde el otro lado no cede. Cerrarla es siempre
-## a mano.
-@export var se_abre_al_empujar := false
+## La compuerta del mostrador y las puertas de paso: además del clic, el cuerpo las abre al
+## pasar. Sólo giran hacia `sentido_del_giro`, el lado de sus bisagras: desde ese lado no ceden.
+## Cerrarlas es siempre a mano.
+## El almacén marca las de paso con su hoja ya lista, y por eso el sensor se arma también acá.
+@export var se_abre_al_empujar := false:
+	set(valor):
+		if valor and not se_abre_al_empujar and is_node_ready():
+			_armar_el_empuje()
+		se_abre_al_empujar = valor
 
 ## El setter y no `_ready()`: los tests tocan la puerta sin meter la escena al árbol.
 @export var traba := Traba.NINGUNA:
@@ -118,7 +123,8 @@ func _armar_el_empuje() -> void:
 	var caja := hoja.get_aabb()
 	var espesor := 0 if caja.size.x < caja.size.z else 2
 	var tamano := caja.size
-	tamano[espesor] += 2.0 * ALCANCE_DEL_EMPUJE
+	# El sensor va en unidades de la hoja, y hay hojas escaladas en su espesor.
+	tamano[espesor] += 2.0 * ALCANCE_DEL_EMPUJE / _cerrada.basis.get_scale()[espesor]
 	var forma := BoxShape3D.new()
 	forma.size = tamano
 	var volumen := CollisionShape3D.new()
@@ -126,6 +132,10 @@ func _armar_el_empuje() -> void:
 	volumen.position = caja.get_center()
 	var sensor := Area3D.new()
 	sensor.collision_layer = 0
+	# Se queda en el vano: si viajara con la hoja, cerrarla lo llevaría hasta quien está parado
+	# ahí y la volvería a abrir.
+	sensor.top_level = true
+	sensor.transform = hoja.get_parent_node_3d().global_transform * _cerrada
 	sensor.add_child(volumen)
 	sensor.body_entered.connect(_al_tocar)
 	# Diferido: en `_ready()` la hoja todavía está armando sus hijos y rechaza uno nuevo.
