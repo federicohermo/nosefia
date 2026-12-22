@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, depth_draw_never;
 
 uniform float intensidad_lluvia = 1.0;
+uniform float tiempo_lluvia = 0.0;
 uniform sampler2D marcas_del_vidrio : filter_linear_mipmap, repeat_enable;
 uniform vec3 tinte : source_color = vec3(0.21, 0.32, 0.30);
 
@@ -15,7 +16,7 @@ void vertex() {
 float lluvia(vec2 metros) {
 	float columna = metros.x * 23.0;
 	float azar = fract(sin(floor(columna) * 71.31) * 4375.3);
-	float fase = fract(metros.y * 0.71 + TIME * (0.06 + azar * 0.12) + azar * 19.0);
+	float fase = fract(metros.y * 0.71 + tiempo_lluvia * (0.06 + azar * 0.12) + azar * 19.0);
 	float ancho = max(fwidth(columna), 0.015);
 	float eje = fract(columna) - 0.2 - 0.6 * azar + 0.032 * sin(metros.y * 43.0 + azar);
 	float hilo = 1.0 - smoothstep(0.0, 0.036 + ancho, abs(eje));

@@ -391,6 +391,9 @@ func _physics_process(delta: float) -> void:
 ## La física puede recuperar varios pasos; basta subir la malla una vez por cuadro.
 func _process(_delta: float) -> void:
 	if is_visible_in_tree() and (en_balde or _onda >= 0.001):
+		var pintura := material_override as ShaderMaterial
+		if pintura != null:
+			pintura.set_shader_parameter(&"tiempo_del_agua", _tiempo)
 		_dibujar()
 
 

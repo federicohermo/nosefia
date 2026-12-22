@@ -106,6 +106,12 @@ func test_la_venta_sale_animada_a_la_derecha_tras_la_despedida_y_no_reaparece() 
 	get_tree().paused = false
 	puesto.call("cerrar")
 	assert_bool(sprite.visible).is_true()
+	# AC-SHF-170: el que ya se va es parte del entorno.
+	var celular: CelularDelEmpleado = _almacen.get_node("Interfaz/CelularDelEmpleado")
+	celular.pedir_alternar(false)
+	assert_bool(sprite.can_process()).is_false()
+	celular.pedir_alternar(false)
+	assert_bool(sprite.can_process()).is_true()
 	puesto.call("_al_pulsar")
 	assert_bool(atendida.vendida()).is_true()
 	assert_object((_almacen.get("_atenciones") as Ventanilla).tarea().en_ventanilla()).is_null()

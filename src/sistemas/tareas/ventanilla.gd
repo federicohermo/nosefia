@@ -6,12 +6,6 @@
 ## test. Los `if` de este archivo son valores que devolvió el dominio y el estado nulo del
 ## cableado.
 ##
-## **No pausa nada, y ésa es la decisión del spec.** El turno sigue corriendo con la ventanilla
-## abierta: atender cuesta minutos, y un reloj congelado la volvería gratis. Las dos formas de
-## congelarlo desde afuera del dominio están prohibidas en este archivo, y hay un caso que lo
-## verifica sobre el texto — por eso no se las nombra ni acá: ese caso no distingue código de
-## prosa, y hacerlo pasar comentando distinto sería trampa.
-##
 ## **No lleva un flag de «ya la conté»**: le pide al reloj que complete `Tarea.Tipo.CAJA` cada vez
 ## que el dominio la da por cumplida, o que la descuente si ya no, y el `Turno` ya sabe que la
 ## segunda vez no cuenta.
@@ -44,6 +38,10 @@ var _tarea: TareaDeAtender = null
 func pedir_interaccion(objeto: ObjetoDelAlmacen) -> RecepcionDeCompra.Resultado:
 	var en_curso := atencion()
 	if en_curso == null:
+		return RecepcionDeCompra.Resultado.BLOQUEADA
+	# El plazo puede haber vencido sin que el reloj tuviera un cuadro para contarlo.
+	reloj.ponerse_al_dia()
+	if atencion() != en_curso:
 		return RecepcionDeCompra.Resultado.BLOQUEADA
 	var iniciada := en_curso.conversacion_iniciada()
 	var resultado := en_curso.interactuar(objeto)
