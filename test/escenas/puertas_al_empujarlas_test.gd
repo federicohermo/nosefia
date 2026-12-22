@@ -23,6 +23,8 @@ const CONTRA_LA_HOJA := 0.6
 const PEGADO := 0.55
 const CUADROS_CAMINANDO := 45
 const CUADROS_DEL_GIRO := 40
+## Entra al sensor con la hoja todavía girando.
+const CUADROS_HASTA_EL_VANO := 12
 
 var _ruta_guardado: String
 ## La altura del piso del local: del otro lado del portón no hay piso y el cuerpo cae.
@@ -250,3 +252,43 @@ func test_cerrarla_quieto_junto_al_vano_no_la_reabre() -> void:  # AC-PLY-337
 		var puerta: Puerta = cuerpo.call("puerta")
 		assert_bool(puerta.abierta()).override_failure_message(nombre).is_false()
 		assert_float(puerta.angulo()).override_failure_message(nombre).is_equal(0.0)
+
+
+func test_quien_vuelve_a_avanzar_desde_el_vano_la_abre() -> void:  # AC-PLY-332, AC-PLY-337
+	var almacen := await _abrir(_jornada(false))
+	for nombre: String in PASO + [COMPUERTA]:
+		var cuerpo := _cuerpo(almacen, nombre)
+		var centro := _vano(cuerpo)[0]
+		var bisagras := await _lado_de_las_bisagras(cuerpo)
+		cuerpo.call("alternar")
+		await _esperar(CUADROS_DEL_GIRO)
+		await _pararse(almacen, centro, -bisagras, PEGADO)
+		cuerpo.call("accionar")
+		await _esperar(CUADROS_DEL_GIRO)
+		var avisos := _avisos(cuerpo)
+		await _caminar()
+		assert_bool(cuerpo.call("puerta").abierta()).override_failure_message(nombre).is_true()
+		assert_array(avisos).override_failure_message(nombre).is_equal([&"puerta_abierta"])
+		cuerpo.call("cerrar_de_golpe")
+
+
+func test_entrar_al_vano_no_interrumpe_el_cierre() -> void:  # AC-PLY-337
+	var almacen := await _abrir(_jornada(false))
+	for nombre: String in PASO + [COMPUERTA]:
+		var cuerpo := _cuerpo(almacen, nombre)
+		var centro := _vano(cuerpo)[0]
+		var bisagras := await _lado_de_las_bisagras(cuerpo)
+		cuerpo.call("alternar")
+		await _esperar(CUADROS_DEL_GIRO)
+		await _pararse(almacen, centro, -bisagras, ARRANQUE)
+		var avisos := _avisos(cuerpo)
+		cuerpo.call("accionar")
+		await _caminar(CUADROS_HASTA_EL_VANO)
+		var puerta: Puerta = cuerpo.call("puerta")
+		(
+			assert_float(_distancia(almacen, centro, -bisagras))
+			. override_failure_message("no entró al sensor de %s" % nombre)
+			. is_less(PEGADO)
+		)
+		assert_float(puerta.angulo()).override_failure_message(nombre).is_equal(0.0)
+		assert_array(avisos).override_failure_message(nombre).is_equal([&"puerta_cerrada"])
