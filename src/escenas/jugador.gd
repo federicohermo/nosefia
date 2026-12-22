@@ -387,7 +387,7 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 
-	var horizontal := _velocidad_horizontal()
+	var horizontal := velocidad_pedida()
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
 	var antes := global_position
@@ -404,7 +404,7 @@ func _physics_process(delta: float) -> void:
 
 ## La velocidad que se le pide al cuerpo. El cuerpo en la mano dice si es una caja grande o un balde
 ## con agua, y el dominio decide si eso frena al correr.
-func _velocidad_horizontal() -> Vector3:
+func velocidad_pedida() -> Vector3:
 	var cuerpo := agarre.cuerpo_sostenido()
 	var balde_con_agua: bool = (
 		cuerpo != null and cuerpo.get(ReglasDeLosObjetos.PROPIEDAD_CON_AGUA) == true
