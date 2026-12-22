@@ -36,8 +36,13 @@ signal salida_rechazada
 ## Qué aviso da una puerta que no abre.
 enum Traba { NINGUNA, PUERTA, PORTON }
 
-## Metros que el sensor de la compuerta se adelanta a cada cara de la hoja.
+const JugadorDelLocal := preload("res://src/escenas/jugador.gd")
+
+## Metros que el sensor del empuje se adelanta a cada cara de la hoja.
 const ALCANCE_DEL_EMPUJE := 0.25
+
+## Metros por segundo. Menos que esto contra la hoja es el ruido de caminar paralelo a ella.
+const AVANCE_MINIMO := 0.001
 
 ## Metros. Lo menos que se le exige a un objeto para decir que la hoja lo puede correr.
 const CORRIMIENTO_MINIMO := 0.05
@@ -55,10 +60,15 @@ const CORRIMIENTO_MINIMO := 0.05
 ## `MeshInstance3D` hijos de este cuerpo, que no tiene ninguno: la puerta se vería sin contorno.
 @export var mallas: Array[MeshInstance3D] = []
 
-## La compuerta del mostrador: además del clic, el cuerpo la abre al pasar. Sólo gira hacia
-## `sentido_del_giro`, el lado de sus bisagras: desde el otro lado no cede. Cerrarla es siempre
-## a mano.
-@export var se_abre_al_empujar := false
+## La compuerta del mostrador y las puertas de paso: además del clic, el cuerpo las abre al
+## pasar. Sólo giran hacia `sentido_del_giro`, el lado de sus bisagras: desde ese lado no ceden.
+## Cerrarlas es siempre a mano.
+## El almacén marca las de paso con su hoja ya lista, y por eso el sensor se arma también acá.
+@export var se_abre_al_empujar := false:
+	set(valor):
+		if valor and not se_abre_al_empujar and is_node_ready():
+			_armar_el_empuje()
+		se_abre_al_empujar = valor
 
 ## El setter y no `_ready()`: los tests tocan la puerta sin meter la escena al árbol.
 @export var traba := Traba.NINGUNA:
@@ -85,6 +95,9 @@ var _cerrada: Transform3D
 var _bisagra: Vector3
 
 var _girando := false
+
+## El jugador adentro del sensor del empuje, o `null`.
+var _quien_empuja: JugadorDelLocal
 
 ## Lo pesado que la hoja encontró en el último paso.
 var _pesados: Array[RigidBody3D] = []
@@ -118,7 +131,8 @@ func _armar_el_empuje() -> void:
 	var caja := hoja.get_aabb()
 	var espesor := 0 if caja.size.x < caja.size.z else 2
 	var tamano := caja.size
-	tamano[espesor] += 2.0 * ALCANCE_DEL_EMPUJE
+	# El sensor va en unidades de la hoja, y hay hojas escaladas en su espesor.
+	tamano[espesor] += 2.0 * ALCANCE_DEL_EMPUJE / _cerrada.basis.get_scale()[espesor]
 	var forma := BoxShape3D.new()
 	forma.size = tamano
 	var volumen := CollisionShape3D.new()
@@ -126,15 +140,31 @@ func _armar_el_empuje() -> void:
 	volumen.position = caja.get_center()
 	var sensor := Area3D.new()
 	sensor.collision_layer = 0
+	# Se queda en el vano: si viajara con la hoja, cerrarla lo llevaría hasta quien está parado
+	# ahí y la volvería a abrir.
+	sensor.top_level = true
+	sensor.transform = hoja.get_parent_node_3d().global_transform * _cerrada
 	sensor.add_child(volumen)
-	sensor.body_entered.connect(_al_tocar)
+	sensor.body_entered.connect(_al_entrar)
+	sensor.body_exited.connect(_al_salir)
 	# Diferido: en `_ready()` la hoja todavía está armando sus hijos y rechaza uno nuevo.
 	hoja.add_child.call_deferred(sensor)
 
 
-func _al_tocar(cuerpo: Node3D) -> void:
-	if not cuerpo is CharacterBody3D:
-		return
+func _al_entrar(cuerpo: Node3D) -> void:
+	if cuerpo is JugadorDelLocal:
+		_quien_empuja = cuerpo
+		set_physics_process(true)
+
+
+func _al_salir(cuerpo: Node3D) -> void:
+	if cuerpo == _quien_empuja:
+		_quien_empuja = null
+
+
+## Si camina hacia el lado al que se abre la hoja. Mide lo que pide y no `velocity`, que contra
+## la hoja cerrada queda en cero.
+func _avanza_contra_la_hoja(cuerpo: JugadorDelLocal) -> bool:
 	# La punta libre de la hoja se aleja de quien empuja: gira hacia el lado de la hoja opuesto
 	# al cuerpo.
 	var padre := hoja.get_parent_node_3d()
@@ -147,10 +177,10 @@ func _al_tocar(cuerpo: Node3D) -> void:
 		* signf(normal.dot(_cerrada * caja.get_center() - padre.to_local(cuerpo.global_position)))
 	)
 	var hacia := 1 if Vector3.UP.cross(punta).dot(lejos) >= 0.0 else -1
-	if hacia != sentido_del_giro or not _puerta.empujar():
-		return
-	set_physics_process(true)
-	puerta_abierta.emit(self)
+	return (
+		hacia == sentido_del_giro
+		and (padre.global_basis * lejos).dot(cuerpo.velocidad_pedida()) > AVANCE_MINIMO
+	)
 
 
 func accionar() -> void:
@@ -218,7 +248,7 @@ func puerta() -> Puerta:
 func cerrar_de_golpe() -> void:
 	_puerta.cerrar_de_golpe()
 	_girando = false
-	set_physics_process(false)
+	set_physics_process(_quien_empuja != null)
 	hoja.transform = _cerrada
 	# Animable, el cuerpo llega a su lugar con velocidad y despide lo que toca la hoja: medido el
 	# 2026-09-26, una unidad apoyada salía a 85 m/s. Estático, salta.
@@ -234,6 +264,12 @@ func cerrar_de_golpe() -> void:
 ## El giro va por cuadro de física y no de dibujo: lo que se mueve es un cuerpo de colisión, y
 ## adelantarlo en el cuadro equivocado lo deja medio paso atrás del jugador que lo está cruzando.
 func _physics_process(delta: float) -> void:
+	# Con el jugador en el vano y la hoja en reposo no hay giro hasta que la empuje. Una hoja en
+	# movimiento no se empuja: invertiría el cierre.
+	if _quien_empuja != null and not _girando and _puerta.en_destino():
+		if not _avanza_contra_la_hoja(_quien_empuja) or not _puerta.empujar():
+			return
+		puerta_abierta.emit(self)
 	var antes := _puerta.angulo()
 	var freno := _freno(delta)
 	var angulo := _puerta.avanzar(delta, freno.factor, freno.tope)
@@ -245,7 +281,7 @@ func _physics_process(delta: float) -> void:
 	elif _girando:
 		_girando = false
 		hoja_quieta.emit(self)
-	if _puerta.en_destino() and not _girando:
+	if _puerta.en_destino() and not _girando and _quien_empuja == null:
 		set_physics_process(false)
 
 

@@ -25,6 +25,14 @@ const RouterDelWifi := preload("res://src/escenas/puestos/router_del_wifi.gd")
 const EstanteDelLocal := preload("res://src/escenas/puestos/estante.gd")
 ## Lo que lleva al final del nombre la copia de una bandeja de la góndola para el mapa de prueba.
 const SUFIJO_DE_PRUEBA := "-prueba"
+## Las puertas que además del clic se abren al chocarlas.
+const PUERTAS_DE_PASO: Array[NodePath] = [
+	^"Estructura/puerta/CuerpoDeLaHoja",
+	^"Estructura/puerta2/CuerpoDeLaHoja",
+	^"Estructura/puerta_limpieza/CuerpoDeLaHoja",
+	^"Estructura/bano_puerta_1/CuerpoDeLaHoja",
+	^"Estructura/bano_puerta_2/CuerpoDeLaHoja",
+]
 const CajaDeProductosDelDeposito := preload("res://src/escenas/objetos/caja_de_productos.gd")
 const LimpiezaDelLocal := preload("res://src/escenas/puestos/limpieza_del_almacen.gd")
 const AudioDelLocal := preload("res://src/escenas/puestos/audio_del_almacen.gd")
@@ -210,6 +218,9 @@ func _ready() -> void:
 	# La lista de la escena no la nombra: `almacen.tscn` no se mergea y no se toca a mano.
 	_puertas.append($Estructura/puerta_limpieza/CuerpoDeLaHoja)
 	_puertas.append($Estructura/compuerta_mostrador/CuerpoDeLaHoja)
+	# Se marcan acá y no en la escena de la estructura, por lo mismo.
+	for ruta: NodePath in PUERTAS_DE_PASO:
+		(get_node(ruta) as PuertaDelLocal).se_abre_al_empujar = true
 	_instrucciones.comenzar_pedido.connect(_al_comenzar_las_instrucciones)
 	_cablear_el_celular()
 	_cablear_la_investigacion()

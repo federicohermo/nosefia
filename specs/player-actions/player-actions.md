@@ -3,7 +3,7 @@ schema_version: 1
 capability_id: CAP-PLY
 status: ratified
 owner: por definir
-provenance: GDD «Controles»; fichas «8. Tarea: Reposición», «Notas», «Interfaces virtuales durante la jornada» y «Referencia de controles»; decisiones de #368, #369, #370, #373 y #382; migración de los specs 003, 004, 006, 014, 034, 043; fichas de interacción, limpieza y basura revisadas el 2026-10-15; decisiones de #425, bordes de GJ-52 (#428) e interacción directa con compradores (#429); ocho jornadas de #526; cuartito de limpieza de #541; depósito trabado en la jornada 1 y baño abierto en todas de #574; salida voluntaria de #573; ticket escrito de #580; agacharse de #177; empuje de útiles y bolsas de #563; hoja que se frena con lo pesado de #218; patada a la unidad de #219; compuerta del mostrador empujada de #695; Esc que sale de las interfaces de #607; joystick de #380; la fila «7B» de la lista de pistas e hipótesis y la fila «Palanca» de «Objetos interactuables», de #790; la fila «Llave» de «Objetos interactuables», de #810; la tapa del contenedor que ofrece lo mismo que el cuerpo de #868, ficha GJ-84; correr con Shift y agacharse en Ctrl, decididos por el dueño sin issue; correr a 1,4 y agacharse como interruptor, del QA de #942; vista en vertical y referencia dentro de la pantalla, GJ-107 y decisiones del 2026-12-11 (#988); el toque en modo táctil, decisiones del dueño del 2026-12-11 sobre los controles para celular, #987; controles en pantalla, GJ-107, frame «CONTROLES – TÁCTIL» y decisiones del 2026-12-11, #989; controles táctiles según la guía de Apple «Game controls», QA del 2026-12-12 sobre #989; los puestos del local con el dedo y en vertical, GJ-107 y decisiones del 2026-12-11, #992; diseño vertical propio de cada puesto y textos legibles a 390×844, QA del 2026-12-12 sobre #992; varios dedos a la vez, Agacharse al alcance del pulgar y la vista que sigue al paso, QA del 2026-12-13 en un Android sobre #989; los íconos de los botones de acción según la mano y la mira, QA del 2026-12-14 sobre #989; el ícono que sigue al objeto y no al verbo, con el lector, el producto y la caja de tickets, segunda parte del QA del 2026-12-14 sobre #989; el joystick que lleva al jugador en curva y la respuesta al toque con fundidos, tercera parte del QA del 2026-12-14 sobre #989; la mopa dentro del balde de #986, GJ-99, decisiones del 2026-12-10 y 2026-12-11; orientación de la etiqueta de las cajas del depósito al apoyarlas en un estante, #1043
+provenance: GDD «Controles»; fichas «8. Tarea: Reposición», «Notas», «Interfaces virtuales durante la jornada» y «Referencia de controles»; decisiones de #368, #369, #370, #373 y #382; migración de los specs 003, 004, 006, 014, 034, 043; fichas de interacción, limpieza y basura revisadas el 2026-10-15; decisiones de #425, bordes de GJ-52 (#428) e interacción directa con compradores (#429); ocho jornadas de #526; cuartito de limpieza de #541; depósito trabado en la jornada 1 y baño abierto en todas de #574; salida voluntaria de #573; ticket escrito de #580; agacharse de #177; empuje de útiles y bolsas de #563; hoja que se frena con lo pesado de #218; patada a la unidad de #219; compuerta del mostrador empujada de #695; Esc que sale de las interfaces de #607; joystick de #380; la fila «7B» de la lista de pistas e hipótesis y la fila «Palanca» de «Objetos interactuables», de #790; la fila «Llave» de «Objetos interactuables», de #810; la tapa del contenedor que ofrece lo mismo que el cuerpo de #868, ficha GJ-84; correr con Shift y agacharse en Ctrl, decididos por el dueño sin issue; correr a 1,4 y agacharse como interruptor, del QA de #942; vista en vertical y referencia dentro de la pantalla, GJ-107 y decisiones del 2026-12-11 (#988); el toque en modo táctil, decisiones del dueño del 2026-12-11 sobre los controles para celular, #987; controles en pantalla, GJ-107, frame «CONTROLES – TÁCTIL» y decisiones del 2026-12-11, #989; controles táctiles según la guía de Apple «Game controls», QA del 2026-12-12 sobre #989; los puestos del local con el dedo y en vertical, GJ-107 y decisiones del 2026-12-11, #992; diseño vertical propio de cada puesto y textos legibles a 390×844, QA del 2026-12-12 sobre #992; varios dedos a la vez, Agacharse al alcance del pulgar y la vista que sigue al paso, QA del 2026-12-13 en un Android sobre #989; los íconos de los botones de acción según la mano y la mira, QA del 2026-12-14 sobre #989; el ícono que sigue al objeto y no al verbo, con el lector, el producto y la caja de tickets, segunda parte del QA del 2026-12-14 sobre #989; el joystick que lleva al jugador en curva y la respuesta al toque con fundidos, tercera parte del QA del 2026-12-14 sobre #989; la mopa dentro del balde de #986, GJ-99, decisiones del 2026-12-10 y 2026-12-11; orientación de la etiqueta de las cajas del depósito al apoyarlas en un estante, #1043; las puertas de paso que se abren al empujarlas, ficha GJ-131, #1064
 ---
 
 # Capacidad: lo que el empleado puede hacer
@@ -659,13 +659,18 @@ Sólo se patea la unidad de producto: la caja, la bolsa y los útiles conservan 
 unidad pateada NO cuenta como repuesta: reponer se cumple sólo con el gesto de colocarla en el
 estante ([`store-stock`](../store-stock/store-stock.md)).
 
-### BR-PLY-053 — La compuerta del mostrador se abre al empujarla desde afuera
+### BR-PLY-053 — La compuerta del mostrador y las puertas de paso se abren al empujarlas
 
-CUANDO el jugador camina contra la compuerta del mostrador desde afuera —el lado contrario a sus
-bisagras— y la compuerta no está trabada, el sistema DEBE abrirla hacia adentro, como si se
-accionara (BR-PLY-011). Empujar una compuerta abierta NO DEBE cerrarla: el cuerpo sigue contra la
-hoja mientras pasa. Desde adentro la compuerta NO DEBE ceder al empujarla. Cerrarla sigue siendo
-accionarla.
+CUANDO el jugador camina contra la compuerta del mostrador o contra una puerta de paso desde el
+lado contrario a sus bisagras —en la compuerta, desde afuera—, y la puerta no está trabada, el
+sistema DEBE abrirla alejándola del jugador, como si se accionara (BR-PLY-011), y avisar una sola
+vez que se abrió (BR-PLY-020). Son puertas de paso la que lleva del local al depósito, la de
+entrada al baño, la del cuartito de limpieza y las de los cubículos del baño. Empujar una puerta
+abierta NO DEBE cerrarla: el cuerpo sigue contra la hoja mientras pasa. Desde el lado de sus
+bisagras la puerta NO DEBE ceder. Las puertas de las heladeras, la entrada principal, el portón y
+la oficina del jefe NO DEBEN abrirse al empujarlas. Sólo empuja el jugador: una caja, un útil u
+otro objeto NO DEBEN abrir una puerta. Cerrarla sigue siendo accionarla, y quien la cierra sin
+moverse NO DEBE reabrirla.
 
 ### BR-PLY-054 — Esc sale de la computadora, de la caja y de las notas
 
@@ -2071,6 +2076,39 @@ se la empuja ENTONCES sigue cerrada.
 
 DADO la compuerta del mostrador cerrada CUANDO un cuerpo camina contra ella desde adentro ENTONCES
 sigue cerrada.
+
+### AC-PLY-332 — Chocar una puerta de paso la abre *(verifica BR-PLY-053)*
+
+DADO una puerta de paso cerrada y no trabada CUANDO el jugador camina contra ella desde el lado
+contrario a sus bisagras ENTONCES la hoja gira alejándose de él hasta abierta, avisa una sola vez
+que se abrió y queda abierta después de que pasa; accionarla después la cierra.
+
+### AC-PLY-333 — Desde las bisagras la puerta de paso no cede *(verifica BR-PLY-053)*
+
+DADO una puerta de paso cerrada CUANDO el jugador camina contra ella desde el lado de sus bisagras
+ENTONCES sigue cerrada y no avisa nada.
+
+### AC-PLY-334 — El cuartito se empuja sólo sin traba *(verifica BR-PLY-053, BR-PLY-020)*
+
+DADO una jornada que no pide limpiar CUANDO el jugador camina contra la puerta del cuartito desde
+cualquiera de sus dos lados ENTONCES sigue cerrada y no avisa nada. DADO una jornada siguiente que
+pide limpiar CUANDO la choca desde el lado contrario a sus bisagras ENTONCES se abre.
+
+### AC-PLY-335 — Las demás puertas no ceden al chocarlas *(verifica BR-PLY-053)*
+
+DADO las puertas de las heladeras, la entrada principal, el portón y la oficina del jefe cerradas
+CUANDO el jugador camina contra ellas ENTONCES siguen cerradas y no avisan nada.
+
+### AC-PLY-336 — Empuja el jugador y no lo que lleva o suelta *(verifica BR-PLY-053)*
+
+DADO una puerta de paso cerrada CUANDO una caja o un útil sueltos la tocan ENTONCES sigue cerrada.
+DADO el jugador con una caja en la mano CUANDO camina contra ella desde el lado contrario a sus
+bisagras ENTONCES se abre y la caja sigue en la mano.
+
+### AC-PLY-337 — Cerrarla quieto no la reabre *(verifica BR-PLY-053, BR-PLY-011)*
+
+DADO una puerta de paso abierta y el jugador quieto junto al vano, del lado contrario a sus
+bisagras, CUANDO la acciona ENTONCES la hoja cierra del todo y queda cerrada.
 
 ### AC-PLY-165 — Una tarea cumplida se tacha en rojo y lo pierde al descumplirse *(verifica BR-PLY-030)*
 

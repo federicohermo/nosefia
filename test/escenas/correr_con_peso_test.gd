@@ -47,7 +47,7 @@ func _llevar(cuerpo: RigidBody3D) -> void:
 func _rapidez_corriendo() -> float:
 	Input.action_press(ReglasDelJugador.ACCION_ADELANTE)
 	Input.action_press(ReglasDelJugador.ACCION_CORRER)
-	var velocidad: Vector3 = _jugador.call("_velocidad_horizontal")
+	var velocidad: Vector3 = _jugador.call("velocidad_pedida")
 	return velocidad.length()
 
 
