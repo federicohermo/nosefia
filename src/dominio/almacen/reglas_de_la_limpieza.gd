@@ -74,6 +74,7 @@ const AGUA_QUE_BORRA: Dictionary[TipoDeMancha, Agua] = {
 	TipoDeMancha.MOHO: Agua.AZUL,
 	TipoDeMancha.CACA: Agua.ROSA,
 	TipoDeMancha.POLVO: Agua.AMARILLO,
+	TipoDeMancha.DERRAME: Agua.AMARILLO,
 }
 
 ## De qué color se ve el agua: en el balde y en la punta de la mopa, que es la misma.
@@ -96,7 +97,7 @@ const COLOR_DE_LA_MANCHA: Dictionary[TipoDeMancha, Color] = {
 	TipoDeMancha.MOHO: Color(0.3, 0.46, 0.16),
 	TipoDeMancha.CACA: Color(0.38, 0.24, 0.1),
 	TipoDeMancha.POLVO: Color(0.07, 0.075, 0.07),
-	TipoDeMancha.DERRAME: Color(0.24, 0.09, 0.025),
+	TipoDeMancha.DERRAME: Color(0.08, 0.025, 0.008),
 }
 
 

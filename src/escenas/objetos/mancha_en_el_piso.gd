@@ -70,7 +70,7 @@ func mostrar(
 	var superficie := _mancha as SuperficieLiquida
 	if tipo == ReglasDeLaLimpieza.TipoDeMancha.DERRAME:
 		var fase: float = float(lugar) * 1.9 + 0.7
-		superficie.configurar_derrame(Color(color.r, color.g, color.b, 1.75), fase)
+		superficie.configurar_derrame(Color(color.r, color.g, color.b, 2.1), fase)
 		superficie.presentar(sucia)
 		visible = sucia or superficie.esta_encogiendo()
 		_cuerpo.disabled = not sucia

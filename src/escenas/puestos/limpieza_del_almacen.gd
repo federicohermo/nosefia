@@ -187,7 +187,7 @@ func crear_derrame_en(
 		mancha_nodo = ESCENA_DE_MANCHA.instantiate() as ManchaQueSeVe
 		mancha_nodo.lugar = lugar
 		mancha_nodo.acuosa = true
-		mancha_nodo.escala_visual = 1.25
+		mancha_nodo.escala_visual = 0.85
 		add_child(mancha_nodo)
 		_derrames_dinamicos[lugar] = mancha_nodo
 	mancha_nodo.global_position = origen_piso

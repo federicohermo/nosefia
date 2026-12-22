@@ -37,9 +37,6 @@ func borrar_con(mopa: Mopa) -> ReglasDeLaLimpieza.Resultado:
 		return ReglasDeLaLimpieza.Resultado.YA_ESTABA_LIMPIA
 	if not mopa.esta_mojada():
 		return ReglasDeLaLimpieza.Resultado.MOPA_SECA
-	if _tipo == ReglasDeLaLimpieza.TipoDeMancha.DERRAME:
-		_limpia = true
-		return ReglasDeLaLimpieza.Resultado.MANCHA_BORRADA
 	if mopa.agua() == ReglasDeLaLimpieza.Agua.LIMPIA:
 		return ReglasDeLaLimpieza.Resultado.SIN_JABON
 	if mopa.agua() != ReglasDeLaLimpieza.AGUA_QUE_BORRA[_tipo]:
