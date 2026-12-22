@@ -71,7 +71,7 @@ offset_right = 380.0
 offset_bottom = 103.0
 theme_type_variation = &"TextoDelMenu"
 vertical_alignment = 1
-metadata/margenes_verticales = Vector4(62, 7, -52, 91)
+metadata/margenes_verticales = Vector4(108, 7, -52, 91)
 metadata/anclas_verticales = Vector4(0, 0, 1, 0)
 
 [node name="Opciones" type="GridContainer" parent="Fondo/Panel"]

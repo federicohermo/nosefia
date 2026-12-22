@@ -191,10 +191,12 @@ escala del diseño vertical, y en una pantalla de 390×844 cada renglón, títul
 medir al menos 16 píxeles. SI su texto no entra a lo ancho, ENTONCES el sistema DEBE partirlo en
 renglones, como excepción al renglón único de BR-NTF-007. MIENTRAS la pantalla está en vertical,
 la pila DEBE quedar debajo de los botones de las esquinas superiores y terminar a la derecha donde
-termina el botón del celular. Sin carteles, la pila NO DEBE reservar lugar debajo de los botones. MIENTRAS está en apaisado
-y el juego en modo táctil, la pila DEBE empezar a la altura del botón del celular, a su izquierda,
-dentro del área segura y sin tapar ningún botón. SI un texto no entra en ese ancho, ENTONCES el
-sistema DEBE partirlo en renglones.
+termina el botón del celular. Sin carteles, la pila NO DEBE reservar lugar debajo de los botones. MIENTRAS está en apaisado y el juego en modo táctil, la pila DEBE usar la escala y la letra de
+lectura del diseño táctil, igual que en vertical, y DEBE empezar a la altura del botón del celular,
+a su izquierda, dentro del área segura y sin tapar ningún botón. En 844×390 y en 1180×820 cada
+renglón, título incluido, DEBE medir al menos 16 píxeles, y en pantallas grandes NO DEBE crecer con
+el lienzo de escritorio. SI un texto no entra en ese ancho, ENTONCES el sistema DEBE partirlo en
+renglones. Fuera del modo táctil, el apaisado conserva la escala de escritorio.
 
 ## Criterios de aceptación
 
@@ -473,6 +475,14 @@ en modo táctil ENTONCES queda en la esquina superior derecha de siempre.
 DADO una pantalla de 390×844 sin carteles ENTONCES lo que los puestos dejan libre arriba llega sólo
 hasta los botones de las esquinas. CUANDO llega un aviso ENTONCES baja hasta su pie, y CUANDO se
 vacía ENTONCES vuelve a los botones.
+
+### AC-NTF-050 — En apaisado táctil los avisos usan la escala del diseño táctil *(verifica BR-NTF-018)*
+
+DADO el modo táctil en apaisado a 844×390, 1180×820 y 1920×1080 CUANDO hay un aviso con o sin título
+ENTONCES la pila usa la escala y la letra de lectura del diseño táctil, cada renglón mide al menos
+16 puntos, no supera 1,30 veces su tamaño en 844×390 y se parte en renglones si no entra en el ancho
+disponible junto al botón del celular. DADO el modo de escritorio en 1920×1080 CUANDO hay un aviso
+ENTONCES conserva la escala y la letra de escritorio.
 
 ## No objetivos
 
