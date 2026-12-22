@@ -3,7 +3,7 @@ schema_version: 1
 capability_id: CAP-CLN
 status: ratified
 owner: por definir
-provenance: GDD «Limpiar» y «Sacar la basura»; fichas «9. Tarea: Limpieza», «Particulares de cada jornada» y «Contenedor de basura»; decisiones de #370 y #372; migración de los specs 010, 015, 043; ajustes del dueño sobre duración de la mopa, mezcla, enjuague y agua temporal; fichas Limpieza, Particulares y Contenedor revisadas el 2026-10-15; decisiones de #425; anomalía J2 y sustitución por Poético de #432, 2026-10-15; ocho jornadas de #526; cuartito de limpieza de #541; exención de Poético en el desorden de #517, ficha «Llamados de atención extra» revisada el 2026-10-20; exención de ticket, pista, bolsa y producto vencido de #516; heladeras abiertas al cierre de #550, decisión del 2026-10-26; útiles fuera del contenedor de #552, ficha «Contenedor de basura» revisada el 2026-10-20; útil en la mano al cierre cuenta como guardado de #386, decisión del 2026-10-26; manchas de las jornadas 6 a 8 de #457, ficha Limpieza revisada el 2026-10-20; el contenedor abierto desecha desde cuerpo y tapa de #868, ficha GJ-84; la mopa dentro del balde de #986, GJ-99, decisiones del 2026-12-10 y 2026-12-11; meter con el primario y mojar y teñir con el secundario de #1063, ficha Limpieza revisada el 2026-12-21 y decisiones del 2026-12-22; la mopa se moja al entrar a un balde con agua y no se seca adentro, QA del dueño en el PR #1067, 2026-12-22
+provenance: GDD «Limpiar» y «Sacar la basura»; fichas «9. Tarea: Limpieza», «Particulares de cada jornada» y «Contenedor de basura»; decisiones de #370 y #372; migración de los specs 010, 015, 043; ajustes del dueño sobre duración de la mopa, mezcla, enjuague y agua temporal; fichas Limpieza, Particulares y Contenedor revisadas el 2026-10-15; decisiones de #425; anomalía J2 y sustitución por Poético de #432, 2026-10-15; ocho jornadas de #526; cuartito de limpieza de #541; exención de Poético en el desorden de #517, ficha «Llamados de atención extra» revisada el 2026-10-20; exención de ticket, pista, bolsa y producto vencido de #516; heladeras abiertas al cierre de #550, decisión del 2026-10-26; útiles fuera del contenedor de #552, ficha «Contenedor de basura» revisada el 2026-10-20; útil en la mano al cierre cuenta como guardado de #386, decisión del 2026-10-26; manchas de las jornadas 6 a 8 de #457, ficha Limpieza revisada el 2026-10-20; el contenedor abierto desecha desde cuerpo y tapa de #868, ficha GJ-84; la mopa dentro del balde de #986, GJ-99, decisiones del 2026-12-10 y 2026-12-11; meter con el primario y mojar y teñir con el secundario de #1063, ficha Limpieza revisada el 2026-12-21 y decisiones del 2026-12-22; la mopa se moja al entrar a un balde con agua y no se seca adentro, y el agua se agita cuando la mopa entra o sale, QA del dueño en el PR #1067, 2026-12-22
 ---
 
 # Capacidad: dejar el local en orden
@@ -199,6 +199,7 @@ el balde está vacío, ENTONCES DEBE rechazarlo por **balde vacío** y dejar la 
 punta DEBE verse del color del agua, adentro del balde y afuera. Mojar la mopa no gasta el agua
 del balde ni la cambia. Con la mano vacía y la mopa dentro del balde, agarrar la mopa la saca y
 deja el balde donde estaba, con el agua que tenía; agarrar el balde levanta los dos juntos.
+CUANDO la mopa entra al balde con agua o sale de él, la superficie del agua DEBE agitarse.
 
 ### BR-CLN-019 — Sólo el jabón que corresponde borra
 
@@ -1075,7 +1076,10 @@ mojada de agua, con la carga completa. DADO el balde teñido de rosa y la mopa m
 se la mete ENTONCES queda mojada de rosa, con la carga completa, su punta se ve rosa y el balde
 sigue rosa. CUANDO pasa más que la duración en reposo con la mopa adentro ENTONCES conserva la
 carga completa. CUANDO se la saca con la mano vacía ENTONCES sigue mojada de rosa, con la carga
-completa, y vuelve a secarse desde ese momento, sin descontar el recorrido anterior.
+completa, y vuelve a secarse desde ese momento, sin descontar el recorrido anterior. DADO la
+superficie del agua quieta CUANDO la mopa entra y, por separado, CUANDO sale ENTONCES la superficie
+se agita. DADO el balde vacío, o sin lugar para la mopa, CUANDO se pulsa el primario ENTONCES no se
+agita ninguna superficie.
 
 ## No objetivos
 
