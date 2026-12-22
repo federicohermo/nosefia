@@ -78,6 +78,7 @@ func _ready() -> void:
 
 func _al_agarrar(nodo: Node3D) -> void:
 	if nodo == mopa and balde.lleva_a(mopa):
+		_agitar_con_la_mopa(0.7)
 		balde.sacar_util(false)
 		if limpiador.piso() != null:
 			limpiador.piso().sacar_mopa()
@@ -96,6 +97,13 @@ func _al_guardar_la_mopa() -> void:
 		jugador.agarre.entregar()
 	balde.guardar_util(mopa)
 	repintar()
+	_agitar_con_la_mopa(-0.7)
+
+
+## El agua se agita del lado por el que cruza la mopa: baja al entrar y sube al salir.
+func _agitar_con_la_mopa(fuerza: float) -> void:
+	var lado := Vector2(0.0, balde.lado_del_contenido() * 0.5)
+	(balde.carga as SuperficieLiquida).sacudir(fuerza, lado)
 
 
 func _al_mojar_la_mopa() -> void:

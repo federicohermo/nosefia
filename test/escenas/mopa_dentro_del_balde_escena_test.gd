@@ -260,6 +260,82 @@ func test_meter_en_balde_vacio_o_sin_lugar_no_suena_el_mojar() -> void:
 	assert_int(veces[0]).is_equal(0)
 
 
+## La mayor amplitud de las ondas del balde en los próximos cuadros.
+func _agitacion(agua: MeshInstance3D) -> float:
+	var ondas: RefCounted = agua.get("_ondas")
+	var mayor := float(ondas.call("amplitud"))
+	for _i in 20:
+		await get_tree().physics_frame
+		mayor = maxf(mayor, float(ondas.call("amplitud")))
+	return mayor
+
+
+## Deja el agua quieta, y con la posición del balde ya muestreada.
+func _calmar(agua: MeshInstance3D) -> void:
+	agua.call("reiniciar")
+	for _i in 5:
+		await get_tree().physics_frame
+
+
+# AC-CLN-085
+func test_meter_y_sacar_la_mopa_agita_el_agua_del_balde() -> void:
+	var almacen := await _abrir()
+	var par := _mopa_y_balde(almacen)
+	var mopa: Node3D = par[0]
+	var balde: Node3D = par[1]
+	var agua: MeshInstance3D = balde.get("carga")
+	var limpiador: Limpiador = almacen.get("_limpiador")
+	_clic(almacen, mopa)
+	limpiador.piso().balde().llenar()
+	almacen.get("_limpieza").call("repintar")
+	await _calmar(agua)
+	assert_float(await _agitacion(agua)).is_zero()
+	_clic(almacen, balde)
+	assert_bool(limpiador.piso().balde().tiene_mopa()).is_true()
+	assert_float(await _agitacion(agua)).is_greater(0.005)
+	await _calmar(agua)
+	assert_float(await _agitacion(agua)).is_zero()
+	_clic(almacen, mopa)
+	assert_bool(limpiador.piso().balde().tiene_mopa()).is_false()
+	assert_float(await _agitacion(agua)).is_greater(0.005)
+
+
+# AC-CLN-085
+func test_sin_agua_o_sin_lugar_la_mopa_no_agita_el_balde() -> void:
+	var almacen := await _abrir()
+	var par := _mopa_y_balde(almacen)
+	var mopa: Node3D = par[0]
+	var balde: Node3D = par[1]
+	var agua: MeshInstance3D = balde.get("carga")
+	var agarre: Agarre = almacen.get("_agarre")
+	var limpiador: Limpiador = almacen.get("_limpiador")
+	# La jornada arranca con la mopa adentro del balde vacío.
+	assert_float(await _agitacion(agua)).is_zero()
+	_clic(almacen, mopa)
+	assert_float(await _agitacion(agua)).is_zero()
+	_clic(almacen, balde)
+	assert_bool(limpiador.piso().balde().tiene_mopa()).is_true()
+	assert_float(await _agitacion(agua)).is_zero()
+	assert_bool(agua.visible).is_false()
+	_clic(almacen, mopa)
+	limpiador.piso().balde().llenar()
+	almacen.get("_limpieza").call("repintar")
+	var encierro: StaticBody3D = auto_free(StaticBody3D.new())
+	var forma := CollisionShape3D.new()
+	var caja := BoxShape3D.new()
+	caja.size = Vector3.ONE * 3.0
+	forma.shape = caja
+	encierro.add_child(forma)
+	almacen.add_child(encierro)
+	# El encierro no empuja al balde: moverlo agitaría el agua.
+	(balde as PhysicsBody3D).add_collision_exception_with(encierro)
+	encierro.global_position = balde.global_position
+	await _calmar(agua)
+	_clic(almacen, balde)
+	assert_object(agarre.cuerpo_sostenido()).is_same(mopa)
+	assert_float(await _agitacion(agua)).is_zero()
+
+
 # AC-CLN-082 AC-CLN-068
 func test_bloqueos_con_mopa_adentro_por_clic_no_suenan_ni_sueltan() -> void:
 	var almacen := await _abrir()
