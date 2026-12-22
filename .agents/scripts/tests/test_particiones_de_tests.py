@@ -283,7 +283,7 @@ class CableadoDeLaSuite(unittest.TestCase):
             patch.object(verificar, "validar_motor", return_value={}),
             patch.object(verificar, "_correr", side_effect=correr),
         ):
-            return verificar.nodo_tests(particion)
+            return verificar.nodo_tests(particion, workers=1)
 
     def test_pasa_archivos_individuales_y_conserva_evidencia(self):
         resultado = self._correr_suite(ParticionTests(0, 1))
