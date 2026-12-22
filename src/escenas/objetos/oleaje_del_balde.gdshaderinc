@@ -120,11 +120,13 @@ vec3 normal_del_balde(vec2 punto, out float altura, out float agitacion) {
 		vec2 desde_la_pared = p - hacia;
 		float distancia = length(desde_la_pared);
 		vec2 cruzado = vec2(-hacia.y, hacia.x);
-		rizo = radial * cos((1.0 - radio) * 22.0 + deformacion - TIME * 6.0)
+		rizo = radial * cos((1.0 - radio) * 22.0 + deformacion - tiempo_del_agua * 6.0)
 				* centro_suave * agitacion
 			+ desde_la_pared / max(distancia, 0.0001)
-				* cos(distancia * 18.0 - TIME * 5.5) * empuje * max(1.0 - distancia * 0.4, 0.0)
-			+ tangencial * sin(dot(p, hacia) * 16.0 - dot(p, cruzado) * 12.0 - TIME * 4.5)
+				* cos(distancia * 18.0 - tiempo_del_agua * 5.5) * empuje
+				* max(1.0 - distancia * 0.4, 0.0)
+			+ tangencial
+				* sin(dot(p, hacia) * 16.0 - dot(p, cruzado) * 12.0 - tiempo_del_agua * 4.5)
 				* centro_suave * agitacion * 0.35;
 	}
 	// Menisco contra la pared interior: se marca más donde la ola trepa por el plástico.

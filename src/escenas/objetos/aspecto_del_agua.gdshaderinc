@@ -9,6 +9,8 @@ uniform float densidad_de_solucion : hint_range(0.0, 1.0) = 0.0;
 uniform float densidad_previa : hint_range(0.0, 1.0) = 0.0;
 // El balde calcula su normal en el shader; el baño la lee de su textura de ondas.
 uniform bool normal_de_la_malla = false;
+// Lo escribe el dueño de cada agua: con `TIME` no se podría frenar.
+uniform float tiempo_del_agua = 0.0;
 
 float mezcla_en(vec2 punto, float radio) {
 	float angulo = radio > 0.00001 ? atan(punto.y, punto.x) : 0.0;
@@ -25,10 +27,10 @@ void pintar_agua(vec2 uv, mat3 vista_modelo, vec3 mirada, inout vec3 normal,
 		float dz = texture(ondas, uv + vec2(0.0, texel.y)).r
 			- texture(ondas, uv - vec2(0.0, texel.y)).r;
 		// Dos micro-ondas en contrafase con velocidades no múltiplos evitan un espejo congelado.
-		float micro_x = 0.006 * cos(uv.x * 17.0 + uv.y * 9.0 + TIME * 0.37)
-			+ 0.004 * sin(uv.x * 29.0 - uv.y * 19.0 - TIME * 0.51);
-		float micro_z = 0.006 * sin(uv.y * 19.0 - uv.x * 11.0 + TIME * 0.43)
-			+ 0.004 * cos(uv.y * 31.0 + uv.x * 17.0 - TIME * 0.59);
+		float micro_x = 0.006 * cos(uv.x * 17.0 + uv.y * 9.0 + tiempo_del_agua * 0.37)
+			+ 0.004 * sin(uv.x * 29.0 - uv.y * 19.0 - tiempo_del_agua * 0.51);
+		float micro_z = 0.006 * sin(uv.y * 19.0 - uv.x * 11.0 + tiempo_del_agua * 0.43)
+			+ 0.004 * cos(uv.y * 31.0 + uv.x * 17.0 - tiempo_del_agua * 0.59);
 		vec3 normal_local = normalize(vec3(-dx * relieve - micro_x, 1.0, -dz * relieve - micro_z));
 		normal = normalize(vista_modelo * normal_local);
 	}

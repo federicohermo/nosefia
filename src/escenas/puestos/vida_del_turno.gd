@@ -114,6 +114,8 @@ func _encender_marquesina(intensidad: float) -> void:
 
 func _process(delta: float) -> void:
 	_tiempo += delta
+	# El `TIME` del shader no se puede frenar: la lluvia lleva el reloj de este nodo.
+	VIDRIO.set_shader_parameter("tiempo_lluvia", _tiempo)
 	if _tiempo - delta < 6.0:
 		_encender_marquesina(smoothstep(4.8, 6.0, _tiempo))
 	var viento := sin(_tiempo * 0.23) * 0.32 + sin(_tiempo * 0.075) * 0.18

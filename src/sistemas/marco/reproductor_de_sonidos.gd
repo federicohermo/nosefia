@@ -242,8 +242,21 @@ func actualizar_emisores(oyente: Vector3) -> void:
 		# Sólo se escribe lo que cambió: en la web, cada escritura de la pausa reinicia el sample y
 		# copia su buffer entero. Escrita en cada cuadro, se llevaba casi toda la CPU.
 		for indice in range(emisores.size()):
+			var emisor := emisores[indice] as AudioStreamPlayer3D
+			# A un emisor frenado no se le toca la pausa: escribirla lo haría sonar.
+			if emisor.process_mode == Node.PROCESS_MODE_DISABLED:
+				continue
 			if primera or suenan.has(indice) != antes.has(indice):
-				(emisores[indice] as AudioStreamPlayer3D).stream_paused = not suenan.has(indice)
+				emisor.stream_paused = not suenan.has(indice)
+
+
+## Frena o retoma los emisores de un bucle. Al retomar, el motor les quita la pausa a todos, y por
+## eso el tope se vuelve a escribir entero.
+func frenar_los_emisores(evento: EntradaSonora.Evento, modo: Node.ProcessMode) -> void:
+	for emisor: AudioStreamPlayer3D in emisores_en_bucle(evento):
+		emisor.process_mode = modo
+	_suenan.erase(evento)
+	actualizar_emisores(_oyente)
 
 
 ## Los índices de los emisores de ese bucle que dejó sonar el último tope. Se guardan aparte

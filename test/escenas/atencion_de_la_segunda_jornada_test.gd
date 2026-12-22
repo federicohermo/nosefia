@@ -380,10 +380,12 @@ func test_el_primer_clic_y_las_iniciales_productivas_no_entregan() -> void:
 		assert_bool(get_tree().paused).is_false()
 		var reloj: RelojDelTurno = almacen.get("_reloj")
 		var turno: Turno = reloj.get("_turno")
+		# Cobra lo que corrió antes de abrir.
+		reloj.call("_process", 0.0)
 		var antes := turno.tiempo_restante()
 		await get_tree().create_timer(0.05).timeout
 		reloj.call("_process", 0.0)
-		assert_float(turno.tiempo_restante()).is_less(antes)
+		assert_float(turno.tiempo_restante()).is_equal(antes)
 		assert_str(_entrada_actual(almacen)).is_equal(inicial.entrada_actual())
 		for indice in 1 if mia else 3:
 			await _pulsar_real()
@@ -506,6 +508,9 @@ func test_la_venta_de_las_032959_cuenta_aunque_siga_la_despedida() -> void:
 	for producto in atendida.comprador().pedido().productos():
 		_retirar(almacen, producto)
 		await _pulsar(almacen)
+	# El clic pone al día el reloj: retenido, el instante no se corre con lo que tarda la prueba.
+	reloj.ponerse_al_dia()
+	reloj.retener()
 	_ir_a(almacen, 3, 29, 59)
 	await _entregar_ticket(almacen, atendida.comprador().pedido())
 	assert_bool(atendida.vendida()).is_true()
