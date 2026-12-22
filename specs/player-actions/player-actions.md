@@ -117,9 +117,10 @@ conservar los resultados, carga, agua, animaciones y rechazos de `store-cleanup`
 
 SI la mira enfoca una puerta, ENTONCES el primario DEBE resolver la puerta según BR-PLY-026,
 sin usar la herramienta ni pedir reposición. El secundario —usar, clic derecho por defecto—
-NO DEBE ejecutar los pares anteriores, salvo Limpiar —mopa sobre mancha—, que es del secundario
-(BR-PLY-036). El uso de la mopa sobre piso despejado conserva su gesto secundario y sus
-resultados de BR-CLN-024: no pertenece a los pares que cambian al primario.
+NO DEBE ejecutar los pares anteriores, salvo los que BR-PLY-036 le asigna: Vertir —jabón o
+producto de limpieza habilitado sobre balde—, Mojar —mopa sobre balde— y Limpiar —mopa sobre
+mancha—. El uso de la mopa sobre piso despejado conserva su gesto secundario y sus resultados de
+BR-CLN-024.
 Sin interacción contextual declarada, el primario DEBE conservar agarrar y dejar.
 
 ### BR-PLY-013 — Lo que se suelta queda quieto
@@ -444,9 +445,10 @@ primero el examen, después la acción primaria y por último el secundario disp
 | Entregar | primario | comprador con inicial terminada y objeto en mano, cuando atención habilita el gesto |
 | Llenar | primario | balde sobre lavatorio |
 | Vaciar | primario | balde sobre inodoro |
-| Vertir | primario | jabón o producto de limpieza habilitado sobre balde |
-| Mojar | primario | mopa sobre balde con agua o inodoro |
-| Meter | primario | mopa sobre balde vacío |
+| Vertir | secundario | jabón o producto de limpieza habilitado sobre balde |
+| Mojar | primario | mopa sobre inodoro |
+| Mojar | secundario | mopa sobre balde con agua |
+| Meter | primario | mopa sobre balde |
 | Meter producto | primario | caja apoyada, unidad coincidente y capacidad de recibirla |
 | Sacar producto | secundario | caja apoyada, mano vacía y al menos una unidad |
 | Limpiar | secundario | mopa sobre mancha |
@@ -469,8 +471,11 @@ El sistema DEBE decidir sin mutaciones qué interacción declara cada gesto para
 mano/objetivo. El despacho y la referencia DEBEN usar la misma decisión. Los pares de
 limpieza DEBEN conservar Llenar, Vaciar, Vertir y Limpiar aunque el balde esté lleno
 o vacío o con la mopa adentro, la mopa seca o el jabón sea incorrecto: mirar una mancha NO DEBE
-revelar su jabón. Para el par mopa sobre balde, el sistema DEBE declarar Mojar cuando el balde
-tiene agua (sola o teñida) y Meter cuando el balde está vacío. Con la mano vacía y la mopa dentro
+revelar su jabón. Para el par mopa sobre balde, el sistema DEBE declarar Meter por el primario, y
+además Mojar por el secundario cuando el balde tiene agua (sola o teñida). Con el balde vacío, el
+secundario NO DEBE nombrar Mojar ni meter la mopa: pide mojar y se rechaza (BR-CLN-018). Vertir
+DEBE declararse por el secundario, y el primario con ese jabón sobre el balde DEBE conservar dejar
+(BR-PLY-012). Con la mano vacía y la mopa dentro
 del balde, ambos objetivos son levantables y declaran Agarrar: la mopa para sacarla y el balde para
 llevar ambos juntos.
 
@@ -480,7 +485,7 @@ Un tacho sólo DEBE ofrecer extracción con bolsa y mano vacía; una puerta trab
 ofrecer Abrir, salvo la entrada principal de BR-PLY-041. La tapa DEBE ofrecer
 su alternancia, salvo abierta del todo con algo en la mano: entonces DEBE ofrecer lo mismo que el
 cuerpo (BR-CLN-025), y nunca alternar y tirar con el mismo clic.
-El secundario sobre todos esos objetivos NO DEBE ofrecer los usos trasladados al primario;
+El secundario sobre todos esos objetivos NO DEBE ofrecer los usos del primario;
 Sacar producto conserva el secundario, y las acciones ajenas conservan su contrato.
 Limpiar DEBE declararse por el secundario, y el primario sobre la mancha con la mopa NO DEBE
 limpiar ni soltarla ni ofrecer Dejar.
@@ -1634,10 +1639,11 @@ ofrece Examinar (mano) y Dejar. Ninguna consulta cambia unidades ni mano.
 
 DADO, por turno, mopa seca o de jabón incorrecto sobre mancha, balde lleno sobre lavatorio,
 balde vacío sobre inodoro, jabón sobre balde vacío o teñido y mopa sobre balde con agua CUANDO
-se consulta ENTONCES ofrece por primario Llenar, Vaciar, Vertir y Mojar, según el par, y la mopa
-sobre mancha ofrece Limpiar por secundario y ninguna línea primaria. DADO mopa sobre balde vacío
-ENTONCES ofrece Meter por primario y no ofrece Mojar ni Dejar. Ningún caso ofrece Dejar ni
-muta. DADO mopa sobre inodoro ENTONCES ofrece Mojar. DADO lector lleno y
+se consulta ENTONCES ofrece Llenar y Vaciar por primario, según el par; Vertir por secundario, con
+Dejar por primario; y la mopa sobre balde con agua ofrece Meter por primario y Mojar por secundario.
+La mopa sobre mancha ofrece Limpiar por secundario y ninguna línea primaria. DADO mopa sobre balde
+vacío ENTONCES ofrece Meter por primario y no ofrece Mojar ni Dejar. Ninguno de esos casos muta.
+DADO mopa sobre inodoro ENTONCES ofrece Mojar por primario. DADO lector lleno y
 unidad sostenida ENTONCES conserva Interactuar por primario, no por secundario. DADO una
 puerta cerrada o trabada ENTONCES ofrece Abrir, salvo la entrada principal de BR-PLY-041;
 abierta, Cerrar; nota, Mirar. Mano vacía ante
@@ -2654,14 +2660,14 @@ lectura. DADO 1920×1080 sin modo táctil ENTONCES el borde es el del tema de si
 ### AC-PLY-309 — La referencia de la mopa sobre el balde sigue el estado del agua *(verifica BR-PLY-035, BR-PLY-036)*
 
 DADO la mopa en la mano y el balde vacío enfocado CUANDO se consulta la referencia de controles
-ENTONCES la línea primaria es Meter y no dice Mojar ni Dejar. DADO la mopa en la mano y el balde
-con agua (sola o teñida) enfocado ENTONCES la línea primaria es Mojar. Consultar no muta la mano,
-el balde ni la mopa.
+ENTONCES la línea primaria es Meter, no hay línea secundaria y no dice Mojar ni Dejar. DADO la mopa
+en la mano y el balde con agua (sola o teñida) enfocado ENTONCES la línea primaria es Meter y la
+secundaria es Mojar. Consultar no muta la mano, el balde ni la mopa.
 
 ### AC-PLY-310 — Con la mano vacía y la mopa adentro cada objetivo responde Agarrar *(verifica BR-PLY-035, BR-PLY-036, BR-PLY-012)*
 
 DADO la mano vacía y la mopa dentro del balde CUANDO la mira enfoca la mopa ENTONCES ofrece Agarrar
-y el primario saca sólo la mopa a la mano, dejando el balde vacío donde estaba. CUANDO la mira
+y el primario saca sólo la mopa a la mano, dejando el balde donde estaba. CUANDO la mira
 enfoca el balde ENTONCES ofrece Agarrar y el primario levanta el balde junto con la mopa adentro.
 
 ### AC-PLY-311 — En un estante del depósito la caja queda con la etiqueta al pasillo *(verifica BR-PLY-018)*
@@ -2754,6 +2760,20 @@ completo (retrato, diálogo, barra de progreso y botones) queda centrado dentro 
 coherente, sin hueco vacío entre el retrato y el diálogo. DADO el menú de pausa en apaisado táctil
 a 844×390, 1180×820 y 1920×1080 ENTONCES el marco (cabecera, opciones y pie) acota su ancho útil
 centrado y deja aire vertical cómodo entre los cuatro botones y las líneas superior e inferior.
+
+### AC-PLY-322 — Con un jabón sobre el balde, Vertir es del secundario *(verifica BR-PLY-012, BR-PLY-035, BR-PLY-036)*
+
+DADO un jabón en la mano y el balde con agua sin jabón enfocado CUANDO se consulta la referencia
+ENTONCES la línea primaria es Dejar y la secundaria es Vertir. CUANDO se hace el secundario ENTONCES
+el agua se tiñe de ese jabón y el jabón sigue en la mano. DADO el mismo caso CUANDO se hace el
+primario ENTONCES el agua no se tiñe y el jabón se deja.
+
+### AC-PLY-323 — En modo táctil, Meter va en Agarrar/Soltar y Mojar o Vertir en Interactuar *(verifica BR-PLY-035, BR-PLY-036, BR-PLY-089)*
+
+DADO el modo táctil y la mopa en la mano frente al balde vacío ENTONCES Agarrar/Soltar se ve e
+Interactuar no. DADO el balde con agua ENTONCES se ven los dos. DADO un jabón en la mano frente al
+balde ENTONCES se ven los dos. DADO la mopa en la mano frente al inodoro ENTONCES se ve
+Agarrar/Soltar e Interactuar no.
 
 ## No objetivos
 
