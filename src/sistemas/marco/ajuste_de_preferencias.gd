@@ -21,6 +21,14 @@ const TEMA := preload("res://assets/ui/manada/tema.tres")
 const TAMANOS_PROPIOS := &"tamanos_antes_de_las_preferencias"
 const BRILLO_PROPIO := &"brillo_antes_de_las_preferencias"
 const SIN_ENTRADA := Vector2i(-1, -1)
+const PROPIEDADES_DE_LETRA: Array[StringName] = [
+	&"font_size",
+	&"normal_font_size",
+	&"bold_font_size",
+	&"italics_font_size",
+	&"bold_italics_font_size",
+	&"mono_font_size",
+]
 
 ## Los buses que regula cada barra de volumen.
 const BUSES: Dictionary[Preferencias.Campo, Array] = {
@@ -242,17 +250,20 @@ func _iluminar_el_local(entorno: WorldEnvironment) -> void:
 
 ## Los tamaños propios ganan al tema: el celular y la computadora los necesitan también.
 ## Se conserva cada tamaño original y se detectan los cambios que hace la pantalla después.
+## Consulta sólo las propiedades de letra de Godot en lugar de `get_property_list()`, que en un
+## árbol con cientos de controles cuesta cientos de milisegundos al abrir o cambiar el tema.
 func _escalar_la_letra_propia(control: Control) -> void:
-	if _escalando or not _usa_el_tema(control):
+	if _escalando:
+		return
+	var escala := _actuales.valor(Preferencias.Campo.TEXTOS)
+	var sin_escala := is_equal_approx(escala, 1.0)
+	if sin_escala and not control.has_meta(TAMANOS_PROPIOS):
+		return
+	if not _usa_el_tema(control):
 		return
 	_escalando = true
 	var tamanos: Dictionary = control.get_meta(TAMANOS_PROPIOS, {})
-	var escala := _actuales.valor(Preferencias.Campo.TEXTOS)
-	for propiedad: Dictionary in control.get_property_list():
-		var ruta: String = propiedad.name
-		if not ruta.begins_with("theme_override_font_sizes/"):
-			continue
-		var nombre := ruta.get_slice("/", 1)
+	for nombre: StringName in PROPIEDADES_DE_LETRA:
 		if not control.has_theme_font_size_override(nombre):
 			tamanos.erase(nombre)
 			continue
@@ -264,7 +275,11 @@ func _escalar_la_letra_propia(control: Control) -> void:
 		tamanos[nombre] = [guardado[0], escalado]
 		if actual != escalado:
 			control.add_theme_font_size_override(nombre, escalado)
-	control.set_meta(TAMANOS_PROPIOS, tamanos)
+	if sin_escala or tamanos.is_empty():
+		if control.has_meta(TAMANOS_PROPIOS):
+			control.remove_meta(TAMANOS_PROPIOS)
+	else:
+		control.set_meta(TAMANOS_PROPIOS, tamanos)
 	_escalando = false
 
 
@@ -284,13 +299,20 @@ func _usa_el_tema(control: Control) -> bool:
 func _escalar_la_letra(escala: float) -> void:
 	_anotar_los_tamanos_de_hoy()
 	var letra := roundi(_letra_de_hoy * escala)
+	var cambio := false
+	TEMA.set_block_signals(true)
 	if TEMA.get_default_font_size() != letra:
 		TEMA.set_default_font_size(letra)
+		cambio = true
 	for clave: String in _tamanos_de_hoy:
 		var partes := clave.split("/")
 		var tamano := roundi(_tamanos_de_hoy[clave] * escala)
 		if TEMA.get_font_size(partes[1], partes[0]) != tamano:
 			TEMA.set_font_size(partes[1], partes[0], tamano)
+			cambio = true
+	TEMA.set_block_signals(false)
+	if cambio:
+		TEMA.emit_changed()
 
 
 static func _anotar_los_tamanos_de_hoy() -> void:
