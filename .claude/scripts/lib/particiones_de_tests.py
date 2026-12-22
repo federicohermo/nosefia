@@ -266,7 +266,24 @@ def repartir_grupos_en_workers(
     return [plan for plan in planes if plan]
 
 
-def comprobar_reporte(suites: list[str], xml: str) -> list[str]:
+UMBRAL_SUITE_SIN_ESTIMAR = 15.0
+FACTOR_DERIVA_ESTIMACION = 2.0
+MINIMO_DERIVA_SEGUNDOS = 10.0
+
+
+def _segundos_del_atributo(valor: str | None) -> float:
+    if not valor:
+        return 0.0
+    try:
+        segundos = float(valor)
+    except ValueError:
+        return 0.0
+    if not math.isfinite(segundos) or segundos < 0:
+        return 0.0
+    return segundos
+
+
+def leer_reporte(suites: list[str], xml: str) -> dict[str, float]:
     """Un exit cero con descubrimiento vacío no demuestra que corrieron los archivos pedidos."""
     try:
         raiz = ElementTree.fromstring(xml)
@@ -274,7 +291,8 @@ def comprobar_reporte(suites: list[str], xml: str) -> list[str]:
         raise ValueError(f"el reporte JUnit no es XML válido: {error}") from error
     if raiz.tag != "testsuites":
         raise ValueError("el reporte JUnit no contiene testsuites")
-    ejecutadas = []
+    ejecutadas: list[str] = []
+    tiempos: dict[str, float] = {}
     for suite in raiz.findall("testsuite"):
         nombre = suite.get("name", "")
         paquete = suite.get("package", "")
@@ -285,7 +303,9 @@ def comprobar_reporte(suites: list[str], xml: str) -> list[str]:
         if casos < 1 or len(suite.findall("testcase")) != casos:
             raise ValueError(f"el reporte contiene una suite sin todos sus casos: {ruta}")
         ejecutadas.append(ruta)
-    return comprobar_cobertura(suites, ejecutadas)
+        tiempos[ruta] = _segundos_del_atributo(suite.get("time"))
+    comprobar_cobertura(suites, ejecutadas)
+    return {ruta: tiempos[ruta] for ruta in sorted(tiempos)}
 
 
 def comprobar_cobertura(suites: list[str], ejecutadas: list[str]) -> list[str]:
@@ -298,3 +318,47 @@ def comprobar_cobertura(suites: list[str], ejecutadas: list[str]) -> list[str]:
             f"cobertura de suites incompleta: faltantes={faltantes}, sobrantes={sobrantes}"
         )
     return sorted(ejecutadas)
+
+
+def alertas_de_tiempos(
+    tiempos: Mapping[str, float],
+    segundos_estimados: Mapping[str, float] | None = None,
+    *,
+    umbral_sin_estimar: float = UMBRAL_SUITE_SIN_ESTIMAR,
+    factor_deriva: float = FACTOR_DERIVA_ESTIMACION,
+    minimo_deriva: float = MINIMO_DERIVA_SEGUNDOS,
+) -> list[str]:
+    costos = _validar_estimaciones(segundos_estimados)
+    alertas: list[str] = []
+    for ruta, real in sorted(tiempos.items(), key=lambda par: (-par[1], par[0])):
+        estimada = costos.get(ruta)
+        if estimada is None:
+            if real >= umbral_sin_estimar:
+                alertas.append(
+                    f"{ruta}: {real:.1f}s (sin estimar en SEGUNDOS_ESTIMADOS; "
+                    f"umbral {umbral_sin_estimar:.0f}s)"
+                )
+        elif real >= minimo_deriva and real > estimada * factor_deriva:
+            alertas.append(f"{ruta}: {real:.1f}s (estimada {estimada:.1f}s, >{factor_deriva:g}x)")
+    return alertas
+
+
+def resumen_de_tiempos(
+    tiempos: Mapping[str, float],
+    segundos_estimados: Mapping[str, float] | None = None,
+    *,
+    top: int = 5,
+) -> str:
+    total = sum(tiempos.values())
+    if total <= 0.0:
+        return ""
+    mas_lentas = [
+        (r, s) for r, s in sorted(tiempos.items(), key=lambda par: (-par[1], par[0]))[:top] if s > 0
+    ]
+    top_texto = ", ".join(f"{PurePosixPath(r).name} {s:.1f}s" for r, s in mas_lentas)
+    lineas = [f"Tiempos JUnit: {total:.1f}s total | Top {len(mas_lentas)}: {top_texto}"]
+    alertas = alertas_de_tiempos(tiempos, segundos_estimados)
+    if alertas:
+        lineas.append("Deriva de tiempos (revisar rendimiento o recalibrar SEGUNDOS_ESTIMADOS):")
+        lineas.extend(f"  - {alerta}" for alerta in alertas)
+    return "\n".join(lineas)

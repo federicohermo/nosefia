@@ -17,8 +17,10 @@ from lib.particiones_de_tests import (
     SEGUNDOS_RESERVADOS_PARA_GATES,
     ParticionTests,
     agrupar_suites,
+    alertas_de_tiempos,
     comprobar_cobertura,
-    comprobar_reporte,
+    leer_reporte,
+    resumen_de_tiempos,
     seleccionar_suites,
 )
 
@@ -214,7 +216,7 @@ class EvidenciaDeEjecucion(unittest.TestCase):
                 comprobar_cobertura(SUITES, ejecutadas)
 
     def test_el_paquete_distingue_suites_con_el_mismo_nombre(self):
-        self.assertEqual(comprobar_reporte(SUITES, XML), SUITES)
+        self.assertEqual(list(leer_reporte(SUITES, XML)), SUITES)
 
     def test_rechaza_una_suite_faltante_una_ajena_y_una_repetida(self):
         primero = '<testsuite name="ejemplo_test" package="test/dominio" tests="1">'
@@ -225,12 +227,12 @@ class EvidenciaDeEjecucion(unittest.TestCase):
                 else f"<testsuites>{cuerpo}</testsuites>"
             )
             with self.subTest(xml=xml), self.assertRaisesRegex(ValueError, "faltantes="):
-                comprobar_reporte(SUITES, xml)
+                leer_reporte(SUITES, xml)
 
     def test_rechaza_xml_vacio_roto_o_sin_suites(self):
         for xml in ("", "<testsuites>", "<otra />", "<testsuites />"):
             with self.subTest(xml=xml), self.assertRaises(ValueError):
-                comprobar_reporte(SUITES, xml)
+                leer_reporte(SUITES, xml)
 
     def test_rechaza_suites_sin_identidad_o_casos_ejecutados(self):
         for xml in (
@@ -241,7 +243,7 @@ class EvidenciaDeEjecucion(unittest.TestCase):
             XML.replace('<testcase name="test_regla" />', ""),
         ):
             with self.subTest(xml=xml), self.assertRaises(ValueError):
-                comprobar_reporte(SUITES, xml)
+                leer_reporte(SUITES, xml)
 
 
 class CableadoDeLaSuite(unittest.TestCase):
@@ -517,8 +519,11 @@ class WorkersLocalesEnParalelo(unittest.TestCase):
             repartir_en_lotes(["a.gd"], 0)
 
     def test_workers_por_defecto_es_automatico_solo_sin_particion(self):
-        from lib.particiones_de_tests import ParticionTests
-
+        esperados = {1: (1, 1), 2: (1, 1), 4: (1, 2), 8: (1, 4)}
+        for cpus, (pocas, muchas) in esperados.items():
+            with self.subTest(cpus=cpus), patch("verificar.os.cpu_count", return_value=cpus):
+                self.assertEqual(verificar._workers_para_grupo(2, None, None), pocas)
+                self.assertEqual(verificar._workers_para_grupo(16, None, None), muchas)
         with patch("verificar.os.cpu_count", return_value=8):
             self.assertEqual(verificar._workers_para_grupo(10, None, None), 4)
             self.assertEqual(verificar._workers_para_grupo(4, None, None), 1)
@@ -611,6 +616,98 @@ class WorkersLocalesEnParalelo(unittest.TestCase):
             self.assertIn("4/4 suites", resultado.aviso)
             self.assertTrue(any("--fixed-fps" in cmd for cmd, _ in llamadas))
             self.assertTrue(any("--fixed-fps" not in cmd for cmd, _ in llamadas))
+
+
+class TelemetriaDeTiempos(unittest.TestCase):
+    def test_leer_reporte_extrae_duraciones_en_segundos_y_tolera_ausentes(self):
+        xml = (
+            "<testsuites>"
+            '<testsuite name="ejemplo_test" package="test/dominio" tests="1" time="12.5">'
+            '<testcase name="test_regla" />'
+            "</testsuite>"
+            '<testsuite name="ejemplo_test" package="test/escenas" tests="1">'
+            '<testcase name="test_regla" />'
+            "</testsuite>"
+            "</testsuites>"
+        )
+        tiempos = leer_reporte(SUITES, xml)
+        self.assertEqual(
+            tiempos,
+            {
+                "test/dominio/ejemplo_test.gd": 12.5,
+                "test/escenas/ejemplo_test.gd": 0.0,
+            },
+        )
+
+    def test_alertas_detectan_suite_lenta_sin_estimar_y_deriva_mayor_al_doble(self):
+        estimadas = {
+            "test/escenas/lenta_test.gd": 10.0,
+            "test/escenas/chica_test.gd": 3.0,
+        }
+        tiempos = {
+            "test/escenas/lenta_test.gd": 22.0,
+            "test/escenas/chica_test.gd": 7.0,
+            "test/escenas/nueva_pesada_test.gd": 16.0,
+            "test/escenas/nueva_rapida_test.gd": 4.0,
+        }
+        alertas = alertas_de_tiempos(tiempos, estimadas)
+        self.assertEqual(len(alertas), 2)
+        self.assertTrue(any("lenta_test.gd" in a and ">2x" in a for a in alertas))
+        self.assertTrue(any("nueva_pesada_test.gd" in a and "sin estimar" in a for a in alertas))
+
+    def test_resumen_de_tiempos_informa_total_y_deriva(self):
+        self.assertEqual(resumen_de_tiempos({"test/dominio/a_test.gd": 0.0}), "")
+        tiempos = {
+            "test/escenas/a_test.gd": 18.4,
+            "test/escenas/b_test.gd": 5.2,
+        }
+        consola = resumen_de_tiempos(tiempos, {"test/escenas/a_test.gd": 8.0})
+        self.assertIn("23.6s total", consola)
+        self.assertIn("a_test.gd 18.4s", consola)
+        self.assertIn("Deriva de tiempos", consola)
+
+    def test_nodo_tests_guarda_tiempos_json_y_avisa_deriva(self):
+        xml = (
+            "<testsuites>"
+            '<testsuite name="ejemplo_test" package="test/dominio" tests="1" time="16.5">'
+            '<testcase name="test_regla" />'
+            "</testsuite>"
+            '<testsuite name="ejemplo_test" package="test/escenas" tests="1" time="1.5">'
+            '<testcase name="test_regla" />'
+            "</testsuite>"
+            "</testsuites>"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            raiz = Path(tmp)
+
+            def correr(nodo, comando, **opciones):
+                if "-rd" in comando:
+                    reportes = raiz / comando[comando.index("-rd") + 1]
+                    (reportes / "report_1").mkdir()
+                    (reportes / "report_1" / "results.xml").write_text(xml, encoding="utf-8")
+                return verificar.Resultado(nodo, 0, "ok", 0.2)
+
+            with (
+                patch.object(verificar, "RAIZ", raiz),
+                patch.object(verificar, "scripts_gd", return_value=dict.fromkeys(SUITES, "")),
+                patch.object(verificar, "resolver", return_value=("godot", None)),
+                patch.object(verificar, "validar_motor", return_value={}),
+                patch.object(verificar, "_correr", side_effect=correr),
+            ):
+                resultado = verificar.nodo_tests(ParticionTests(0, 1), workers=1)
+
+            self.assertEqual(resultado.codigo, 0)
+            self.assertIn("18.0s total", resultado.aviso)
+            self.assertIn("Deriva de tiempos", resultado.aviso)
+            tiempos_archivos = list((raiz / "reports").rglob("tiempos.json"))
+            self.assertEqual(len(tiempos_archivos), 1)
+            self.assertEqual(
+                json.loads(tiempos_archivos[0].read_text(encoding="utf-8")),
+                {
+                    "test/dominio/ejemplo_test.gd": 16.5,
+                    "test/escenas/ejemplo_test.gd": 1.5,
+                },
+            )
 
 
 if __name__ == "__main__":

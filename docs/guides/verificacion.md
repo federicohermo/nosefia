@@ -16,14 +16,14 @@ depende de la salida de otro.
 La CI llama al script y no enumera los nodos. Una segunda lista en el workflow seguiría
 corriendo la vieja el día que se agregue un nodo, y en verde.
 
-En GitHub Actions, las suites de Godot se reparten entre dos runners independientes:
+En GitHub Actions, las suites de Godot se reparten entre runners independientes, uno por partición:
 
 ```bash
-python .claude/scripts/verificar.py --particion-tests 0/2
+python .claude/scripts/verificar.py --particion-tests ÍNDICE/TOTAL
 ```
 
-El índice empieza en cero. La última partición corre también los demás nodos; la primera sólo
-corre sus suites.
+El índice empieza en cero. La última partición corre también los demás nodos; las demás sólo
+corren sus suites.
 La asignación prioriza las suites más lentas y las agrega al runner con menor carga estimada.
 Usa las duraciones de `SEGUNDOS_ESTIMADOS`: las suites lentas medidas en `staging`. Reserva margen
 para los demás nodos en la última partición.
@@ -31,17 +31,9 @@ Las suites nuevas reciben un costo estimado por defecto. Los tiempos orientan el
 el inventario sigue saliendo de todos los archivos `_test.gd` actuales.
 El orden es determinista y conserva la selección en Windows y Linux.
 Cada runner importa sus recursos y tiene sus propios datos de usuario y reportes. El check
-obligatorio `verify` sólo pasa cuando pasan ambas particiones.
-Cada partición tiene un límite de veinte minutos. Si lo agota, el check falla.
-
-Los nombres de los jobs señalan su reparto:
-
-| Partición | Nombre |
-| --- | --- |
-| 0 | Funcionalidad y rendimiento |
-| 1 | Flujos y validaciones |
-
-La última corre además los demás checks del proyecto.
+obligatorio `verify` sólo pasa cuando pasan todas las particiones.
+Cada partición tiene el límite de `.github/workflows/verify.yml`. Si lo agota, el check falla.
+Los nombres de los jobs y su reparto están en `.github/workflows/verify.yml`.
 
 Sin `--particion-tests`, el comando corre la suite completa en un solo checkout. Paraleliza las
 suites de Godot en varios workers locales, hasta 4 según los núcleos de la máquina. Cada worker
@@ -58,7 +50,7 @@ La importación multihilo permanece habilitada con el motor corregido.
 El alcance es la carrera reproducida del getter, sin prometer seguridad de hilos para todos los accesos de `ClassDB`.
 La causa de los timeouts anteriores de Linux sigue sin confirmarse.
 
-Ambas particiones comienzan en paralelo, sin esperar un job de preparación del motor.
+Las particiones comienzan en paralelo, sin esperar un job de preparación del motor.
 Cada una restaura o descarga el mismo motor Linux publicado y valida la receta y los hashes contra el lock versionado.
 Cada máquina necesita su propia copia del ejecutable.
 El trabajo acumulado incluye esas transferencias, aunque se solapen en el tiempo.
@@ -79,7 +71,7 @@ La plantilla web mantiene sus parches y su validación independientes del editor
 listadas en `SUITES_FISICA_60` con `--fixed-fps 60`. Actualmente la lista está vacía: todas las
 suites activas corren con el reloj habitual en el grupo `normal`.
 Cada grupo genera su propio JUnit en una carpeta nueva y exige cobertura exacta de las suites seleccionadas.
-`grupos.json` registra el plan; `cobertura.txt` y `salida-gdunit4.log` conservan el resultado del nodo.
+`grupos.json` registra el plan; `cobertura.txt`, `tiempos.json` y `salida-gdunit4.log` conservan el resultado del nodo.
 
 ## Reutilizar importaciones entre revisiones
 
@@ -189,6 +181,8 @@ El nodo falla si falta una suite, se repite, sobra alguna o no tiene casos,
 aunque Godot termine con cero.
 Los artefactos `reports-gdunit4-<índice>` incluyen la selección esperada, el resultado del cotejo,
 la salida de gdUnit4 y sus reportes. No se aceptan XML de una ejecución anterior.
+El resumen de tiempos avisa si una suite se desvía de `SEGUNDOS_ESTIMADOS`. Para recalibrar,
+actualizar esas estimaciones en `lib/particiones_de_tests.py`.
 
 ## Lo que esta verificación NO cubre
 

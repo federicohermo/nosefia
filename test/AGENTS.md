@@ -85,6 +85,15 @@ siguientes:
 var reloj := auto_free(Reloj.new())   # se libera al terminar el test
 ```
 
+## Presupuesto de tiempo en la suite
+
+Cada test que instancia `almacen.tscn` paga la carga del local.
+Si un comportamiento vive en dominio o en un puesto, no instanciar el local entero.
+No repetir instancias completas en bucles `for` si alcanza con una instancia o dominio puro.
+
+Las pruebas de rendimiento afirman invariantes deterministas, no milisegundos de reloj.
+Verificar reutilización de cachés con `is_same`, conteos de señales y construcción diferida en `test/performance/`.
+
 ## Cómo sale rojo gdUnit4, y qué se lee en la salida cruda
 
 **Desde gdUnit4 6.2.1, lo que no llega a afirmar sale rojo.** Medido el 2026-09-30, con una suite
