@@ -422,8 +422,8 @@ DEBE pedir respectivamente llenar, meter, enjuagar o vaciar, conservando los res
 de BR-CLN-015 a BR-CLN-023. El secundario NO DEBE llenar, meter, enjuagar ni vaciar. CUANDO el
 secundario encuentra jabón/balde, mopa/balde o mopa/mancha, el sistema DEBE pedir respectivamente
 teñir, mojar o limpiar, con los mismos resultados y rechazos. El primario NO DEBE teñir, mojar en la
-mano ni limpiar (al meter la mopa en el balde con agua, la moja al entrar según BR-CLN-018): con un jabón sobre el balde conserva dejar, y sobre la mancha NO DEBE soltar la
-mopa. Un rechazo DEBE conservar el útil en la mano, sin soltarlo ni cambiar el agua, carga o manchas
+mano ni limpiar (al meter la mopa en el balde con agua, la moja al entrar según BR-CLN-018): con un
+jabón sobre el balde conserva dejar, y sobre la mancha NO DEBE soltar la mopa. Un rechazo DEBE conservar el útil en la mano, sin soltarlo ni cambiar el agua, carga o manchas
 por un efecto adicional.
 El agua temporal sobre piso despejado DEBE conservar el secundario y BR-CLN-024.
 
