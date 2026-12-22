@@ -3,7 +3,7 @@ schema_version: 1
 capability_id: CAP-SHF
 status: ratified
 owner: por definir
-provenance: GDD «Ciclo de jornadas»; fichas «Pantalla entre jornadas» y «Particulares de cada jornada»; decisiones de #364, #369, #436, #526, #527, #573, #691 y #693; migración de los specs 001, 007, 011, 016, 027, 031; quejas de la jornada 7 de #759, ficha «Particulares de cada jornada»; la ficha «Caminos narrativos y finales» y la fila «7B» de la lista de pistas e hipótesis, de #790; la sección «Epílogos» de la ficha «Caminos narrativos y finales», leída el 2026-11-05, de #836; cajas del proveedor de #788, filas «Caja de cartón del proveedor» y «Caja de madera» de «Objetos interactuables» leídas el 2026-11-04; hora del celular de #613, decisiones del 2026-10-29, 2026-10-30 y 2026-11-02; pantalla de final con tip y botones de #827, ficha «Pantalla de fin de juego» leída el 2026-11-05; textos de cierre de los finales 4 y 5 de #872, misma ficha leída el 2026-11-06; lectura en vertical de #991, Backlog GJ-107 y decisiones del 2026-12-11
+provenance: GDD «Ciclo de jornadas»; fichas «Pantalla entre jornadas» y «Particulares de cada jornada»; decisiones de #364, #369, #436, #526, #527, #573, #691 y #693; migración de los specs 001, 007, 011, 016, 027, 031; quejas de la jornada 7 de #759, ficha «Particulares de cada jornada»; la ficha «Caminos narrativos y finales» y la fila «7B» de la lista de pistas e hipótesis, de #790; la sección «Epílogos» de la ficha «Caminos narrativos y finales», leída el 2026-11-05, de #836; cajas del proveedor de #788, filas «Caja de cartón del proveedor» y «Caja de madera» de «Objetos interactuables» leídas el 2026-11-04; hora del celular de #613, decisiones del 2026-10-29, 2026-10-30 y 2026-11-02; pantalla de final con tip y botones de #827, ficha «Pantalla de fin de juego» leída el 2026-11-05; textos de cierre de los finales 4 y 5 de #872, misma ficha leída el 2026-11-06; lectura en vertical de #991, Backlog GJ-107 y decisiones del 2026-12-11; tiempo detenido con el celular o el diálogo de la ventanilla de #1062, ficha «Ciclo de jornadas, tiempo y sistema de puntos» y Backlog GJ-122, leídas el 2026-12-22
 ---
 
 # Capacidad: el ciclo de la jornada
@@ -50,6 +50,13 @@ cuadros y sólo permite actualizar la jornada al volver. La entrada de la noche,
 la placa hasta que termina de subir la persiana, NO DEBE descontar turno, tampoco al cambiar de
 pestaña. Soltar esa retención DEBE continuar desde el presupuesto conservado, sin cobrar el
 intervalo retenido. Las instrucciones previas a una noche tampoco son tiempo de juego.
+
+MIENTRAS el celular está abierto, también junto al registro, o está abierto el diálogo de un
+comprador en la ventanilla (BR-CTR-049), el turno NO DEBE descontar, tampoco al cambiar de pestaña.
+CUANDO se cierran los dos, DEBE continuar desde el mismo valor, sin cobrar lo detenido. Cerrar uno
+con el otro abierto, o soltar otra retención, NO DEBE reanudarlo. Con el tiempo así detenido la
+noche sigue en curso: se puede enviar el pedido al proveedor y rige BR-SHF-075. La computadora
+sola NO DEBE detenerlo.
 
 ### BR-SHF-004 — El turno no baja de cero
 
@@ -556,6 +563,33 @@ DADO un turno abierto retenido en su entrada CUANDO pasan cuadros durante 10 seg
 incluido un intervalo sin foco, ENTONCES el tiempo restante no cambia. CUANDO termina la entrada
 y pasa un segundo de juego ENTONCES se descuenta sólo ese segundo escalado al ritmo del turno,
 sin cobrar los 10 retenidos ni descontarlos en el cuadro siguiente.
+
+### AC-SHF-166 — El celular abierto detiene el turno *(verifica BR-SHF-003)*
+
+DADO un turno abierto CUANDO se abre el celular y pasan 10 segundos reales, con o sin cambiar de
+pestaña, ENTONCES el tiempo restante y la hora no cambian. CUANDO se cierra y pasa 1 segundo real
+ENTONCES se descuenta sólo ese segundo escalado al ritmo del turno. DADO el celular abierto junto
+al registro ENTONCES tampoco descuenta, y vuelve a descontar al cerrarlo. DADO la computadora sola
+ENTONCES el turno descuenta.
+
+### AC-SHF-167 — El diálogo de la ventanilla detiene el turno *(verifica BR-SHF-003)*
+
+DADO un turno abierto CUANDO se abre la conversación inicial o la despedida de un comprador y pasan
+10 segundos reales ENTONCES el tiempo restante no cambia. CUANDO el diálogo termina ENTONCES el
+turno descuenta desde ese mismo valor, sin cobrar lo detenido.
+
+### AC-SHF-168 — Una causa no reanuda lo que detiene otra *(verifica BR-SHF-003)*
+
+DADO el turno detenido por una interfaz y además retenido por una entrada CUANDO se libera una de
+las dos ENTONCES el turno sigue sin descontar, hasta liberar la otra. DADO el celular y el diálogo
+abiertos a la vez CUANDO se cierra uno ENTONCES el turno sigue sin descontar. DADO una noche que
+cerró con el celular o el diálogo abiertos CUANDO empieza la siguiente ENTONCES el turno descuenta.
+
+### AC-SHF-169 — Con una interfaz abierta la noche sigue en curso *(verifica BR-SHF-003, BR-SHF-075)*
+
+DADO una noche en curso con el celular o el diálogo abiertos ENTONCES la confirmación para cerrar
+la página sigue pedida. DADO la jornada 6 con el celular abierto CUANDO se envía el pedido al
+proveedor ENTONCES sale.
 
 ### AC-SHF-024 — Seguir anuncia la jornada siguiente una vez *(verifica BR-SHF-019, BR-SHF-003)*
 
@@ -1094,8 +1128,8 @@ de su pie, salvo que el texto no entre ni con la foto en su ancho mínimo.
   [`employment-record`](../employment-record/employment-record.md). Sí decide qué pantalla
   muestra cada final (BR-SHF-027).
 - Esta capacidad NO cobra tiempo por ninguna acción: ni por cumplir ni por investigar. Todo
-  cuesta porque el reloj no se detiene, no porque alguien descuente. La pausa y la preparación
-  previa al juego excluyen sus intervalos.
+  cuesta porque el reloj no se detiene, no porque alguien descuente. La pausa, la preparación
+  previa al juego, el celular y el diálogo de la ventanilla excluyen sus intervalos (BR-SHF-003).
 
 ## Contratos
 
