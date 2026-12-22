@@ -96,6 +96,30 @@ func test_reanudar_sin_haber_detenido_no_pierde_tiempo() -> void:  # AC-SHF-021
 	assert_float(_turno.tiempo_restante()).is_equal_approx(Ritmo.escalar(17.0), 0.001)
 
 
+func test_abrir_una_interfaz_cobra_la_ausencia_previa() -> void:  # AC-SHF-021
+	var reloj := _reloj(20.0)
+	reloj.ahora_usec += 10000000
+	reloj.detener(true)
+	reloj.ahora_usec += 5000000
+	reloj._process(0.0)
+	reloj._process(0.0)
+	assert_float(_turno.tiempo_restante()).is_equal_approx(Ritmo.escalar(10.0), 0.001)
+
+
+func test_la_ausencia_previa_que_agota_el_turno_cierra_una_sola_vez() -> void:  # AC-SHF-021
+	var reloj := _reloj(5.0)
+	var cierres: Array[int] = []
+	reloj.turno_cerrado.connect(func(cumplidas: int) -> void: cierres.append(cumplidas))
+	reloj.ahora_usec += 10000000
+	reloj.detener(true)
+	reloj._process(0.0)
+	reloj.detener(false)
+	reloj.ahora_usec += 1000000
+	reloj._process(0.0)
+	assert_bool(_turno.cerrado()).is_true()
+	assert_array(cierres).has_size(1)
+
+
 func test_una_causa_no_reanuda_lo_que_detiene_otra() -> void:  # AC-SHF-168
 	var reloj := _reloj(20.0)
 	reloj.retener()

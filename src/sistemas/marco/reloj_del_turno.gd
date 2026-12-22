@@ -26,6 +26,7 @@ var _turno: Turno = null
 var _obligatorias: Array[Tarea] = []
 var _ritmo: float = Ritmo.SEGUNDOS_DE_TURNO_POR_SEGUNDO_REAL
 var _ultimo_cuadro_usec: int = 0
+var _pendiente_usec: int = 0
 var _retenido := false
 var _detenido := false
 var _cierre_reservado := false
@@ -35,11 +36,18 @@ var _hora_al_cierre: String = ""
 ## El navegador puede suspender los cuadros de una pestaña oculta. El reloj monotónico sigue
 ## contando: al volver se recibe todo el intervalo, sin depender del delta limitado del motor.
 func _process(_delta: float) -> void:
+	_anotar_lo_transcurrido()
+	if _pendiente_usec > 0:
+		var segundos := _pendiente_usec / 1000000.0
+		_pendiente_usec = 0
+		avanzar(segundos)
+
+
+func _anotar_lo_transcurrido() -> void:
 	var ahora := _ahora_usec()
-	var transcurrido := (ahora - _ultimo_cuadro_usec) / 1000000.0
-	_ultimo_cuadro_usec = ahora
 	if not _retenido and not _detenido:
-		avanzar(transcurrido)
+		_pendiente_usec += ahora - _ultimo_cuadro_usec
+	_ultimo_cuadro_usec = ahora
 
 
 ## La pausa manual excluye su intervalo; perder el foco no manda estas notificaciones.
@@ -64,9 +72,11 @@ func soltar() -> void:
 
 ## Detiene o reanuda el tiempo sin retener el reloj: la noche sigue en curso, y ni `soltar()`
 ## ni una retención tocan esta causa.
+##
+## Lo que corrió antes se anota acá y se descuenta en el cuadro siguiente: el cierre del turno no
+## puede caer en medio de la interfaz que se está abriendo.
 func detener(detener_el_tiempo: bool) -> void:
-	if _detenido and not detener_el_tiempo:
-		_ultimo_cuadro_usec = _ahora_usec()
+	_anotar_lo_transcurrido()
 	_detenido = detener_el_tiempo
 
 
@@ -146,6 +156,7 @@ func arrancar(
 	_hora_al_cierre = ""
 	_obligatorias = obligatorias
 	_ritmo = ritmo
+	_pendiente_usec = 0
 	_ultimo_cuadro_usec = _ahora_usec()
 
 

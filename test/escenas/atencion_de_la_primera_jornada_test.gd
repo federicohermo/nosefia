@@ -82,6 +82,8 @@ func test_el_dialogo_de_la_ventanilla_detiene_el_turno_y_cerrarlo_lo_reanuda() -
 	RelojDePrueba.avanzar_hasta(reloj, Vector2i(22, 0))
 	_pulsar(almacen)
 	assert_bool(puesto.get("_abierta")).is_true()
+	# Cobra lo que corrió antes de abrir.
+	_pasar(reloj, 0.0)
 	var antes := reloj.tiempo_restante()
 	_pasar(reloj, 10.0)
 	assert_float(reloj.tiempo_restante()).is_equal(antes)

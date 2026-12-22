@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
 
 const AvanceDeDevolucion := preload("res://test/avance_de_devolucion.gd")
+const RelojDePrueba := preload("res://test/reloj_de_prueba.gd")
 
 const ALMACEN := preload("res://src/escenas/almacen.tscn")
 const Jugador := preload("res://src/escenas/jugador.gd")
@@ -285,7 +286,6 @@ func test_el_celular_abierto_detiene_el_turno_y_la_noche_sigue_en_curso() -> voi
 	_abrir()
 	var reloj: RelojDelTurno = _almacen.get("_reloj")
 	reloj.set_process(false)
-	var antes := reloj.tiempo_restante()
 	var quien := _celular().bandeja().conversaciones()[0].interlocutor
 	var foto := _llegada()
 	foto.foto = GradientTexture2D.new()
@@ -297,8 +297,10 @@ func test_el_celular_abierto_detiene_el_turno_y_la_noche_sigue_en_curso() -> voi
 	_celular().pedir_cerrar_foto()
 	_celular().pedir_volver()
 	_celular().pedir_alternar(false)
-	assert_float(reloj.tiempo_restante()).is_equal(antes)
 	_celular().pedir_alternar(false)
+	# Cobra lo que corrió antes de abrir.
+	_pasar(reloj, 0.0)
+	var antes := reloj.tiempo_restante()
 	_pasar(reloj, 30.0)
 	assert_float(reloj.tiempo_restante()).is_equal(antes)
 	assert_bool(reloj.en_curso()).is_true()
@@ -312,6 +314,33 @@ func test_el_celular_abierto_detiene_el_turno_y_la_noche_sigue_en_curso() -> voi
 	_assert_descuenta_un_segundo(reloj)
 
 
+# AC-SHF-168
+func test_con_el_celular_y_el_dialogo_el_turno_sigue_al_cerrar_el_ultimo() -> void:
+	_abrir(1)
+	var reloj: RelojDelTurno = _almacen.get("_reloj")
+	reloj.set_process(false)
+	# Sin un comprador en la ventanilla el diálogo no queda abierto.
+	RelojDePrueba.avanzar_hasta(reloj, Vector2i(22, 0))
+	var ventanilla: Node = _almacen.get_node("Estructura/Ventanilla")
+	var alternar_el_celular := _celular().pedir_alternar.bind(false)
+	var cerrar_el_dialogo := Callable(ventanilla, "cerrar")
+	for cierres: Array in [
+		[alternar_el_celular, cerrar_el_dialogo], [cerrar_el_dialogo, alternar_el_celular]
+	]:
+		alternar_el_celular.call()
+		ventanilla.call("abrir")
+		assert_bool(_celular().celular().abierto()).is_true()
+		assert_bool(ventanilla.get("_abierta")).is_true()
+		# Cobra lo que corrió antes de abrir.
+		_pasar(reloj, 0.0)
+		var antes := reloj.tiempo_restante()
+		(cierres[0] as Callable).call()
+		_pasar(reloj, 10.0)
+		assert_float(reloj.tiempo_restante()).is_equal(antes)
+		(cierres[1] as Callable).call()
+		_assert_descuenta_un_segundo(reloj)
+
+
 # AC-SHF-166
 func test_junto_al_registro_tambien_detiene_y_la_computadora_sola_no() -> void:
 	_abrir(7)
@@ -321,6 +350,7 @@ func test_junto_al_registro_tambien_detiene_y_la_computadora_sola_no() -> void:
 	_assert_descuenta_un_segundo(reloj)
 	await _q()
 	assert_bool(_celular().celular().abierto()).is_true()
+	_pasar(reloj, 0.0)
 	var antes := reloj.tiempo_restante()
 	_pasar(reloj, 10.0)
 	assert_float(reloj.tiempo_restante()).is_equal(antes)

@@ -380,6 +380,8 @@ func test_el_primer_clic_y_las_iniciales_productivas_no_entregan() -> void:
 		assert_bool(get_tree().paused).is_false()
 		var reloj: RelojDelTurno = almacen.get("_reloj")
 		var turno: Turno = reloj.get("_turno")
+		# Cobra lo que corrió antes de abrir.
+		reloj.call("_process", 0.0)
 		var antes := turno.tiempo_restante()
 		await get_tree().create_timer(0.05).timeout
 		reloj.call("_process", 0.0)

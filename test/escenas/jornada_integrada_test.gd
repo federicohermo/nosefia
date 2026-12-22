@@ -430,6 +430,8 @@ func _comprobar_reloj(almacen: Node3D) -> void:
 
 func _comprobar_reloj_detenido(almacen: Node3D) -> void:
 	var reloj: RelojDelTurno = almacen.get("_reloj")
+	# El primer cuadro cobra lo que corrió antes de abrir.
+	await get_tree().process_frame
 	var antes := reloj.tiempo_restante()
 	for cuadro in 3:
 		await get_tree().process_frame
