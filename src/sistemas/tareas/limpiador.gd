@@ -83,6 +83,8 @@ func usar(
 		ReglasDeLaLimpieza.Resultado.MOPA_MOJADA:
 			mopa_mojada.emit(_piso.mopa().agua())
 		PisoDelLocal.MOPA_GUARDADA:
+			if _piso.balde().tiene_agua():
+				mopa_mojada.emit(_piso.mopa().agua())
 			mopa_guardada.emit()
 		_:
 			uso_rechazado.emit(resultado)

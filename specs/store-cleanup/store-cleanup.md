@@ -193,7 +193,8 @@ CUANDO se usa la mopa sobre el balde con el primario, el sistema DEBE meterla de
 —vacío o con agua— y vaciar la mano. SI el balde tiene agua, ENTONCES la mopa DEBE quedar mojada
 de lo mismo —agua sola, o agua con su jabón—, aunque antes estuviera mojada de otra cosa, y con la
 carga completa. SI está vacío, ENTONCES DEBE conservar la humedad que tenía. CUANDO se usa con el
-secundario, SI el balde tiene agua, ENTONCES el sistema DEBE mojarla igual sin meterla adentro. SI
+secundario, SI el balde tiene agua, ENTONCES el sistema DEBE mojarla en la mano, sin meterla
+adentro: sólo el secundario moja en la mano, y el primario moja al entrar si hay agua. SI
 el balde está vacío, ENTONCES DEBE rechazarlo por **balde vacío** y dejar la mopa en la mano. La
 punta DEBE verse del color del agua, adentro del balde y afuera. Mojar la mopa no gasta el agua
 del balde ni la cambia. Con la mano vacía y la mopa dentro del balde, agarrar la mopa la saca y
@@ -420,8 +421,8 @@ CUANDO el primario encuentra balde/lavatorio, mopa/balde, mopa/inodoro o balde/i
 DEBE pedir respectivamente llenar, meter, enjuagar o vaciar, conservando los resultados y rechazos
 de BR-CLN-015 a BR-CLN-023. El secundario NO DEBE llenar, meter, enjuagar ni vaciar. CUANDO el
 secundario encuentra jabón/balde, mopa/balde o mopa/mancha, el sistema DEBE pedir respectivamente
-teñir, mojar o limpiar, con los mismos resultados y rechazos. El primario NO DEBE teñir, mojar en el
-balde ni limpiar: con un jabón sobre el balde conserva dejar, y sobre la mancha NO DEBE soltar la
+teñir, mojar o limpiar, con los mismos resultados y rechazos. El primario NO DEBE teñir, mojar en la
+mano ni limpiar (al meter la mopa en el balde con agua, la moja al entrar según BR-CLN-018): con un jabón sobre el balde conserva dejar, y sobre la mancha NO DEBE soltar la
 mopa. Un rechazo DEBE conservar el útil en la mano, sin soltarlo ni cambiar el agua, carga o manchas
 por un efecto adicional.
 El agua temporal sobre piso despejado DEBE conservar el secundario y BR-CLN-024.
@@ -969,7 +970,8 @@ por turno CUANDO se hace el gesto del par —secundario para teñir, mojar y bor
 demás— ENTONCES ocurre exactamente llenar, teñir, mojar, enjuagar, borrar o vaciar
 respectivamente, con el útil sostenido, las animaciones vigentes y sin efecto adicional del
 otro gesto. El gesto contrario no ejecuta ninguno de esos seis usos: el primario sobre el balde con
-el jabón lo deja en vez de teñir, el primario sobre el balde con la mopa la mete en vez de mojarla,
+el jabón lo deja en vez de teñir, el primario sobre el balde con la mopa la mete en vez de mojarla
+en la mano (con agua queda mojada al entrar, AC-CLN-085),
 y el primario sobre la mancha con la mopa no borra ni suelta.
 
 ### AC-CLN-068 — El uso rechazado no suelta ni recarga *(verifica BR-CLN-036, BR-CLN-020, BR-CLN-024)*

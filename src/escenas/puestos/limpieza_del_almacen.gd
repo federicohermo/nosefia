@@ -99,6 +99,9 @@ func _al_guardar_la_mopa() -> void:
 
 
 func _al_mojar_la_mopa() -> void:
+	# Al entrar al balde la señal sólo suena: no hay mojada en la mano.
+	if limpiador.piso().balde().tiene_mopa():
+		return
 	# El recorrido anterior a mojarla no pertenece a la carga recién recuperada.
 	_posicion_previa = jugador.global_position
 	_muestreada = true

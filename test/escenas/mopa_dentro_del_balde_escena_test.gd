@@ -198,6 +198,68 @@ func test_con_agua_el_izquierdo_la_mete_y_la_moja_y_sale_cargada() -> void:
 	assert_float(limpiador.piso().mopa().carga_restante()).is_less(1.0)
 
 
+## Cuántas veces se pide, de acá en más, el sonido de mojar la mopa.
+func _mojadas_que_suenan(almacen: Node3D) -> Array[int]:
+	var veces: Array[int] = [0]
+	var reproductor: ReproductorDeSonidos = almacen.get_node(
+		"Servicios/AudioDelAlmacen/Reproductor"
+	)
+	reproductor.sonido_pedido.connect(
+		func(evento: EntradaSonora.Evento) -> void:
+			if evento == EntradaSonora.Evento.MOPA_MOJADA:
+				veces[0] += 1
+	)
+	return veces
+
+
+# AC-AMB-025 AC-CLN-085
+func test_meter_con_agua_suena_el_mojar_una_vez_sin_mojada_en_mano() -> void:
+	var almacen := await _abrir()
+	var par := _mopa_y_balde(almacen)
+	var mopa: Node3D = par[0]
+	var balde: Node3D = par[1]
+	var limpiador: Limpiador = almacen.get("_limpiador")
+	var veces := _mojadas_que_suenan(almacen)
+	_clic(almacen, mopa)
+	limpiador.piso().balde().llenar()
+	# La mojada en mano reacomoda el punto de carga del jugador; entrar al balde, no.
+	var jugador: Node3D = almacen.get("_jugador")
+	jugador.set("_largo_de_carga", -1.0)
+	_clic(almacen, balde)
+	assert_bool(limpiador.piso().balde().tiene_mopa()).is_true()
+	assert_int(veces[0]).is_equal(1)
+	assert_float(jugador.get("_largo_de_carga")).is_equal(-1.0)
+
+
+# AC-AMB-025
+func test_meter_en_balde_vacio_o_sin_lugar_no_suena_el_mojar() -> void:
+	var almacen := await _abrir()
+	var par := _mopa_y_balde(almacen)
+	var mopa: Node3D = par[0]
+	var balde: Node3D = par[1]
+	var agarre: Agarre = almacen.get("_agarre")
+	var limpiador: Limpiador = almacen.get("_limpiador")
+	var veces := _mojadas_que_suenan(almacen)
+	_clic(almacen, mopa)
+	_clic(almacen, balde)
+	assert_bool(limpiador.piso().balde().tiene_mopa()).is_true()
+	assert_int(veces[0]).is_equal(0)
+	_clic(almacen, mopa)
+	limpiador.piso().balde().llenar()
+	var encierro: StaticBody3D = auto_free(StaticBody3D.new())
+	var forma := CollisionShape3D.new()
+	var caja := BoxShape3D.new()
+	caja.size = Vector3.ONE * 3.0
+	forma.shape = caja
+	encierro.add_child(forma)
+	almacen.add_child(encierro)
+	encierro.global_position = balde.global_position
+	await get_tree().physics_frame
+	_clic(almacen, balde)
+	assert_object(agarre.cuerpo_sostenido()).is_same(mopa)
+	assert_int(veces[0]).is_equal(0)
+
+
 # AC-CLN-082 AC-CLN-068
 func test_bloqueos_con_mopa_adentro_por_clic_no_suenan_ni_sueltan() -> void:
 	var almacen := await _abrir()
