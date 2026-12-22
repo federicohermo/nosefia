@@ -186,10 +186,11 @@ func llenar() -> void:
 	_cambiar_nivel(1.0)
 
 
-func sacudir(fuerza: float = 0.45) -> void:
+## `centro` va en coordenadas del disco de radio uno.
+func sacudir(fuerza: float = 0.45, centro := Vector2.ZERO) -> void:
 	if not en_balde or not visible:
 		return
-	_ondas.perturbar(Vector2.ZERO, fuerza)
+	_ondas.perturbar(centro, fuerza)
 	_estaba_quieta = false
 	set_physics_process(true)
 	set_process(true)

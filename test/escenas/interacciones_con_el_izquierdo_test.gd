@@ -1,4 +1,5 @@
-## El primario conserva la mano y consume un único gesto, también ante un rechazo.
+## Cada par de limpieza usa su gesto, conserva la mano y consume un único gesto, también ante un
+## rechazo.
 extends GdUnitTestSuite
 
 var _controles_originales: Array[InputEvent] = []
@@ -73,6 +74,40 @@ func _un_uso(
 	agarre.objeto_soltado.disconnect(soltado)
 
 
+## Sobre el balde el primario también hace algo —deja el jabón, mete la mopa—: el secundario del par
+## se pide solo.
+func _un_uso_del_balde(almacen: Node3D, objeto: Node3D, balde: Node3D) -> void:
+	_agarrar(almacen, objeto)
+	var jugador: Node3D = almacen.get("_jugador")
+	var pedidos: Array[Node3D] = []
+	var pedido := func(nodo: Node3D) -> void: pedidos.append(nodo)
+	jugador.uso_pedido.connect(pedido)
+	_accion(almacen, balde, false)
+	assert_array(pedidos).contains_exactly([balde])
+	assert_object((almacen.get("_agarre") as Agarre).cuerpo_sostenido()).is_same(objeto)
+	jugador.uso_pedido.disconnect(pedido)
+
+
+# AC-CLN-067 AC-PLY-322
+func test_el_primario_sobre_el_balde_deja_el_jabon_y_mete_la_mopa() -> void:
+	var almacen := await _abrir()
+	var limpiador: Limpiador = almacen.get("_limpiador")
+	var agarre: Agarre = almacen.get("_agarre")
+	var balde: Node3D = almacen.get_node("Objetos/Balde")
+	var mopa: Node3D = almacen.get_node("Objetos/Mopa")
+	_agarrar(almacen, mopa)
+	limpiador.piso().balde().llenar()
+	_agarrar(almacen, almacen.get_node("Objetos/JabonAmarillo"))
+	_accion(almacen, balde, true)
+	assert_object(agarre.cuerpo_sostenido()).is_null()
+	assert_int(limpiador.piso().balde().agua()).is_equal(ReglasDeLaLimpieza.Agua.LIMPIA)
+	_agarrar(almacen, mopa)
+	_accion(almacen, balde, true)
+	assert_object(agarre.cuerpo_sostenido()).is_null()
+	assert_bool(limpiador.piso().balde().tiene_mopa()).is_true()
+	assert_int(limpiador.piso().mopa().agua()).is_equal(ReglasDeLaLimpieza.Agua.LIMPIA)
+
+
 func test_los_seis_pares_usan_su_gesto_y_el_otro_no() -> void:  # AC-CLN-067 AC-PLY-097
 	var almacen := await _abrir()
 	var balde: Node3D = almacen.get_node("Objetos/Balde")
@@ -95,8 +130,8 @@ func test_los_seis_pares_usan_su_gesto_y_el_otro_no() -> void:  # AC-CLN-067 AC-
 	_agarrar(almacen, mopa)
 	_un_uso(almacen, balde, lavatorio)
 	assert_int(limpiador.piso().balde().agua()).is_equal(ReglasDeLaLimpieza.Agua.LIMPIA)
-	_un_uso(almacen, almacen.get_node("Objetos/JabonAmarillo"), balde)
-	_un_uso(almacen, mopa, balde)
+	_un_uso_del_balde(almacen, almacen.get_node("Objetos/JabonAmarillo"), balde)
+	_un_uso_del_balde(almacen, mopa, balde)
 	assert_int(limpiador.piso().mopa().agua()).is_equal(ReglasDeLaLimpieza.Agua.AMARILLO)
 	var mancha := _mancha(almacen)
 	assert_object(mancha).is_not_null()
@@ -126,15 +161,16 @@ func test_rechazar_conserva_util_agua_y_carga() -> void:  # AC-CLN-068 AC-PLY-09
 	)
 	_agarrar(almacen, mopa)
 	_un_uso(almacen, balde, inodoro)
-	_un_uso(almacen, amarillo, balde)
+	_un_uso_del_balde(almacen, amarillo, balde)
+	_un_uso_del_balde(almacen, mopa, balde)
 	_un_uso(almacen, mopa, _mancha(almacen), false)
 	_un_uso(almacen, balde, lavatorio)
-	_un_uso(almacen, mopa, balde)
+	_un_uso_del_balde(almacen, mopa, balde)
 	_un_uso(almacen, mopa, _mancha(almacen), false)
 	_un_uso(almacen, balde, lavatorio)
-	_un_uso(almacen, azul, balde)
-	_un_uso(almacen, amarillo, balde)
-	_un_uso(almacen, mopa, balde)
+	_un_uso_del_balde(almacen, azul, balde)
+	_un_uso_del_balde(almacen, amarillo, balde)
+	_un_uso_del_balde(almacen, mopa, balde)
 	var carga := limpiador.piso().mopa().carga_restante()
 	_un_uso(almacen, mopa, _mancha(almacen), false)
 	assert_float(limpiador.piso().mopa().carga_restante()).is_equal(carga)
@@ -142,6 +178,7 @@ func test_rechazar_conserva_util_agua_y_carga() -> void:  # AC-CLN-068 AC-PLY-09
 	assert_bool(limpiador.piso().mancha_de(PisoDelLocal.Lugar.ENTRADA).esta_limpia()).is_false()
 	assert_array(rechazos).contains_exactly(
 		[
+			ReglasDeLaLimpieza.Resultado.BALDE_VACIO,
 			ReglasDeLaLimpieza.Resultado.BALDE_VACIO,
 			ReglasDeLaLimpieza.Resultado.BALDE_VACIO,
 			ReglasDeLaLimpieza.Resultado.MOPA_SECA,

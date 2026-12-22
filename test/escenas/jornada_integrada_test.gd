@@ -336,13 +336,13 @@ func _limpiar(almacen: Node3D) -> void:
 			assert_object(agarre.manos().sostenido()).is_instanceof(UnidadDeProducto)
 		else:
 			_agarrar(agarre, jabon)
-		_usar_sobre(jugador, balde)
+		_usar_sobre(jugador, balde, false)
 		if sustituto:
 			almacen.get("_reposicion_manual").call("devolver", Producto.Id.POETICO)
 		else:
 			_soltar_lejos(agarre)
 		_agarrar(agarre, mopa)
-		_usar_sobre(jugador, balde)
+		_usar_sobre(jugador, balde, false)
 		for mancha: Node3D in limpieza.call("manchas"):
 			var tipo := _piso(almacen).mancha_de(mancha.call("lugar_de_la_mancha")).tipo()
 			if ReglasDeLaLimpieza.AGUA_QUE_BORRA[tipo] != pedida:
@@ -354,7 +354,7 @@ func _limpiar(almacen: Node3D) -> void:
 			agarre.soltar(true)
 			balde.global_position = jugador.global_position + Vector3.RIGHT * 0.8
 			_agarrar(agarre, mopa)
-			_usar_sobre(jugador, balde)
+			_usar_sobre(jugador, balde, false)
 			await _enfocar_mancha(jugador, mancha)
 			var clic := InputEventMouseButton.new()
 			clic.button_index = MOUSE_BUTTON_RIGHT
@@ -385,12 +385,12 @@ func _agarrar(agarre: Agarre, util: Node3D) -> void:
 	assert_bool(agarre.pedir_agarrar(util.call("interactuar"), util)).is_true()
 
 
-## El uso primario sobre el objetivo, con la mira apagada: el caso pone lo que se tiene adelante.
-func _usar_sobre(jugador: Node3D, objetivo: Node3D) -> void:
+## El uso sobre el objetivo, con la mira apagada: el caso pone lo que se tiene adelante.
+func _usar_sobre(jugador: Node3D, objetivo: Node3D, primario: bool = true) -> void:
 	jugador.set_physics_process(false)
 	jugador.set("_enfocado", objetivo)
 	var evento := InputEventAction.new()
-	evento.action = ReglasDeLosObjetos.ACCION_AGARRAR
+	evento.action = ReglasDeLosObjetos.ACCION_AGARRAR if primario else ReglasDelJugador.ACCION_USAR
 	evento.pressed = true
 	jugador.call("_unhandled_input", evento)
 

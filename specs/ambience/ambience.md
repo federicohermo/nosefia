@@ -332,7 +332,9 @@ DADO el balde vacío CUANDO se lo llena, se tiñe su agua, se moja la mopa en é
 ENTONCES suenan, en ese orden, el llenar del balde, el verter del jabón en el balde, el mojar de
 la mopa en el balde y el vaciar del balde: cuatro sonidos, cada uno plano y por el bus de efectos.
 DADO un uso que no cambia nada —llenar un balde que ya tiene agua, teñir uno ya teñido, y vaciar,
-teñir o mojar la mopa en uno vacío— ENTONCES no suena.
+teñir o mojar la mopa en uno vacío— ENTONCES no suena. DADO la mopa en la mano y el balde con
+agua CUANDO se la mete ENTONCES suena una vez el mojar de la mopa. DADO el balde vacío, o sin
+lugar para la mopa, CUANDO se intenta meterla ENTONCES no suena ese mojar.
 
 ### AC-AMB-026 — Devolver suena como colocar *(verifica BR-AMB-010, BR-AMB-014, BR-AMB-016)*
 
