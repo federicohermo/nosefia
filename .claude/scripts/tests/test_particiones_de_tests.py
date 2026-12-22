@@ -283,7 +283,7 @@ class CableadoDeLaSuite(unittest.TestCase):
             patch.object(verificar, "validar_motor", return_value={}),
             patch.object(verificar, "_correr", side_effect=correr),
         ):
-            return verificar.nodo_tests(particion)
+            return verificar.nodo_tests(particion, workers=1)
 
     def test_pasa_archivos_individuales_y_conserva_evidencia(self):
         resultado = self._correr_suite(ParticionTests(0, 1))
@@ -559,6 +559,58 @@ class WorkersLocalesEnParalelo(unittest.TestCase):
                 self.assertNotEqual(entornos_vistos[0][clave], entornos_vistos[1][clave])
             self.assertIn("2 workers", resultado.aviso)
             self.assertIn("4/4 suites", resultado.aviso)
+
+    def test_repartir_grupos_en_workers_combina_normal_y_fisica60_sin_barrera(self):
+        from lib.particiones_de_tests import GrupoTests, repartir_grupos_en_workers
+
+        grupos = (
+            GrupoTests(("a.gd", "b.gd", "c.gd", "d.gd")),
+            GrupoTests(("f1.gd",), 60),
+        )
+        costos = {"a.gd": 30.0, "b.gd": 25.0, "c.gd": 20.0, "d.gd": 15.0, "f1.gd": 24.0}
+        planes = repartir_grupos_en_workers(grupos, 2, costos)
+        self.assertEqual(len(planes), 2)
+        vistas = [ruta for plan in planes for grupo in plan for ruta in grupo.suites]
+        self.assertEqual(sorted(vistas), sorted(costos))
+        self.assertTrue(any(g.fps_fijos == 60 for plan in planes for g in plan))
+        self.assertEqual(
+            sum(1 for plan in planes for g in plan if g.fps_fijos == 60), 1
+        )
+        with self.assertRaises(ValueError):
+            repartir_grupos_en_workers(grupos, 0, costos)
+
+    def test_nodo_tests_con_workers_ejecuta_normal_y_fisica60_en_mismo_pool(self):
+        suites = [*SUITES, *FISICAS]
+        with tempfile.TemporaryDirectory() as tmp:
+            raiz = Path(tmp)
+            llamadas: list[tuple[list[str], dict[str, str]]] = []
+
+            def correr(nodo, comando, **opciones):
+                if "-rd" in comando:
+                    llamadas.append((comando, opciones["entorno"]))
+                    reportes = raiz / comando[comando.index("-rd") + 1]
+                    elegidas = [comando[i + 1] for i, v in enumerate(comando) if v == "-a"]
+                    (reportes / "report_1").mkdir()
+                    (reportes / "report_1" / "results.xml").write_text(
+                        reporte(elegidas), encoding="utf-8"
+                    )
+                return verificar.Resultado(nodo, 0, "ok", 0.5)
+
+            with (
+                patch("lib.particiones_de_tests.SUITES_FISICA_60", frozenset(FISICAS)),
+                patch.object(verificar, "RAIZ", raiz),
+                patch.object(verificar, "scripts_gd", return_value=dict.fromkeys(suites, "")),
+                patch.object(verificar, "resolver", return_value=("godot", None)),
+                patch.object(verificar, "validar_motor", return_value={}),
+                patch.object(verificar, "_correr", side_effect=correr),
+            ):
+                resultado = verificar.nodo_tests(None, workers=2)
+
+            self.assertEqual(resultado.codigo, 0)
+            self.assertIn("2 workers", resultado.aviso)
+            self.assertIn("4/4 suites", resultado.aviso)
+            self.assertTrue(any("--fixed-fps" in cmd for cmd, _ in llamadas))
+            self.assertTrue(any("--fixed-fps" not in cmd for cmd, _ in llamadas))
 
 
 if __name__ == "__main__":

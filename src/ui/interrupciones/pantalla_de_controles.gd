@@ -164,6 +164,7 @@ var _primer_boton_del_teclado: Button
 var _primer_boton_del_joystick: Button
 var _esperando_accion: StringName = &""
 var _esperando_ranura: int = -1
+var _construido: bool = false
 var _celda_sin_elegir := StyleBoxEmpty.new()
 var _celda_elegida := StyleBoxFlat.new()
 var _pestana_suelta := _estilo_de_pestana(Color.TRANSPARENT)
@@ -181,6 +182,23 @@ func _ready() -> void:
 	_titulo.text = TEXTO_DEL_TITULO
 	_volver.text = TEXTO_DE_VOLVER
 	_volver.pressed.connect(cerrar)
+	pagina_tactil = PaginaTactil.new()
+	_filas.add_child(pagina_tactil)
+	_soporte_tactil = DetectorDeModoDeEntrada.soporta_toques()
+	_joystick_conectado = not Input.get_connected_joypads().is_empty()
+	aplicar_la_prueba(PartidaDePrueba.desde_busqueda(ArranqueDePrueba.busqueda_de_la_pagina()))
+	Input.joy_connection_changed.connect(_al_cambiar_un_joystick)
+	LienzoDeManada.admitir_diseno_tactil(_marco)
+	get_viewport().size_changed.connect(_ajustar_al_viewport)
+	_ajustar_al_viewport()
+
+
+## Arma las grillas de teclas y joystick la primera vez que la pantalla se abre o se consulta,
+## para no pagar el costo de crear sus renglones y glifos al entrar al local con la pausa cerrada.
+func _asegurar_construccion() -> void:
+	if _construido:
+		return
+	_construido = true
 	_crear_los_estilos_de_la_celda()
 	_crear_las_teclas_de_referencia()
 	_filas.add_theme_constant_override("separation", SEPARACION_DE_LA_CABECERA)
@@ -192,18 +210,13 @@ func _ready() -> void:
 	_filas.add_child(_pagina_del_joystick)
 	_filas.add_child(_aviso_sin_el_joystick())
 	_filas.add_child(_aviso_sin_el_tactil())
-	pagina_tactil = PaginaTactil.new()
-	_filas.add_child(pagina_tactil)
+	_filas.move_child(pagina_tactil, _filas.get_child_count() - 1)
 	_crear_la_flecha()
 	_crear_el_mensaje()
-	_soporte_tactil = DetectorDeModoDeEntrada.soporta_toques()
-	poner_joystick_conectado(not Input.get_connected_joypads().is_empty())
-	aplicar_la_prueba(PartidaDePrueba.desde_busqueda(ArranqueDePrueba.busqueda_de_la_pagina()))
-	Input.joy_connection_changed.connect(_al_cambiar_un_joystick)
+	_aviso_del_joystick.text = TEXTO_DEL_JOYSTICK_CONECTADO if _joystick_conectado else ""
+	_rotular_las_pildoras()
 	_pintar()
-	elegir_pestana(DibujoDeDispositivo.Dispositivo.TECLADO)
-	LienzoDeManada.admitir_diseno_tactil(_marco)
-	get_viewport().size_changed.connect(_ajustar_al_viewport)
+	elegir_pestana(_elegida)
 	_ajustar_al_viewport()
 
 
@@ -228,12 +241,14 @@ static func nombre_de_la_entrada(
 ## Los valores que muestra al abrirse. Quien la abre los leyó del disco.
 func preparar(asignacion: AsignacionDeControles) -> void:
 	_asignacion = asignacion.copia()
-	_pintar()
+	if _construido:
+		_pintar()
 
 
 ## Se abre en la pestaña del último dispositivo que el jugador usó: quien la abre dice si fue el
 ## joystick. Si no, en modo táctil es TÁCTIL.
 func abrir(con_el_joystick: bool = false) -> void:
+	_asegurar_construccion()
 	_cancelar_la_espera()
 	var cual := DibujoDeDispositivo.Dispositivo.TECLADO
 	if con_el_joystick and _joystick_conectado:
@@ -269,6 +284,7 @@ func capturando() -> bool:
 
 ## Pide la próxima entrada para esa ranura. Es lo que hace apretar la celda.
 func elegir(accion: StringName, ranura: int) -> void:
+	_asegurar_construccion()
 	_esperando_accion = accion
 	_esperando_ranura = ranura
 	_limpiar_el_aviso()
@@ -278,6 +294,7 @@ func elegir(accion: StringName, ranura: int) -> void:
 ## Muestra una pestaña y esconde las otras. Sin joystick, JOYSTICK muestra su aviso y ninguna
 ## acción. TÁCTIL no espera una entrada. No toca el foco: eso es de quien la cambia.
 func elegir_pestana(cual: DibujoDeDispositivo.Dispositivo) -> void:
+	_asegurar_construccion()
 	_elegida = cual
 	var del_joystick := cual == DibujoDeDispositivo.Dispositivo.MANDO
 	var tactil := cual == DibujoDeDispositivo.Dispositivo.TACTIL
@@ -310,10 +327,12 @@ func pestana() -> DibujoDeDispositivo.Dispositivo:
 ## Habilita o apaga la pestaña TÁCTIL según si el dispositivo soporta toques.
 func poner_soporte_tactil(soporta: bool) -> void:
 	_soporte_tactil = soporta
-	elegir_pestana(_elegida)
+	if _construido:
+		elegir_pestana(_elegida)
 
 
 func aviso_sin_tactil_visible() -> bool:
+	_asegurar_construccion()
 	return _aviso_sin_tactil.visible
 
 
@@ -325,10 +344,14 @@ func _tactil_habilitado() -> bool:
 ## salvo JOYSTICK cuando se va el joystick: pasa a TECLADO Y MOUSE.
 func poner_joystick_conectado(conectado: bool) -> void:
 	_joystick_conectado = conectado
+	var sin_mando := _elegida == DibujoDeDispositivo.Dispositivo.MANDO and not conectado
+	if not _construido:
+		if sin_mando:
+			_elegida = DibujoDeDispositivo.Dispositivo.TECLADO
+		return
 	_aviso_del_joystick.text = TEXTO_DEL_JOYSTICK_CONECTADO if conectado else ""
 	_ajustar_las_columnas(_pagina_del_joystick)
 	_mostrar_las_pildoras()
-	var sin_mando := _elegida == DibujoDeDispositivo.Dispositivo.MANDO and not conectado
 	if sin_mando and visible:
 		_cambiar_de_pestana(DibujoDeDispositivo.Dispositivo.TECLADO)
 		return
@@ -339,6 +362,8 @@ func poner_joystick_conectado(conectado: bool) -> void:
 ## para ver la pantalla con una familia sin tener un joystick de esa marca.
 func poner_familia(familia: FamiliaDeJoystick.Familia) -> void:
 	_familia = familia
+	if not _construido:
+		return
 	_rotular_las_pildoras()
 	_pintar()
 
@@ -354,6 +379,7 @@ func aplicar_la_prueba(prueba: PartidaDePrueba) -> void:
 
 
 func aviso_del_joystick() -> String:
+	_asegurar_construccion()
 	return _aviso_del_joystick.text
 
 
@@ -364,6 +390,7 @@ func aviso() -> String:
 
 ## Los renglones de una pestaña, con los dos bloques juntos. Los de lo fijo llevan `fijo` como meta.
 func filas(del_joystick: bool = false) -> Array[HFlowContainer]:
+	_asegurar_construccion()
 	var pagina := _pagina_del_joystick if del_joystick else _pagina_del_teclado
 	var todas: Array[HFlowContainer] = []
 	for nodo: Node in pagina.get_children():
@@ -378,11 +405,13 @@ func marco() -> Control:
 
 
 func boton_de(accion: StringName, ranura: int) -> Button:
+	_asegurar_construccion()
 	return _botones[_clave(accion, ranura)]
 
 
 ## Lo que dice la celda de una ranura: su entrada o la espera. Vacía no dice nada.
 func texto_de(accion: StringName, ranura: int) -> String:
+	_asegurar_construccion()
 	var glifo: GlifoDeEntrada = _glifos.get(_clave(accion, ranura))
 	if glifo == null:
 		return _texto_de_la_espera()
@@ -391,6 +420,7 @@ func texto_de(accion: StringName, ranura: int) -> String:
 
 ## El glifo de la celda de una ranura, o nulo si espera una entrada.
 func glifo_de(accion: StringName, ranura: int) -> GlifoDeEntrada:
+	_asegurar_construccion()
 	return _glifos.get(_clave(accion, ranura))
 
 
@@ -937,6 +967,12 @@ func _quitar_el_glifo(clave: String, boton: Button) -> void:
 
 func _ajustar_al_viewport() -> void:
 	var disponible := get_viewport().get_visible_rect().size
+	if not _construido:
+		pagina_tactil.poner_en_columna(
+			LienzoDelTelefono.con_diseno_tactil(disponible),
+			LienzoDelTelefono.es_vertical(disponible)
+		)
+		return
 	LienzoDeManada.ajustar(_marco, disponible)
 	MarcoDeMenu.dar_aire(_marco, disponible)
 	_vertical = LienzoDelTelefono.con_diseno_tactil(disponible)

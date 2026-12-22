@@ -5,6 +5,9 @@ enum Consistencia {
 	VALIDO, ID_REPETIDA, EXIGENCIA_AJENA, CICLO, DESENLACE_INALCANZABLE, IDENTIDAD_INVALIDA
 }
 
+static var _de_la_partida: CasoDeInvestigacion
+static var _cargado := false
+
 @export var pistas: Array[Pista] = []
 @export var desenlaces: Array[Desenlace] = []
 @export var hipotesis: Array[HipotesisDeLaJornada] = []
@@ -187,4 +190,9 @@ func _hay_ciclo(
 
 
 static func de_la_partida() -> CasoDeInvestigacion:
-	return load("res://assets/investigacion/jornada_2/caso.tres") as CasoDeInvestigacion
+	if not _cargado:
+		_de_la_partida = (
+			load("res://assets/investigacion/jornada_2/caso.tres") as CasoDeInvestigacion
+		)
+		_cargado = true
+	return _de_la_partida

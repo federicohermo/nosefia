@@ -63,7 +63,7 @@ from lib.particiones_de_tests import (  # noqa: E402
     agrupar_suites,
     comprobar_cobertura,
     comprobar_reporte,
-    repartir_en_lotes,
+    repartir_grupos_en_workers,
     seleccionar_suites,
 )
 from lib.repo import RAIZ, REPORTES, TESTS  # noqa: E402
@@ -276,11 +276,10 @@ def nodo_tests(
     )
     resultado = Resultado("tests", 0, "", 0.0)
     ejecutadas: list[str] = []
+    n_workers = _workers_para_grupo(len(suites), particion, workers)
     max_workers_usados = 1
-    for grupo in grupos:
-        n_workers = _workers_para_grupo(len(grupo.suites), particion, workers)
-        max_workers_usados = max(max_workers_usados, n_workers)
-        if n_workers == 1:
+    if n_workers == 1:
+        for grupo in grupos:
             carpeta = reportes / grupo.nombre
             carpeta.mkdir()
             entorno = entorno_de_la_suite(dict(os.environ), RAIZ, sys.platform)
@@ -289,28 +288,44 @@ def nodo_tests(
             resultado.segundos += parcial.segundos
             resultado.salida += f"\nGrupo {grupo.nombre}:\n{parcial.salida}\n"
             ejecutadas.extend(comprobadas)
-        else:
-            lotes = repartir_en_lotes(list(grupo.suites), n_workers)
-            tareas = []
-            for indice, lote in enumerate(lotes):
+    else:
+        planes = repartir_grupos_en_workers(grupos, n_workers)
+        max_workers_usados = len(planes)
+        tareas = []
+        for indice, plan in enumerate(planes):
+            entorno = entorno_de_la_suite(
+                dict(os.environ), RAIZ, sys.platform, f"worker-{indice}"
+            )
+            pasos = []
+            for grupo in plan:
                 carpeta = reportes / f"{grupo.nombre}-w{indice}"
                 carpeta.mkdir()
-                entorno = entorno_de_la_suite(
-                    dict(os.environ), RAIZ, sys.platform, f"worker-{indice}"
-                )
-                tareas.append((indice, GrupoTests(tuple(lote), grupo.fps_fijos), carpeta, entorno))
-            with ThreadPoolExecutor(max_workers=len(tareas)) as pool:
-                resultados_lotes = list(
-                    pool.map(
-                        lambda item: (item[0], *_ejecutar_grupo(godot, item[1], item[2], item[3])),
-                        tareas,
-                    )
-                )
-            resultado.segundos += max(parcial.segundos for _, parcial, _ in resultados_lotes)
-            for indice, parcial, comprobadas in resultados_lotes:
-                resultado.codigo = resultado.codigo or parcial.codigo
-                resultado.salida += f"\nGrupo {grupo.nombre} [worker {indice}]:\n{parcial.salida}\n"
-                ejecutadas.extend(comprobadas)
+                pasos.append((grupo, carpeta))
+            tareas.append((indice, pasos, entorno))
+
+        def _ejecutar_worker(
+            item: tuple[int, list[tuple[GrupoTests, Path]], dict[str, str]],
+        ) -> tuple[int, int, float, str, list[str]]:
+            indice_w, pasos_w, entorno_w = item
+            codigo_w = 0
+            segundos_w = 0.0
+            salida_w = ""
+            comprobadas_w: list[str] = []
+            for grupo_w, carpeta_w in pasos_w:
+                parcial, comprobadas = _ejecutar_grupo(godot, grupo_w, carpeta_w, entorno_w)
+                codigo_w = codigo_w or parcial.codigo
+                segundos_w += parcial.segundos
+                salida_w += f"\nGrupo {grupo_w.nombre} [worker {indice_w}]:\n{parcial.salida}\n"
+                comprobadas_w.extend(comprobadas)
+            return indice_w, codigo_w, segundos_w, salida_w, comprobadas_w
+
+        with ThreadPoolExecutor(max_workers=len(tareas)) as pool:
+            resultados_workers = list(pool.map(_ejecutar_worker, tareas))
+        resultado.segundos = max(segundos_w for _, _, segundos_w, _, _ in resultados_workers)
+        for _, codigo_w, _, salida_w, comprobadas_w in resultados_workers:
+            resultado.codigo = resultado.codigo or codigo_w
+            resultado.salida += salida_w
+            ejecutadas.extend(comprobadas_w)
     (reportes / "salida-gdunit4.log").write_text(resultado.salida, encoding="utf-8")
     try:
         comprobar_cobertura(suites, ejecutadas)
