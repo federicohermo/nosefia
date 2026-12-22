@@ -24,6 +24,10 @@ jobs:
           - particion: 0
             tema: Funcionalidad y rendimiento
           - particion: 1
+            tema: Interacción y tacto
+          - particion: 2
+            tema: Escenas y puestos
+          - particion: 3
             tema: Flujos y validaciones
     steps:
       - uses: actions/checkout@v5
