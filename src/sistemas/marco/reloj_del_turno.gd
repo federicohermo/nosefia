@@ -27,6 +27,7 @@ var _obligatorias: Array[Tarea] = []
 var _ritmo: float = Ritmo.SEGUNDOS_DE_TURNO_POR_SEGUNDO_REAL
 var _ultimo_cuadro_usec: int = 0
 var _retenido := false
+var _detenido := false
 var _cierre_reservado := false
 var _hora_al_cierre: String = ""
 
@@ -37,7 +38,7 @@ func _process(_delta: float) -> void:
 	var ahora := _ahora_usec()
 	var transcurrido := (ahora - _ultimo_cuadro_usec) / 1000000.0
 	_ultimo_cuadro_usec = ahora
-	if not _retenido:
+	if not _retenido and not _detenido:
 		avanzar(transcurrido)
 
 
@@ -59,6 +60,14 @@ func soltar() -> void:
 	_retenido = false
 	# La entrada puede terminar sin haber entregado un cuadro del reloj en mucho tiempo.
 	_ultimo_cuadro_usec = _ahora_usec()
+
+
+## Detiene o reanuda el tiempo sin retener el reloj: la noche sigue en curso, y ni `soltar()`
+## ni una retención tocan esta causa.
+func detener(detener_el_tiempo: bool) -> void:
+	if _detenido and not detener_el_tiempo:
+		_ultimo_cuadro_usec = _ahora_usec()
+	_detenido = detener_el_tiempo
 
 
 ## Los segundos reales recibidos, convertidos en tiempo de turno.

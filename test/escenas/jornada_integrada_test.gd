@@ -275,12 +275,13 @@ func _atender(almacen: Node3D) -> void:
 	for _comprador in ReglasDeLaVentanilla.COMPRADORES_POR_JORNADA:
 		ventanilla.call("abrir")
 		assert_bool(panel.visible).is_true()
-		await _comprobar_reloj(almacen)
+		await _comprobar_reloj_detenido(almacen)
 		var atendida := atenciones.atencion()
 		assert_object(atendida).is_not_null()
 		atenciones.pedir_cobrar()
 		assert_bool(atendida.vendida()).is_true()
 		ventanilla.call("cerrar")
+		await _comprobar_reloj(almacen)
 	await get_tree().process_frame
 	assert_bool(reloj.corriendo()).is_true()
 	assert_bool(reloj.obligatoria(Tarea.Tipo.CAJA).completada()).is_true()
@@ -425,6 +426,14 @@ func _comprobar_reloj(almacen: Node3D) -> void:
 	assert_int(tiempos.size()).is_greater_equal(2)
 	if tiempos.size() >= 2:
 		assert_float(tiempos.back()).is_less(tiempos.front())
+
+
+func _comprobar_reloj_detenido(almacen: Node3D) -> void:
+	var reloj: RelojDelTurno = almacen.get("_reloj")
+	var antes := reloj.tiempo_restante()
+	for cuadro in 3:
+		await get_tree().process_frame
+	assert_float(reloj.tiempo_restante()).is_equal(antes)
 
 
 func _comprobar_huecos(almacen: Node3D, esperados: int) -> void:

@@ -74,6 +74,46 @@ func test_ausencia_mientras_esta_retenido_no_descuenta() -> void:  # AC-SHF-023
 	assert_float(_turno.tiempo_restante()).is_equal_approx(Ritmo.escalar(19.0), 0.001)
 
 
+func test_una_interfaz_detiene_el_turno_y_la_noche_sigue_en_curso() -> void:  # AC-SHF-169
+	var reloj := _reloj(20.0)
+	reloj.detener(true)
+	reloj.ahora_usec += 10000000
+	reloj._process(0.0)
+	assert_bool(reloj.en_curso()).is_true()
+	# Sin cuadros hasta cerrar la interfaz, como con la pestaña oculta.
+	reloj.ahora_usec += 5000000
+	reloj.detener(false)
+	reloj.ahora_usec += 1000000
+	reloj._process(0.0)
+	assert_float(_turno.tiempo_restante()).is_equal_approx(Ritmo.escalar(19.0), 0.001)
+
+
+func test_reanudar_sin_haber_detenido_no_pierde_tiempo() -> void:  # AC-SHF-021
+	var reloj := _reloj(20.0)
+	reloj.ahora_usec += 3000000
+	reloj.detener(false)
+	reloj._process(0.0)
+	assert_float(_turno.tiempo_restante()).is_equal_approx(Ritmo.escalar(17.0), 0.001)
+
+
+func test_una_causa_no_reanuda_lo_que_detiene_otra() -> void:  # AC-SHF-168
+	var reloj := _reloj(20.0)
+	reloj.retener()
+	reloj.detener(true)
+	reloj.soltar()
+	reloj.ahora_usec += 10000000
+	reloj._process(0.0)
+	reloj.retener()
+	reloj.detener(false)
+	reloj.ahora_usec += 10000000
+	reloj._process(0.0)
+	assert_float(_turno.tiempo_restante()).is_equal_approx(Ritmo.escalar(20.0), 0.001)
+	reloj.soltar()
+	reloj.ahora_usec += 1000000
+	reloj._process(0.0)
+	assert_float(_turno.tiempo_restante()).is_equal_approx(Ritmo.escalar(19.0), 0.001)
+
+
 func test_ausencia_exacta_al_cierre_cierra_una_sola_vez() -> void:  # AC-SHF-021
 	var reloj := _reloj(5.0)
 	var cierres: Array[int] = []

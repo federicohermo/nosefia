@@ -383,7 +383,7 @@ func test_el_primer_clic_y_las_iniciales_productivas_no_entregan() -> void:
 		var antes := turno.tiempo_restante()
 		await get_tree().create_timer(0.05).timeout
 		reloj.call("_process", 0.0)
-		assert_float(turno.tiempo_restante()).is_less(antes)
+		assert_float(turno.tiempo_restante()).is_equal(antes)
 		assert_str(_entrada_actual(almacen)).is_equal(inicial.entrada_actual())
 		for indice in 1 if mia else 3:
 			await _pulsar_real()

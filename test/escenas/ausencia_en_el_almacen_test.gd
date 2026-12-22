@@ -276,6 +276,21 @@ func test_ausencia_completa_la_espera_de_la_reflexion_de_cierre() -> void:
 	assert_int(reflexion.etapa()).is_equal(ReflexionDeCierre.Etapa.TERMINADA)
 
 
+func test_el_pedido_sale_con_el_celular_abierto_y_el_turno_detenido() -> void:  # AC-SHF-169
+	var ctx := await _abrir(JORNADA_DEL_PEDIDO, true)
+	var almacen: Node3D = ctx["almacen"]
+	var reloj: RelojDelTurno = ctx["reloj_turno"]
+	var celular: CelularDelEmpleado = almacen.get_node("Interfaz/CelularDelEmpleado")
+	celular.pedir_alternar(false)
+	var antes := reloj.tiempo_restante()
+	_avanzar_ambos(ctx, 30.0)
+	await get_tree().process_frame
+	_enviar_por_almacen(almacen)
+	assert_float(reloj.tiempo_restante()).is_equal(antes)
+	var pedido: PedidoAlProveedor = almacen.get("_pedido")
+	assert_int(pedido.cantidad_de_enviados()).is_equal(1)
+
+
 func test_ausencia_en_la_entrada_no_descuenta_turno() -> void:  # BR-SHF-003
 	var ctx := await _abrir(1, true)
 	var almacen: Node3D = ctx["almacen"]

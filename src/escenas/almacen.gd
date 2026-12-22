@@ -277,7 +277,7 @@ func _ready() -> void:
 	for mueble in _muebles_con_contorno:
 		_jugador.ignorar_el_detalle(mueble)
 	# La hora en vivo se lee en el reloj de pared y en la barra de estado del celular, y no en el
-	# HUD: enterarse cuesta caminar hasta el reloj o abrir el celular. El celular no depende del reloj:
+	# HUD: enterarse pide caminar hasta el reloj o abrir el celular. El celular no depende del reloj:
 	# la noche del corte sigue andando con el turno. La jornada se declara antes de arrancar
 	# porque el ciclo abre la primera adentro de `arrancar()`.
 	_reloj.tiempo_consumido.connect(_reloj_de_mesa.mostrar_tiempo)
@@ -1267,6 +1267,7 @@ func _mostrar_pensamiento(texto: String, lugar: Vector3) -> void:
 
 func _al_dialogo_cambiado(abierto: bool) -> void:
 	_ventanilla_abierta = abierto
+	_detener_el_tiempo_con_las_interfaces()
 	if abierto:
 		_hud.vaciar_subtitulo()
 		_lugar_del_pensamiento = Vector3.INF
@@ -1621,7 +1622,13 @@ func _cablear_el_celular() -> void:
 		_celular.recibir(Conversacion.Interlocutor.JEFE, mensaje)
 
 
+## Se deriva de lo que está abierto: cerrar una interfaz no reanuda el tiempo si queda la otra.
+func _detener_el_tiempo_con_las_interfaces() -> void:
+	_reloj.detener(_ventanilla_abierta or _celular.celular().abierto())
+
+
 func _al_abrir_el_celular() -> void:
+	_detener_el_tiempo_con_las_interfaces()
 	if _computadora.computadora().conjunta():
 		_pantalla_del_celular.abrir_en_la_conjunta()
 		return
@@ -1637,6 +1644,7 @@ func _al_cambiar_la_pantalla_conjunta(activa: bool) -> void:
 
 
 func _al_cerrar_el_celular() -> void:
+	_detener_el_tiempo_con_las_interfaces()
 	_pensar_gesto(_gestos.al_cerrar_el_celular(_partida))
 	if not _computadora.computadora().abierta():
 		_jugador.reanudar()

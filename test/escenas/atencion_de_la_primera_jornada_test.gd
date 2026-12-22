@@ -74,6 +74,32 @@ func _ticket(almacen: Node3D, pedido: Venta) -> ObjetoAgarrable:
 	return null
 
 
+# AC-SHF-167, AC-SHF-169
+func test_el_dialogo_de_la_ventanilla_detiene_el_turno_y_cerrarlo_lo_reanuda() -> void:
+	var almacen := await _abrir()
+	var puesto: Puesto = almacen.get_node("Estructura/Ventanilla")
+	var reloj: RelojDelTurno = almacen.get("_reloj")
+	RelojDePrueba.avanzar_hasta(reloj, Vector2i(22, 0))
+	_pulsar(almacen)
+	assert_bool(puesto.get("_abierta")).is_true()
+	var antes := reloj.tiempo_restante()
+	_pasar(reloj, 10.0)
+	assert_float(reloj.tiempo_restante()).is_equal(antes)
+	assert_bool(reloj.en_curso()).is_true()
+	_conversar(almacen)
+	assert_bool(puesto.get("_abierta")).is_false()
+	_pasar(reloj, 1.0)
+	assert_float(antes - reloj.tiempo_restante()).is_equal_approx(
+		Ritmo.escalar(1.0), Ritmo.escalar(0.1)
+	)
+
+
+## Un cuadro del reloj después de `segundos` reales sin ninguno, como al volver de otra pestaña.
+func _pasar(reloj: RelojDelTurno, segundos: float) -> void:
+	reloj.set("_ultimo_cuadro_usec", Time.get_ticks_usec() - roundi(segundos * 1000000.0))
+	reloj._process(0.0)
+
+
 # AC-CTR-039, AC-CTR-041, AC-STK-054, AC-STK-056
 func test_las_dos_compras_fisicas_registran_una_vez_y_se_van_tras_despedirse() -> void:
 	var almacen := await _abrir()

@@ -265,12 +265,27 @@ func test_cierre_baja_celular_y_otra_jornada_cierra() -> void:  # AC-INV-035, AC
 	assert_int(_celular().celular().pantalla()).is_equal(Celular.Pantalla.MENU)
 
 
-func test_celular_no_cobra_acciones_y_el_reloj_sigue_corriendo() -> void:  # AC-INV-007
+## Un cuadro del reloj después de `segundos` reales sin ninguno, como al volver de otra pestaña.
+func _pasar(reloj: RelojDelTurno, segundos: float) -> void:
+	reloj.set("_ultimo_cuadro_usec", Time.get_ticks_usec() - roundi(segundos * 1000000.0))
+	reloj._process(0.0)
+
+
+## Lo que un segundo real descuenta del turno, con margen para lo que tarda la llamada.
+func _assert_descuenta_un_segundo(reloj: RelojDelTurno) -> void:
+	var antes := reloj.tiempo_restante()
+	_pasar(reloj, 1.0)
+	assert_float(antes - reloj.tiempo_restante()).is_equal_approx(
+		Ritmo.escalar(1.0), Ritmo.escalar(0.1)
+	)
+
+
+# AC-INV-007, AC-SHF-166, AC-SHF-168, AC-SHF-169
+func test_el_celular_abierto_detiene_el_turno_y_la_noche_sigue_en_curso() -> void:
 	_abrir()
 	var reloj: RelojDelTurno = _almacen.get("_reloj")
 	reloj.set_process(false)
-	var turno: Turno = reloj.get("_turno")
-	var antes := turno.tiempo_restante()
+	var antes := reloj.tiempo_restante()
 	var quien := _celular().bandeja().conversaciones()[0].interlocutor
 	var foto := _llegada()
 	foto.foto = GradientTexture2D.new()
@@ -282,14 +297,36 @@ func test_celular_no_cobra_acciones_y_el_reloj_sigue_corriendo() -> void:  # AC-
 	_celular().pedir_cerrar_foto()
 	_celular().pedir_volver()
 	_celular().pedir_alternar(false)
-	assert_float(turno.tiempo_restante()).is_equal(antes)
-	reloj.avanzar(30.0)
-	var sin_celular := antes - turno.tiempo_restante()
+	assert_float(reloj.tiempo_restante()).is_equal(antes)
 	_celular().pedir_alternar(false)
-	antes = turno.tiempo_restante()
-	reloj.avanzar(30.0)
-	assert_float(antes - turno.tiempo_restante()).is_equal(sin_celular)
-	assert_float(sin_celular).is_equal(Ritmo.escalar(30.0))
+	_pasar(reloj, 30.0)
+	assert_float(reloj.tiempo_restante()).is_equal(antes)
+	assert_bool(reloj.en_curso()).is_true()
+	assert_bool(_celular().pedir_esc()).is_true()
+	_assert_descuenta_un_segundo(reloj)
+	# La noche que cierra con el celular abierto no deja detenida a la siguiente.
+	_celular().pedir_alternar(false)
+	reloj.terminar()
+	assert_bool(_celular().celular().abierto()).is_false()
+	reloj.arrancar(Turno.new(Reglas.DURACION_DEL_TURNO, []), [])
+	_assert_descuenta_un_segundo(reloj)
+
+
+# AC-SHF-166
+func test_junto_al_registro_tambien_detiene_y_la_computadora_sola_no() -> void:
+	_abrir(7)
+	var reloj: RelojDelTurno = _almacen.get("_reloj")
+	reloj.set_process(false)
+	_almacen.get_node("Estructura/base compu/StaticBody3D").abrir()
+	_assert_descuenta_un_segundo(reloj)
+	await _q()
+	assert_bool(_celular().celular().abierto()).is_true()
+	var antes := reloj.tiempo_restante()
+	_pasar(reloj, 10.0)
+	assert_float(reloj.tiempo_restante()).is_equal(antes)
+	await _q()
+	assert_bool(_celular().celular().abierto()).is_false()
+	_assert_descuenta_un_segundo(reloj)
 
 
 func test_botones_guiones_y_llegadas_al_final() -> void:  # AC-INV-027, AC-INV-029, AC-INV-038
