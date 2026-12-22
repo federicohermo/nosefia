@@ -27,6 +27,11 @@ const DICHO_LARGO := (
 )
 
 
+func after_test() -> void:
+	AreaSegura.olvidar()
+	super.after_test()
+
+
 func _abrir_en(tamano: Vector2i, modo: ModoDeEntrada.Modo = M.TACTIL) -> void:
 	get_window().size = tamano
 	await _abrir(modo)
@@ -203,3 +208,25 @@ func test_en_apaisado_tactil_los_avisos_usan_la_escala_del_diseno_tactil() -> vo
 	var pila_esc: PilaDeNotificaciones = _almacen.get_node("Interfaz/PilaDeNotificaciones")
 	var marco_esc: Control = pila_esc.get_node("Marco")
 	assert_float(marco_esc.scale.x).is_equal_approx(1.0, 1e-4)
+
+
+func test_la_densidad_no_achica_los_controles_en_celulares() -> void:  # AC-PLY-314
+	for densidad: float in [2.0, 3.0]:
+		AreaSegura.simular_densidad(densidad)
+		for celular: Vector2i in [CELULAR_CHICO, CELULAR, CELULAR_GRANDE, APAISADO, CELULAR_BAJO]:
+			var pantalla := Vector2(celular) * densidad
+			var esperado := minf(pantalla.x, pantalla.y) / ControlesTactiles.LADO_CORTO_DEL_DISENO
+			assert_float(ControlesTactiles.unidad_de(pantalla)).is_equal_approx(esperado, 1e-4)
+		for grande: Vector2i in [
+			TABLET_V_CHICA,
+			TABLET_A_CHICA,
+			TABLET_V,
+			TABLET_APAISADA,
+			ESCRITORIO_CHICO,
+			ESCRITORIO,
+		]:
+			var pantalla := Vector2(grande) * densidad
+			assert_float(ControlesTactiles.unidad_de(pantalla)).is_equal_approx(
+				TOPE_PROPORCION * densidad, 1e-4
+			)
+	AreaSegura.olvidar()
