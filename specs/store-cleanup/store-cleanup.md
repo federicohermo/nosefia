@@ -414,11 +414,12 @@ un teñido aceptado ni alterar agua, mopa, manchas, mano o inventario.
 
 CUANDO el primario encuentra balde/lavatorio, mopa/balde, mopa/inodoro o balde/inodoro, el sistema
 DEBE pedir respectivamente llenar, meter, enjuagar o vaciar, conservando los resultados y rechazos
-de BR-CLN-015 a BR-CLN-023. El secundario NO DEBE ejecutar esos pares. CUANDO el secundario encuentra
-jabón/balde, mopa/balde o mopa/mancha, el sistema DEBE pedir respectivamente teñir, mojar o limpiar,
-con los mismos resultados y rechazos. El primario con un jabón sobre el balde NO DEBE teñir: conserva
-dejar. El primario sobre la mancha NO DEBE limpiar ni soltar la mopa. Un rechazo DEBE conservar el
-útil en la mano, sin soltarlo ni cambiar el agua, carga o manchas por un efecto adicional.
+de BR-CLN-015 a BR-CLN-023. El secundario NO DEBE llenar, meter, enjuagar ni vaciar. CUANDO el
+secundario encuentra jabón/balde, mopa/balde o mopa/mancha, el sistema DEBE pedir respectivamente
+teñir, mojar o limpiar, con los mismos resultados y rechazos. El primario NO DEBE teñir, mojar en el
+balde ni limpiar: con un jabón sobre el balde conserva dejar, y sobre la mancha NO DEBE soltar la
+mopa. Un rechazo DEBE conservar el útil en la mano, sin soltarlo ni cambiar el agua, carga o manchas
+por un efecto adicional.
 El agua temporal sobre piso despejado DEBE conservar el secundario y BR-CLN-024.
 
 CUANDO se hace el primario con un ticket propio sobre el inodoro, el sistema DEBE pedir su

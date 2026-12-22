@@ -1119,10 +1119,11 @@ no baja.
 ### AC-PLY-014 — El uso declarado y los demás *(verifica BR-PLY-012)*
 
 DADO la mopa sobre una mancha ENTONCES el efecto es limpiar; el balde sobre el lavatorio, llenar;
-cualquiera de los tres jabones sobre el balde, teñir; la mopa sobre el balde con agua, mojar; la
-mopa sobre el balde vacío, meter; el balde sobre el inodoro, vaciar; la mopa sobre el inodoro,
-enjuagar; y el ticket sobre el inodoro, desechar. Con cualquier par no declarado —uno de ésos al
-revés, u otro objeto— o con las manos vacías, no hay efecto.
+cualquiera de los tres jabones sobre el balde, teñir; la mopa sobre el balde, meter con el primario
+y mojar con el secundario; el balde sobre el inodoro, vaciar; la mopa sobre el inodoro, enjuagar; y
+el ticket sobre el inodoro, desechar. SI el balde está vacío, ENTONCES mojar se rechaza. Con
+cualquier par no declarado —uno de ésos al revés, u otro objeto— o con las manos vacías, no hay
+efecto.
 
 ### AC-PLY-015 — Lo soltado se duerme *(verifica BR-PLY-013)*
 

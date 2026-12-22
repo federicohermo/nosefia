@@ -704,7 +704,7 @@ func test_la_misma_unidad_poetico_tenida_se_vende_una_sola_vez() -> void:
 	piso.sacar_mopa()
 	piso.balde().llenar()
 	await _mirar_balde(almacen)
-	await _pulsar_real()
+	await _pulsar_real(MOUSE_BUTTON_RIGHT)
 	assert_int(piso.balde().agua()).is_equal(ReglasDeLaLimpieza.Agua.AZUL)
 	(
 		assert_bool(
