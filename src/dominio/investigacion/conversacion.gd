@@ -41,6 +41,8 @@ const ARCHIVOS := {
 	Interlocutor.NOTAS: "conversacion_de_notas.tres",
 }
 
+static var _cache: Dictionary[Interlocutor, Conversacion] = {}
+
 @export var imagen: Texture2D = null
 
 @export var interlocutor: Interlocutor = Interlocutor.JEFE
@@ -72,8 +74,9 @@ const ARCHIVOS := {
 static func de(quien: Interlocutor) -> Conversacion:
 	if not ARCHIVOS.has(quien):
 		return null
-	var recurso := load(CARPETA + ARCHIVOS[quien])
-	return recurso as Conversacion
+	if not _cache.has(quien):
+		_cache[quien] = load(CARPETA + ARCHIVOS[quien]) as Conversacion
+	return _cache[quien]
 
 
 ## Todas las conversaciones documentadas, en el orden del catálogo.
