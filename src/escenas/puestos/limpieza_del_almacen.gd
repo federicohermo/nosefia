@@ -216,11 +216,11 @@ func _al_pedir_uso(objetivo: Node3D) -> void:
 	var destino := _destino_de(objetivo)
 	if destino != &"":
 		_recipiente_de_la_mojada = objetivo
-		limpiador.usar(jugador.id_en_la_mano(), destino)
+		limpiador.usar(jugador.id_en_la_mano(), destino, jugador.uso_es_primario())
 		_recipiente_de_la_mojada = null
 
 
-## El gesto de ese objetivo con lo que hay en la mano: distingue balde vacío de balde con agua
+## Los gestos de ese objetivo con lo que hay en la mano: distingue balde vacío de balde con agua
 ## sin revelar el color de la mezcla ni cambiar el piso.
 func _contexto_de_limpiar(
 	objetivo: Node3D, sostenido: ObjetoDelAlmacen
@@ -229,12 +229,13 @@ func _contexto_de_limpiar(
 	if destino == &"":
 		return null
 	var en_la_mano := ObjetoDelAlmacen.SIN_ID if sostenido == null else sostenido.id
+	var piso := limpiador.piso()
 	var efecto := (
-		limpiador.piso().efecto(en_la_mano, destino)
-		if limpiador.piso() != null
-		else _pares.resolver(en_la_mano, destino)
+		piso.efecto(en_la_mano, destino) if piso != null else _pares.resolver(en_la_mano, destino)
 	)
-	return ReferenciaDeControles.contexto_del_uso(efecto)
+	return ReferenciaDeControles.contexto_del_uso(
+		efecto, piso != null and piso.balde().tiene_agua()
+	)
 
 
 ## Qué es, para limpiar, lo que la mira tiene adelante: un artefacto del baño dice qué es, y un

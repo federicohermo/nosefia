@@ -26,7 +26,7 @@ func tiene_mopa() -> bool:
 
 
 func meter_mopa() -> bool:
-	if _mopa_adentro or tiene_agua():
+	if _mopa_adentro:
 		return false
 	_mopa_adentro = true
 	return true

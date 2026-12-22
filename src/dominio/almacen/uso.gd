@@ -30,9 +30,9 @@ static func para_el_almacen(jornada: int = ReglasDeLaPartida.PRIMERA_JORNADA) ->
 	return uso
 
 
-## Sobre el balde vacío la mopa se mete adentro; con agua se moja.
-static func resolver_con_balde(efecto: Efecto, balde_con_agua: bool) -> Efecto:
-	if efecto == Efecto.MOJAR and not balde_con_agua:
+## El par mopa sobre balde tiene dos gestos: el primario la mete y el secundario la moja.
+static func resolver_con_gesto(efecto: Efecto, primario: bool) -> Efecto:
+	if efecto == Efecto.MOJAR and primario:
 		return Efecto.GUARDAR
 	return efecto
 

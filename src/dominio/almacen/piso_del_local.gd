@@ -244,7 +244,7 @@ func mopa() -> Mopa:
 
 
 func efecto(en_la_mano: StringName, objetivo: StringName) -> Uso.Efecto:
-	return Uso.resolver_con_balde(_uso.resolver(en_la_mano, objetivo), _balde.tiene_agua())
+	return _uso.resolver(en_la_mano, objetivo)
 
 
 func meter_mopa() -> bool:
@@ -272,9 +272,11 @@ func esta_limpio() -> bool:
 ## nada, y lo que evita que el dominio de la limpieza tenga que conocer al de agarrar. Un par que
 ## no es un gesto de limpiar —otro objeto, la mano vacía, uno de los gestos al revés— contesta
 ## `SIN_EFECTO` y no cambia nada. Sobre una mancha se pasa con `pasar()`, que sabe cuál.
-func usar(en_la_mano: StringName, objetivo: StringName) -> ReglasDeLaLimpieza.Resultado:
+func usar(
+	en_la_mano: StringName, objetivo: StringName, primario: bool = true
+) -> ReglasDeLaLimpieza.Resultado:
 	var resultado := ReglasDeLaLimpieza.Resultado.SIN_EFECTO
-	match efecto(en_la_mano, objetivo):
+	match Uso.resolver_con_gesto(efecto(en_la_mano, objetivo), primario):
 		Uso.Efecto.LLENAR:
 			resultado = _balde.llenar()
 		Uso.Efecto.TENIR:

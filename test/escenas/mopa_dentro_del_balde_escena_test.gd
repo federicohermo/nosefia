@@ -156,7 +156,8 @@ func test_meter_mopa_en_balde_vacio_conserva_humedad_y_no_rechaza() -> void:
 	assert_array(rechazos).is_empty()
 
 
-func test_mojar_en_balde_con_agua_por_clic_no_la_mete() -> void:  # AC-CLN-081 AC-CLN-022
+# AC-CLN-022 AC-CLN-081 AC-CLN-085
+func test_con_agua_el_derecho_la_moja_y_el_izquierdo_la_mete_y_se_vuelve_a_sacar() -> void:
 	var almacen := await _abrir()
 	var par := _mopa_y_balde(almacen)
 	var mopa: Node3D = par[0]
@@ -166,11 +167,20 @@ func test_mojar_en_balde_con_agua_por_clic_no_la_mete() -> void:  # AC-CLN-081 A
 	_clic(almacen, mopa)
 	limpiador.piso().balde().llenar()
 	limpiador.piso().balde().tenir(ReglasDeLaLimpieza.Agua.ROSA)
-	_clic(almacen, balde)
+	_clic(almacen, balde, false)
 	assert_object(agarre.cuerpo_sostenido()).is_same(mopa)
 	assert_bool(limpiador.piso().balde().tiene_mopa()).is_false()
 	assert_bool(balde.call("lleva_a", mopa)).is_false()
 	assert_int(limpiador.piso().mopa().agua()).is_equal(ReglasDeLaLimpieza.Agua.ROSA)
+	_clic(almacen, balde)
+	assert_object(agarre.cuerpo_sostenido()).is_null()
+	assert_bool(limpiador.piso().balde().tiene_mopa()).is_true()
+	assert_bool(balde.call("lleva_a", mopa)).is_true()
+	assert_int(limpiador.piso().balde().agua()).is_equal(ReglasDeLaLimpieza.Agua.ROSA)
+	_clic(almacen, mopa)
+	assert_object(agarre.cuerpo_sostenido()).is_same(mopa)
+	assert_bool(limpiador.piso().balde().tiene_mopa()).is_false()
+	assert_int(limpiador.piso().balde().agua()).is_equal(ReglasDeLaLimpieza.Agua.ROSA)
 
 
 # AC-CLN-082 AC-CLN-068
@@ -205,7 +215,7 @@ func test_bloqueos_con_mopa_adentro_por_clic_no_suenan_ni_sueltan() -> void:
 	agarre.soltar(false)
 	assert_bool(agarre.pedir_agarrar(jabon.get("datos"), jabon)).is_true()
 	assert_object(agarre.cuerpo_sostenido()).is_same(jabon)
-	_clic(almacen, balde)
+	_clic(almacen, balde, false)
 	assert_object(agarre.cuerpo_sostenido()).is_same(jabon)
 	assert_bool(limpiador.piso().balde().tiene_agua()).is_false()
 	assert_bool(limpiador.piso().balde().tiene_mopa()).is_true()
@@ -245,7 +255,7 @@ func test_sacar_mopa_permite_llenar_tenir_y_vaciar() -> void:  # AC-CLN-083 AC-P
 	assert_int(limpiador.piso().balde().agua()).is_equal(ReglasDeLaLimpieza.Agua.LIMPIA)
 	agarre.soltar(false)
 	assert_bool(agarre.pedir_agarrar(jabon.get("datos"), jabon)).is_true()
-	_clic(almacen, balde)
+	_clic(almacen, balde, false)
 	assert_int(limpiador.piso().balde().agua()).is_equal(ReglasDeLaLimpieza.Agua.AMARILLO)
 	agarre.soltar(false)
 	assert_bool(agarre.pedir_agarrar(balde.get("datos"), balde)).is_true()
@@ -298,7 +308,7 @@ func test_llevar_y_dejar_balde_con_mopa_adentro_y_cierre() -> void:  # AC-CLN-08
 
 
 # AC-PLY-309 AC-PLY-310 AC-PLY-084
-func test_referencia_en_escena_muestra_meter_o_mojar_y_agarrar() -> void:
+func test_referencia_en_escena_muestra_meter_y_mojar_y_agarrar() -> void:
 	var almacen := await _abrir()
 	var par := _mopa_y_balde(almacen)
 	var mopa: Node3D = par[0]
@@ -321,7 +331,7 @@ func test_referencia_en_escena_muestra_meter_o_mojar_y_agarrar() -> void:
 	limpiador.piso().balde().llenar()
 	jugador.call("_publicar_la_referencia")
 	assert_str(label.text).contains("Mojar")
-	assert_str(label.text).not_contains("Meter")
+	assert_str(label.text).contains("Meter")
 
 
 func test_balde_con_mopa_adentro_en_la_mano_se_resguarda_sin_expulsion() -> void:  # AC-CLN-084
@@ -621,7 +631,7 @@ func test_icono_tactil_de_meter_y_mojar_muestra_la_mopa() -> void:
 		ReferenciaDeControles.Familia.BALDE
 	)
 	var icono_mojar := BotonesTactiles.icono(
-		BotonesTactiles.Boton.AGARRAR,
+		BotonesTactiles.Boton.INTERACTUAR,
 		[ReferenciaDeControles.Linea.MOJAR],
 		ReferenciaDeControles.Familia.MOPA,
 		ReferenciaDeControles.Familia.BALDE

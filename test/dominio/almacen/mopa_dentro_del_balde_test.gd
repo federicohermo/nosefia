@@ -1,4 +1,4 @@
-## La mopa arranca en el balde vacío; meterla no rechaza ni cambia su humedad, y bloquea el balde.
+## La mopa arranca en el balde vacío; meterla no cambia su humedad ni el agua, y bloquea el balde.
 extends GdUnitTestSuite
 
 
@@ -52,30 +52,43 @@ func test_meter_dos_veces_seguidas_no_cambia_estado() -> void:  # AC-CLN-081
 	assert_bool(balde.tiene_mopa()).is_true()
 
 
-func test_mojar_en_balde_con_agua_no_la_mete() -> void:  # AC-CLN-081 AC-CLN-022
+func test_mojar_en_balde_con_agua_no_la_mete() -> void:  # AC-CLN-022
 	var piso := PisoDelLocal.de_la_jornada(ReglasDeLaPartida.PRIMERA_JORNADA_COMPLETA)
+	var mopa := ReglasDeLaLimpieza.ID_DE_LA_MOPA
+	var balde := ReglasDeLaLimpieza.ID_DEL_BALDE
 	piso.sacar_mopa()
-	(
-		assert_int(piso.usar(ReglasDeLaLimpieza.ID_DEL_BALDE, ReglasDeLaLimpieza.ID_DEL_LAVATORIO))
-		. is_equal(ReglasDeLaLimpieza.Resultado.BALDE_LLENADO)
-	)
-	(
-		assert_int(piso.usar(ReglasDeLaLimpieza.ID_DE_LA_MOPA, ReglasDeLaLimpieza.ID_DEL_BALDE))
-		. is_equal(ReglasDeLaLimpieza.Resultado.MOPA_MOJADA)
-	)
+	assert_int(piso.usar(mopa, balde, false)).is_equal(ReglasDeLaLimpieza.Resultado.BALDE_VACIO)
 	assert_bool(piso.balde().tiene_mopa()).is_false()
-	assert_bool(piso.balde().meter_mopa()).is_false()
+	assert_bool(piso.mopa().esta_mojada()).is_false()
+	piso.balde().llenar()
+	assert_int(piso.usar(mopa, balde, false)).is_equal(ReglasDeLaLimpieza.Resultado.MOPA_MOJADA)
+	assert_bool(piso.balde().tiene_mopa()).is_false()
 	assert_int(piso.mopa().agua()).is_equal(ReglasDeLaLimpieza.Agua.LIMPIA)
 	# Con agua teñida tampoco la mete: la moja con el jabón.
-	assert_int(piso.usar(&"jabon_amarillo", ReglasDeLaLimpieza.ID_DEL_BALDE)).is_equal(
-		ReglasDeLaLimpieza.Resultado.BALDE_TENIDO
-	)
-	(
-		assert_int(piso.usar(ReglasDeLaLimpieza.ID_DE_LA_MOPA, ReglasDeLaLimpieza.ID_DEL_BALDE))
-		. is_equal(ReglasDeLaLimpieza.Resultado.MOPA_MOJADA)
-	)
+	piso.balde().tenir(ReglasDeLaLimpieza.Agua.AMARILLO)
+	assert_int(piso.usar(mopa, balde, false)).is_equal(ReglasDeLaLimpieza.Resultado.MOPA_MOJADA)
 	assert_bool(piso.balde().tiene_mopa()).is_false()
 	assert_int(piso.mopa().agua()).is_equal(ReglasDeLaLimpieza.Agua.AMARILLO)
+
+
+# AC-CLN-081 AC-CLN-085
+func test_con_agua_el_primario_la_mete_sin_mojarla_ni_cambiar_el_agua() -> void:
+	var piso := PisoDelLocal.de_la_jornada(ReglasDeLaPartida.PRIMERA_JORNADA_COMPLETA)
+	var mopa := ReglasDeLaLimpieza.ID_DE_LA_MOPA
+	var balde := ReglasDeLaLimpieza.ID_DEL_BALDE
+	piso.sacar_mopa()
+	piso.balde().llenar()
+	assert_int(piso.usar(mopa, balde)).is_equal(PisoDelLocal.MOPA_GUARDADA)
+	assert_bool(piso.balde().tiene_mopa()).is_true()
+	assert_bool(piso.mopa().esta_mojada()).is_false()
+	piso.sacar_mopa()
+	piso.balde().tenir(ReglasDeLaLimpieza.Agua.ROSA)
+	piso.mopa().enjuagar()
+	assert_int(piso.usar(mopa, balde)).is_equal(PisoDelLocal.MOPA_GUARDADA)
+	assert_int(piso.mopa().agua()).is_equal(ReglasDeLaLimpieza.Agua.LIMPIA)
+	assert_int(piso.balde().agua()).is_equal(ReglasDeLaLimpieza.Agua.ROSA)
+	assert_bool(piso.sacar_mopa()).is_true()
+	assert_int(piso.balde().agua()).is_equal(ReglasDeLaLimpieza.Agua.ROSA)
 
 
 func test_con_la_mopa_adentro_no_se_llena_ni_tine_ni_vacia() -> void:  # AC-CLN-082
@@ -95,6 +108,17 @@ func test_con_la_mopa_adentro_no_se_llena_ni_tine_ni_vacia() -> void:  # AC-CLN-
 		. is_equal(ReglasDeLaLimpieza.Resultado.SIN_EFECTO)
 	)
 	assert_bool(piso.balde().tiene_agua()).is_false()
+	assert_bool(piso.balde().tiene_mopa()).is_true()
+	piso.sacar_mopa()
+	piso.balde().llenar()
+	piso.meter_mopa()
+	for par: Array in [
+		[ReglasDeLaLimpieza.ID_DEL_BALDE, ReglasDeLaLimpieza.ID_DEL_LAVATORIO],
+		[&"jabon_rosa", ReglasDeLaLimpieza.ID_DEL_BALDE],
+		[ReglasDeLaLimpieza.ID_DEL_BALDE, ReglasDeLaLimpieza.ID_DEL_INODORO],
+	]:
+		assert_int(piso.usar(par[0], par[1])).is_equal(ReglasDeLaLimpieza.Resultado.SIN_EFECTO)
+	assert_int(piso.balde().agua()).is_equal(ReglasDeLaLimpieza.Agua.LIMPIA)
 	assert_bool(piso.balde().tiene_mopa()).is_true()
 
 
@@ -117,50 +141,72 @@ func test_sacar_la_mopa_devuelve_llenar_tenir_y_vaciar() -> void:  # AC-CLN-083
 
 
 # AC-PLY-014 AC-PLY-084 AC-PLY-309
-func test_uso_y_referencia_distinguen_balde_vacio_y_con_agua() -> void:
+func test_la_referencia_de_la_mopa_mete_por_primario_y_moja_por_secundario() -> void:
 	var piso := PisoDelLocal.de_la_jornada(ReglasDeLaPartida.PRIMERA_JORNADA_COMPLETA)
 	var mopa := ReglasDeLaLimpieza.ID_DE_LA_MOPA
 	var balde := ReglasDeLaLimpieza.ID_DEL_BALDE
-	assert_int(piso.efecto(mopa, balde)).is_equal(Uso.Efecto.GUARDAR)
-	var ctx_vacio := ReferenciaDeControles.contexto_del_uso(piso.efecto(mopa, balde))
-	assert_int(ctx_vacio.primario).is_equal(ReferenciaDeControles.Linea.METER)
-	assert_int(ctx_vacio.primario).is_not_equal(ReferenciaDeControles.Linea.MOJAR)
-	assert_int(ctx_vacio.primario).is_not_equal(ReferenciaDeControles.Linea.DEJAR)
-	assert_int(ctx_vacio.ruta_primaria).is_equal(ReferenciaDeControles.Ruta.PEDIR_USO)
-	piso.sacar_mopa()
-	piso.balde().llenar()
-	assert_int(piso.efecto(mopa, balde)).is_equal(Uso.Efecto.MOJAR)
-	var ctx_agua := ReferenciaDeControles.contexto_del_uso(piso.efecto(mopa, balde))
-	assert_int(ctx_agua.primario).is_equal(ReferenciaDeControles.Linea.MOJAR)
-	assert_int(ctx_agua.ruta_primaria).is_equal(ReferenciaDeControles.Ruta.PEDIR_USO)
-	assert_int(piso.efecto(mopa, ReglasDeLaLimpieza.ID_DEL_INODORO)).is_equal(Uso.Efecto.ENJUAGAR)
+	for con_agua: bool in [false, true]:
+		var contexto := ReferenciaDeControles.contexto_del_uso(piso.efecto(mopa, balde), con_agua)
+		assert_int(contexto.primario).is_equal(ReferenciaDeControles.Linea.METER)
+		assert_int(contexto.secundario).is_equal(
+			ReferenciaDeControles.Linea.MOJAR if con_agua else ReferenciaDeControles.Linea.NINGUNA
+		)
+		assert_int(contexto.ruta_primaria).is_equal(ReferenciaDeControles.Ruta.PEDIR_USO)
+		# Con el balde vacío el secundario también pide el uso: se rechaza sin meterla.
+		assert_int(contexto.ruta_secundaria).is_equal(ReferenciaDeControles.Ruta.PEDIR_USO)
+	var inodoro := ReferenciaDeControles.contexto_del_uso(
+		piso.efecto(mopa, ReglasDeLaLimpieza.ID_DEL_INODORO)
+	)
+	assert_int(inodoro.primario).is_equal(ReferenciaDeControles.Linea.MOJAR_PRIMARIO)
+	assert_int(inodoro.ruta_secundaria).is_equal(ReferenciaDeControles.Ruta.IGNORAR)
+
+
+# AC-PLY-322
+func test_vertir_es_del_secundario_y_el_primario_deja() -> void:
+	var piso := PisoDelLocal.de_la_jornada(ReglasDeLaPartida.PRIMERA_JORNADA_COMPLETA)
+	var contexto := ReferenciaDeControles.contexto_del_uso(
+		piso.efecto(&"jabon_rosa", ReglasDeLaLimpieza.ID_DEL_BALDE)
+	)
+	assert_int(contexto.ruta_primaria).is_equal(ReferenciaDeControles.Ruta.GENERICA)
+	assert_int(contexto.ruta_secundaria).is_equal(ReferenciaDeControles.Ruta.PEDIR_USO)
 	(
-		assert_int(
-			(
-				ReferenciaDeControles
-				. contexto_del_uso(piso.efecto(mopa, ReglasDeLaLimpieza.ID_DEL_INODORO))
-				. primario
+		assert_array(
+			ReferenciaDeControles.lineas(
+				true, ReferenciaDeControles.Mira.LEVANTABLE, contexto, false
 			)
 		)
-		. is_equal(ReferenciaDeControles.Linea.MOJAR)
-	)
-	(
-		assert_int(
-			(
-				ReferenciaDeControles
-				. contexto_del_uso(Uso.resolver_con_balde(Uso.Efecto.MOJAR, false))
-				. primario
-			)
+		. contains_exactly(
+			[
+				ReferenciaDeControles.Linea.EXAMINAR_LA_MANO,
+				ReferenciaDeControles.Linea.DEJAR,
+				ReferenciaDeControles.Linea.VERTIR,
+			]
 		)
-		. is_equal(ReferenciaDeControles.Linea.METER)
 	)
-	(
-		assert_int(
-			(
-				ReferenciaDeControles
-				. contexto_del_uso(Uso.resolver_con_balde(Uso.Efecto.MOJAR, true))
-				. primario
-			)
+
+
+# AC-PLY-323
+func test_en_tactil_cada_gesto_del_balde_tiene_su_boton() -> void:
+	var piso := PisoDelLocal.de_la_jornada(ReglasDeLaPartida.PRIMERA_JORNADA_COMPLETA)
+	var mopa := ReglasDeLaLimpieza.ID_DE_LA_MOPA
+	var balde := ReglasDeLaLimpieza.ID_DEL_BALDE
+	var casos: Array[Array] = [
+		[piso.efecto(mopa, balde), false, false],
+		[piso.efecto(mopa, balde), true, true],
+		[piso.efecto(&"jabon_rosa", balde), true, true],
+		[piso.efecto(mopa, ReglasDeLaLimpieza.ID_DEL_INODORO), false, false],
+	]
+	for caso: Array in casos:
+		var efecto: Uso.Efecto = caso[0]
+		var con_agua: bool = caso[1]
+		var interactuar: bool = caso[2]
+		var lineas := ReferenciaDeControles.lineas(
+			true,
+			ReferenciaDeControles.Mira.LEVANTABLE,
+			ReferenciaDeControles.contexto_del_uso(efecto, con_agua),
+			false
 		)
-		. is_equal(ReferenciaDeControles.Linea.MOJAR)
-	)
+		assert_bool(BotonesTactiles.ofrece(BotonesTactiles.Boton.AGARRAR, lineas)).is_true()
+		assert_bool(BotonesTactiles.ofrece(BotonesTactiles.Boton.INTERACTUAR, lineas)).is_equal(
+			interactuar
+		)
