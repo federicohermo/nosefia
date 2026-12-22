@@ -81,14 +81,12 @@ var reloj := auto_free(Reloj.new())   # se libera al terminar el test
 
 ## Presupuesto de tiempo en la suite
 
-`almacen.tscn` se instancia cientos de veces en toda la suite.
-Si un comportamiento vive en dominio o en un puesto, no instancies el local entero.
-Tampoco repitas instancias completas dentro de bucles `for` cuando alcanza con una instancia o dominio puro.
+Cada test que instancia `almacen.tscn` paga la carga del local.
+Si un comportamiento vive en dominio o en un puesto, no instanciar el local entero.
+No repetir instancias completas en bucles `for` si alcanza con una instancia o dominio puro.
 
 Las pruebas de rendimiento afirman invariantes deterministas, no milisegundos de reloj.
-Verificá reutilización de cachés con `is_same`, conteos de señales y construcción diferida en `test/performance/`.
-`verificar.py` reporta las suites más lentas y avisa si alguna se desvía de `SEGUNDOS_ESTIMADOS`.
-Para recalibrar esas estimaciones desde reportes locales, corré `python .claude/scripts/lib/particiones_de_tests.py`.
+Verificar reutilización de cachés con `is_same`, conteos de señales y construcción diferida en `test/performance/`.
 
 ## Cómo sale rojo gdUnit4, y qué se lee en la salida cruda
 

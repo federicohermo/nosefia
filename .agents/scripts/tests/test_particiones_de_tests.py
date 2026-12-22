@@ -17,8 +17,10 @@ from lib.particiones_de_tests import (
     SEGUNDOS_RESERVADOS_PARA_GATES,
     ParticionTests,
     agrupar_suites,
+    alertas_de_tiempos,
     comprobar_cobertura,
-    comprobar_reporte,
+    leer_reporte,
+    resumen_de_tiempos,
     seleccionar_suites,
 )
 
@@ -214,7 +216,7 @@ class EvidenciaDeEjecucion(unittest.TestCase):
                 comprobar_cobertura(SUITES, ejecutadas)
 
     def test_el_paquete_distingue_suites_con_el_mismo_nombre(self):
-        self.assertEqual(comprobar_reporte(SUITES, XML), SUITES)
+        self.assertEqual(list(leer_reporte(SUITES, XML)), SUITES)
 
     def test_rechaza_una_suite_faltante_una_ajena_y_una_repetida(self):
         primero = '<testsuite name="ejemplo_test" package="test/dominio" tests="1">'
@@ -225,12 +227,12 @@ class EvidenciaDeEjecucion(unittest.TestCase):
                 else f"<testsuites>{cuerpo}</testsuites>"
             )
             with self.subTest(xml=xml), self.assertRaisesRegex(ValueError, "faltantes="):
-                comprobar_reporte(SUITES, xml)
+                leer_reporte(SUITES, xml)
 
     def test_rechaza_xml_vacio_roto_o_sin_suites(self):
         for xml in ("", "<testsuites>", "<otra />", "<testsuites />"):
             with self.subTest(xml=xml), self.assertRaises(ValueError):
-                comprobar_reporte(SUITES, xml)
+                leer_reporte(SUITES, xml)
 
     def test_rechaza_suites_sin_identidad_o_casos_ejecutados(self):
         for xml in (
@@ -241,7 +243,7 @@ class EvidenciaDeEjecucion(unittest.TestCase):
             XML.replace('<testcase name="test_regla" />', ""),
         ):
             with self.subTest(xml=xml), self.assertRaises(ValueError):
-                comprobar_reporte(SUITES, xml)
+                leer_reporte(SUITES, xml)
 
 
 class CableadoDeLaSuite(unittest.TestCase):
@@ -517,8 +519,11 @@ class WorkersLocalesEnParalelo(unittest.TestCase):
             repartir_en_lotes(["a.gd"], 0)
 
     def test_workers_por_defecto_es_automatico_solo_sin_particion(self):
-        from lib.particiones_de_tests import ParticionTests
-
+        esperados = {1: (1, 1), 2: (1, 1), 4: (1, 2), 8: (1, 4)}
+        for cpus, (pocas, muchas) in esperados.items():
+            with self.subTest(cpus=cpus), patch("verificar.os.cpu_count", return_value=cpus):
+                self.assertEqual(verificar._workers_para_grupo(2, None, None), pocas)
+                self.assertEqual(verificar._workers_para_grupo(16, None, None), muchas)
         with patch("verificar.os.cpu_count", return_value=8):
             self.assertEqual(verificar._workers_para_grupo(10, None, None), 4)
             self.assertEqual(verificar._workers_para_grupo(4, None, None), 1)
@@ -612,23 +617,9 @@ class WorkersLocalesEnParalelo(unittest.TestCase):
             self.assertTrue(any("--fixed-fps" in cmd for cmd, _ in llamadas))
             self.assertTrue(any("--fixed-fps" not in cmd for cmd, _ in llamadas))
 
-    def test_workers_por_defecto_es_consistente_en_distintos_perfiles_de_cpu(self):
-        esperados = {
-            1: (1, 1),
-            2: (1, 1),
-            4: (1, 2),
-            8: (1, 4),
-        }
-        for cpus, (pocas, muchas) in esperados.items():
-            with self.subTest(cpus=cpus), patch("verificar.os.cpu_count", return_value=cpus):
-                self.assertEqual(verificar._workers_para_grupo(2, None, None), pocas)
-                self.assertEqual(verificar._workers_para_grupo(16, None, None), muchas)
-
 
 class TelemetriaDeTiempos(unittest.TestCase):
     def test_leer_reporte_extrae_duraciones_en_segundos_y_tolera_ausentes(self):
-        from lib.particiones_de_tests import leer_reporte
-
         xml = (
             "<testsuites>"
             '<testsuite name="ejemplo_test" package="test/dominio" tests="1" time="12.5">'
@@ -649,8 +640,6 @@ class TelemetriaDeTiempos(unittest.TestCase):
         )
 
     def test_alertas_detectan_suite_lenta_sin_estimar_y_deriva_mayor_al_doble(self):
-        from lib.particiones_de_tests import alertas_de_tiempos
-
         estimadas = {
             "test/escenas/lenta_test.gd": 10.0,
             "test/escenas/chica_test.gd": 3.0,
@@ -666,14 +655,7 @@ class TelemetriaDeTiempos(unittest.TestCase):
         self.assertTrue(any("lenta_test.gd" in a and ">2x" in a for a in alertas))
         self.assertTrue(any("nueva_pesada_test.gd" in a and "sin estimar" in a for a in alertas))
 
-    def test_resumenes_y_formateo_de_estimaciones(self):
-        from lib.particiones_de_tests import (
-            cargar_tiempos_de_carpeta,
-            formatear_estimaciones,
-            resumen_de_tiempos,
-            resumen_markdown_de_tiempos,
-        )
-
+    def test_resumen_de_tiempos_informa_total_y_deriva(self):
         self.assertEqual(resumen_de_tiempos({"test/dominio/a_test.gd": 0.0}), "")
         tiempos = {
             "test/escenas/a_test.gd": 18.4,
@@ -684,30 +666,7 @@ class TelemetriaDeTiempos(unittest.TestCase):
         self.assertIn("a_test.gd 18.4s", consola)
         self.assertIn("Deriva de tiempos", consola)
 
-        markdown = resumen_markdown_de_tiempos(
-            "Partición 0/4", tiempos, {"test/escenas/a_test.gd": 8.0}
-        )
-        self.assertIn("### Partición 0/4 — 23.6s JUnit (2 suites)", markdown)
-        self.assertIn("`test/escenas/a_test.gd`", markdown)
-        self.assertIn("**Alertas de deriva:**", markdown)
-
-        bloque = formatear_estimaciones(tiempos, umbral=6.0)
-        self.assertIn('"test/escenas/a_test.gd": 18.0,', bloque)
-        self.assertNotIn("b_test.gd", bloque)
-
-        with tempfile.TemporaryDirectory() as tmp:
-            carpeta = Path(tmp)
-            (carpeta / "results.xml").write_text(
-                "<testsuites>"
-                '<testsuite name="a_test" package="test/escenas" tests="1" time="9.25">'
-                '<testcase name="test_ok" />'
-                "</testsuite>"
-                "</testsuites>",
-                encoding="utf-8",
-            )
-            self.assertEqual(cargar_tiempos_de_carpeta(carpeta), {"test/escenas/a_test.gd": 9.25})
-
-    def test_nodo_tests_guarda_tiempos_json_y_escribe_github_step_summary(self):
+    def test_nodo_tests_guarda_tiempos_json_y_avisa_deriva(self):
         xml = (
             "<testsuites>"
             '<testsuite name="ejemplo_test" package="test/dominio" tests="1" time="16.5">'
@@ -720,7 +679,6 @@ class TelemetriaDeTiempos(unittest.TestCase):
         )
         with tempfile.TemporaryDirectory() as tmp:
             raiz = Path(tmp)
-            summary = raiz / "summary.md"
 
             def correr(nodo, comando, **opciones):
                 if "-rd" in comando:
@@ -730,7 +688,6 @@ class TelemetriaDeTiempos(unittest.TestCase):
                 return verificar.Resultado(nodo, 0, "ok", 0.2)
 
             with (
-                patch.dict("os.environ", {"GITHUB_STEP_SUMMARY": str(summary)}),
                 patch.object(verificar, "RAIZ", raiz),
                 patch.object(verificar, "scripts_gd", return_value=dict.fromkeys(SUITES, "")),
                 patch.object(verificar, "resolver", return_value=("godot", None)),
@@ -751,9 +708,6 @@ class TelemetriaDeTiempos(unittest.TestCase):
                     "test/escenas/ejemplo_test.gd": 1.5,
                 },
             )
-            resumen_md = summary.read_text(encoding="utf-8")
-            self.assertIn("Partición 0/1 — 18.0s JUnit (2 suites)", resumen_md)
-            self.assertIn("ejemplo_test.gd", resumen_md)
 
 
 if __name__ == "__main__":

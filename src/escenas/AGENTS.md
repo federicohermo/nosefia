@@ -99,12 +99,12 @@ Modos de falla que **cargan la escena sin un solo error**:
 
 ## Presupuesto de carga de `almacen.tscn`
 
-El `_ready()` del local y sus puestos corre al entrar al juego y en cientos de tests.
-Cualquier trabajo sin caché en ese arranque multiplica su costo en toda la suite.
+El `_ready()` del local y sus puestos corre al entrar al juego y en cada test que instancia el local.
+El trabajo sin caché en ese arranque multiplica su costo en la suite.
 
-- **Cacheá geometría y formas derivadas.** Mallas transformadas, `ConvexPolygonShape3D` y tablas de atlas se comparten con `static var`.
-- **Diferí pantallas cerradas.** Grillas y listas de menús cerrados se construyen al abrirse, no en `_ready()`.
-- **Agrupá cambios de tema.** Mutar un `Theme` fuera de bloque dispara cascadas de `NOTIFICATION_THEME_CHANGED` en todo el árbol.
+- **Cachear geometría y formas derivadas.** Compartir mallas transformadas, formas convexas y tablas de atlas con `static var`.
+- **Diferir pantallas cerradas.** Construir grillas y listas de menús al abrirse, no en `_ready()`.
+- **Agrupar cambios de tema.** Mutar un `Theme` fuera de bloque recorre el árbol con `NOTIFICATION_THEME_CHANGED`.
 
 ## Los textos que ve el jugador
 

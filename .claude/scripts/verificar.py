@@ -65,7 +65,6 @@ from lib.particiones_de_tests import (  # noqa: E402
     leer_reporte,
     repartir_grupos_en_workers,
     resumen_de_tiempos,
-    resumen_markdown_de_tiempos,
     seleccionar_suites,
 )
 from lib.repo import RAIZ, REPORTES, TESTS  # noqa: E402
@@ -353,24 +352,9 @@ def nodo_tests(
     resumen_tiempos = resumen_de_tiempos(tiempos)
     bloque_cobertura = "\n".join(texto for texto in (detalle, resumen_tiempos) if texto)
     (reportes / "cobertura.txt").write_text(bloque_cobertura + "\n", encoding="utf-8")
-    _publicar_resumen_ci(alcance, tiempos)
     resultado.salida += "\n" + bloque_cobertura
     resultado.aviso = "\n".join(texto for texto in (aviso, bloque_cobertura) if texto)
     return resultado
-
-
-def _publicar_resumen_ci(alcance: str, tiempos: dict[str, float]) -> None:
-    destino = os.environ.get("GITHUB_STEP_SUMMARY")
-    if not destino:
-        return
-    markdown = resumen_markdown_de_tiempos(alcance, tiempos)
-    if not markdown:
-        return
-    try:
-        with Path(destino).open("a", encoding="utf-8") as salida:
-            salida.write(markdown + "\n")
-    except OSError:
-        return
 
 
 def _ejecutar_grupo(
