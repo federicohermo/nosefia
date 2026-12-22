@@ -11,6 +11,7 @@ const LEYENDO := "Leyendo el local: %d %%"
 const PREPARANDO := "Preparando el local: %d de %d"
 const COMPILANDO := "Compilando sombreadores: quedan %d"
 const ENTRANDO := "Entrando al local"
+const AVISO_EN_SEGUNDO_PLANO := "Si cambiás de pestaña, la carga retoma al volver."
 ## El lado de cada punto, en proporción a la letra.
 const LADO_DEL_PUNTO := 0.2
 const DURACION_DEL_LATIDO := 0.9
@@ -33,8 +34,10 @@ var _en_la_web := OS.has_feature("web")
 var _ubicacion_de_los_puntos := ""
 var _ubicacion_de_la_barra := ""
 var _progreso_web := -1.0
+var _lectura_web := -1.0
 var _puntos: Array[ColorRect] = []
 var _tiempo_del_latido := 0.0
+var _aviso_segundo_plano: Label
 
 
 func _notification(que: int) -> void:
@@ -60,7 +63,15 @@ func _ready() -> void:
 				punto.color = relleno.bg_color
 				_texto.add_child(punto)
 				_puntos.append(punto)
-	LienzoDeManada.admitir_diseno_tactil(_marco)
+	_aviso_segundo_plano = Label.new()
+	_aviso_segundo_plano.name = "AvisoEnSegundoPlano"
+	_aviso_segundo_plano.theme_type_variation = &"DetalleDeCarga"
+	_aviso_segundo_plano.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_aviso_segundo_plano.text = AVISO_EN_SEGUNDO_PLANO
+	_aviso_segundo_plano.modulate.a = 0.75
+	_aviso_segundo_plano.visible = _en_la_web
+	_centro.add_child(_aviso_segundo_plano)
+	LienzoDeManada.admitir_vertical(_marco)
 	get_viewport().size_changed.connect(_acomodar)
 	_acomodar()
 	set_process(false)
@@ -69,8 +80,11 @@ func _ready() -> void:
 func mostrar() -> void:
 	_barra.value = _barra.min_value
 	_progreso_web = 0.0
+	_lectura_web = -1.0
 	_ubicacion_de_los_puntos = ""
 	_ubicacion_de_la_barra = ""
+	if _aviso_segundo_plano != null:
+		_aviso_segundo_plano.visible = _en_la_web
 	visible = true
 	_tiempo_del_latido = 0.0
 	if _en_la_web:
@@ -108,6 +122,12 @@ func progreso() -> float:
 
 func contar_lectura(progreso: float) -> void:
 	_detalle.text = LEYENDO % roundi(progreso * 100.0)
+	if (
+		_en_la_web
+		and (_lectura_web < 0.0 or absf(progreso - _lectura_web) >= 0.005 or progreso >= 1.0)
+	):
+		_lectura_web = progreso
+		JavaScriptBridge.eval("window.__cargaLectura=%.4f" % progreso)
 
 
 func contar_preparacion(hechos: int, total: int) -> void:
@@ -131,12 +151,11 @@ func _latir(prendido: bool) -> void:
 		)
 
 
-## En vertical la barra se agranda y el detalle se parte en renglones en vez de recortarse.
-## En apaisado táctil el marco ancla sus barras arriba y abajo y centra marca y progreso adentro.
+## En vertical la barra se agranda, aparece la marca en el arranque y el detalle se parte en
+## renglones en vez de recortarse. En apaisado usa siempre el diseño de escritorio.
 func _acomodar() -> void:
-	var apaisado := LienzoDelTelefono.es_apaisada_tactil(size)
-	MarcoDeMenu.ajustar(_marco, size, not apaisado)
-	var vertical := LienzoDelTelefono.con_diseno_tactil(size)
+	MarcoDeMenu.ajustar(_marco, size)
+	var vertical := LienzoDelTelefono.es_vertical(size)
 	_marca.visible = vertical and presentacion == Presentacion.INICIAL
 	if vertical:
 		_centro.add_theme_constant_override(&"separation", SEPARACION_VERTICAL)
@@ -152,40 +171,38 @@ func _acomodar() -> void:
 		maxf(240.0, _marco.size.x - 2.0 * LienzoDelTelefono.MARGEN_DEL_CONTENIDO)
 	)
 	LienzoDeManada.agrandar_al_tacto(
-		_barra, size, Vector2(ancho_barra, TAMANO_DE_LA_BARRA_VERTICAL.y), letra
+		_barra, size, Vector2(ancho_barra, TAMANO_DE_LA_BARRA_VERTICAL.y), letra, vertical
 	)
-	LienzoDeManada.agrandar_al_tacto(_texto, size, Vector2.ZERO, letra)
+	LienzoDeManada.agrandar_al_tacto(_texto, size, Vector2.ZERO, letra, vertical)
 	LienzoDeManada.agrandar_al_tacto(
-		_detalle, size, Vector2.ZERO, LienzoDelTelefono.LETRA_DE_LECTURA
+		_detalle, size, Vector2.ZERO, LienzoDelTelefono.LETRA_DE_LECTURA, vertical
 	)
-	if apaisado:
-		_disponer_en_apaisado()
+	if _aviso_segundo_plano != null:
+		_aviso_segundo_plano.autowrap_mode = (
+			TextServer.AUTOWRAP_WORD_SMART if vertical else TextServer.AUTOWRAP_OFF
+		)
+		_aviso_segundo_plano.clip_text = not vertical
+		LienzoDeManada.agrandar_al_tacto(
+			_aviso_segundo_plano, size, Vector2.ZERO, LienzoDelTelefono.LETRA_DE_LECTURA, vertical
+		)
+	if vertical:
+		_posicionar_puntos_de_carga()
 
 
-func _disponer_en_apaisado() -> void:
-	var barra_superior := _marco.get_node("BarraSuperior") as Control
-	var barra_inferior := _marco.get_node("BarraInferior") as Control
-	barra_inferior.anchor_top = 1.0
-	barra_inferior.anchor_bottom = 1.0
-	barra_inferior.offset_top = -70.0
-	barra_inferior.offset_bottom = 0.0
-	var tope := barra_superior.offset_bottom + 8.0
-	var piso := _marco.size.y - 78.0
-	var disponible := piso - tope
-	var alto_centro := _centro.get_combined_minimum_size().y
-	if _marca.visible:
-		var separacion := float(SEPARACION_VERTICAL)
-		var alto_marca := clampf((disponible - alto_centro - separacion) * 0.55, 110.0, 180.0)
-		var total := alto_marca + separacion + alto_centro
-		var y := tope + maxf(0.0, (disponible - total) / 2.0)
-		_marca.offset_top = y
-		_marca.offset_bottom = y + alto_marca
-		_centro.offset_top = y + alto_marca + separacion
-		_centro.offset_bottom = _centro.offset_top + alto_centro
-	else:
-		var y := tope + maxf(0.0, (disponible - alto_centro) / 2.0)
-		_centro.offset_top = y
-		_centro.offset_bottom = y + alto_centro
+func _posicionar_puntos_de_carga() -> void:
+	var sup := _marco.get_node("BarraSuperior") as Control
+	var pts_izq := _marco.get_node("PuntosIzquierda") as Control
+	var pts_der := _marco.get_node("PuntosDerecha") as Control
+	var escala_y := sup.size.y / CabeceraConSolapa.ALTO
+	pts_izq.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	pts_izq.position = Vector2(sup.position.x + 42.0 * escala_y, sup.position.y - 1.0 * escala_y)
+	pts_izq.size = Vector2(350.0, 56.0) * escala_y
+	pts_der.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	pts_der.position = Vector2(
+		sup.position.x + sup.size.x - 173.0 * escala_y, sup.position.y + 81.0 * escala_y
+	)
+	pts_der.size = Vector2(157.0, 22.0) * escala_y
+	sup.queue_redraw()
 
 
 ## Los puntos en fila desde `inicio`, cada uno latiendo un poco después del anterior.

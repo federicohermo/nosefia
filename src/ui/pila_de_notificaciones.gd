@@ -100,7 +100,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if DetectorDeModoDeEntrada.tactil_activo() != _tactil:
+	if DetectorDeModoDeEntrada.tactil_en_pantalla() != _tactil:
 		_ajustar_al_viewport()
 	_animar(delta)
 	_estado.avanzar(delta)
@@ -351,13 +351,13 @@ func _etiqueta(contenido: String) -> Label:
 
 
 func _ajustar_al_viewport() -> void:
+	_tactil = DetectorDeModoDeEntrada.tactil_en_pantalla()
 	var disponible := get_viewport().get_visible_rect().size
 	var referencia := LienzoDeManada.tamano_del_diseno(disponible)
 	var factor := minf(disponible.x / referencia.x, disponible.y / referencia.y)
-	if referencia == LienzoDeManada.TAMANO_VERTICAL:
+	if referencia == LienzoDeManada.TAMANO_VERTICAL or _tactil:
 		factor = LienzoDelTelefono.escala_en(disponible)
 	_marco.scale = Vector2.ONE * factor
-	_tactil = DetectorDeModoDeEntrada.tactil_activo()
 	_ubicar()
 	for aviso: AvisoEnPantalla in _activos.values():
 		_partir_el_texto(aviso.cartel)
@@ -409,7 +409,7 @@ func _partir_el_texto(cartel: PanelContainer) -> void:
 	var libre := ancho / _marco.scale.x - _estilo.get_minimum_size().x
 	libre -= simbolo.custom_minimum_size.x + SEPARACION_DEL_SIMBOLO
 	for etiqueta: Label in cartel.find_children("*", "Label", true, false):
-		if vertical:
+		if vertical or _en_la_franja():
 			etiqueta.add_theme_font_size_override("font_size", LienzoDelTelefono.LETRA_DE_LECTURA)
 		elif etiqueta.name == &"Titulo":
 			etiqueta.add_theme_font_size_override(

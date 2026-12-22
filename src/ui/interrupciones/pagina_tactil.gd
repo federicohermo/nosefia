@@ -27,6 +27,10 @@ const TEXTO_DE_LA_NOTA := "Agarrar, Interactuar y Examinar aparecen cuando se pu
 ## En columna el celular se achica para que las leyendas queden cerca.
 const ESCALA_DEL_CELULAR_VERTICAL := 0.65
 const ANCHO_DE_LA_NOTA := 420.0
+const ANCHO_DOS_COLUMNAS := 900.0
+const SEPARACION_DE_COLUMNAS := 64
+const ESCALA_MINIMA_APAISADO_TACTIL := 0.80
+const ESCALA_MAXIMA_APAISADO_TACTIL := 1.25
 
 var celular: CelularDeEjemplo
 
@@ -47,6 +51,7 @@ func _ready() -> void:
 	celular = CelularDeEjemplo.new()
 	_lugar_del_celular.add_child(celular)
 	_leyendas = BoxContainer.new()
+	_leyendas.name = "Leyendas"
 	_leyendas.add_theme_constant_override(&"separation", SEPARACION_DE_LOS_RENGLONES)
 	_leyendas.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	add_child(_leyendas)
@@ -86,16 +91,51 @@ func nota() -> Label:
 	return _nota
 
 
-## `en_columna` apila las leyendas, y `ancho` es el de esa columna: la nota se parte en él.
-## `celular_vertical` es la orientación de la pantalla, que no es la del diseño.
+## `en_columna` usa el diseño táctil; `ancho` es el ancho útil de la lista y `alto_disponible`
+## permite ajustar el celular sin desbordar en apaisado bajo. `celular_vertical` es la orientación
+## de la pantalla, que no es la del diseño.
 func poner_en_columna(
-	en_columna: bool, celular_vertical: bool, ancho: float = ANCHO_DE_LAS_LEYENDAS
+	en_columna: bool,
+	celular_vertical: bool,
+	ancho: float = ANCHO_DE_LAS_LEYENDAS,
+	alto_disponible: float = 0.0
 ) -> void:
-	var vertical := en_columna
+	var apaisado_tactil := en_columna and not celular_vertical and ancho >= ANCHO_DOS_COLUMNAS
+	var vertical := en_columna and not apaisado_tactil
 	celular.poner_vertical(celular_vertical)
-	var escala := ESCALA_DEL_CELULAR_VERTICAL if vertical else 1.0
+	var escala := 1.0
+	if apaisado_tactil:
+		escala = clampf(
+			ancho / 1000.0, ESCALA_MINIMA_APAISADO_TACTIL, ESCALA_MAXIMA_APAISADO_TACTIL
+		)
+		if alto_disponible > 0.0:
+			var escala_por_alto := (alto_disponible * 0.62) / celular.custom_minimum_size.y
+			escala = clampf(
+				minf(escala, escala_por_alto),
+				ESCALA_MINIMA_APAISADO_TACTIL,
+				ESCALA_MAXIMA_APAISADO_TACTIL
+			)
+	elif vertical:
+		escala = ESCALA_DEL_CELULAR_VERTICAL
 	celular.scale = Vector2.ONE * escala
 	_lugar_del_celular.custom_minimum_size = celular.custom_minimum_size * escala
+	if apaisado_tactil:
+		if _nota.get_parent() != self:
+			_nota.reparent(self, false)
+		_nota.custom_minimum_size.x = minf(ancho, 1200.0)
+		_nota.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_nota.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_leyendas.vertical = false
+		_leyendas.alignment = BoxContainer.ALIGNMENT_CENTER
+		_leyendas.add_theme_constant_override(&"separation", SEPARACION_DE_COLUMNAS)
+		_leyendas.custom_minimum_size.x = 0.0
+		for columna: VBoxContainer in _columnas:
+			columna.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		for texto: Label in _textos:
+			texto.remove_theme_font_size_override(&"font_size")
+		return
+	if _nota.get_parent() != _leyendas:
+		_nota.reparent(_leyendas, false)
 	_nota.custom_minimum_size.x = ancho if vertical else ANCHO_DE_LA_NOTA
 	_nota.size_flags_horizontal = (
 		Control.SIZE_SHRINK_BEGIN if vertical else Control.SIZE_EXPAND_FILL
@@ -105,6 +145,8 @@ func poner_en_columna(
 	)
 	_leyendas.move_child(_nota, _leyendas.get_child_count() - 1 if vertical else 1)
 	_leyendas.vertical = vertical
+	_leyendas.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_leyendas.add_theme_constant_override(&"separation", SEPARACION_DE_LOS_RENGLONES)
 	_leyendas.custom_minimum_size.x = 0.0 if vertical else ANCHO_DE_LAS_LEYENDAS
 	var lados := [Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_END]
 	for indice: int in _columnas.size():

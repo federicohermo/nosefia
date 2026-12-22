@@ -11,6 +11,8 @@ var _cargada := false
 
 
 func avanzar(segundos: float) -> void:
+	if segundos <= 0.0:
+		return
 	_transcurrido += segundos
 
 

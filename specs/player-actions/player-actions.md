@@ -3,7 +3,7 @@ schema_version: 1
 capability_id: CAP-PLY
 status: ratified
 owner: por definir
-provenance: GDD «Controles»; fichas «8. Tarea: Reposición», «Notas», «Interfaces virtuales durante la jornada» y «Referencia de controles»; decisiones de #368, #369, #370, #373 y #382; migración de los specs 003, 004, 006, 014, 034, 043; fichas de interacción, limpieza y basura revisadas el 2026-10-15; decisiones de #425, bordes de GJ-52 (#428) e interacción directa con compradores (#429); ocho jornadas de #526; cuartito de limpieza de #541; depósito trabado en la jornada 1 y baño abierto en todas de #574; salida voluntaria de #573; ticket escrito de #580; agacharse de #177; empuje de útiles y bolsas de #563; hoja que se frena con lo pesado de #218; patada a la unidad de #219; compuerta del mostrador empujada de #695; Esc que sale de las interfaces de #607; joystick de #380; la fila «7B» de la lista de pistas e hipótesis y la fila «Palanca» de «Objetos interactuables», de #790; la fila «Llave» de «Objetos interactuables», de #810; la tapa del contenedor que ofrece lo mismo que el cuerpo de #868, ficha GJ-84; correr con Shift y agacharse en Ctrl, decididos por el dueño sin issue; correr a 1,4 y agacharse como interruptor, del QA de #942; vista en vertical y referencia dentro de la pantalla, GJ-107 y decisiones del 2026-12-11 (#988); el toque en modo táctil, decisiones del dueño del 2026-12-11 sobre los controles para celular, #987; controles en pantalla, GJ-107, frame «CONTROLES – TÁCTIL» y decisiones del 2026-12-11, #989; controles táctiles según la guía de Apple «Game controls», QA del 2026-12-12 sobre #989; los puestos del local con el dedo y en vertical, GJ-107 y decisiones del 2026-12-11, #992; diseño vertical propio de cada puesto y textos legibles a 390×844, QA del 2026-12-12 sobre #992; varios dedos a la vez, Agacharse al alcance del pulgar y la vista que sigue al paso, QA del 2026-12-13 en un Android sobre #989; los íconos de los botones de acción según la mano y la mira, QA del 2026-12-14 sobre #989; el ícono que sigue al objeto y no al verbo, con el lector, el producto y la caja de tickets, segunda parte del QA del 2026-12-14 sobre #989; el joystick que lleva al jugador en curva y la respuesta al toque con fundidos, tercera parte del QA del 2026-12-14 sobre #989; la mopa dentro del balde de #986, GJ-99, decisiones del 2026-12-10 y 2026-12-11
+provenance: GDD «Controles»; fichas «8. Tarea: Reposición», «Notas», «Interfaces virtuales durante la jornada» y «Referencia de controles»; decisiones de #368, #369, #370, #373 y #382; migración de los specs 003, 004, 006, 014, 034, 043; fichas de interacción, limpieza y basura revisadas el 2026-10-15; decisiones de #425, bordes de GJ-52 (#428) e interacción directa con compradores (#429); ocho jornadas de #526; cuartito de limpieza de #541; depósito trabado en la jornada 1 y baño abierto en todas de #574; salida voluntaria de #573; ticket escrito de #580; agacharse de #177; empuje de útiles y bolsas de #563; hoja que se frena con lo pesado de #218; patada a la unidad de #219; compuerta del mostrador empujada de #695; Esc que sale de las interfaces de #607; joystick de #380; la fila «7B» de la lista de pistas e hipótesis y la fila «Palanca» de «Objetos interactuables», de #790; la fila «Llave» de «Objetos interactuables», de #810; la tapa del contenedor que ofrece lo mismo que el cuerpo de #868, ficha GJ-84; correr con Shift y agacharse en Ctrl, decididos por el dueño sin issue; correr a 1,4 y agacharse como interruptor, del QA de #942; vista en vertical y referencia dentro de la pantalla, GJ-107 y decisiones del 2026-12-11 (#988); el toque en modo táctil, decisiones del dueño del 2026-12-11 sobre los controles para celular, #987; controles en pantalla, GJ-107, frame «CONTROLES – TÁCTIL» y decisiones del 2026-12-11, #989; controles táctiles según la guía de Apple «Game controls», QA del 2026-12-12 sobre #989; los puestos del local con el dedo y en vertical, GJ-107 y decisiones del 2026-12-11, #992; diseño vertical propio de cada puesto y textos legibles a 390×844, QA del 2026-12-12 sobre #992; varios dedos a la vez, Agacharse al alcance del pulgar y la vista que sigue al paso, QA del 2026-12-13 en un Android sobre #989; los íconos de los botones de acción según la mano y la mira, QA del 2026-12-14 sobre #989; el ícono que sigue al objeto y no al verbo, con el lector, el producto y la caja de tickets, segunda parte del QA del 2026-12-14 sobre #989; el joystick que lleva al jugador en curva y la respuesta al toque con fundidos, tercera parte del QA del 2026-12-14 sobre #989; la mopa dentro del balde de #986, GJ-99, decisiones del 2026-12-10 y 2026-12-11; orientación de la etiqueta de las cajas del depósito al apoyarlas en un estante, #1043
 ---
 
 # Capacidad: lo que el empleado puede hacer
@@ -190,6 +190,17 @@ toca no entra, ENTONCES el sistema DEBE probar alrededor de ese punto, sobre el 
 hasta un ancho de lo soltado. SI ahí tampoco entra, o la superficie no la admite, ENTONCES DEBE
 dejarla derecha en el piso al lado del jugador. Soltar suelta: el sistema NO DEBE devolverla a la
 mano.
+
+CUANDO se suelta una caja contenedora sobre un estante del depósito —que no sea de piso—, el sistema
+DEBE dejarla derecha y alineada con ese estante, con sus caras rotuladas mirando al pasillo de esa
+estantería, cualquiera sea el ángulo con que el jugador la llevaba o la apoyó. CUANDO se la suelta
+sobre otra caja contenedora, el sistema DEBE copiar el giro de la caja de abajo. En el piso o sobre
+algo a ras del piso, DEBE conservar el giro horizontal con que se la llevaba. Sobre otro mueble que
+no sea un estante del depósito, DEBE dejarla derecha en el cuarto de vuelta más cercano al giro
+horizontal con que se la llevaba. SI el giro nuevo impide que la caja entre justo en el punto
+apuntado, ENTONCES el sistema DEBE buscar el lugar cercano sobre el mismo apoyo y, si ahí tampoco
+entra, dejarla en el piso al lado del jugador con el giro con que se la llevaba. Los bidones de
+jabón no tienen etiqueta y conservan el giro con que se apoyan hoy.
 
 ### BR-PLY-019 — Cada noche arranca con las puertas cerradas
 
@@ -727,8 +738,10 @@ está en pausa NO DEBE mostrar ningún control. Fuera del modo táctil tampoco.
 En modo táctil la referencia de controles (BR-PLY-035) NO DEBE pintarse, y el subtítulo y el
 diálogo del comprador DEBEN quedar entre la franja de arriba —la del botón de arriba a la izquierda
 y la del celular— y los botones de abajo, partidos en renglones, con la letra en proporción al
-lado corto de la pantalla, como los controles. A 390×844 esa letra DEBE medir al menos 16 puntos.
-La mira no cambia. La hora NO DEBE dibujarse en estos controles.
+lado corto de la pantalla hasta el tope de BR-PLY-089, como los controles. En pantallas con lado
+corto mayor al tope esa letra NO DEBE superar 1,30 veces su tamaño en 390×844; fuera del modo
+táctil no cambia. A 390×844 esa letra DEBE medir al menos 16 puntos. La mira no cambia. La hora
+NO DEBE dibujarse en estos controles.
 
 ### BR-PLY-083 — El joystick de la pantalla camina y corre
 
@@ -821,9 +834,12 @@ el único modo de llegar a la pantalla conjunta.
 
 ### BR-PLY-089 — Los controles guardan las medidas del diseño
 
-Los controles DEBEN medir en proporción al lado más corto de la pantalla, con las medidas del diseño
-sobre una pantalla de 430 de alto: pausa 56, celular 72, joystick 160, botones de acción 80 y el de
-Interactuar 108, el más grande de los botones de acción. Los botones DEBEN anclarse a las esquinas.
+Los controles DEBEN medir en proporción al lado más corto de la pantalla hasta un tope de 1,30
+veces su tamaño en 390×844 —un lado corto de 507 puntos sobre el diseño de 430 de alto—, con las
+medidas del diseño: pausa 56, celular 72, joystick 160, botones de acción 80 y el de Interactuar
+108, el más grande de los botones de acción. En pantallas con lado corto mayor al tope NO DEBEN
+seguir creciendo. En tablet vertical, la zona libre del subtítulo entre la franja de arriba y la
+reserva inferior DEBE ocupar al menos la mitad del alto de la pantalla. Los botones DEBEN anclarse a las esquinas.
 En apaisado los de acción forman un abanico abajo a la derecha alrededor de Interactuar. En
 vertical el abanico no entra a lo ancho: los cuatro DEBEN formar un bloque de dos por dos contra la
 esquina de abajo a la derecha, con Interactuar en la esquina, Agacharse sobre él contra el borde
@@ -893,8 +909,10 @@ ancha, **apaisado táctil** CUANDO no lo es y el juego está en modo táctil, y 
 escritorio** en los demás casos. La pantalla cuadrada cuenta como apaisada. Ninguna pantalla DEBE
 decidir su diseño por su cuenta. El **diseño táctil** es el vertical o el apaisado táctil: los dos
 DEBEN usar la misma escala, que mide en puntos de la pantalla (BR-PLY-101 dice cómo se reparte el
-apaisado). Una pantalla más
-grande DEBE dar más lugar y no letras más grandes. El lado corto del lienzo DEBE medir al menos 320
+apaisado). Sobre pantallas con lado corto mayor al de un teléfono grande (430 puntos), el lienzo
+DEBE escalar suavemente con el lado corto hasta un tope de 1,30 veces la escala de teléfono,
+coherente con `BR-PLY-089`, y las pantallas más anchas dan más lugar sin agrandar más allá de ese
+tope. El lado corto del lienzo DEBE medir al menos 320
 puntos en vertical y 300 puntos en apaisado táctil, medido en la pantalla y no en el área segura: lo
 que quitan la isla o el indicador de inicio NO DEBE achicar las letras. En una pantalla de lado corto
 menor, el lienzo DEBE achicarse entero.
@@ -911,27 +929,33 @@ arriba de los controles táctiles (BR-PLY-082): los menús se abren con el juego
 jugar, sin controles. Lo que no entra en el alto DEBE desplazarse con el dedo, con la inercia de BR-PLY-093, y los botones
 principales de cada pantalla DEBEN quedar fijos al pie mientras el contenido se desplaza.
 
-CUANDO el modo de entrada cambia, o la pantalla gira, con una pantalla abierta, el sistema DEBE
-reacomodarla en el mismo cuadro, sin cerrarla y sin perder lo cargado: la pestaña de
-Configuraciones, la pantalla de las instrucciones, las cantidades del registro, los renglones del
-ticket y el texto del diálogo. SI el toque que activa el modo táctil cae sobre un botón, ENTONCES
-el botón DEBE apretarse como siempre, y la pantalla DEBE reacomodarse cuando se levanta el dedo.
-En apaisado de escritorio, cada pantalla DEBE verse como antes de este diseño, y en vertical nada
-cambia.
+CUANDO la pantalla gira con una pantalla abierta, el sistema DEBE reacomodarla en el mismo cuadro,
+sin cerrarla y sin perder lo cargado: la pestaña de Configuraciones, la pantalla de las
+instrucciones, las cantidades del registro, los renglones del ticket y el texto del diálogo. CUANDO
+el modo de entrada cambia con una pantalla abierta, el sistema DEBE conservarla abierta y con lo
+cargado, y aplicar el reacomodo con el aviso de carga de
+[`settings`](../settings/settings.md) (`BR-CFG-037`). SI el toque que activa el modo táctil cae
+sobre un botón, ENTONCES el botón DEBE apretarse como siempre, y la pantalla DEBE reacomodarse
+cuando se levanta el dedo (`BR-CFG-037`). En apaisado de escritorio, cada pantalla DEBE verse como
+antes de este diseño, y en vertical nada cambia.
 
 ### BR-PLY-101 — En apaisado táctil las listas se reparten en dos zonas
 
 MIENTRAS la pantalla usa el apaisado táctil, Logros, Configuraciones y la pantalla de controles DEBEN
 repartirse en una columna fija a la izquierda y un contenido a la derecha, salvo Configuraciones, que
 no lleva columna. La columna lleva, de arriba hacia abajo, las secciones o pestañas de la pantalla
-como una lista vertical y, en la pantalla de controles, al pie, «Volver». En Logros y en
-Configuraciones «Volver» queda abajo a la derecha, alojado en la solapa del pie del marco igual que
-en escritorio —el marco termina antes y no queda encima ni adentro de «Volver»—, y el contenido
-termina encima de él. El
+como una lista vertical. En Logros, en Configuraciones y en la pantalla de controles «Volver» queda
+abajo a la derecha, alojado en la solapa del pie del marco igual que en escritorio —el marco termina
+antes y no queda encima ni adentro de «Volver»—, el contenido termina encima de él y la barra de
+desplazamiento vertical queda alineada con su borde derecho. El
 contenido ocupa el resto, se desplaza con el dedo y no pasa de lo que cabe a la derecha de la
-columna; el de Configuraciones empieza en el margen de la izquierda. Los logros DEBEN mostrarse en una grilla de dos o tres columnas según el ancho, y las
+columna; el de Configuraciones empieza en el margen de la izquierda. Los logros DEBEN mostrarse en una grilla de dos o tres columnas según el ancho, con celdas e íconos bloqueados proporcionados al espacio disponible, y las
 filas de Configuraciones y los botones del menú de pausa y de la cuenta NO DEBEN medir más que un
-ancho de lectura. Nada DEBE tocar el borde del marco: la columna, el contenido y su barra de
+ancho de lectura. En pantallas muy anchas, el marco del menú de pausa y el conjunto de las
+instrucciones del jefe (retrato, diálogo, fotos, progreso y botones) DEBEN acotar su ancho útil y
+centrarse, con aire cómodo entre los botones y las líneas del marco. Los chaflanes de las cabeceras
+y pies con solapa, y de las barras de la pantalla de carga, DEBEN escalar siempre en proporción al
+alto para no pisar títulos, botones ni adornos en pantallas anchas. Nada DEBE tocar el borde del marco: la columna, el contenido y su barra de
 desplazamiento DEBEN quedar adentro de un margen propio del marco y del área segura. El borde de
 cada botón, campo y panel DEBE llegar a un píxel de la pantalla, para que no se vea cortado. En
 vertical y en escritorio nada cambia.
@@ -2552,7 +2576,8 @@ con modo táctil ENTONCES es el apaisado táctil, y sin modo táctil el apaisado
 una pantalla cuadrada con modo táctil ENTONCES es el apaisado táctil. DADO un ancho o un alto que
 no es positivo ENTONCES es el apaisado de escritorio. DADO 844×390 con modo táctil ENTONCES el
 lienzo conserva la escala de 390×844; DADO 1180×820 ENTONCES
-la escala es la misma y el lienzo tiene más lugar. DADO 667×375, 640×360, 915×340, 640×320 y 863×308
+escala suavemente hasta el tope de 1,30 veces la escala de teléfono y da más lugar sin explotar.
+DADO 667×375, 640×360, 915×340, 640×320 y 863×308
 (también con densidad 2,625 y con el área segura de un teléfono con isla) ENTONCES rige la misma
 escala, los objetivos de 44 puntos y la letra de lectura de 16 puntos se conservan, y DADO un lado
 corto menor que el mínimo (320 puntos en vertical, 300 en apaisado táctil) ENTONCES el lienzo se
@@ -2563,8 +2588,8 @@ achica entero.
 DADO el modo táctil en 844×390 y en 1180×820 CUANDO se abre cada pantalla de la lista de BR-PLY-100
 ENTONCES cada botón, fila, pestaña, casilla y barra que se toca mide al menos 44×44 puntos, cada
 texto que se lee mide al menos 16 puntos, y nada queda fuera del área segura. DADO una lectura o
-un puesto ENTONCES tampoco queda debajo de la franja de arriba de los controles táctiles. DADO la misma pantalla en 1180×820 ENTONCES las medidas son
-las de 844×390.
+un puesto ENTONCES tampoco queda debajo de la franja de arriba de los controles táctiles. DADO la
+misma pantalla en 1180×820 ENTONCES sus medidas no superan 1,30 veces las de 844×390.
 
 ### AC-PLY-302 — Lo que no entra se desplaza *(verifica BR-PLY-100, BR-PLY-093)*
 
@@ -2572,13 +2597,13 @@ DADO el modo táctil en 844×390 y una pantalla cuyo contenido no entra en el al
 el dedo hacia arriba ENTONCES el contenido se desplaza y sigue un rato al soltarlo, y los botones
 principales de la pantalla no se mueven del pie.
 
-### AC-PLY-303 — Cambiar de modo reacomoda en el momento *(verifica BR-PLY-100)*
+### AC-PLY-303 — Cambiar de modo reacomoda sin perder lo cargado *(verifica BR-PLY-100)*
 
 DADO una pantalla abierta en 844×390 en modo Automático y sin toques ENTONCES se ve con el diseño
 de escritorio. CUANDO llega el primer toque, y cae sobre un botón, ENTONCES el botón se aprieta y,
 al levantar el dedo, la pantalla pasa al diseño táctil sin cerrarse. CUANDO llega un clic del mouse
 ENTONCES vuelve al diseño de escritorio. CUANDO se elige Táctil en Configuraciones ENTONCES las
-pantallas abiertas cambian de diseño en el mismo cuadro y conservan lo cargado.
+pantallas abiertas cambian de diseño tras el aviso de carga de `BR-CFG-037` y conservan lo cargado.
 
 ### AC-PLY-304 — En apaisado de escritorio todo queda como estaba *(verifica BR-PLY-100)*
 
@@ -2616,8 +2641,8 @@ se ven en dos o tres columnas según el ancho, nada toca los bordes del área se
 sección la muestra. CUANDO se abre Configuraciones ENTONCES las filas empiezan en el margen de la
 izquierda, «Volver» queda abajo a la derecha dentro de la solapa del pie del marco como en escritorio
 y ninguna fila mide más que un ancho de lectura. CUANDO se abre la pantalla de controles ENTONCES sus
-tres pestañas forman una lista a la izquierda, «Volver» queda debajo de ellas sin pisar el mensaje ni
-las pestañas, y la lista de controles queda a la derecha, dentro de los márgenes.
+tres pestañas forman una lista a la izquierda, «Volver» queda abajo a la derecha dentro de la solapa
+del pie sin pisar la línea del pie, y la lista de controles queda a la derecha, dentro de los márgenes.
 
 ### AC-PLY-308 — Los bordes llegan a un píxel y los botones no se estiran *(verifica BR-PLY-101)*
 
@@ -2638,6 +2663,97 @@ el balde ni la mopa.
 DADO la mano vacía y la mopa dentro del balde CUANDO la mira enfoca la mopa ENTONCES ofrece Agarrar
 y el primario saca sólo la mopa a la mano, dejando el balde vacío donde estaba. CUANDO la mira
 enfoca el balde ENTONCES ofrece Agarrar y el primario levanta el balde junto con la mopa adentro.
+
+### AC-PLY-311 — En un estante del depósito la caja queda con la etiqueta al pasillo *(verifica BR-PLY-018)*
+
+DADO una caja contenedora en la mano y un estante del depósito que no sea de piso —de las estanterías
+centrales o de la estantería del fondo— CUANDO el jugador la suelta mirándolo de frente, casi
+paralelo al pasillo o en diagonal justo a 45° de la normal del estante ENTONCES la caja queda derecha
+y alineada con el estante, con sus caras rotuladas mirando al pasillo de esa estantería, igual que
+las cajas que nadie movió. SI el giro nuevo cambia la huella y la caja no entra justo en el punto
+apuntado, ENTONCES busca el lugar cercano sobre el mismo estante y, si tampoco entra, queda en el
+piso al lado del jugador con el giro horizontal con que se la llevaba.
+
+### AC-PLY-312 — Sobre otra caja copia su giro *(verifica BR-PLY-018)*
+
+DADO una caja contenedora en la mano y otra caja contenedora apoyada en un estante del depósito
+—derecha o ya girada de costado— CUANDO el jugador la suelta sobre la tapa de la caja de abajo
+ENTONCES la caja de arriba queda con el mismo giro que la de abajo.
+
+### AC-PLY-313 — En el piso, sobre otros muebles y con bidones se conserva el giro actual *(verifica BR-PLY-018)*
+
+DADO una caja contenedora en la mano CUANDO el jugador la suelta en el piso o sobre algo a ras del
+piso ENTONCES conserva el giro horizontal con que se la llevaba; CUANDO la suelta sobre un mueble
+que no es un estante del depósito ENTONCES queda derecha en el cuarto de vuelta más cercano al giro
+horizontal con que se la llevaba. DADO un bidón de jabón en la mano CUANDO el jugador lo suelta sobre
+un estante del depósito ENTONCES conserva el giro derecho en el cuarto de vuelta más cercano al que
+traía en la mano, sin alinearse por etiqueta.
+
+### AC-PLY-314 — Los controles táctiles tienen tope en pantallas grandes *(verifica BR-PLY-089)*
+
+DADO el modo táctil en una pantalla con lado corto mayor al tope (768×1024, 1024×768, 820×1180,
+1180×820, 1280×720 y 1920×1080) CUANDO se acomodan los controles ENTONCES cada botón, el joystick,
+la pausa y el celular miden como mucho 1,30 veces su tamaño en 390×844 —Interactuar 127 puntos,
+joystick 189 y pausa 66— y conservan la disposición en las esquinas, con Agacharse en el tercio
+derecho y la mitad inferior. DADO una pantalla con lado corto hasta el tope (360×640, 390×844,
+430×932, 844×390 y un celular apaisado muy bajo como 863×308) CUANDO se acomodan los controles
+ENTONCES miden en proporción al lado corto sobre 430, sin salto en el borde exacto de 507 puntos de
+lado corto, y en 390×844 ningún botón mide menos de 44 puntos. El recorrido del deslizar para mirar
+sigue medido sobre el lado corto.
+
+### AC-PLY-315 — La letra del subtítulo y del diálogo táctil usa el mismo tope *(verifica BR-PLY-082, BR-PLY-089)*
+
+DADO el modo táctil en pantallas grandes (768×1024, 1024×768, 820×1180, 1180×820, 1280×720 y
+1920×1080) CUANDO se muestra un subtítulo o el diálogo del comprador —en la ventanilla o en el
+texto de entrega— ENTONCES su letra usa el mismo tope que los controles: 24 puntos en el subtítulo
+y unos 23,7 puntos en el diálogo en 1920×1080 táctil, sin superar 1,30 veces su tamaño en 390×844.
+CUANDO se gira la tablet con un subtítulo visible ENTONCES su zona y su letra se recalculan en el
+mismo cuadro. CUANDO se pasa al modo de escritorio en 1920×1080 ENTONCES la letra vuelve a la del
+diseño de escritorio.
+
+### AC-PLY-316 — En tablet vertical el subtítulo recupera alto *(verifica BR-PLY-082, BR-PLY-089)*
+
+DADO una tablet vertical en modo táctil (768×1024 y 820×1180) CUANDO se calcula la zona libre del
+subtítulo entre la franja de arriba y la reserva de abajo ENTONCES ocupa al menos el 50 % del alto
+de la pantalla (unos 54 % en 768×1024 y unos 60 % en 820×1180). DADO un celular vertical (360×640,
+390×844 y 430×932) ENTONCES la proporción de esa zona no cambia.
+
+### AC-PLY-317 — El lienzo táctil escala suave hasta 1,30× en pantallas grandes *(verifica BR-PLY-100)*
+
+DADO el modo táctil en 390×844 y 844×390 ENTONCES la escala del lienzo táctil conserva `1/3`
+(texto de al menos 16 puntos y botones de al menos 44×44 puntos). DADO 820×1180, 1180×820 y
+1920×1080 ENTONCES esa escala sube suavemente hasta `1,30 / 3`, reduciendo el lienzo lógico en
+lugar de dejarlo clavado en `1/3`.
+
+### AC-PLY-318 — Los chaflanes no se estiran ni pisan títulos ni botones *(verifica BR-PLY-101)*
+
+DADO Logros, Controles, Configuraciones y Pausa en modo táctil a 390×844, 844×390, 820×1180,
+1180×820 y 1920×1080 ENTONCES el chaflán de las cabeceras y pies con solapa escala en proporción
+al alto y no pisa el título ni el botón «Volver».
+
+### AC-PLY-319 — Logros alinea la barra de scroll y acota el ícono bloqueado *(verifica BR-PLY-101)*
+
+DADO Logros en apaisado táctil a 844×390, 1180×820 y 1920×1080 ENTONCES el borde derecho del área
+desplazable coincide con el borde derecho de «Volver», su borde inferior termina encima de «Volver»
+con aire, y las celdas e íconos bloqueados de la grilla conservan un alto acotado y proporcionado.
+
+### AC-PLY-320 — La pantalla de carga usa el diseño de escritorio en apaisado y el vertical sólo en vertical *(verifica BR-PLY-101)*
+
+DADO la pantalla de carga en modo táctil a 844×390, 1180×820 y 1920×1080 ENTONCES usa exactamente
+el mismo diseño de escritorio que sin modo táctil en esa misma resolución (mismas posiciones,
+tamaños, tipografías y adornos, sin marca visible, con barras sin estiramiento horizontal y
+escalado proporcional dentro del área segura sin recortes ni solapamientos). DADO la pantalla de
+carga en vertical a 390×844 y 820×1180 ENTONCES conserva el diseño vertical con la marca en el
+arranque, barra y textos agrandados, detalle en varios renglones y los puntos alineados sin pisar
+la barra superior ni el chaflán.
+
+### AC-PLY-321 — Instrucciones y Pausa se centran y acotan su ancho en pantallas anchas *(verifica BR-PLY-101)*
+
+DADO las instrucciones del jefe en apaisado táctil a 1180×820 y 1920×1080 ENTONCES el conjunto
+completo (retrato, diálogo, barra de progreso y botones) queda centrado dentro de un ancho máximo
+coherente, sin hueco vacío entre el retrato y el diálogo. DADO el menú de pausa en apaisado táctil
+a 844×390, 1180×820 y 1920×1080 ENTONCES el marco (cabecera, opciones y pie) acota su ancho útil
+centrado y deja aire vertical cómodo entre los cuatro botones y las líneas superior e inferior.
 
 ## No objetivos
 

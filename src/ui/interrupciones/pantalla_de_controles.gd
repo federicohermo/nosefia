@@ -15,7 +15,8 @@
 ## Abajo, a la izquierda de VOLVER, sólo se ve el mensaje de lo que pasa ahora: qué entrada espera
 ## la celda elegida, o el aviso de una asignación que no entró.
 ##
-## TÁCTIL sólo informa: muestra `PaginaTactil`, está siempre y en modo táctil es la de apertura.
+## TÁCTIL sólo informa: muestra `PaginaTactil` cuando el dispositivo soporta toques o con
+## `?debug_entrada=1`; si no, queda apagada y muestra un aviso. En modo táctil es la de apertura.
 ##
 ## En vertical el marco llena el área segura del teléfono, con las medidas de Configuraciones, que
 ## se turna con ésta: el título arriba, la lista en el medio, y al pie, en la zona del pulgar, el
@@ -52,6 +53,7 @@ const TEXTO_DEL_JOYSTICK_CONECTADO := "● JOYSTICK CONECTADO"
 const TEXTO_DE_PRINCIPAL := "PRINCIPAL"
 const TEXTO_DE_SECUNDARIA := "SECUNDARIA"
 const TEXTO_SIN_JOYSTICK := "CONECTÁ UN JOYSTICK PARA CONFIGURARLO"
+const TEXTO_SIN_TACTIL := "ESTE DISPOSITIVO NO TIENE PANTALLA TÁCTIL"
 const TEXTO_FIJO := "FIJO"
 const TEXTO_DEL_AVISO := "YA ES LA PRINCIPAL DE"
 const TEXTO_DE_MOVIMIENTO := "MOVIMIENTO"
@@ -82,7 +84,7 @@ const CAJA_DE_LA_FLECHA := Rect2(51.0, 440.0, 60.0, 60.0)
 ## escena. Son las de Configuraciones.
 const MARGENES_VERTICALES: Dictionary[String, Vector4] = {
 	"Cabecera": Vector4(40, 24, -40, 126),
-	"Titulo": Vector4(62, 31, -52, 115),
+	"Titulo": Vector4(108, 31, -52, 115),
 	"Pie": Vector4(40, -60, -40, -18),
 	"Volver": Vector4(44, -216, -44, -84),
 }
@@ -142,6 +144,7 @@ var _lateral: bool = false
 var _velo: ColorRect
 var _caja_de_la_lista := Rect2()
 var _joystick_conectado: bool = false
+var _soporte_tactil: bool = false
 var _familia: FamiliaDeJoystick.Familia = FamiliaDeJoystick.Familia.XBOX
 var _pagina_del_teclado: VBoxContainer
 var _pagina_del_joystick: VBoxContainer
@@ -149,6 +152,7 @@ var _teclas_de_referencia: Array[GlifoDeEntrada] = []
 var _pildoras_de_las_pestanas: Array[GlifoDeEntrada] = []
 var _pildora_de_pausa: GlifoDeEntrada
 var _aviso_sin_joystick: Label
+var _aviso_sin_tactil: Label
 var _pestana_del_teclado: Button
 var _pestana_del_joystick: Button
 var _pestana_tactil: Button
@@ -187,10 +191,12 @@ func _ready() -> void:
 	_filas.add_child(_pagina_del_teclado)
 	_filas.add_child(_pagina_del_joystick)
 	_filas.add_child(_aviso_sin_el_joystick())
+	_filas.add_child(_aviso_sin_el_tactil())
 	pagina_tactil = PaginaTactil.new()
 	_filas.add_child(pagina_tactil)
 	_crear_la_flecha()
 	_crear_el_mensaje()
+	_soporte_tactil = DetectorDeModoDeEntrada.soporta_toques()
 	poner_joystick_conectado(not Input.get_connected_joypads().is_empty())
 	aplicar_la_prueba(PartidaDePrueba.desde_busqueda(ArranqueDePrueba.busqueda_de_la_pagina()))
 	Input.joy_connection_changed.connect(_al_cambiar_un_joystick)
@@ -275,14 +281,16 @@ func elegir_pestana(cual: DibujoDeDispositivo.Dispositivo) -> void:
 	_elegida = cual
 	var del_joystick := cual == DibujoDeDispositivo.Dispositivo.MANDO
 	var tactil := cual == DibujoDeDispositivo.Dispositivo.TACTIL
+	var tactil_habilitado := _tactil_habilitado()
 	if tactil and capturando():
 		_cancelar_la_espera()
 		_pintar()
 	_pagina_del_teclado.visible = cual == DibujoDeDispositivo.Dispositivo.TECLADO
 	_pagina_del_joystick.visible = del_joystick and _joystick_conectado
 	_aviso_sin_joystick.visible = del_joystick and not _joystick_conectado
-	pagina_tactil.visible = tactil
-	_flecha.visible = tactil and not _vertical
+	pagina_tactil.visible = tactil and tactil_habilitado
+	_aviso_sin_tactil.visible = tactil and not tactil_habilitado
+	_flecha.visible = tactil and tactil_habilitado and not _vertical
 	(_filas.get_parent() as ScrollContainer).scroll_vertical = 0
 	_marcar_la_pestana(_pestana_del_teclado, cual == DibujoDeDispositivo.Dispositivo.TECLADO)
 	_marcar_la_pestana(_pestana_del_joystick, del_joystick)
@@ -290,12 +298,27 @@ func elegir_pestana(cual: DibujoDeDispositivo.Dispositivo) -> void:
 	_pestana_del_joystick.modulate.a = (
 		1.0 if _joystick_conectado else OPACIDAD_DE_LA_PESTANA_SIN_JOYSTICK
 	)
+	_pestana_tactil.modulate.a = 1.0 if tactil_habilitado else OPACIDAD_DE_LA_PESTANA_SIN_JOYSTICK
 	_limpiar_el_aviso()
 	_acomodar_la_lista()
 
 
 func pestana() -> DibujoDeDispositivo.Dispositivo:
 	return _elegida
+
+
+## Habilita o apaga la pestaña TÁCTIL según si el dispositivo soporta toques.
+func poner_soporte_tactil(soporta: bool) -> void:
+	_soporte_tactil = soporta
+	elegir_pestana(_elegida)
+
+
+func aviso_sin_tactil_visible() -> bool:
+	return _aviso_sin_tactil.visible
+
+
+func _tactil_habilitado() -> bool:
+	return DetectorDeModoDeEntrada.cambio_de_entrada_habilitado() or _soporte_tactil
 
 
 ## Habilita o apaga la pestaña JOYSTICK y muestra u oculta L1 y R1. La pestaña elegida no cambia,
@@ -582,6 +605,16 @@ func _aviso_sin_el_joystick() -> Label:
 	_aviso_sin_joystick.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_aviso_sin_joystick.modulate.a = OPACIDAD_DE_LO_FIJO
 	return _aviso_sin_joystick
+
+
+## En su lugar, la pestaña TÁCTIL sin soporte táctil ni debug: sólo el aviso.
+func _aviso_sin_el_tactil() -> Label:
+	_aviso_sin_tactil = _etiqueta(TEXTO_SIN_TACTIL)
+	_aviso_sin_tactil.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_aviso_sin_tactil.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_aviso_sin_tactil.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_aviso_sin_tactil.modulate.a = OPACIDAD_DE_LO_FIJO
+	return _aviso_sin_tactil
 
 
 ## La página con su cabecera en un renglón: a la izquierda lo que acompaña a los nombres y, a la
@@ -927,21 +960,40 @@ func _ajustar_al_viewport() -> void:
 		if _lateral and nombre == "Cabecera":
 			caja = _caja_vertical(Vector4(40, 0, -40, 102))
 		elif _lateral and nombre == "Titulo":
-			caja = _caja_vertical(Vector4(62, 7, -52, 91))
+			caja = _caja_vertical(Vector4(108, 7, -52, 91))
 		elif _lateral and nombre == "Pie":
-			caja = Rect2(40.0, _marco.size.y + 4.0, _marco.size.x - 80.0, 42.0)
+			caja = Rect2(
+				40.0,
+				(
+					_marco.size.y
+					+ MarcoDeMenu.BAJADA_DE_LA_SOLAPA_DEL_PIE
+					- MarcoDeMenu.ALTO_DE_LA_SOLAPA_DEL_PIE
+				),
+				_marco.size.x - 80.0,
+				MarcoDeMenu.ALTO_DE_LA_SOLAPA_DEL_PIE
+			)
 		elif _lateral and nombre == "Volver":
 			caja = _caja_lateral_de_volver()
-		_poner(_marco.get_node(nombre), caja)
+		var pieza := _marco.get_node(nombre) as Control
+		_poner(pieza, caja)
+		if _lateral and nombre == "Pie":
+			pieza.queue_redraw()
 	_flecha.position = CAJA_DE_LA_FLECHA.position
 	_flecha.size = CAJA_DE_LA_FLECHA.size
-	_flecha.visible = pestana() == DibujoDeDispositivo.Dispositivo.TACTIL and not _vertical
+	_flecha.visible = (
+		pestana() == DibujoDeDispositivo.Dispositivo.TACTIL
+		and _tactil_habilitado()
+		and not _vertical
+	)
 	_mostrar_las_pildoras()
 	_poner_la_barra()
 	_acomodar_las_pestanas()
 	_acomodar_el_pie()
 	pagina_tactil.poner_en_columna(
-		_vertical, LienzoDelTelefono.es_vertical(disponible), _ancho_de_la_lista()
+		_vertical,
+		LienzoDelTelefono.es_vertical(disponible),
+		_ancho_de_la_lista(),
+		_caja_de_la_lista.size.y / AUMENTO_VERTICAL
 	)
 	_ajustar_las_columnas(_pagina_del_teclado)
 	_ajustar_las_columnas(_pagina_del_joystick)
@@ -956,12 +1008,13 @@ func _caja_vertical(margenes: Vector4) -> Rect2:
 	return Rect2(margenes.x, arriba, tamano.x + margenes.z - margenes.x, abajo - arriba)
 
 
-## VOLVER al pie de la columna de la izquierda.
+## VOLVER abajo a la derecha, alojado dentro de la solapa del pie en apaisado táctil.
 func _caja_lateral_de_volver() -> Rect2:
 	var tocable := LienzoDelTelefono.LADO_TOCABLE
 	var abajo := _marco.size.y
-	var ancho := LienzoDelTelefono.ANCHO_DE_LA_BARRA_LATERAL
-	return Rect2(LienzoDelTelefono.MARGEN_DEL_CONTENIDO, abajo - tocable, ancho, tocable)
+	var ancho := MarcoDeMenu.ANCHO_DE_VOLVER_EN_SOLAPA
+	var derecha := _marco.size.x - MarcoDeMenu.DERECHA_DE_VOLVER_EN_SOLAPA
+	return Rect2(derecha - ancho, abajo - tocable, ancho, tocable)
 
 
 static func _poner(pieza: Control, caja: Rect2) -> void:
@@ -1016,27 +1069,28 @@ func _acomodar_el_pie() -> void:
 	)
 
 
-## En apaisado táctil, a la izquierda de arriba hacia abajo: las pestañas, el mensaje y VOLVER. La
-## lista llena el resto, dentro de los márgenes del marco.
+## En apaisado táctil, a la izquierda de arriba hacia abajo: las pestañas y el mensaje. VOLVER va
+## abajo a la derecha dentro de la solapa del pie y la lista termina encima de él con su borde
+## derecho alineado.
 func _acomodar_la_columna_lateral() -> void:
 	var izquierda := LienzoDelTelefono.MARGEN_DEL_CONTENIDO
 	var ancho := LienzoDelTelefono.ANCHO_DE_LA_BARRA_LATERAL
-	var arriba := 110.0
+	var arriba := MarcoDeMenu.ARRIBA_CON_SOLAPA
 	var barra := Rect2(izquierda, arriba, ancho, _barra.get_combined_minimum_size().y)
 	_poner(_barra, barra)
-	var volver := _caja_lateral_de_volver()
-	var hueco := volver.position.y - barra.end.y
-	var margen_mensaje := minf(SEPARACION_DEL_PIE_VERTICAL, maxf(0.0, (hueco - 48.0) / 2.0))
-	var desde := barra.end.y + margen_mensaje
-	var hasta := volver.position.y - margen_mensaje
+	var desde := barra.end.y + SEPARACION_DEL_PIE_VERTICAL
+	var hasta := _marco.size.y
 	_mensaje.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_mensaje.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_mensaje.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_mensaje.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_poner(_mensaje, Rect2(izquierda, desde, ancho, maxf(1.0, hasta - desde)))
 	var a_la_derecha := izquierda + ancho + LienzoDelTelefono.MARGEN
-	var libre := _marco.size.x - a_la_derecha - izquierda
-	var alto := _marco.size.y - arriba
-	_caja_de_la_lista = Rect2(a_la_derecha, arriba, libre, alto)
+	var derecha := _marco.size.x - MarcoDeMenu.DERECHA_DE_VOLVER_EN_SOLAPA
+	var libre := maxf(1.0, derecha - a_la_derecha)
+	var abajo := (
+		_marco.size.y - (LienzoDelTelefono.LADO_TOCABLE + MarcoDeMenu.SEPARACION_SOBRE_VOLVER)
+	)
+	_caja_de_la_lista = Rect2(a_la_derecha, arriba, libre, maxf(1.0, abajo - arriba))
 
 
 ## En apaisado cada pestaña mide lo que dice; en vertical se reparten el ancho, con el dibujo

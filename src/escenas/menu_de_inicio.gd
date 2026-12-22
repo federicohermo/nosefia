@@ -84,6 +84,7 @@ var _lectura_inicial := 0.0
 var _parte_de_la_lectura := PARTE_DE_LA_LECTURA
 var _inicio_de_la_barra: int = 0
 var _cuadro_de_la_barra: int = 0
+var _ultimo_cuadro_de_espera: int = 0
 var _ahora: Callable = Time.get_ticks_usec
 
 
@@ -548,7 +549,10 @@ func _process(delta: float) -> void:
 		var leido := (_carga.progreso() - _lectura_inicial) / (1.0 - _lectura_inicial)
 		_pintar_la_barra(_parte_de_la_lectura * clampf(leido, 0.0, 1.0))
 		_pantalla.contar_lectura(_carga.progreso())
-	_espera.avanzar(delta)
+	var ahora: int = _ahora.call()
+	var transcurrido_espera := maxf(0.0, (ahora - _ultimo_cuadro_de_espera) / 1000000.0)
+	_ultimo_cuadro_de_espera = ahora
+	_espera.avanzar(transcurrido_espera)
 	if _espera.puede_entrar():
 		_espera = null
 		_calentar_el_almacen()
@@ -630,6 +634,7 @@ func _preparar_la_entrada() -> void:
 		_carga.pedir(ESCENA_DEL_ALMACEN)
 	_pantalla.mostrar()
 	_inicio_de_la_barra = _ahora.call()
+	_ultimo_cuadro_de_espera = _inicio_de_la_barra
 	_cuadro_de_la_barra = Engine.get_process_frames()
 
 
@@ -680,7 +685,9 @@ func _llenar_y_entrar(almacen: Node) -> void:
 		var transcurrido: float = (_ahora.call() - inicio) / 1000000.0
 		var avance := minf(transcurrido / LLENADO_FINAL, float(cuadros) / CUADROS_DEL_LLENADO)
 		_pantalla.pintar(lerpf(desde, 1.0, minf(1.0, avance)))
-	await get_tree().create_timer(BARRA_LLENA).timeout
+	var barra_llena_en: int = _ahora.call()
+	while (_ahora.call() - barra_llena_en) / 1000000.0 < BARRA_LLENA:
+		await get_tree().process_frame
 	_entrar(almacen)
 
 

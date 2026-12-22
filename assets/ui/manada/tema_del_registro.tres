@@ -96,6 +96,13 @@ content_margin_right = 20.0
 content_margin_bottom = 0.0
 bg_color = Color(0.164706, 0.188235, 0.211765, 1)
 
+[sub_resource type="StyleBoxFlat" id="importe_apaisado"]
+content_margin_left = 20.0
+content_margin_top = 14.0
+content_margin_right = 20.0
+content_margin_bottom = 14.0
+bg_color = Color(0.164706, 0.188235, 0.211765, 1)
+
 [sub_resource type="StyleBoxFlat" id="panel"]
 content_margin_left = 24.0
 content_margin_top = 24.0
@@ -144,6 +151,8 @@ HSeparator/constants/separation = 1
 HSeparator/styles/separator = SubResource("separador")
 ImporteDelRegistro/base_type = &"PanelContainer"
 ImporteDelRegistro/styles/panel = SubResource("importe")
+ImporteDelRegistroEnApaisado/base_type = &"PanelContainer"
+ImporteDelRegistroEnApaisado/styles/panel = SubResource("importe_apaisado")
 Label/colors/font_color = Color(0.941176, 0.956863, 0.819608, 1)
 PanelContainer/styles/panel = SubResource("panel")
 VScrollBar/styles/grabber = SubResource("agarre")

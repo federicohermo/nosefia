@@ -38,7 +38,7 @@ func _process(_delta: float) -> void:
 
 ## El margen no mueve el borde izquierdo ni cambia el alto, así que no realimenta la cuenta.
 func _lo_que_tapa_la_x() -> float:
-	if not DetectorDeModoDeEntrada.tactil_activo() or not _titulo.is_visible_in_tree():
+	if not DetectorDeModoDeEntrada.tactil_en_pantalla() or not _titulo.is_visible_in_tree():
 		return 0.0
 	var salida := ControlesTactiles.zona_de_la_salida(_titulo.get_viewport_rect().size)
 	var en_pantalla := _titulo.get_global_transform_with_canvas()
