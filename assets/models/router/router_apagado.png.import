@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cy22kd25dpdv1"
 path.s3tc="res://.godot/imported/router_apagado.png-8b0cb7d09aa78801fdf95fb1dd34c852.s3tc.ctex"
+path.etc2="res://.godot/imported/router_apagado.png-8b0cb7d09aa78801fdf95fb1dd34c852.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/router/router_apagado.png"
-dest_files=["res://.godot/imported/router_apagado.png-8b0cb7d09aa78801fdf95fb1dd34c852.s3tc.ctex"]
+dest_files=["res://.godot/imported/router_apagado.png-8b0cb7d09aa78801fdf95fb1dd34c852.s3tc.ctex", "res://.godot/imported/router_apagado.png-8b0cb7d09aa78801fdf95fb1dd34c852.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bgpewvxp75qof"
 path.s3tc="res://.godot/imported/documento-dorso.png-b98200b63419e9c06b6eadece0343403.s3tc.ctex"
+path.etc2="res://.godot/imported/documento-dorso.png-b98200b63419e9c06b6eadece0343403.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/manada/pistas/documento-dorso.png"
-dest_files=["res://.godot/imported/documento-dorso.png-b98200b63419e9c06b6eadece0343403.s3tc.ctex"]
+dest_files=["res://.godot/imported/documento-dorso.png-b98200b63419e9c06b6eadece0343403.s3tc.ctex", "res://.godot/imported/documento-dorso.png-b98200b63419e9c06b6eadece0343403.etc2.ctex"]
 
 [params]
 

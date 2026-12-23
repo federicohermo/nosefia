@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://h3ffw04skljh"
 path.s3tc="res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_tareas_jornada_1.png-85924e014b50b21751563e0889d865e3.s3tc.ctex"
+path.etc2="res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_tareas_jornada_1.png-85924e014b50b21751563e0889d865e3.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/SEPT_JUEGOS_PROTOTIPO_tareas_jornada_1.png"
-dest_files=["res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_tareas_jornada_1.png-85924e014b50b21751563e0889d865e3.s3tc.ctex"]
+dest_files=["res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_tareas_jornada_1.png-85924e014b50b21751563e0889d865e3.s3tc.ctex", "res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_tareas_jornada_1.png-85924e014b50b21751563e0889d865e3.etc2.ctex"]
 
 [params]
 

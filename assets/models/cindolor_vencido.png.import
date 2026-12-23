@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c7hhnt1wl06uo"
 path.s3tc="res://.godot/imported/cindolor_vencido.png-8f1966e3ef3b1bac0505d6065fad360a.s3tc.ctex"
+path.etc2="res://.godot/imported/cindolor_vencido.png-8f1966e3ef3b1bac0505d6065fad360a.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/cindolor_vencido.png"
-dest_files=["res://.godot/imported/cindolor_vencido.png-8f1966e3ef3b1bac0505d6065fad360a.s3tc.ctex"]
+dest_files=["res://.godot/imported/cindolor_vencido.png-8f1966e3ef3b1bac0505d6065fad360a.s3tc.ctex", "res://.godot/imported/cindolor_vencido.png-8f1966e3ef3b1bac0505d6065fad360a.etc2.ctex"]
 
 [params]
 

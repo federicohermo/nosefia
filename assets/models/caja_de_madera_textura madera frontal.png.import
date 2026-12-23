@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://62scwb3gk8ah"
 path.s3tc="res://.godot/imported/caja_de_madera_textura madera frontal.png-dc6179d72a3d369edfe768fef265e73c.s3tc.ctex"
+path.etc2="res://.godot/imported/caja_de_madera_textura madera frontal.png-dc6179d72a3d369edfe768fef265e73c.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/caja_de_madera_textura madera frontal.png"
-dest_files=["res://.godot/imported/caja_de_madera_textura madera frontal.png-dc6179d72a3d369edfe768fef265e73c.s3tc.ctex"]
+dest_files=["res://.godot/imported/caja_de_madera_textura madera frontal.png-dc6179d72a3d369edfe768fef265e73c.s3tc.ctex", "res://.godot/imported/caja_de_madera_textura madera frontal.png-dc6179d72a3d369edfe768fef265e73c.etc2.ctex"]
 
 [params]
 

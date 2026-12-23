@@ -202,6 +202,39 @@ func _compradores_de_la_partida(jornada: int) -> Array[Comprador]:
 	return Compradores.de_la_jornada(jornada, _partida.semilla)
 
 
+## Escala 3D para móviles en la web: mantiene la UI 2D a resolución nativa y recorta el fillrate
+## en pantallas FHD+ (p. ej. Moto G82, Tecno Pova 6) donde DPR >= 2 multiplica píxeles sombreados.
+static func escala_3d_para_movil(es_web_movil: bool, dpr: float) -> float:
+	if not es_web_movil:
+		return 1.0
+	return clampf(1.5 / maxf(dpr, 1.0), 0.75, 1.0)
+
+
+func _enter_tree() -> void:
+	_ajustar_calidad_movil_en_web()
+
+
+func _ajustar_calidad_movil_en_web() -> void:
+	if not OS.has_feature("web"):
+		return
+	var es_movil: bool = bool(
+		JavaScriptBridge.eval(
+			(
+				"matchMedia('(pointer: coarse)').matches"
+				+ " || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)"
+			)
+		)
+	)
+	if not es_movil:
+		return
+	var dpr: float = float(JavaScriptBridge.eval("window.devicePixelRatio || 1"))
+	var vista: Viewport = get_viewport()
+	if vista == null:
+		return
+	vista.msaa_3d = Viewport.MSAA_DISABLED
+	vista.scaling_3d_scale = escala_3d_para_movil(true, dpr)
+
+
 func _ready() -> void:
 	# Acá y no al declararla: quien arma la escena puede reemplazar la partida antes de entrar.
 	_jornada_preparada = _partida.jornada()

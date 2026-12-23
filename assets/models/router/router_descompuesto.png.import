@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b64gximoy74hy"
 path.s3tc="res://.godot/imported/router_descompuesto.png-3f046c92ed9233b8ee56c4d5a6c06895.s3tc.ctex"
+path.etc2="res://.godot/imported/router_descompuesto.png-3f046c92ed9233b8ee56c4d5a6c06895.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/router/router_descompuesto.png"
-dest_files=["res://.godot/imported/router_descompuesto.png-3f046c92ed9233b8ee56c4d5a6c06895.s3tc.ctex"]
+dest_files=["res://.godot/imported/router_descompuesto.png-3f046c92ed9233b8ee56c4d5a6c06895.s3tc.ctex", "res://.godot/imported/router_descompuesto.png-3f046c92ed9233b8ee56c4d5a6c06895.etc2.ctex"]
 
 [params]
 
