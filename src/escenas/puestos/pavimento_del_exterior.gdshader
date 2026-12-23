@@ -32,7 +32,10 @@ void fragment() {
 	vec2 cerca = (punto_mundial.xz - surtidor_cercano.xz) / vec2(0.9, 1.75);
 	vec2 lejos_del_surtidor = (punto_mundial.xz - surtidor_lejano.xz) / vec2(0.85, 2.0);
 	float contacto_de_islas = max(exp(-dot(cerca, cerca)), exp(-dot(lejos_del_surtidor, lejos_del_surtidor)));
-	vec2 bajo_el_auto = (punto_mundial.xz - auto_estacionado.xz) / (vec2(0.45, 1.5) * escala_auto);
+	vec2 rel_auto = punto_mundial.xz - auto_estacionado.xz;
+	// Sombra orientada con la caja 2.5D del auto estacionado (-70°: largo hacia (-0.94, -0.34), ancho hacia (-0.34, 0.94)).
+	vec2 eje_auto = vec2(dot(rel_auto, vec2(-0.342, 0.940)), dot(rel_auto, vec2(-0.940, -0.342)));
+	vec2 bajo_el_auto = eje_auto / (vec2(1.08, 2.38) * escala_auto);
 	float contacto_del_auto = hay_auto ? exp(-dot(bajo_el_auto, bajo_el_auto)) : 0.0;
 	vec2 bajo_el_cono = (punto_mundial.xz - posicion_cono.xz) / vec2(0.31, 0.38);
 	float contacto = max(max(junto_al_lateral, junto_al_frente), max(contacto_de_islas, contacto_del_auto));
