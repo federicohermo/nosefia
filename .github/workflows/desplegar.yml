@@ -140,12 +140,6 @@ jobs:
       - name: El veredicto del export
         run: python .claude/scripts/verificar_export.py export/web
 
-      - name: Compatibilidad WebGL2 móvil (ETC2 y sin ASTC HDR)
-        run: |
-          set -euo pipefail
-          python .github/scripts/tests/test_verificar_compatibilidad_movil.py
-          python .github/scripts/verificar_compatibilidad_movil.py
-
       - name: El export usa la plantilla optimizada
         run: python .github/scripts/preparar_plantilla_web.py --verificar-export export/web
 

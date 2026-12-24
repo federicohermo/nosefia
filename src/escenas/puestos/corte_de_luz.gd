@@ -33,6 +33,8 @@ const GRUPO_DE_LA_EMERGENCIA := &"luz_de_emergencia"
 ## emergencia. **Se declara la que queda, no la que se apaga**: un material emisivo nuevo del local
 ## se apaga con el corte sin que nadie lo anote.
 const EMISION_DE_LA_EMERGENCIA := [&"deposito_tubo_tablero_difusor"]
+const PARAMETRO_TEXTURA_EMISION := &"textura_emision"
+const PARAMETRO_ENERGIA_EMISION := &"energia_emision"
 
 ## La luz de afuera entra por los vidrios que dan a la calle, y es la misma en los dos horneados.
 ## **Sólo existe mientras se hornea**: cada vidrio emite este color hacia adentro, y las sondas lo
@@ -73,7 +75,7 @@ var _niebla := false
 var _densidad_niebla := 0.0
 var _luces: Array[Light3D] = []
 var _reflejos: Dictionary[ReflectionProbe, float] = {}
-var _emision: Dictionary[BaseMaterial3D, float] = {}
+var _emision: Dictionary[Material, float] = {}
 var _emergencia: Dictionary[SpotLight3D, Array] = {}
 var _vidrios: Array[MeshInstance3D] = []
 
@@ -147,19 +149,34 @@ static func _reforzar(luz: SpotLight3D) -> void:
 
 ## Los materiales emisivos del local con su emisión de hoy, para devolvérsela al restaurar. Son
 ## todos los que emiten salvo el de la emergencia.
-static func emision_del_local(raiz: Node) -> Dictionary[BaseMaterial3D, float]:
-	var emision: Dictionary[BaseMaterial3D, float] = {}
+static func emision_del_local(raiz: Node) -> Dictionary[Material, float]:
+	var emision: Dictionary[Material, float] = {}
 	for nodo: Node in raiz.find_children("*", "MeshInstance3D", true, false):
 		var malla := nodo as MeshInstance3D
 		for superficie in malla.get_surface_override_material_count():
-			var material := malla.get_active_material(superficie) as BaseMaterial3D
-			if (
-				material != null
-				and material.emission_enabled
-				and not EMISION_DE_LA_EMERGENCIA.has(StringName(material.resource_name))
-			):
-				emision[material] = material.emission_energy_multiplier
+			var material: Material = malla.get_active_material(superficie)
+			if material == null or EMISION_DE_LA_EMERGENCIA.has(StringName(material.resource_name)):
+				continue
+			if material is BaseMaterial3D:
+				var base := material as BaseMaterial3D
+				if base.emission_enabled:
+					emision[base] = base.emission_energy_multiplier
+			elif material is ShaderMaterial:
+				var shader_mat := material as ShaderMaterial
+				if shader_mat.get_shader_parameter(PARAMETRO_TEXTURA_EMISION) != null:
+					emision[shader_mat] = float(
+						shader_mat.get_shader_parameter(PARAMETRO_ENERGIA_EMISION)
+					)
 	return emision
+
+
+static func fijar_emision(emision: Dictionary[Material, float], encendida: bool) -> void:
+	for material: Material in emision:
+		var energia: float = emision[material] if encendida else 0.0
+		if material is BaseMaterial3D:
+			(material as BaseMaterial3D).emission_energy_multiplier = energia
+		elif material is ShaderMaterial:
+			(material as ShaderMaterial).set_shader_parameter(PARAMETRO_ENERGIA_EMISION, energia)
 
 
 ## Cuelga el corte del local. El horno es el `LightmapGI` que lo ilumina; el entorno, el que
@@ -247,6 +264,11 @@ func _despegar_horneado_de_vidrios() -> void:
 			RenderingServer.instance_geometry_set_lightmap(vidrio.get_instance(), RID(), Rect2(), 0)
 
 
+func _exit_tree() -> void:
+	if not _hay_luz:
+		fijar_emision(_emision, true)
+
+
 func _poner_el_local(hay: bool) -> void:
 	# Mantener `fog_enabled` constante y variar sólo la densidad evita duplicar variantes
 	# `USE_FOG` en WebGL2 durante el corte de luz.
@@ -256,8 +278,7 @@ func _poner_el_local(hay: bool) -> void:
 		luz.visible = hay
 	for sonda: ReflectionProbe in _reflejos:
 		sonda.intensity = _reflejos[sonda] if hay else 0.0
-	for material: BaseMaterial3D in _emision:
-		material.emission_energy_multiplier = _emision[material] if hay else 0.0
+	fijar_emision(_emision, hay)
 	for luz: SpotLight3D in _emergencia:
 		if not hay:
 			_reforzar(luz)
