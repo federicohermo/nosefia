@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c0ylronil8q8d"
 path.s3tc="res://.godot/imported/Material_baseColor.png-d35bec0a1deb6da637d4343745fe75c1.s3tc.ctex"
+path.etc2="res://.godot/imported/Material_baseColor.png-d35bec0a1deb6da637d4343745fe75c1.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/Crowbar/psx_crowbar/textures/Material_baseColor.png"
-dest_files=["res://.godot/imported/Material_baseColor.png-d35bec0a1deb6da637d4343745fe75c1.s3tc.ctex"]
+dest_files=["res://.godot/imported/Material_baseColor.png-d35bec0a1deb6da637d4343745fe75c1.s3tc.ctex", "res://.godot/imported/Material_baseColor.png-d35bec0a1deb6da637d4343745fe75c1.etc2.ctex"]
 
 [params]
 

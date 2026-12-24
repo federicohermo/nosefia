@@ -626,7 +626,7 @@ func test_balde_vacia_y_mopa_enjuaga_en_ambos_inodoros_sin_descarte() -> void:
 		agarre.entregar()
 		limpiador.usar(ReglasDeLaLimpieza.ID_DEL_BALDE, ReglasDeLaLimpieza.ID_DEL_LAVATORIO)
 		limpiador.usar(&"jabon_amarillo", ReglasDeLaLimpieza.ID_DEL_BALDE)
-		limpiador.usar(ReglasDeLaLimpieza.ID_DE_LA_MOPA, ReglasDeLaLimpieza.ID_DEL_BALDE)
+		limpiador.usar(ReglasDeLaLimpieza.ID_DE_LA_MOPA, ReglasDeLaLimpieza.ID_DEL_BALDE, false)
 		assert_int(piso.mopa().agua()).is_equal(ReglasDeLaLimpieza.Agua.AMARILLO)
 		assert_bool(agarre.pedir_agarrar(mopa.get("datos"), mopa)).is_true()
 		objetivo = await _enfocar_artefacto(almacen, nombre)

@@ -39,6 +39,8 @@ const MISMA_NORMAL := 0.95
 ## Hasta qué alcance de radio se mide el borde del estante al armar la disposición.
 const ALCANCE_MINIMO_DE_RECORTE := 0.15
 
+static var _apoyos_locales: Dictionary[int, Array] = {}
+
 ## Prende o apaga el oscurecimiento en la base de los productos, sin tocar las manchas.
 @export var base_activa := true:
 	set(valor):
@@ -334,6 +336,24 @@ func _aplicar_visibilidad_del_lote() -> void:
 ## Mide la huella de apoyo de una malla en su espacio local usando la misma banda de apoyo que
 ## `OclusionDeContacto`: los vértices a menos de `BANDA_DE_APOYO` de su base.
 static func _medir_apoyo_local(malla: Mesh, derecho: Basis) -> Dictionary:
+	var id_malla := malla.get_instance_id()
+	if _apoyos_locales.has(id_malla):
+		var entradas: Array = _apoyos_locales[id_malla]
+		var vivas: Array = []
+		var encontrado: Dictionary = {}
+		for entrada: Array in entradas:
+			var viva: Object = (entrada[0] as WeakRef).get_ref()
+			if viva == null:
+				continue
+			vivas.append(entrada)
+			if viva == malla and (entrada[1] as Basis).is_equal_approx(derecho):
+				encontrado = entrada[2] as Dictionary
+		if vivas.is_empty():
+			_apoyos_locales.erase(id_malla)
+		elif vivas.size() != entradas.size():
+			_apoyos_locales[id_malla] = vivas
+		if not encontrado.is_empty():
+			return encontrado
 	var eje := (derecho.inverse() * Vector3.UP).normalized()
 	var x_local := Vector3.RIGHT - eje * eje.dot(Vector3.RIGHT)
 	if x_local.length_squared() < 0.0001:
@@ -348,8 +368,9 @@ static func _medir_apoyo_local(malla: Mesh, derecho: Basis) -> Dictionary:
 	for vertice: Vector3 in vertices:
 		if vertice.dot(eje) <= base + OclusionDeContacto.BANDA_DE_APOYO:
 			puntos.append(Vector2(vertice.dot(x_local), vertice.dot(z_local)))
+	var resultado: Dictionary
 	if not is_finite(base) or puntos.is_empty():
-		return {
+		resultado = {
 			"eje": eje,
 			"x": x_local,
 			"z": z_local,
@@ -358,17 +379,22 @@ static func _medir_apoyo_local(malla: Mesh, derecho: Basis) -> Dictionary:
 			"esquinas": 0.0,
 			"centro_base": Vector3.ZERO,
 		}
-	var medida := OclusionDeContacto.medir_huella_2d(puntos)
-	var centro_xz: Vector2 = medida[0]
-	return {
-		"eje": eje,
-		"x": x_local,
-		"z": z_local,
-		"base": base,
-		"huella": medida[1] as Vector2,
-		"esquinas": medida[2] as float,
-		"centro_base": x_local * centro_xz.x + eje * base + z_local * centro_xz.y,
-	}
+	else:
+		var medida := OclusionDeContacto.medir_huella_2d(puntos)
+		var centro_xz: Vector2 = medida[0]
+		resultado = {
+			"eje": eje,
+			"x": x_local,
+			"z": z_local,
+			"base": base,
+			"huella": medida[1] as Vector2,
+			"esquinas": medida[2] as float,
+			"centro_base": x_local * centro_xz.x + eje * base + z_local * centro_xz.y,
+		}
+	var lista: Array = _apoyos_locales.get(id_malla, [])
+	lista.append([weakref(malla), derecho, resultado])
+	_apoyos_locales[id_malla] = lista
+	return resultado
 
 
 ## Pose sin escalar (en espacio local de este nodo) y recorte sobre el estante de una copia.

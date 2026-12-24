@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
 
 const AvanceDeDevolucion := preload("res://test/avance_de_devolucion.gd")
+const RelojDePrueba := preload("res://test/reloj_de_prueba.gd")
 
 const ALMACEN := preload("res://src/escenas/almacen.tscn")
 const Jugador := preload("res://src/escenas/jugador.gd")
@@ -106,6 +107,9 @@ func test_q_no_abre_con_otra_interfaz_ni_examen_ni_turno_cerrado() -> void:  # A
 	assert_bool((_almacen.get("_pantalla") as CanvasLayer).visible).is_true()
 	# El cierre sube el celular fijo con la devolución: Q ni lo abre de nuevo ni lo cierra.
 	assert_bool(_celular().celular().fijo()).is_true()
+	# Con el turno cerrado el celular fijo no frena el local. AC-SHF-171
+	for nodo in _entorno():
+		assert_bool(nodo.can_process()).is_true()
 	await _q()
 	assert_bool(_celular().celular().abierto()).is_true()
 	assert_bool(_celular().celular().fijo()).is_true()
@@ -265,12 +269,26 @@ func test_cierre_baja_celular_y_otra_jornada_cierra() -> void:  # AC-INV-035, AC
 	assert_int(_celular().celular().pantalla()).is_equal(Celular.Pantalla.MENU)
 
 
-func test_celular_no_cobra_acciones_y_el_reloj_sigue_corriendo() -> void:  # AC-INV-007
+## Un cuadro del reloj después de `segundos` reales sin ninguno, como al volver de otra pestaña.
+func _pasar(reloj: RelojDelTurno, segundos: float) -> void:
+	reloj.set("_ultimo_cuadro_usec", Time.get_ticks_usec() - roundi(segundos * 1000000.0))
+	reloj._process(0.0)
+
+
+## Lo que un segundo real descuenta del turno, con margen para lo que tarda la llamada.
+func _assert_descuenta_un_segundo(reloj: RelojDelTurno) -> void:
+	var antes := reloj.tiempo_restante()
+	_pasar(reloj, 1.0)
+	assert_float(antes - reloj.tiempo_restante()).is_equal_approx(
+		Ritmo.escalar(1.0), Ritmo.escalar(0.1)
+	)
+
+
+# AC-INV-007, AC-SHF-166, AC-SHF-168, AC-SHF-169, AC-SHF-171
+func test_el_celular_abierto_detiene_el_turno_y_la_noche_sigue_en_curso() -> void:
 	_abrir()
 	var reloj: RelojDelTurno = _almacen.get("_reloj")
 	reloj.set_process(false)
-	var turno: Turno = reloj.get("_turno")
-	var antes := turno.tiempo_restante()
 	var quien := _celular().bandeja().conversaciones()[0].interlocutor
 	var foto := _llegada()
 	foto.foto = GradientTexture2D.new()
@@ -282,14 +300,149 @@ func test_celular_no_cobra_acciones_y_el_reloj_sigue_corriendo() -> void:  # AC-
 	_celular().pedir_cerrar_foto()
 	_celular().pedir_volver()
 	_celular().pedir_alternar(false)
-	assert_float(turno.tiempo_restante()).is_equal(antes)
-	reloj.avanzar(30.0)
-	var sin_celular := antes - turno.tiempo_restante()
 	_celular().pedir_alternar(false)
-	antes = turno.tiempo_restante()
-	reloj.avanzar(30.0)
-	assert_float(antes - turno.tiempo_restante()).is_equal(sin_celular)
-	assert_float(sin_celular).is_equal(Ritmo.escalar(30.0))
+	# Cobra lo que corrió antes de abrir.
+	_pasar(reloj, 0.0)
+	var antes := reloj.tiempo_restante()
+	_pasar(reloj, 30.0)
+	assert_float(reloj.tiempo_restante()).is_equal(antes)
+	assert_bool(reloj.en_curso()).is_true()
+	assert_bool(_celular().pedir_esc()).is_true()
+	_assert_descuenta_un_segundo(reloj)
+	# La noche que cierra con el celular abierto no deja detenida a la siguiente.
+	_celular().pedir_alternar(false)
+	reloj.terminar()
+	assert_bool(_celular().celular().abierto()).is_false()
+	reloj.arrancar(Turno.new(Reglas.DURACION_DEL_TURNO, []), [])
+	_assert_descuenta_un_segundo(reloj)
+	for nodo in _entorno():
+		assert_bool(nodo.can_process()).is_true()
+
+
+## Los nodos del local que se mueven solos.
+func _entorno() -> Array[Node]:
+	var limpieza: Node = _almacen.get("_limpieza")
+	return [
+		_almacen.get_node("Estructura/ArquitecturaDelSalon/VidaDelTurno"),
+		_almacen.get_node("Ambiente/AguaDelBano"),
+		_almacen.get_node("Ambiente/AguaDelBanoSegunda"),
+		limpieza,
+		limpieza.get("balde").get("carga"),
+	]
+
+
+func _reproductor() -> ReproductorDeSonidos:
+	return (_almacen.get("_audio") as Node).get("reproductor")
+
+
+func _ambiente() -> Array[AudioStreamPlayer3D]:
+	var emisores := _reproductor().emisores_en_bucle(EntradaSonora.Evento.AMBIENTE_DEL_LOCAL)
+	emisores.append_array(_reproductor().emisores_en_bucle(EntradaSonora.Evento.AMBIENTE_EXTERIOR))
+	return emisores
+
+
+func _cuadros() -> void:
+	for _cuadro in 5:
+		await get_tree().process_frame
+
+
+# AC-SHF-170
+func test_el_celular_abierto_frena_el_entorno_y_cerrarlo_lo_retoma() -> void:
+	_abrir()
+	var vida: Node3D = _almacen.get_node("Estructura/ArquitecturaDelSalon/VidaDelTurno")
+	var auto: AudioStreamPlayer3D = vida.get("_auto")
+	var sonidos: Array[AudioStreamPlayer3D] = [auto, vida.get("_lluvia"), vida.get("_motor")]
+	var vidrio: ShaderMaterial = vida.VIDRIO
+	var sedan: Node3D = vida.get("_sedan")
+	# Adelanta la noche hasta el paso del auto.
+	vida.set("_tiempo", vida.get("_proximo_auto"))
+	await _cuadros()
+	assert_bool(sedan.visible).is_true()
+	var emisores := _ambiente()
+	assert_array(emisores).is_not_empty()
+	await _q()
+	var instante: float = vida.get("_tiempo")
+	var posicion := sedan.position
+	var lluvia: float = vidrio.get_shader_parameter("tiempo_lluvia")
+	# Ni la pausa manual ni un oyente que se mueve sueltan lo frenado.
+	get_tree().paused = true
+	await get_tree().process_frame
+	get_tree().paused = false
+	_reproductor().actualizar_emisores(emisores.back().global_position)
+	await _cuadros()
+	assert_float(vida.get("_tiempo")).is_equal(instante)
+	assert_vector(sedan.position).is_equal(posicion)
+	assert_float(vidrio.get_shader_parameter("tiempo_lluvia")).is_equal(lluvia)
+	for nodo in _entorno():
+		assert_bool(nodo.can_process()).is_false()
+	for sonido in sonidos + emisores:
+		assert_bool(sonido.stream_paused).is_true()
+	await _q()
+	await _cuadros()
+	assert_float(vida.get("_tiempo")).is_greater(instante)
+	assert_float(vidrio.get_shader_parameter("tiempo_lluvia")).is_greater(lluvia)
+	for nodo in _entorno():
+		assert_bool(nodo.can_process()).is_true()
+	for sonido in sonidos:
+		assert_bool(sonido.stream_paused).is_false()
+	# Retomar no hace sonar a todos: vuelve a mandar el tope.
+	for evento: EntradaSonora.Evento in [
+		EntradaSonora.Evento.AMBIENTE_DEL_LOCAL, EntradaSonora.Evento.AMBIENTE_EXTERIOR
+	]:
+		var del_evento := _reproductor().emisores_en_bucle(evento)
+		var suenan := _reproductor().emisores_que_suenan(evento)
+		for indice in del_evento.size():
+			assert_bool(del_evento[indice].stream_paused).is_equal(not suenan.has(indice))
+
+
+# AC-SHF-168
+func test_con_el_celular_y_el_dialogo_el_turno_sigue_al_cerrar_el_ultimo() -> void:
+	_abrir(1)
+	var reloj: RelojDelTurno = _almacen.get("_reloj")
+	reloj.set_process(false)
+	# Sin un comprador en la ventanilla el diálogo no queda abierto.
+	RelojDePrueba.avanzar_hasta(reloj, Vector2i(22, 0))
+	var ventanilla: Node = _almacen.get_node("Estructura/Ventanilla")
+	var alternar_el_celular := _celular().pedir_alternar.bind(false)
+	var cerrar_el_dialogo := Callable(ventanilla, "cerrar")
+	for cierres: Array in [
+		[alternar_el_celular, cerrar_el_dialogo], [cerrar_el_dialogo, alternar_el_celular]
+	]:
+		alternar_el_celular.call()
+		ventanilla.call("abrir")
+		assert_bool(_celular().celular().abierto()).is_true()
+		assert_bool(ventanilla.get("_abierta")).is_true()
+		# Cobra lo que corrió antes de abrir.
+		_pasar(reloj, 0.0)
+		var antes := reloj.tiempo_restante()
+		(cierres[0] as Callable).call()
+		_pasar(reloj, 10.0)
+		assert_float(reloj.tiempo_restante()).is_equal(antes)
+		# AC-SHF-171
+		for nodo in _entorno():
+			assert_bool(nodo.can_process()).is_false()
+		(cierres[1] as Callable).call()
+		_assert_descuenta_un_segundo(reloj)
+		for nodo in _entorno():
+			assert_bool(nodo.can_process()).is_true()
+
+
+# AC-SHF-166
+func test_junto_al_registro_tambien_detiene_y_la_computadora_sola_no() -> void:
+	_abrir(7)
+	var reloj: RelojDelTurno = _almacen.get("_reloj")
+	reloj.set_process(false)
+	_almacen.get_node("Estructura/base compu/StaticBody3D").abrir()
+	_assert_descuenta_un_segundo(reloj)
+	await _q()
+	assert_bool(_celular().celular().abierto()).is_true()
+	_pasar(reloj, 0.0)
+	var antes := reloj.tiempo_restante()
+	_pasar(reloj, 10.0)
+	assert_float(reloj.tiempo_restante()).is_equal(antes)
+	await _q()
+	assert_bool(_celular().celular().abierto()).is_false()
+	_assert_descuenta_un_segundo(reloj)
 
 
 func test_botones_guiones_y_llegadas_al_final() -> void:  # AC-INV-027, AC-INV-029, AC-INV-038

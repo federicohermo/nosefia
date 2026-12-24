@@ -32,6 +32,7 @@ var _lavatorio: Superficie
 var _inodoro: Superficie
 var _azar := RandomNumberGenerator.new()
 var _acumulado := 0.0
+var _tiempo := 0.0
 var _hasta_la_gota := 0.0
 var _hasta_la_onda := 0.0
 var _salida_de_la_gota := Vector3.ZERO
@@ -61,6 +62,9 @@ func _actualizar_proceso() -> void:
 
 
 func _process(delta: float) -> void:
+	_tiempo += delta
+	_lavatorio.fijar_el_tiempo(_tiempo)
+	_inodoro.fijar_el_tiempo(_tiempo)
 	_hasta_la_gota -= delta
 	if _hasta_la_gota <= 0.0:
 		_hasta_la_gota = _azar.randf_range(SEGUNDOS_ENTRE_GOTAS.x, SEGUNDOS_ENTRE_GOTAS.y)
@@ -169,6 +173,9 @@ class Superficie:
 	func conectar_visibilidad(al_cambiar: Callable) -> void:
 		_en_pantalla.screen_entered.connect(al_cambiar)
 		_en_pantalla.screen_exited.connect(al_cambiar)
+
+	func fijar_el_tiempo(segundos: float) -> void:
+		_material.set_shader_parameter("tiempo_del_agua", segundos)
 
 	func tocar(uv: Vector2, fuerza: float) -> void:
 		_gota = Vector3(uv.x, uv.y, fuerza)

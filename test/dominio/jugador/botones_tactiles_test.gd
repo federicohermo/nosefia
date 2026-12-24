@@ -63,6 +63,7 @@ func test_cada_linea_toma_el_icono_de_lo_que_usa() -> void:  # AC-PLY-265
 		L.LLENAR: _de(mano),
 		L.VACIAR: _de(mano),
 		L.MOJAR: _de(mano),
+		L.MOJAR_PRIMARIO: _de(mano),
 		L.METER: _de(mano),
 		L.LIMPIAR: _de(mano),
 		L.INTERACTUAR_PRIMARIO: _de(mano),

@@ -25,6 +25,14 @@ const RouterDelWifi := preload("res://src/escenas/puestos/router_del_wifi.gd")
 const EstanteDelLocal := preload("res://src/escenas/puestos/estante.gd")
 ## Lo que lleva al final del nombre la copia de una bandeja de la góndola para el mapa de prueba.
 const SUFIJO_DE_PRUEBA := "-prueba"
+## Las puertas que además del clic se abren al chocarlas.
+const PUERTAS_DE_PASO: Array[NodePath] = [
+	^"Estructura/puerta/CuerpoDeLaHoja",
+	^"Estructura/puerta2/CuerpoDeLaHoja",
+	^"Estructura/puerta_limpieza/CuerpoDeLaHoja",
+	^"Estructura/bano_puerta_1/CuerpoDeLaHoja",
+	^"Estructura/bano_puerta_2/CuerpoDeLaHoja",
+]
 const CajaDeProductosDelDeposito := preload("res://src/escenas/objetos/caja_de_productos.gd")
 const LimpiezaDelLocal := preload("res://src/escenas/puestos/limpieza_del_almacen.gd")
 const AudioDelLocal := preload("res://src/escenas/puestos/audio_del_almacen.gd")
@@ -157,6 +165,8 @@ var _gestos := SubtitulosDeLosGestos.new()
 var _lugar_del_pensamiento := Vector3.INF
 var _distancia_al_pensar := 0.0
 var _ventanilla_abierta := false
+## Lo que se mueve solo en el local, y se frena con el turno.
+var _entorno: Array[Node] = []
 var _cola_de_pensamientos: Array[Dictionary] = []
 var _reproduciendo_cola := false
 var _jornada_del_celular: int = 0
@@ -192,6 +202,39 @@ func _compradores_de_la_partida(jornada: int) -> Array[Comprador]:
 	return Compradores.de_la_jornada(jornada, _partida.semilla)
 
 
+## Escala 3D para móviles en la web: mantiene la UI 2D a resolución nativa y recorta el fillrate
+## en pantallas FHD+ (p. ej. Moto G82, Tecno Pova 6) donde DPR >= 2 multiplica píxeles sombreados.
+static func escala_3d_para_movil(es_web_movil: bool, dpr: float) -> float:
+	if not es_web_movil:
+		return 1.0
+	return clampf(1.5 / maxf(dpr, 1.0), 0.75, 1.0)
+
+
+func _enter_tree() -> void:
+	_ajustar_calidad_movil_en_web()
+
+
+func _ajustar_calidad_movil_en_web() -> void:
+	if not OS.has_feature("web"):
+		return
+	var es_movil: bool = bool(
+		JavaScriptBridge.eval(
+			(
+				"matchMedia('(pointer: coarse)').matches"
+				+ " || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)"
+			)
+		)
+	)
+	if not es_movil:
+		return
+	var dpr: float = float(JavaScriptBridge.eval("window.devicePixelRatio || 1"))
+	var vista: Viewport = get_viewport()
+	if vista == null:
+		return
+	vista.msaa_3d = Viewport.MSAA_DISABLED
+	vista.scaling_3d_scale = escala_3d_para_movil(true, dpr)
+
+
 func _ready() -> void:
 	# Acá y no al declararla: quien arma la escena puede reemplazar la partida antes de entrar.
 	_jornada_preparada = _partida.jornada()
@@ -210,6 +253,9 @@ func _ready() -> void:
 	# La lista de la escena no la nombra: `almacen.tscn` no se mergea y no se toca a mano.
 	_puertas.append($Estructura/puerta_limpieza/CuerpoDeLaHoja)
 	_puertas.append($Estructura/compuerta_mostrador/CuerpoDeLaHoja)
+	# Se marcan acá y no en la escena de la estructura, por lo mismo.
+	for ruta: NodePath in PUERTAS_DE_PASO:
+		(get_node(ruta) as PuertaDelLocal).se_abre_al_empujar = true
 	_instrucciones.comenzar_pedido.connect(_al_comenzar_las_instrucciones)
 	_cablear_el_celular()
 	_cablear_la_investigacion()
@@ -277,7 +323,7 @@ func _ready() -> void:
 	for mueble in _muebles_con_contorno:
 		_jugador.ignorar_el_detalle(mueble)
 	# La hora en vivo se lee en el reloj de pared y en la barra de estado del celular, y no en el
-	# HUD: enterarse cuesta caminar hasta el reloj o abrir el celular. El celular no depende del reloj:
+	# HUD: enterarse pide caminar hasta el reloj o abrir el celular. El celular no depende del reloj:
 	# la noche del corte sigue andando con el turno. La jornada se declara antes de arrancar
 	# porque el ciclo abre la primera adentro de `arrancar()`.
 	_reloj.tiempo_consumido.connect(_reloj_de_mesa.mostrar_tiempo)
@@ -286,6 +332,14 @@ func _ready() -> void:
 	_ciclo.jornada_abierta.connect(_reloj_de_mesa.declarar_jornada)
 	var vida: VidaDelTurno = $Estructura/ArquitecturaDelSalon/VidaDelTurno
 	vida.preparar($Exterior)
+	_entorno = [
+		vida,
+		$Ambiente/AguaDelBano,
+		$Ambiente/AguaDelBanoSegunda,
+		# Trae los charcos y el secado de la mopa.
+		_limpieza,
+		_limpieza.balde.carga,
+	]
 	_cablear_el_corte_de_luz()
 	_ciclo.jornada_abierta.connect(vida.abrir_jornada)
 	_corte.luz_cambiada.connect(vida.cambiar_luz)
@@ -1267,6 +1321,7 @@ func _mostrar_pensamiento(texto: String, lugar: Vector3) -> void:
 
 func _al_dialogo_cambiado(abierto: bool) -> void:
 	_ventanilla_abierta = abierto
+	_detener_el_tiempo_con_las_interfaces()
 	if abierto:
 		_hud.vaciar_subtitulo()
 		_lugar_del_pensamiento = Vector3.INF
@@ -1621,7 +1676,29 @@ func _cablear_el_celular() -> void:
 		_celular.recibir(Conversacion.Interlocutor.JEFE, mensaje)
 
 
+## Se deriva de lo que está abierto: cerrar una interfaz no reanuda el tiempo si queda la otra.
+func _detener_el_tiempo_con_las_interfaces() -> void:
+	var celular := _celular.celular()
+	_reloj.detener(_ventanilla_abierta or celular.abierto())
+	# El celular fijo llega con el turno ya cerrado: ahí el local sigue vivo.
+	_frenar_el_entorno(_ventanilla_abierta or (celular.abierto() and not celular.fijo()))
+
+
+## Desactivar el nodo frena su proceso y pausa su audio, y la pausa manual no los retoma.
+func _frenar_el_entorno(frenado: bool) -> void:
+	var modo := Node.PROCESS_MODE_DISABLED if frenado else Node.PROCESS_MODE_INHERIT
+	for nodo: Node in _entorno:
+		nodo.process_mode = modo
+	var ventanilla: PuestoDeVentanilla = $Estructura/Ventanilla
+	ventanilla.frenar_a_los_que_se_van(modo)
+	for evento: EntradaSonora.Evento in [
+		EntradaSonora.Evento.AMBIENTE_DEL_LOCAL, EntradaSonora.Evento.AMBIENTE_EXTERIOR
+	]:
+		_audio.reproductor.frenar_los_emisores(evento, modo)
+
+
 func _al_abrir_el_celular() -> void:
+	_detener_el_tiempo_con_las_interfaces()
 	if _computadora.computadora().conjunta():
 		_pantalla_del_celular.abrir_en_la_conjunta()
 		return
@@ -1637,6 +1714,7 @@ func _al_cambiar_la_pantalla_conjunta(activa: bool) -> void:
 
 
 func _al_cerrar_el_celular() -> void:
+	_detener_el_tiempo_con_las_interfaces()
 	_pensar_gesto(_gestos.al_cerrar_el_celular(_partida))
 	if not _computadora.computadora().abierta():
 		_jugador.reanudar()

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://u7sxmtgfdk0"
 path.s3tc="res://.godot/imported/ticket_dorso.png-d5826fea819d30e9e3af8c0c51d5e8e7.s3tc.ctex"
+path.etc2="res://.godot/imported/ticket_dorso.png-d5826fea819d30e9e3af8c0c51d5e8e7.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/manada/ticket_dorso.png"
-dest_files=["res://.godot/imported/ticket_dorso.png-d5826fea819d30e9e3af8c0c51d5e8e7.s3tc.ctex"]
+dest_files=["res://.godot/imported/ticket_dorso.png-d5826fea819d30e9e3af8c0c51d5e8e7.s3tc.ctex", "res://.godot/imported/ticket_dorso.png-d5826fea819d30e9e3af8c0c51d5e8e7.etc2.ctex"]
 
 [params]
 

@@ -66,10 +66,12 @@ func desgastar_mopa(en_la_mano: StringName, segundos: float, metros: float) -> v
 ## **Devuelve exactamente lo que contestó el dominio** en vez de traducirlo a un `bool`: los
 ## rechazos se leen distinto adelante del jugador —«el balde está vacío», «ya tiene jabón»— y
 ## aplanarlos daría un solo cartel para situaciones que se resuelven distinto.
-func usar(en_la_mano: StringName, objetivo: StringName) -> ReglasDeLaLimpieza.Resultado:
+func usar(
+	en_la_mano: StringName, objetivo: StringName, primario: bool = true
+) -> ReglasDeLaLimpieza.Resultado:
 	if not _cableado():
 		return ReglasDeLaLimpieza.Resultado.SIN_EFECTO
-	var resultado := _piso.usar(en_la_mano, objetivo)
+	var resultado := _piso.usar(en_la_mano, objetivo, primario)
 	match resultado:
 		ReglasDeLaLimpieza.Resultado.BALDE_LLENADO:
 			balde_llenado.emit()
@@ -81,6 +83,8 @@ func usar(en_la_mano: StringName, objetivo: StringName) -> ReglasDeLaLimpieza.Re
 		ReglasDeLaLimpieza.Resultado.MOPA_MOJADA:
 			mopa_mojada.emit(_piso.mopa().agua())
 		PisoDelLocal.MOPA_GUARDADA:
+			if _piso.balde().tiene_agua():
+				mopa_mojada.emit(_piso.mopa().agua())
 			mopa_guardada.emit()
 		_:
 			uso_rechazado.emit(resultado)

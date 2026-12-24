@@ -345,8 +345,8 @@ vencido o despachado NO DEBE recibir ni iniciar otra conversación.
 
 CUANDO termina la inicial o una despedida, el sistema DEBE avisar su fin y devolver automáticamente la vista y movimiento normales, sin otro clic derecho.
 El clic final NO DEBE activar otra interacción. MIENTRAS habla, el izquierdo DEBE avanzar una
-entrada, el derecho NO DEBE abandonar, ningún clic DEBE entregar ni soltar y el reloj DEBE
-seguir corriendo salvo pausa. Vencimiento y cierre DEBEN terminar conversación y encuadre.
+entrada, el derecho NO DEBE abandonar, ningún clic DEBE entregar ni soltar y el turno NO DEBE
+descontar (BR-SHF-003). Vencimiento y cierre DEBEN terminar conversación y encuadre.
 SI el cierre u otra interfaz conserva el control, ENTONCES terminar el diálogo NO DEBE reanudarlo.
 
 ### BR-CTR-037 — La segunda jornada tiene dos compras físicas por horario
@@ -1018,7 +1018,7 @@ retira las unidades que hayan quedado sobre el apoyo, sin heredarlas como nuevas
 DADO, por turno, inicial y despedida de una entrada CUANDO se avanza
 ENTONCES el diálogo queda terminado y se devuelve la vista normal una vez, sin clic derecho y
 sin otra interacción. Derecho durante la entrada no la cierra; Esc pausa y al reanudar queda
-la misma entrada. Hablar sin pausa no detiene el reloj.
+la misma entrada. Mientras dura el diálogo el turno no descuenta.
 
 ### AC-CTR-048 — Recordar y entregar conservan el pedido *(verifica BR-CTR-035, BR-CTR-029, BR-CTR-030)*
 
@@ -1610,7 +1610,8 @@ del examen ENTONCES su letra no cambia respecto de la que tenía antes de mostra
 - Esta capacidad NO decide cuántas unidades hay ni dónde están: se lo pregunta a
   [`store-stock`](../store-stock/store-stock.md).
 - Esta capacidad NO inventa el contenido narrativo: conserva los guiones aprobados de los compradores.
-- Esta capacidad NO descuenta tiempo del turno. Atender cuesta porque el reloj corre.
+- Esta capacidad NO descuenta tiempo del turno. Atender cuesta porque el reloj corre fuera del
+  diálogo (BR-SHF-003).
 
 ## Contratos
 

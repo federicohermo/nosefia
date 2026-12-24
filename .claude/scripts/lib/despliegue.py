@@ -163,6 +163,40 @@ def desajustes_del_par(cfg: str, vercel: dict) -> list[str]:
     return problemas
 
 
+COMPRESION_MOVIL = "vram_texture_compression/for_mobile"
+IMPORTAR_ETC2_ASTC = "textures/vram_compression/import_etc2_astc"
+
+
+def problemas_moviles(cfg: str, proyecto: str, imports_hdr: dict[str, str]) -> list[str]:
+    """Compatibilidad WebGL2 móvil: ETC2 habilitado y sin ASTC HDR en lightmaps `.exr`/`.hdr`.
+
+    Las GPUs móviles con sólo ASTC LDR (PowerVR GE8320, Adreno 619, Xclipse 540) aceptan el enum
+    ASTC sin error y decodifican cada bloque HDR como negro, apagando el local.
+    """
+    problemas: list[str] = []
+    preset = preset_web(cfg)
+    if preset is None or preset.get(COMPRESION_MOVIL) != "true":
+        problemas.append(
+            f"`export_presets.cfg` debe declarar `{COMPRESION_MOVIL}=true` para exportar ETC2 "
+            "en móviles sin descomprimir S3TC por CPU."
+        )
+    if not re.search(rf"^\s*{re.escape(IMPORTAR_ETC2_ASTC)}\s*=\s*true\b", proyecto, re.M):
+        problemas.append(
+            f"`project.godot` debe declarar `{IMPORTAR_ETC2_ASTC}=true` para importar variantes ETC2."
+        )
+    for ruta, texto in sorted(imports_hdr.items()):
+        if re.search(r"^\s*compress/hdr_compression\s*=\s*[12]\b", texto, re.M):
+            problemas.append(
+                f"`{ruta}` usa compresión HDR VRAM (ASTC HDR): en GPUs ASTC-LDR-only los "
+                "lightmaps se ven negros. Usar `compress/hdr_compression=0` (RGBE9995)."
+            )
+        if re.search(r"^\s*path\.astc\s*=", texto, re.M):
+            problemas.append(
+                f"`{ruta}` referencia `path.astc`: reimportar con `compress/hdr_compression=0`."
+            )
+    return problemas
+
+
 # ── El veredicto del export ───────────────────────────────────────────────────
 
 #: Los tres archivos sin los cuales no hay juego. Los otros seis que Godot escribe —el splash,
@@ -171,12 +205,13 @@ OBLIGATORIOS: tuple[str, ...] = ("index.html", "index.wasm", "index.pck")
 
 #: El piso del `.wasm` y el techo del directorio, en bytes.
 #:
-#: Medido con 4.7.2 y la plantilla compilada en la CI: el `.wasm` pesa 39 MB y el directorio
-#: entero, 101 MB. El techo deja margen para el arte que siga entrando. No existen para afinar
-#: nada: existen para distinguir un export completo de uno que murió a mitad, que es lo único
-#: que el código de salida no dice.
+#: Medido con 4.7.2, la plantilla compilada en la CI, texturas VRAM para escritorio (S3TC/BPTC) y
+#: móvil (ETC2) a resolución original y lightmaps en RGBE9995 (compatibles con GPUs ASTC-LDR-only):
+#: el `.wasm` pesa 29 MB y el directorio entero, 258 MB. El techo deja margen para el arte que
+#: siga entrando. No existen para afinar nada: existen para distinguir un export completo de uno
+#: que murió a mitad, que es lo único que el código de salida no dice.
 PISO_DEL_WASM = 10 * 1024 * 1024
-TECHO_DEL_DIRECTORIO = 150 * 1024 * 1024
+TECHO_DEL_DIRECTORIO = 300 * 1024 * 1024
 
 _MB = 1024 * 1024
 

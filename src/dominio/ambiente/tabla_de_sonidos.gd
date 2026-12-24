@@ -13,6 +13,9 @@ extends Resource
 
 const RUTA := "res://src/dominio/ambiente/tabla_de_sonidos.tres"
 
+static var _desde_disco: TablaDeSonidos
+static var _cargada := false
+
 @export var entradas: Array[EntradaSonora] = []
 
 
@@ -22,8 +25,10 @@ const RUTA := "res://src/dominio/ambiente/tabla_de_sonidos.tres"
 ## de parseo, y **una suite que no parsea se descarta en silencio** con exit code 0. Con `load()`
 ## el rojo lo produce una aserción sobre un nulo.
 static func desde_disco() -> TablaDeSonidos:
-	var recurso := load(RUTA)
-	return recurso as TablaDeSonidos
+	if not _cargada:
+		_desde_disco = load(RUTA) as TablaDeSonidos
+		_cargada = true
+	return _desde_disco
 
 
 ## `null` y no una fila vacía: quien pide un sonido que no está tiene que poder declararlo, y una

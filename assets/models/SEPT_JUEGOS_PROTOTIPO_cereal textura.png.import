@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c2ccqf4lhlvim"
 path.s3tc="res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_cereal textura.png-f2cdedc47eaf91dd1f2c7cf97d1916ea.s3tc.ctex"
+path.etc2="res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_cereal textura.png-f2cdedc47eaf91dd1f2c7cf97d1916ea.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/SEPT_JUEGOS_PROTOTIPO_cereal textura.png"
-dest_files=["res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_cereal textura.png-f2cdedc47eaf91dd1f2c7cf97d1916ea.s3tc.ctex"]
+dest_files=["res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_cereal textura.png-f2cdedc47eaf91dd1f2c7cf97d1916ea.s3tc.ctex", "res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_cereal textura.png-f2cdedc47eaf91dd1f2c7cf97d1916ea.etc2.ctex"]
 
 [params]
 

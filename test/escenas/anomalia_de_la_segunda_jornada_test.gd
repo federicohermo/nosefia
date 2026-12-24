@@ -266,7 +266,7 @@ func test_poetico_de_caja_y_gondola_tine_sin_descontar_y_se_devuelve() -> void:
 		for mezcla in range(2):
 			piso.balde().vaciar()
 			piso.balde().llenar()
-			_clic(balde)
+			_clic(balde, MOUSE_BUTTON_RIGHT)
 			assert_int(piso.balde().agua()).is_equal(ReglasDeLaLimpieza.Agua.AZUL)
 			assert_object(agarre.cuerpo_sostenido()).is_same(unidad)
 			assert_object(agarre.manos().sostenido()).is_same(identidad)
@@ -316,7 +316,7 @@ func test_los_rechazos_no_sueltan_ni_publican_y_la_consulta_no_actua() -> void: 
 	var cantidades := _cantidades()
 	# Con la mopa adentro del balde, Poético responde SIN_EFECTO sin soltar ni teñir.
 	assert_bool(limpiador.piso().balde().tiene_mopa()).is_true()
-	_clic(balde)
+	_clic(balde, MOUSE_BUTTON_RIGHT)
 	assert_int(rechazados.back()).is_equal(ReglasDeLaLimpieza.Resultado.SIN_EFECTO)
 	assert_int(limpiador.piso().balde().agua()).is_equal(ReglasDeLaLimpieza.Agua.NINGUNA)
 	assert_bool(limpiador.piso().balde().tiene_mopa()).is_true()
@@ -341,12 +341,12 @@ func test_los_rechazos_no_sueltan_ni_publican_y_la_consulta_no_actua() -> void: 
 		var contexto: ReferenciaDeControles.Contexto = jugador.call(
 			"_contexto_sobre", balde, unidad.datos
 		)
-		assert_int(ReferenciaDeControles.ruta(true, contexto, false)).is_equal(
+		assert_int(ReferenciaDeControles.ruta(false, contexto, false)).is_equal(
 			ReferenciaDeControles.Ruta.PEDIR_USO
 		)
 		assert_array(aceptados).is_empty()
 		assert_int(limpiador.piso().balde().agua()).is_equal(agua)
-		_clic(balde)
+		_clic(balde, MOUSE_BUTTON_RIGHT)
 		assert_int(rechazados.back()).is_equal(
 			(
 				ReglasDeLaLimpieza.Resultado.BALDE_VACIO
@@ -381,7 +381,7 @@ func test_pausa_y_examen_bloquean_el_tenido_hasta_reanudar() -> void:  # AC-CLN-
 	limpiador.piso().balde().llenar()
 	pausa.pausar()
 	assert_bool(get_tree().paused).is_true()
-	_clic(balde)
+	_clic(balde, MOUSE_BUTTON_RIGHT)
 	assert_array(aceptados).is_empty()
 	(
 		assert_bool(
@@ -391,13 +391,13 @@ func test_pausa_y_examen_bloquean_el_tenido_hasta_reanudar() -> void:  # AC-CLN-
 	)
 	pausa.reanudar()
 	assert_bool(jugador.examen.iniciar()).is_true()
-	_clic(balde)
+	_clic(balde, MOUSE_BUTTON_RIGHT)
 	assert_bool(jugador.examen.esta_examinando()).is_true()
 	assert_array(aceptados).is_empty()
 	assert_int(limpiador.piso().balde().agua()).is_equal(ReglasDeLaLimpieza.Agua.LIMPIA)
 	assert_object(_almacen.get("_agarre").cuerpo_sostenido()).is_same(unidad)
 	jugador.examen.terminar()
-	_clic(balde)
+	_clic(balde, MOUSE_BUTTON_RIGHT)
 	assert_array(aceptados).contains_exactly([unidad.datos.id])
 	(
 		assert_bool(
@@ -423,7 +423,7 @@ func test_el_cierre_bloquea_el_tenido_sin_anotar_un_hecho_futuro() -> void:  # A
 	limpiador.piso().balde().llenar()
 	_almacen.get("_reloj").avanzar(Reglas.DURACION_DEL_TURNO)
 	assert_bool(_almacen.get("_reloj").corriendo()).is_false()
-	_clic(balde)
+	_clic(balde, MOUSE_BUTTON_RIGHT)
 	assert_array(aceptados).is_empty()
 	assert_int(limpiador.piso().balde().agua()).is_equal(ReglasDeLaLimpieza.Agua.LIMPIA)
 	assert_object(_almacen.get("_agarre").cuerpo_sostenido()).is_same(unidad)
@@ -445,10 +445,10 @@ func test_la_mopa_azul_de_poetico_muestra_carga_y_borra_solo_moho() -> void:  # 
 	mopa.volver_a_su_lugar()
 	limpiador.piso().sacar_mopa()
 	limpiador.piso().balde().llenar()
-	_clic(balde)
+	_clic(balde, MOUSE_BUTTON_RIGHT)
 	_almacen.get("_agarre").soltar(false)
 	assert_bool(_almacen.get("_agarre").pedir_agarrar(mopa.datos, mopa)).is_true()
-	_clic(balde)
+	_clic(balde, MOUSE_BUTTON_RIGHT)
 	assert_int(limpiador.piso().mopa().agua()).is_equal(ReglasDeLaLimpieza.Agua.AZUL)
 	assert_float(limpiador.piso().mopa().carga_restante()).is_equal(1.0)
 	assert_that(mopa.call("color_de_la_carga")).is_equal(

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ddu2dpl16d7ns"
 path.s3tc="res://.godot/imported/titulo_ordenado.svg-0d124c7ff3e14b2fa771fdf0549e9117.s3tc.ctex"
+path.etc2="res://.godot/imported/titulo_ordenado.svg-0d124c7ff3e14b2fa771fdf0549e9117.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/manada/notas/titulo_ordenado.svg"
-dest_files=["res://.godot/imported/titulo_ordenado.svg-0d124c7ff3e14b2fa771fdf0549e9117.s3tc.ctex"]
+dest_files=["res://.godot/imported/titulo_ordenado.svg-0d124c7ff3e14b2fa771fdf0549e9117.s3tc.ctex", "res://.godot/imported/titulo_ordenado.svg-0d124c7ff3e14b2fa771fdf0549e9117.etc2.ctex"]
 
 [params]
 

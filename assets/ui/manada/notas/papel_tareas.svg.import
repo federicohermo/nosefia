@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://r1ld8p0vs736"
 path.s3tc="res://.godot/imported/papel_tareas.svg-db6833b4c361396966b5637d178a3284.s3tc.ctex"
+path.etc2="res://.godot/imported/papel_tareas.svg-db6833b4c361396966b5637d178a3284.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/manada/notas/papel_tareas.svg"
-dest_files=["res://.godot/imported/papel_tareas.svg-db6833b4c361396966b5637d178a3284.s3tc.ctex"]
+dest_files=["res://.godot/imported/papel_tareas.svg-db6833b4c361396966b5637d178a3284.s3tc.ctex", "res://.godot/imported/papel_tareas.svg-db6833b4c361396966b5637d178a3284.etc2.ctex"]
 
 [params]
 

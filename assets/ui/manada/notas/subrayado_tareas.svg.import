@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bbraydr8nv0xq"
 path.s3tc="res://.godot/imported/subrayado_tareas.svg-bb91d880d3b36f06313b3560f6bc4fc7.s3tc.ctex"
+path.etc2="res://.godot/imported/subrayado_tareas.svg-bb91d880d3b36f06313b3560f6bc4fc7.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/manada/notas/subrayado_tareas.svg"
-dest_files=["res://.godot/imported/subrayado_tareas.svg-bb91d880d3b36f06313b3560f6bc4fc7.s3tc.ctex"]
+dest_files=["res://.godot/imported/subrayado_tareas.svg-bb91d880d3b36f06313b3560f6bc4fc7.s3tc.ctex", "res://.godot/imported/subrayado_tareas.svg-bb91d880d3b36f06313b3560f6bc4fc7.etc2.ctex"]
 
 [params]
 

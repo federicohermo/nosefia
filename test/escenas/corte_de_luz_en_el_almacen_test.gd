@@ -105,6 +105,28 @@ func test_a_la_hora_del_corte_queda_solo_la_luz_de_emergencia() -> void:  # AC-A
 	assert_bool(_luz_de_emergencia(local).is_visible_in_tree()).is_true()
 
 
+func test_el_corte_apaga_y_restaura_la_emision_del_cielorraso() -> void:  # AC-AMB-028
+	var local := _local()
+	var techo: ShaderMaterial = null
+	for material: Material in CorteDeLuz.emision_del_local(local):
+		if material is ShaderMaterial and material.resource_name == "local_cielorraso":
+			techo = material as ShaderMaterial
+			break
+	assert_object(techo).is_not_null()
+	var energia_inicial: float = float(
+		techo.get_shader_parameter(CorteDeLuz.PARAMETRO_ENERGIA_EMISION)
+	)
+	assert_float(energia_inicial).is_greater(0.0)
+	_hasta_el_corte(local)
+	assert_float(float(techo.get_shader_parameter(CorteDeLuz.PARAMETRO_ENERGIA_EMISION))).is_equal(
+		0.0
+	)
+	local.get_node(TABLERO).accionar()
+	assert_float(float(techo.get_shader_parameter(CorteDeLuz.PARAMETRO_ENERGIA_EMISION))).is_equal(
+		energia_inicial
+	)
+
+
 func test_el_corte_se_da_una_sola_vez() -> void:  # AC-ANO-016
 	var local := _local()
 	_hasta_el_corte(local)

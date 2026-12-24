@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cmlj1gwbvkeop"
 path.s3tc="res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_Bricks066_1K-JPG_NormalGL.jpg-b450a220ce2d03b9ab6b1e35c7a56e20.s3tc.ctex"
+path.etc2="res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_Bricks066_1K-JPG_NormalGL.jpg-b450a220ce2d03b9ab6b1e35c7a56e20.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/SEPT_JUEGOS_PROTOTIPO_Bricks066_1K-JPG_NormalGL.jpg"
-dest_files=["res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_Bricks066_1K-JPG_NormalGL.jpg-b450a220ce2d03b9ab6b1e35c7a56e20.s3tc.ctex"]
+dest_files=["res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_Bricks066_1K-JPG_NormalGL.jpg-b450a220ce2d03b9ab6b1e35c7a56e20.s3tc.ctex", "res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_Bricks066_1K-JPG_NormalGL.jpg-b450a220ce2d03b9ab6b1e35c7a56e20.etc2.ctex"]
 
 [params]
 

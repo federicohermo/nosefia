@@ -55,7 +55,7 @@ func test_el_viaje_seca_la_mopa_y_el_balde_cercano_permite_limpiar() -> void:  #
 	assert_bool(agarre.pedir_agarrar(mopa.get("datos"), mopa)).is_true()
 	limpiador.usar(&"balde", &"lavatorio")
 	limpiador.usar(&"jabon_amarillo", &"balde")
-	limpiador.usar(&"mopa", &"balde")
+	limpiador.usar(&"mopa", &"balde", false)
 	limpieza.call("_physics_process", 0.0)
 	jugador.global_position += Vector3.RIGHT * ReglasDeLaLimpieza.RECORRIDO_DE_LA_CARGA
 	limpieza.call("_physics_process", 1.0)
@@ -64,7 +64,7 @@ func test_el_viaje_seca_la_mopa_y_el_balde_cercano_permite_limpiar() -> void:  #
 		ReglasDeLaLimpieza.Resultado.MOPA_SECA
 	)
 	jugador.global_position += Vector3.LEFT * ReglasDeLaLimpieza.RECORRIDO_DE_LA_CARGA
-	limpiador.usar(&"mopa", &"balde")
+	limpiador.usar(&"mopa", &"balde", false)
 	limpieza.call("_physics_process", 0.15)
 	assert_float(limpiador.piso().mopa().carga_restante()).is_greater(0.9)
 	assert_int(limpiador.pasar(&"mopa", PisoDelLocal.Lugar.ENTRADA)).is_equal(
@@ -85,7 +85,7 @@ func test_dejar_la_mopa_en_el_piso_no_conserva_la_carga() -> void:  # AC-CLN-026
 	limpiador.piso().sacar_mopa()
 	limpiador.usar(&"balde", &"lavatorio")
 	limpiador.usar(&"jabon_amarillo", &"balde")
-	limpiador.usar(&"mopa", &"balde")
+	limpiador.usar(&"mopa", &"balde", false)
 	almacen.get("_limpieza").call("_physics_process", ReglasDeLaLimpieza.DURACION_DE_LA_CARGA)
 	assert_bool(limpiador.piso().mopa().esta_mojada()).is_false()
 

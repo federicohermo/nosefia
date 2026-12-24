@@ -18,6 +18,8 @@ const DURACION_DEL_NIVEL := 0.25
 # Tapa interior del modelo a -0.138054 m: el agua empieza 3 mm por encima.
 const ALTURA_MINIMA := -0.135
 
+static var _topologias_de_mancha: Dictionary[float, Dictionary] = {}
+
 @export var en_balde := false
 @export var escala_de_reposo := Vector3.ONE
 
@@ -36,7 +38,7 @@ var _normales := PackedVector3Array()
 var _puntos := PackedVector2Array()
 var _coordenadas := PackedVector2Array()
 var _indices := PackedInt32Array()
-var _superficie := ArrayMesh.new()
+var _superficie: ArrayMesh
 # El renderizador sin pantalla no implementa las escrituras de buffers.
 var _recrea_la_superficie := DisplayServer.get_name() == "headless"
 var _normales_empaquetadas := PackedInt32Array()
@@ -66,9 +68,10 @@ var _cambiando_nivel := false
 func _ready() -> void:
 	_altura_de_reposo = position.y
 	_radio = (mesh as CylinderMesh).top_radius
-	_crear_topologia()
-	mesh = _superficie
 	if en_balde:
+		_superficie = ArrayMesh.new()
+		_crear_topologia()
+		mesh = _superficie
 		configurar_agua(true)
 		var pintura := material_override as ShaderMaterial
 		pintura.set_shader_parameter(&"ondas_en_vertices", true)
@@ -84,14 +87,25 @@ func _ready() -> void:
 		add_child(_gotas)
 		_gotas.preparar(_pintura_de_gotas)
 		_crear_superficie()
-	else:
-		_onda = float(
-			is_visible_in_tree() and absf(global_basis.y.normalized().dot(Vector3.UP)) > 0.8
-		)
-	_dibujar()
-	if not en_balde and _onda < 0.001:
+		_dibujar()
+		return
+	var base := _topologia_de_mancha(_radio)
+	_puntos = base["puntos"]
+	_coordenadas = base["coordenadas"]
+	_indices = base["indices"]
+	_vertices = base["vertices_reposo"]
+	_normales = base["normales_reposo"]
+	_onda = float(is_visible_in_tree() and absf(global_basis.y.normalized().dot(Vector3.UP)) > 0.8)
+	if _onda < 0.001:
+		mesh = base["malla_reposo"]
+		_estaba_quieta = true
+		_ultima_inclinacion = Vector2.ZERO
 		set_physics_process(false)
 		set_process(false)
+		return
+	_superficie = ArrayMesh.new()
+	mesh = _superficie
+	_dibujar()
 
 
 func configurar_agua(acuosa: bool) -> void:
@@ -172,10 +186,11 @@ func llenar() -> void:
 	_cambiar_nivel(1.0)
 
 
-func sacudir(fuerza: float = 0.45) -> void:
+## `centro` va en coordenadas del disco de radio uno.
+func sacudir(fuerza: float = 0.45, centro := Vector2.ZERO) -> void:
 	if not en_balde or not visible:
 		return
-	_ondas.perturbar(Vector2.ZERO, fuerza)
+	_ondas.perturbar(centro, fuerza)
 	_estaba_quieta = false
 	set_physics_process(true)
 	set_process(true)
@@ -377,6 +392,9 @@ func _physics_process(delta: float) -> void:
 ## La física puede recuperar varios pasos; basta subir la malla una vez por cuadro.
 func _process(_delta: float) -> void:
 	if is_visible_in_tree() and (en_balde or _onda >= 0.001):
+		var pintura := material_override as ShaderMaterial
+		if pintura != null:
+			pintura.set_shader_parameter(&"tiempo_del_agua", _tiempo)
 		_dibujar()
 
 
@@ -489,6 +507,87 @@ func _crear_topologia() -> void:
 			_indices.append_array(PackedInt32Array([a, c, b, b, c, d]))
 
 
+static func _topologia_de_mancha(radio: float) -> Dictionary:
+	if _topologias_de_mancha.has(radio):
+		return _topologias_de_mancha[radio]
+	var total := 1 + ANILLOS * SEGMENTOS
+	var puntos := PackedVector2Array()
+	var coordenadas := PackedVector2Array()
+	var vertices := PackedVector3Array()
+	var normales := PackedVector3Array()
+	var indices := PackedInt32Array()
+	puntos.resize(total)
+	coordenadas.resize(total)
+	vertices.resize(total)
+	normales.resize(total)
+	for anillo: int in range(1, ANILLOS + 1):
+		var proporcion := float(anillo) / ANILLOS
+		var altura := clampf(0.0015 * (1.0 - proporcion * 0.7), -0.1, 0.105)
+		var base_anillo := 1 + (anillo - 1) * SEGMENTOS
+		for segmento: int in SEGMENTOS:
+			var angulo := TAU * segmento / SEGMENTOS
+			var punto := Vector2(cos(angulo), sin(angulo)) * radio * proporcion
+			var indice := base_anillo + segmento
+			puntos[indice] = punto
+			vertices[indice] = Vector3(punto.x, altura, punto.y)
+	vertices[0] = Vector3.ZERO
+	for indice: int in total:
+		coordenadas[indice] = puntos[indice] / (radio * 2.0) + Vector2(0.5, 0.5)
+	_calcular_normales(vertices, normales)
+	for segmento: int in SEGMENTOS:
+		indices.append_array(PackedInt32Array([0, 1 + segmento, 1 + (segmento + 1) % SEGMENTOS]))
+	for anillo: int in range(1, ANILLOS):
+		for segmento: int in SEGMENTOS:
+			var a := 1 + (anillo - 1) * SEGMENTOS + segmento
+			var b := 1 + (anillo - 1) * SEGMENTOS + (segmento + 1) % SEGMENTOS
+			var c := a + SEGMENTOS
+			var d := b + SEGMENTOS
+			indices.append_array(PackedInt32Array([a, c, b, b, c, d]))
+	var malla := ArrayMesh.new()
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normales
+	arrays[Mesh.ARRAY_TEX_UV] = coordenadas
+	arrays[Mesh.ARRAY_INDEX] = indices
+	malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	malla.custom_aabb = AABB(
+		Vector3(-radio, -0.1, -radio), Vector3(radio * 2.0, 0.205, radio * 2.0)
+	)
+	var entrada := {
+		"puntos": puntos,
+		"coordenadas": coordenadas,
+		"indices": indices,
+		"vertices_reposo": vertices,
+		"normales_reposo": normales,
+		"malla_reposo": malla,
+	}
+	_topologias_de_mancha[radio] = entrada
+	return entrada
+
+
+static func _calcular_normales(vertices: PackedVector3Array, normales: PackedVector3Array) -> void:
+	# Dos tangentes por vértice evitan acumular cada triángulo de la superficie.
+	normales[0] = (
+		(vertices[1 + SEGMENTOS / 4] - vertices[1 + SEGMENTOS * 3 / 4])
+		. cross(vertices[1] - vertices[1 + SEGMENTOS / 2])
+		. normalized()
+	)
+	for anillo: int in ANILLOS:
+		var inicio := 1 + anillo * SEGMENTOS
+		for segmento: int in SEGMENTOS:
+			var indice := inicio + segmento
+			var anterior := inicio + (segmento + SEGMENTOS - 1) % SEGMENTOS
+			var siguiente := inicio + (segmento + 1) % SEGMENTOS
+			var interior := indice - SEGMENTOS if anillo > 0 else 0
+			var exterior := indice + SEGMENTOS if anillo < ANILLOS - 1 else indice
+			normales[indice] = (
+				(vertices[siguiente] - vertices[anterior])
+				. cross(vertices[exterior] - vertices[interior])
+				. normalized()
+			)
+
+
 func _dibujar() -> void:
 	var inclinacion := _inclinacion() if en_balde else Vector2.ZERO
 	var quieta := _onda < 0.0001 and (not en_balde or _ondas.amplitud() < 0.0001)
@@ -499,6 +598,9 @@ func _dibujar() -> void:
 	if en_balde:
 		_pasar_el_oleaje(inclinacion)
 		return
+	if _superficie == null:
+		_superficie = ArrayMesh.new()
+		mesh = _superficie
 	_vertices[0] = Vector3.ZERO
 	var borde := 1.0 - _onda * 0.12 * (0.5 + 0.5 * cos(_tiempo * 5.0))
 	for anillo: int in range(1, ANILLOS + 1):
@@ -511,25 +613,7 @@ func _dibujar() -> void:
 			_vertices[1 + (anillo - 1) * SEGMENTOS + segmento] = Vector3(
 				punto.x, clampf(altura, -0.1, 0.105), punto.y
 			)
-	# Dos tangentes por vértice evitan acumular cada triángulo de la superficie.
-	_normales[0] = (
-		(_vertices[1 + SEGMENTOS / 4] - _vertices[1 + SEGMENTOS * 3 / 4])
-		. cross(_vertices[1] - _vertices[1 + SEGMENTOS / 2])
-		. normalized()
-	)
-	for anillo: int in ANILLOS:
-		var inicio := 1 + anillo * SEGMENTOS
-		for segmento: int in SEGMENTOS:
-			var indice := inicio + segmento
-			var anterior := inicio + (segmento + SEGMENTOS - 1) % SEGMENTOS
-			var siguiente := inicio + (segmento + 1) % SEGMENTOS
-			var interior := indice - SEGMENTOS if anillo > 0 else 0
-			var exterior := indice + SEGMENTOS if anillo < ANILLOS - 1 else indice
-			_normales[indice] = (
-				(_vertices[siguiente] - _vertices[anterior])
-				. cross(_vertices[exterior] - _vertices[interior])
-				. normalized()
-			)
+	_calcular_normales(_vertices, _normales)
 	if _recrea_la_superficie:
 		_superficie.clear_surfaces()
 	if _superficie.get_surface_count() == 0:
