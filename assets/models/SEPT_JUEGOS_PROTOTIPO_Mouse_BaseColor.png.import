@@ -4,18 +4,19 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://qyvparhch6a2"
 path.s3tc="res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_Mouse_BaseColor.png-f8d9f91b0d5ec435f5be68a9ad8d8e7a.s3tc.ctex"
+path.etc2="res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_Mouse_BaseColor.png-f8d9f91b0d5ec435f5be68a9ad8d8e7a.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "239c16e775b45cf5c835e6a5fc3b8ce0"
+"md5": "777ad038baf5e9cef8b7f533c6b553eb"
 }
 
 [deps]
 
 source_file="res://assets/models/SEPT_JUEGOS_PROTOTIPO_Mouse_BaseColor.png"
-dest_files=["res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_Mouse_BaseColor.png-f8d9f91b0d5ec435f5be68a9ad8d8e7a.s3tc.ctex"]
+dest_files=["res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_Mouse_BaseColor.png-f8d9f91b0d5ec435f5be68a9ad8d8e7a.s3tc.ctex", "res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_Mouse_BaseColor.png-f8d9f91b0d5ec435f5be68a9ad8d8e7a.etc2.ctex"]
 
 [params]
 

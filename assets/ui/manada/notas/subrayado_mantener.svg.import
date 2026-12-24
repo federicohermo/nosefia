@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://qej3wy786ben"
 path.s3tc="res://.godot/imported/subrayado_mantener.svg-d9cb168d7db0b0c145e1fc6d27f4b46e.s3tc.ctex"
+path.etc2="res://.godot/imported/subrayado_mantener.svg-d9cb168d7db0b0c145e1fc6d27f4b46e.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/manada/notas/subrayado_mantener.svg"
-dest_files=["res://.godot/imported/subrayado_mantener.svg-d9cb168d7db0b0c145e1fc6d27f4b46e.s3tc.ctex"]
+dest_files=["res://.godot/imported/subrayado_mantener.svg-d9cb168d7db0b0c145e1fc6d27f4b46e.s3tc.ctex", "res://.godot/imported/subrayado_mantener.svg-d9cb168d7db0b0c145e1fc6d27f4b46e.etc2.ctex"]
 
 [params]
 

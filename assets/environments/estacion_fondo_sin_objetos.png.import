@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dbkbvhh4ub075"
 path.s3tc="res://.godot/imported/estacion_fondo_sin_objetos.png-ea641f7b3ce66f1bd69569bfa0995490.s3tc.ctex"
+path.etc2="res://.godot/imported/estacion_fondo_sin_objetos.png-ea641f7b3ce66f1bd69569bfa0995490.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/environments/estacion_fondo_sin_objetos.png"
-dest_files=["res://.godot/imported/estacion_fondo_sin_objetos.png-ea641f7b3ce66f1bd69569bfa0995490.s3tc.ctex"]
+dest_files=["res://.godot/imported/estacion_fondo_sin_objetos.png-ea641f7b3ce66f1bd69569bfa0995490.s3tc.ctex", "res://.godot/imported/estacion_fondo_sin_objetos.png-ea641f7b3ce66f1bd69569bfa0995490.etc2.ctex"]
 
 [params]
 

@@ -7,6 +7,7 @@
 extends EditorScenePostImport
 
 const VIDRIO := preload("res://src/escenas/puestos/vidrio_del_local.tres")
+const SHADER_CON_VARIACION := preload("res://src/escenas/puestos/superficie_con_variacion.gdshader")
 ## Los materiales con detalle fino: pixelados, su piel se lee como cuadraditos.
 const FILTRO_LINEAL: Array[String] = [
 	"deposito_concreto",
@@ -22,9 +23,6 @@ const FILTRO_LINEAL: Array[String] = [
 	# El mapa de suciedad es una máscara suave: pixelado, se leería en cuadrados.
 	"local_cielorraso",
 ]
-## Sin detalle ni emisión, estos materiales generan sus propios programas. Con un detalle blanco y
-## una emisión negra comparten los de las paredes pintadas y el techo, y la imagen no cambia.
-const CON_LOS_PROGRAMAS_DE_LAS_PAREDES: Array[String] = ["bano_pared_clara"]
 ## Las piezas de las jambas toman la luz de las sondas y de las luces en tiempo real, y salen más
 ## claras que la pared horneada que tienen al lado: 1,6 veces en el portón y en el cuartito de
 ## limpieza. Con este tinte tienen el mismo brillo.
@@ -68,8 +66,8 @@ func _post_import(escena: Node) -> Object:
 	var bloques_de_las_piezas: BaseMaterial3D = null
 	var madera_de_la_compuerta: BaseMaterial3D = null
 	var panel_de_las_cabinas: BaseMaterial3D = null
-	var negro := textura_de_un_texel(Color.BLACK)
 	var blanco := textura_de_un_texel(Color.WHITE)
+	var materiales_con_variacion: Dictionary[String, ShaderMaterial] = {}
 	for malla: MeshInstance3D in escena.find_children("*", "MeshInstance3D", true, false):
 		if str(malla.name).begins_with("puerta_heladera_"):
 			malla.gi_mode = GeometryInstance3D.GI_MODE_DYNAMIC
@@ -173,35 +171,29 @@ func _post_import(escena: Node) -> Object:
 					material.cull_mode = BaseMaterial3D.CULL_DISABLED
 					material.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
 				if material.resource_name in PAREDES_PINTADAS:
-					# La variación se lee en coordenadas del mundo, por la segunda capa de UV: la
-					# primera ya lleva el grano. La capa del mapa de luz no cambia.
-					material.detail_enabled = true
-					material.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
-					material.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
-					material.detail_albedo = VARIACION_DE_LAS_PAREDES
-					material.uv2_triplanar = true
-					material.uv2_world_triplanar = true
-					material.uv2_scale = Vector3.ONE / METROS_DE_LA_VARIACION
-					apagar_la_emision(material, negro)
-				if material.resource_name in CON_LOS_PROGRAMAS_DE_LAS_PAREDES:
-					material.detail_enabled = true
-					material.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
-					material.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
-					material.detail_albedo = blanco
-					material.uv2_triplanar = true
-					material.uv2_world_triplanar = true
-					apagar_la_emision(material, negro)
+					# La variación en coordenadas de mundo va en un shader liviano para evitar el
+					# límite de samplers y varyings de `detail_enabled` + `uv2_triplanar` en móvil.
+					var clave: String = material.resource_name
+					if not materiales_con_variacion.has(clave):
+						materiales_con_variacion[clave] = _material_con_variacion(
+							material,
+							VARIACION_DE_LAS_PAREDES,
+							Vector3.ONE / METROS_DE_LA_VARIACION,
+							Vector3.ZERO
+						)
+					malla.mesh.surface_set_material(i, materiales_con_variacion[clave])
+					continue
 				if material.resource_name == TECHO:
-					material.detail_enabled = true
-					material.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
-					material.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
-					material.detail_albedo = SUCIEDAD_DEL_TECHO
-					material.uv2_triplanar = true
-					material.uv2_world_triplanar = true
-					material.uv2_scale = Vector3(1.0 / TECHO_ANCHO, 1.0, 1.0 / TECHO_LARGO)
-					material.uv2_offset = Vector3(
-						-TECHO_OESTE / TECHO_ANCHO, 0.0, TECHO_NORTE / TECHO_LARGO
-					)
+					var clave_techo: String = material.resource_name
+					if not materiales_con_variacion.has(clave_techo):
+						materiales_con_variacion[clave_techo] = _material_con_variacion(
+							material,
+							SUCIEDAD_DEL_TECHO,
+							Vector3(1.0 / TECHO_ANCHO, 1.0, 1.0 / TECHO_LARGO),
+							Vector3(-TECHO_OESTE / TECHO_ANCHO, 0.0, TECHO_NORTE / TECHO_LARGO)
+						)
+					malla.mesh.surface_set_material(i, materiales_con_variacion[clave_techo])
+					continue
 				if (
 					material.resource_name in FILTRO_LINEAL
 					or material.resource_name.begins_with("deposito_revestimiento_")
@@ -233,11 +225,22 @@ func textura_de_un_texel(color: Color) -> ImageTexture:
 	return ImageTexture.create_from_image(imagen)
 
 
-## El techo emite y las paredes no, y el motor genera un shader por cada combinación de emisión. Con
-## una emisión negra, multiplicada por una textura, un material comparte los programas del techo y
-## emite cero.
-func apagar_la_emision(material: BaseMaterial3D, negro: ImageTexture) -> void:
-	material.emission_enabled = true
-	material.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
-	material.emission = Color.BLACK
-	material.emission_texture = negro
+func _material_con_variacion(
+	base: BaseMaterial3D,
+	variacion: Texture2D,
+	escala: Vector3,
+	desplazamiento: Vector3,
+) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.resource_name = base.resource_name
+	material.shader = SHADER_CON_VARIACION
+	material.set_shader_parameter("textura_albedo", base.albedo_texture)
+	material.set_shader_parameter("textura_variacion", variacion)
+	material.set_shader_parameter("rugosidad", base.roughness)
+	material.set_shader_parameter("escala_variacion", escala)
+	material.set_shader_parameter("desplazamiento_variacion", desplazamiento)
+	if base.emission_enabled and base.emission_texture != null:
+		material.set_shader_parameter("textura_emision", base.emission_texture)
+		material.set_shader_parameter("color_emision", base.emission)
+		material.set_shader_parameter("energia_emision", base.emission_energy_multiplier)
+	return material
