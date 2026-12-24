@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dvuy6te6swgd2"
-path="res://.godot/imported/sedan_ruta.svg-c558ce23388140d1d0e0f555c3034665.ctex"
+uid="uid://bn3f8dddctu0g"
+path="res://.godot/imported/sedan_foto_extremos.png-9b56e58a6daf135a8b7aa0199ed21df9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/models/sedan_ruta.svg"
-dest_files=["res://.godot/imported/sedan_ruta.svg-c558ce23388140d1d0e0f555c3034665.ctex"]
+source_file="res://assets/models/sedan_foto_extremos.png"
+dest_files=["res://.godot/imported/sedan_foto_extremos.png-9b56e58a6daf135a8b7aa0199ed21df9.ctex"]
 
 [params]
 
@@ -38,6 +38,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=1024
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

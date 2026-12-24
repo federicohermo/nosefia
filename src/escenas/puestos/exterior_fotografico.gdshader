@@ -10,6 +10,7 @@ uniform bool fundir_apoyo = false;
 uniform float altura_del_suelo = -0.01776253;
 uniform float encendido_lejano = 0.0;
 uniform bool quitar_lampara = false;
+uniform bool usar_uv_malla = false;
 uniform sampler2D marquesina_sin_lampara : source_color, filter_linear_mipmap, repeat_disable;
 
 vec2 proyectar_fondo(vec3 punto) {
@@ -49,7 +50,7 @@ vec3 senalizar_surtidor(vec3 foto, vec2 pixel) {
 }
 
 void fragment() {
-	vec2 uv = proyectar(punto_de_la_foto);
+	vec2 uv = usar_uv_malla ? UV : proyectar(punto_de_la_foto);
 	if (fondo_continuo) {
 		uv = proyectar_fondo(punto_mundial);
 	}
@@ -75,8 +76,10 @@ void fragment() {
 	}
 	if (fundir_apoyo) {
 		// Sólo los últimos centímetros del recorte se integran con su sombra de contacto.
-		float apoyo = smoothstep(0.0, 0.025, punto_mundial.y - altura_del_suelo);
-		foto = mix(asfalto(punto_mundial.xz) * 0.60, foto, apoyo);
+		float rango = usar_uv_malla ? 0.055 : 0.025;
+		float factor = usar_uv_malla ? 0.45 : 0.60;
+		float apoyo = smoothstep(0.0, rango, punto_mundial.y - altura_del_suelo);
+		foto = mix(asfalto(punto_mundial.xz) * factor, foto, apoyo);
 	}
 	ALBEDO = foto;
 }
