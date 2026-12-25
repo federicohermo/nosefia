@@ -179,6 +179,9 @@ var _ultimo_cuadro_usec: int = 0
 var _ultimo_pedido_usec: int = 0
 var _ultimo_reflexion_usec: int = 0
 var _preparando_entre_noches := false
+var _en_la_web := OS.has_feature("web")
+var _sonda_web_activa := false
+var _evaluar_js_web: Callable = _evaluar_js_web_nativo
 var _ultimo_estado_web := ""
 var _enlace_de_guardado: EnlaceDeGuardado
 var _salida_preparada := false
@@ -241,6 +244,9 @@ func _ready() -> void:
 	_ultimo_cuadro_usec = int(_ahora.call())
 	_ultimo_pedido_usec = _ultimo_cuadro_usec
 	_ultimo_reflexion_usec = _ultimo_cuadro_usec
+	# La sonda se inyecta antes de arrancar el motor; consultarla una vez evita cruzar a JS cada
+	# cuadro cuando nadie escucha el estado.
+	_sonda_web_activa = _detectar_sonda_web()
 	# El reloj del turno descuenta la ausencia antes de que el almacén feche las respuestas.
 	if _reloj != null:
 		_reloj.process_priority = -1
@@ -1405,8 +1411,22 @@ func _avanzar_el_pedido(ahora: int) -> void:
 		_celular.recibir(Conversacion.Interlocutor.PROVEEDOR, respuesta)
 
 
+func _detectar_sonda_web() -> bool:
+	if not _en_la_web:
+		return false
+	# `JavaScriptBridge.eval` devuelve un booleano como `int` (1/0) en Godot Web.
+	var respuesta: Variant = _evaluar_js_web.call("window.__sondaInstalada === true")
+	if respuesta is bool:
+		return respuesta
+	return respuesta is int and respuesta == 1
+
+
+func _evaluar_js_web_nativo(codigo: String) -> Variant:
+	return JavaScriptBridge.eval(codigo)
+
+
 func _publicar_estado_web() -> void:
-	if not OS.has_feature("web") or _reloj == null:
+	if not _sonda_web_activa or not _en_la_web or _reloj == null:
 		return
 	var respuestas := 0
 	for mensaje: Mensaje in _celular.bandeja().mensajes_de(Conversacion.Interlocutor.PROVEEDOR):
@@ -1431,7 +1451,7 @@ func _publicar_estado_web() -> void:
 	)
 	if estado != _ultimo_estado_web:
 		_ultimo_estado_web = estado
-		JavaScriptBridge.eval("window.__estadoNoche=%s" % estado)
+		_evaluar_js_web.call("window.__estadoNoche=%s" % estado)
 
 
 ## Lo soltado que queda quieto afuera de las tres habitaciones piensa en la ventana. Se mira
