@@ -10,6 +10,8 @@ signal interaccion_pedida
 var atenciones: Ventanilla
 var manos: Manos
 var _mascaras: Dictionary[Texture2D, BitMap] = {}
+var _malla_del_antepecho: Mesh = null
+var _caras_del_antepecho := PackedVector3Array()
 
 
 func _ready() -> void:
@@ -34,6 +36,8 @@ func precargar(animaciones: Array) -> void:
 
 func limpiar() -> void:
 	_mascaras.clear()
+	_malla_del_antepecho = null
+	_caras_del_antepecho = PackedVector3Array()
 
 
 static func _mascara_de(textura: Texture2D) -> BitMap:
@@ -115,12 +119,14 @@ func admite_foco_en(punto: Vector3, ojo: Vector3) -> bool:
 
 
 func _tapado_por_el_antepecho(ojo: Vector3, punto: Vector3) -> bool:
+	if antepecho == null or antepecho.mesh == null:
+		return false
 	var inversa := antepecho.global_transform.affine_inverse()
 	var desde := inversa * ojo
 	var hasta := inversa * punto
 	if antepecho.get_aabb().intersects_segment(desde, hasta) == null:
 		return false
-	var caras := antepecho.mesh.get_faces()
+	var caras := _caras_actuales_del_antepecho(antepecho.mesh)
 	for indice in range(0, caras.size(), 3):
 		if (
 			Geometry3D.segment_intersects_triangle(
@@ -130,6 +136,19 @@ func _tapado_por_el_antepecho(ojo: Vector3, punto: Vector3) -> bool:
 		):
 			return true
 	return false
+
+
+## `get_faces()` reconstruye el arreglo de vértices desde la malla; se cachea por referencia para
+## no repetirlo en cada tick de la mira mientras el antepecho conserve la misma malla.
+func _caras_actuales_del_antepecho(malla: Mesh) -> PackedVector3Array:
+	if malla != _malla_del_antepecho:
+		_malla_del_antepecho = malla
+		_caras_del_antepecho = _caras_de_la_malla(malla)
+	return _caras_del_antepecho
+
+
+func _caras_de_la_malla(malla: Mesh) -> PackedVector3Array:
+	return malla.get_faces()
 
 
 func _vigente() -> bool:
