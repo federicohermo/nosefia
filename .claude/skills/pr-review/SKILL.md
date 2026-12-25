@@ -154,8 +154,10 @@ el reporte — ver «el lazo» en [`sin-deuda.md`](sin-deuda.md).
 
 ## Paso 5 — Encontrar y arreglar
 
-Con el método de [`hallazgos.md`](./hallazgos.md), que es donde viven los ejes, el filtro de
-confianza y la tabla de triage. Cuatro cosas que no se negocian y que están allá con su porqué:
+Con el método de [`hallazgos.md`](./hallazgos.md), que reúne los ejes, las reglas de
+anti-sobreingeniería / no duplicación / no comentar lo inferible del código, el lente de
+*Principal Gameplay / Engine Programmer*, el filtro de confianza y la tabla de triage. Cuatro cosas
+que no se negocian y que están allá con su porqué:
 
 - **Todo lo que encontrás se arregla.** No hay lista de motivos para no aplicar: hay una tabla de
   **dónde aterriza**. «Es preexistente» y «es de otro spec» deciden el aterrizaje, nunca el si.
@@ -227,13 +229,16 @@ que lo tiene.
 Si te movías desde otra rama porque te pasaron un `<N>`, volvé a la que tenías **después** de esa
 comprobación, nunca antes.
 
-El reporte, en ~30 líneas:
+El reporte, en ~30 líneas (más los hallazgos de alto impacto si los hubo):
 
 1. **Veredicto en la primera línea**, y si `verificar.py` pasó a la primera, a la segunda, o **con
    algún nodo salteado**. Esa tercera opción no se omite. Si algo quedó `BLOQUEADO`, **el
    veredicto es que la corrida falló** — no «se hizo casi todo».
-2. **Los bloqueantes**, con `archivo:línea` y evidencia.
-3. **Lo aplicado en este PR**, comprimido a conteos.
+2. **Hallazgos de alto impacto** agrupados por las categorías del lente Gameplay / Engine de
+   [`hallazgos.md`](./hallazgos.md) (omitiendo categorías vacías): archivo y línea/método exacto,
+   riesgo real, cómo se descargó y la pregunta copiable para el PR.
+3. **Lo aplicado en este PR**, comprimido a conteos (incluyendo poda de sobreingeniería, código/doc
+   duplicado o comentarios inferibles).
 4. **Lo que salió a su propio PR**, con el número de cada uno y por qué no entraba acá. **No es
    redundante con el PR**: quien mergea tiene que saber que hay dos y en qué orden.
 5. **Lo que obligó a corregir el contrato** —el criterio que estaba mal, el alcance mal medido—,
