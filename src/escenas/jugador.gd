@@ -42,6 +42,9 @@ const RADIO_MAX_GRILLA_CANCELACION := 6.0
 const TOPE_CELDAS_CANCELACION := 1500
 const ESCALON_MAX_CANCELACION := 0.45
 const DISTANCIAS_DE_MIRA_CANCELACION: Array[float] = [0.65, 0.90, 1.15, 1.45]
+const DIRECCIONES_DE_CARAS: Array[Vector3] = [
+	Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN, Vector3.FORWARD, Vector3.BACK
+]
 
 ## La capa 3: los envases que hay en las góndolas. Sólo las manos y la caja la miran; el cuerpo del
 ## jugador y lo soltado no, porque dónde se apoya y dónde cae lo sigue decidiendo el metal.
@@ -578,16 +581,21 @@ func _acomodar_las_manos(delta: float) -> void:
 	_acomodar_el_producto()
 
 
-## Resuelve el `RigidBody3D` con datos dentro de `punto_de_carga`, incluido el bidón que cuelga de
-## un nodo intermedio. Corta sin recorrer el subárbol cuando la mano de carga está vacía.
+## El bidón cuelga de un nodo intermedio en `punto_de_carga`, que queda vacío al soltarlo.
 func _cuerpo_en_mano_de_carga() -> RigidBody3D:
 	if agarre == null or agarre.punto_de_carga == null:
 		return null
-	if agarre.punto_de_carga.get_child_count() == 0:
-		return null
-	for hijo: Node in agarre.punto_de_carga.get_children():
+	var carga := agarre.punto_de_carga
+	for indice in carga.get_child_count():
+		var hijo := carga.get_child(indice)
 		if hijo is RigidBody3D and _datos_de(hijo) != null:
 			return hijo as RigidBody3D
+		if hijo.get_child_count() == 0:
+			continue
+		for subindice in hijo.get_child_count():
+			var nieto := hijo.get_child(subindice)
+			if nieto is RigidBody3D and _datos_de(nieto) != null:
+				return nieto as RigidBody3D
 		for nodo: RigidBody3D in hijo.find_children("*", "RigidBody3D", true, false):
 			if _datos_de(nodo) != null:
 				return nodo
@@ -641,8 +649,7 @@ func _acomodar(brazo: SpringArm3D, punto: Node3D, largo: float, delta: float) ->
 
 
 ## La esfera del brazo protege la mano. La forma del objeto protege su extremo y sus costados,
-## incluida la posición transitoria de la mopa al mojarla. El bidón cuelga de un punto propio
-## dentro de la mano, por eso se busca en todo el subárbol.
+## incluida la posición transitoria de la mopa al mojarla.
 func _acomodar_lo_largo(delta: float = -1.0) -> void:
 	var cuerpo := _cuerpo_en_mano_de_carga()
 	if cuerpo != null:
@@ -2152,21 +2159,14 @@ func _aplicar_el_modo_del_cursor(desde_entrada: bool = false) -> void:
 ## La identidad sigue siendo la del cuerpo; cambiar el punto visible no reemite el foco.
 func _leer_la_mira() -> void:
 	var excluido := Foco.SIN_OBJETIVO
-	if (
-		agarre != null
-		and agarre.punto_de_carga != null
-		and agarre.punto_de_carga.get_child_count() > 0
-	):
-		for nodo: Node in agarre.punto_de_carga.get_children():
-			excluido = nodo.get_instance_id()
-	if (
-		examen != null
-		and examen.punto_de_examen != null
-		and examen.punto_de_examen.get_child_count() > 0
-	):
-		for nodo: Node in examen.punto_de_examen.get_children():
-			excluido = nodo.get_instance_id()
-	var elegibles: Array[Node3D] = []
+	if agarre != null and agarre.punto_de_carga != null:
+		var en_carga := agarre.punto_de_carga.get_child_count()
+		if en_carga > 0:
+			excluido = agarre.punto_de_carga.get_child(en_carga - 1).get_instance_id()
+	if examen != null and examen.punto_de_examen != null:
+		var en_examen := examen.punto_de_examen.get_child_count()
+		if en_examen > 0:
+			excluido = examen.punto_de_examen.get_child(en_examen - 1).get_instance_id()
 	var elegibles_por_id: Dictionary[int, Node3D] = {}
 	for cuerpo: Node3D in _campo.get_overlapping_bodies():
 		if cuerpo == self or not cuerpo.is_in_group(ReglasDelJugador.GRUPO_INTERACTUABLE):
@@ -2174,9 +2174,8 @@ func _leer_la_mira() -> void:
 		var id_cuerpo := cuerpo.get_instance_id()
 		if id_cuerpo == excluido:
 			continue
-		elegibles.append(cuerpo)
 		elegibles_por_id[id_cuerpo] = cuerpo
-	if elegibles.is_empty():
+	if elegibles_por_id.is_empty():
 		_aplicar_foco(null, Foco.SIN_OBJETIVO, 0.0)
 		return
 	var ojo := _camara.global_position
@@ -2190,11 +2189,14 @@ func _leer_la_mira() -> void:
 	var actual := _control.objetivo()
 	var candidatos: Array[CampoDeInteraccion.Candidato] = []
 	var distancias: Dictionary[int, float] = {}
-	for cuerpo: Node3D in elegibles:
-		var limite := _desvio_limite_de(cuerpo, actual)
-		var candidato := _medir_puntos_de_candidato(cuerpo, limite, false)
-		candidatos.append(candidato)
-		distancias[candidato.id] = candidato.distancia
+	for id_cuerpo: int in elegibles_por_id:
+		var cuerpo := elegibles_por_id[id_cuerpo]
+		var es_producto := _es_producto_de_mira(cuerpo)
+		var limite := _desvio_limite_de(id_cuerpo, es_producto, actual)
+		var candidato := _medir_puntos_de_candidato(cuerpo, limite, false, es_producto)
+		if candidato.visible:
+			candidatos.append(candidato)
+			distancias[candidato.id] = candidato.distancia
 	var id := CampoDeInteraccion.elegir(candidatos, excluido, actual)
 	_aplicar_foco(elegibles_por_id.get(id), id, distancias.get(id, 0.0))
 
@@ -2254,13 +2256,13 @@ func _es_producto_de_mira(cuerpo: Node3D) -> bool:
 
 ## Refleja el cono efectivo de `CampoDeInteraccion.elegir()`, incluida la histéresis del foco
 ## actual, para descartar puntos fuera de cono antes de consultar a la física.
-func _desvio_limite_de(cuerpo: Node3D, actual: int) -> float:
+func _desvio_limite_de(id_cuerpo: int, es_producto: bool, actual: int) -> float:
 	var desvio_maximo := (
 		ReglasDelJugador.DESVIO_MAXIMO_DE_PRODUCTOS
-		if _es_producto_de_mira(cuerpo)
+		if es_producto
 		else ReglasDelJugador.DESVIO_MAXIMO_DE_LA_MIRA
 	)
-	if cuerpo.get_instance_id() == actual:
+	if id_cuerpo == actual:
 		return desvio_maximo / ReglasDelJugador.PERMANENCIA_DEL_FOCO
 	return desvio_maximo
 
@@ -2273,11 +2275,11 @@ func _lanzar_rayo(
 
 ## Los bounds orientan los rayos. Sólo un impacto real sobre el cuerpo da un punto visible.
 func _medir_candidato(cuerpo: Node3D, desvio_limite: float = INF) -> CampoDeInteraccion.Candidato:
-	return _medir_puntos_de_candidato(cuerpo, desvio_limite, true)
+	return _medir_puntos_de_candidato(cuerpo, desvio_limite, true, _es_producto_de_mira(cuerpo))
 
 
 func _medir_puntos_de_candidato(
-	cuerpo: Node3D, desvio_limite: float, incluir_rayo_central: bool
+	cuerpo: Node3D, desvio_limite: float, incluir_rayo_central: bool, es_producto: bool
 ) -> CampoDeInteraccion.Candidato:
 	var ojo := _camara.global_position
 	var adelante := -_camara.global_basis.z
@@ -2286,23 +2288,23 @@ func _medir_puntos_de_candidato(
 		puntos.append(ReglasDelJugador.fin_de_la_mira(ojo, adelante))
 	# La persona requiere la mira sobre alfa real: un rayo auxiliar no rescata transparencia.
 	if not cuerpo.has_method("admite_foco_en"):
-		for forma: CollisionShape3D in cuerpo.find_children("*", "CollisionShape3D", false, false):
-			if forma.disabled or forma.shape == null:
+		for indice in cuerpo.get_child_count():
+			var forma := cuerpo.get_child(indice) as CollisionShape3D
+			if forma == null or forma.disabled or forma.shape == null:
 				continue
 			var limites := forma.global_transform * LimitesDeForma.de(forma.shape)
 			var centro := limites.get_center()
 			var eje := ojo + adelante * (centro - ojo).dot(adelante)
 			puntos.append(eje.clamp(limites.position, limites.end))
 			puntos.append(centro)
-			for direccion: Vector3 in [
-				Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN, Vector3.FORWARD, Vector3.BACK
-			]:
+			for direccion: Vector3 in DIRECCIONES_DE_CARAS:
 				puntos.append(centro + direccion * limites.size / 2)
 	if puntos.is_empty():
 		return CampoDeInteraccion.Candidato.new(cuerpo.get_instance_id(), INF, INF, true, false)
-	var espacio := get_world_3d().direct_space_state
+	var espacio: PhysicsDirectSpaceState3D = null
+	var consulta: PhysicsRayQueryParameters3D = null
+	var excluidos_base: Array[RID] = []
 	var mejor: CampoDeInteraccion.Candidato = null
-	var es_producto := _es_producto_de_mira(cuerpo)
 	for punto in puntos:
 		var direccion := ojo.direction_to(punto)
 		if direccion.is_zero_approx():
@@ -2312,20 +2314,24 @@ func _medir_puntos_de_candidato(
 			continue
 		if mejor != null and angulo >= mejor.desvio:
 			continue
-		var consulta := PhysicsRayQueryParameters3D.create(
-			ojo, ReglasDelJugador.fin_de_la_mira(ojo, direccion)
-		)
-		var excluidos: Array[RID] = [get_rid()]
-		# Con la máscara del campo y no con todas: el contorno de un mueble lo envuelve, y un
-		# rayo que lo mirara pegaría siempre ahí antes que en el mueble.
-		consulta.collision_mask = _campo.collision_mask
-		consulta.exclude = excluidos
+		if consulta == null:
+			espacio = get_world_3d().direct_space_state
+			excluidos_base = [get_rid()]
+			consulta = PhysicsRayQueryParameters3D.new()
+			consulta.from = ojo
+			# Con la máscara del campo y no con todas: el contorno de un mueble lo envuelve, y un
+			# rayo que lo mirara pegaría siempre ahí antes que en el mueble.
+			consulta.collision_mask = _campo.collision_mask
+		consulta.to = ReglasDelJugador.fin_de_la_mira(ojo, direccion)
+		consulta.exclude = excluidos_base
 		var golpe := _lanzar_rayo(espacio, consulta)
 		# Una mancha es una superficie: no tapa lo que quedó tirado encima de ella.
-		while golpe.get("collider") is ManchaEnElPiso and golpe.get("collider") != cuerpo:
-			excluidos.append((golpe["collider"] as CollisionObject3D).get_rid())
-			consulta.exclude = excluidos
-			golpe = _lanzar_rayo(espacio, consulta)
+		if golpe.get("collider") is ManchaEnElPiso and golpe.get("collider") != cuerpo:
+			var excluidos := excluidos_base.duplicate()
+			while golpe.get("collider") is ManchaEnElPiso and golpe.get("collider") != cuerpo:
+				excluidos.append((golpe["collider"] as CollisionObject3D).get_rid())
+				consulta.exclude = excluidos
+				golpe = _lanzar_rayo(espacio, consulta)
 		if golpe.get("collider") != cuerpo:
 			continue
 		var impacto: Vector3 = golpe.position

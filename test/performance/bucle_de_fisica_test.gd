@@ -83,6 +83,12 @@ class UtilVerticalFalso:
 		return true
 
 
+class ProductoFalso:
+	extends StaticBody3D
+
+	var datos: ObjetoDelAlmacen = UnidadDeProducto.new()
+
+
 func _armar_jugador() -> JugadorMedido:
 	var suelo := StaticBody3D.new()
 	var forma_suelo := CollisionShape3D.new()
@@ -111,6 +117,16 @@ func _agregar_cuerpo(
 	posicion: Vector3, tamano: Vector3, interactuable: bool = true, capa: int = 2
 ) -> StaticBody3D:
 	var cuerpo := StaticBody3D.new()
+	return _configurar_cuerpo(cuerpo, posicion, tamano, interactuable, capa)
+
+
+func _configurar_cuerpo(
+	cuerpo: StaticBody3D,
+	posicion: Vector3,
+	tamano: Vector3,
+	interactuable: bool = true,
+	capa: int = 2
+) -> StaticBody3D:
 	cuerpo.collision_layer = capa
 	cuerpo.collision_mask = 0
 	var forma := CollisionShape3D.new()
@@ -170,10 +186,8 @@ func test_cuerpos_detras_o_fuera_de_cono_no_disparan_rayos_adicionales() -> void
 	jugador.reiniciar_contadores()
 	jugador.call("_leer_la_mira")
 	assert_object(jugador.enfocado()).is_null()
-	# Sólo el rayo central único; ninguno de los cuerpos fuera de cono o detrás dispara rayos.
 	assert_int(jugador.rayos_de_mira).is_equal(1)
 
-	# Las llamadas directas a `_medir_candidato(cuerpo)` sin límite angular siguen midiendo.
 	jugador.reiniciar_contadores()
 	var medido: CampoDeInteraccion.Candidato = jugador.call("_medir_candidato", fuera_de_cono[2])
 	assert_bool(medido.visible).is_true()
@@ -190,13 +204,11 @@ func test_el_descarte_angular_conserva_la_histeresis_del_foco_y_corta_por_mejor_
 	)
 	await _sincronizar_fisica()
 
-	# Sin foco previo, a 10° se descarta antes de lanzar rayos auxiliares.
 	jugador.reiniciar_contadores()
 	jugador.call("_leer_la_mira")
 	assert_object(jugador.enfocado()).is_null()
 	assert_int(jugador.rayos_de_mira).is_equal(1)
 
-	# Con foco ya adquirido sobre `objetivo`, la histéresis conserva el foco dentro de 8° / 0.6.
 	objetivo.position = ojo + Vector3(0.0, 0.0, -1.2)
 	await _sincronizar_fisica()
 	jugador.call("_leer_la_mira")
@@ -209,6 +221,35 @@ func test_el_descarte_angular_conserva_la_histeresis_del_foco_y_corta_por_mejor_
 	assert_object(jugador.enfocado()).is_same(objetivo)
 	# El punto más cercano al eje (`eje.clamp`) acierta primero y evita rayos de caras más lejanas.
 	assert_int(jugador.rayos_de_mira).is_less(9)
+
+	objetivo.queue_free()
+	await _sincronizar_fisica()
+	jugador.call("_leer_la_mira")
+
+	# A 4.3° del eje: fuera de DESVIO_MAXIMO_DE_PRODUCTOS (3°), pero dentro de 3° / 0.6 (5°).
+	var angulo_producto := deg_to_rad(4.3)
+	var producto := _configurar_cuerpo(
+		ProductoFalso.new(),
+		ojo + Vector3(sin(angulo_producto), 0.0, -cos(angulo_producto)) * 1.2,
+		Vector3(0.02, 0.02, 0.02)
+	)
+	await _sincronizar_fisica()
+
+	jugador.reiniciar_contadores()
+	jugador.call("_leer_la_mira")
+	assert_object(jugador.enfocado()).is_null()
+	assert_int(jugador.rayos_de_mira).is_equal(1)
+
+	producto.position = ojo + Vector3(0.0, 0.0, -1.2)
+	await _sincronizar_fisica()
+	jugador.call("_leer_la_mira")
+	assert_object(jugador.enfocado()).is_same(producto)
+
+	producto.position = ojo + Vector3(sin(angulo_producto), 0.0, -cos(angulo_producto)) * 1.2
+	await _sincronizar_fisica()
+	jugador.reiniciar_contadores()
+	jugador.call("_leer_la_mira")
+	assert_object(jugador.enfocado()).is_same(producto)
 
 
 func test_rayo_central_atraviesa_mancha_no_elegible_y_continua_ante_filtro_rechazado() -> void:
@@ -228,20 +269,17 @@ func test_rayo_central_atraviesa_mancha_no_elegible_y_continua_ante_filtro_recha
 	var detras := _agregar_cuerpo(ojo + Vector3(0.0, 0.0, -1.1), Vector3(0.25, 0.25, 0.25))
 	await _sincronizar_fisica()
 
-	# Mancha no interactuable: el rayo central la atraviesa y resuelve `detras` en 2 rayos.
 	jugador.reiniciar_contadores()
 	jugador.call("_leer_la_mira")
 	assert_object(jugador.enfocado()).is_same(detras)
 	assert_int(jugador.rayos_de_mira).is_equal(2)
 
-	# Si la mancha sí es interactuable y elegible, gana por desvío 0 y menor distancia en 1 rayo.
 	mancha.add_to_group(ReglasDelJugador.GRUPO_INTERACTUABLE)
 	jugador.reiniciar_contadores()
 	jugador.call("_leer_la_mira")
 	assert_object(jugador.enfocado()).is_same(mancha)
 	assert_int(jugador.rayos_de_mira).is_equal(1)
 
-	# Un cuerpo con `admite_foco_en == false` (píxel transparente) no corta el escaneo.
 	mancha.queue_free()
 	detras.queue_free()
 	await _sincronizar_fisica()
@@ -279,15 +317,12 @@ func test_frente_libre_omite_consultas_de_caja_y_manos_busca_una_vez() -> void:
 	assert_int(jugador.consultas_caja_libre).is_zero()
 	assert_int(jugador.busquedas_en_carga).is_equal(1)
 
-	# Con el frente ocupado en espacio abierto, `_acomodar_la_caja` corre y evalúa `_caja_libre_en`
-	# una sola vez cuando el primer intento ya resultó libre.
 	jugador.ocupar_el_frente(true)
 	jugador.reiniciar_contadores()
 	jugador.call("_physics_process", DELTA)
 	assert_int(jugador.acomodos_de_caja).is_equal(1)
 	assert_int(jugador.consultas_caja_libre).is_equal(1)
 
-	# Al soltar el frente, vuelve a omitir las consultas en los pasos de física.
 	jugador.ocupar_el_frente(false)
 	assert_bool((jugador.get_node("FormaDeLaCaja") as CollisionShape3D).disabled).is_true()
 	jugador.reiniciar_contadores()
@@ -295,8 +330,10 @@ func test_frente_libre_omite_consultas_de_caja_y_manos_busca_una_vez() -> void:
 	assert_int(jugador.acomodos_de_caja).is_zero()
 	assert_int(jugador.consultas_caja_libre).is_zero()
 
-	# Un útil colgado dentro de un nodo intermedio en `punto_de_carga` se encuentra en 1 búsqueda.
 	var intermedio := Node3D.new()
+	jugador.agarre.punto_de_carga.add_child(auto_free(intermedio))
+	assert_object(jugador.call("_cuerpo_en_mano_de_carga")).is_null()
+
 	var bidon := UtilVerticalFalso.new()
 	bidon.datos = ObjetoDelAlmacen.new()
 	bidon.datos.id = ReglasDeLaLimpieza.JABONES.keys()[0]
@@ -307,7 +344,6 @@ func test_frente_libre_omite_consultas_de_caja_y_manos_busca_una_vez() -> void:
 	forma_bidon.shape = caja_bidon
 	bidon.add_child(forma_bidon)
 	intermedio.add_child(bidon)
-	jugador.agarre.punto_de_carga.add_child(auto_free(intermedio))
 
 	jugador.reiniciar_contadores()
 	jugador.call("_acomodar_las_manos", DELTA)
@@ -331,12 +367,10 @@ func test_antepecho_cachea_caras_por_malla_y_refresca_al_reemplazarla() -> void:
 	var ojo := Vector3(0.0, 0.0, 1.0)
 	var punto := Vector3(0.0, 0.0, -1.0)
 
-	# Sin malla no falla y no intenta leer caras.
 	antepecho.mesh = null
 	assert_bool(comprador.call("_tapado_por_el_antepecho", ojo, punto)).is_false()
 	assert_int(comprador.lecturas_de_caras).is_zero()
 
-	# Primera malla: lee `get_faces()` una vez y reutiliza en llamadas repetidas.
 	var primera := BoxMesh.new()
 	primera.size = Vector3(1.0, 1.0, 0.2)
 	antepecho.mesh = primera
@@ -344,7 +378,6 @@ func test_antepecho_cachea_caras_por_malla_y_refresca_al_reemplazarla() -> void:
 		assert_bool(comprador.call("_tapado_por_el_antepecho", ojo, punto)).is_true()
 	assert_int(comprador.lecturas_de_caras).is_equal(1)
 
-	# Al reemplazar `antepecho.mesh` por otra instancia, el caché se invalida por referencia.
 	var segunda := BoxMesh.new()
 	segunda.size = Vector3(0.2, 0.2, 0.2)
 	antepecho.mesh = segunda
