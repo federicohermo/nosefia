@@ -61,6 +61,8 @@ const GUIA := "Guia"
 ## mira como el balde, para no perderlo de vista al volcarlo.
 const BIDON_A_UN_COSTADO := Vector3(0.086, -0.008, -0.18)
 
+static var _cache_de_modelos: Dictionary[Mesh, Array] = {}
+
 @export var repositor: Repositor
 @export var jugador: JugadorDelLocal
 @export var estante: Node3D
@@ -1356,24 +1358,43 @@ func _derecho(id: Producto.Id) -> Basis:
 
 func _preparar_modelos() -> void:
 	for grupo: MeshInstance3D in contenido.get_children():
-		_modelos.append(AristasDelProducto.preparar(_malla_en_mundo(grupo)))
+		var entrada := _modelo_preparado(grupo.mesh, grupo.global_basis, true)
+		_modelos.append(entrada[1] as ArrayMesh)
+		_formas.append(entrada[2] as ConvexPolygonShape3D)
 	var cindolor := contenido.get_child(Producto.Id.CINDOLOR) as MeshInstance3D
-	_modelo_vencido = AristasDelProducto.preparar(
-		_malla_con_la_vuelta(MODELO_DEL_VENCIDO, cindolor.global_basis)
-	)
-	for modelo in _modelos:
-		# **El casco sale de `create_convex_shape` y no de `get_faces()`.** Los vértices crudos
-		# vienen repetidos —tres por cada esquina de una caja—, y con esa nube el solver arma un
-		# manifiesto de contacto sucio: un producto de caras planas apoyado no termina de
-		# asentarse y se lo ve titilar. Medido el 2026-09-18: una caja baja de 36 puntos a 8, y
-		# el producto de más caras del catálogo, de 1146 a 129.
-		var forma := modelo.create_convex_shape(true, false)
-		var puntos := forma.points
-		var centro := modelo.get_aabb().get_center()
-		for indice in puntos.size():
-			puntos[indice] -= centro
-		forma.points = puntos
-		_formas.append(forma)
+	var vencido := _modelo_preparado(MODELO_DEL_VENCIDO, cindolor.global_basis, false)
+	_modelo_vencido = vencido[1] as ArrayMesh
+
+
+static func _modelo_preparado(original: Mesh, vuelta: Basis, con_forma: bool) -> Array:
+	var entradas: Array = _cache_de_modelos.get(original, [])
+	for entrada: Array in entradas:
+		if (entrada[0] as Basis).is_equal_approx(vuelta):
+			if con_forma and entrada[2] == null:
+				entrada[2] = _forma_del_modelo(entrada[1] as ArrayMesh)
+			return entrada
+	var modelo := AristasDelProducto.preparar(_malla_con_la_vuelta(original, vuelta))
+	var forma: ConvexPolygonShape3D = _forma_del_modelo(modelo) if con_forma else null
+	var nueva: Array = [vuelta, modelo, forma]
+	if not original.resource_path.is_empty():
+		entradas.append(nueva)
+		_cache_de_modelos[original] = entradas
+	return nueva
+
+
+static func _forma_del_modelo(modelo: ArrayMesh) -> ConvexPolygonShape3D:
+	# **El casco sale de `create_convex_shape` y no de `get_faces()`.** Los vértices crudos
+	# vienen repetidos —tres por cada esquina de una caja—, y con esa nube el solver arma un
+	# manifiesto de contacto sucio: un producto de caras planas apoyado no termina de
+	# asentarse y se lo ve titilar. Medido el 2026-09-18: una caja baja de 36 puntos a 8, y
+	# el producto de más caras del catálogo, de 1146 a 129.
+	var forma := modelo.create_convex_shape(true, false)
+	var puntos := forma.points
+	var centro := modelo.get_aabb().get_center()
+	for indice in puntos.size():
+		puntos[indice] -= centro
+	forma.points = puntos
+	return forma
 
 
 func _preparar_grupos() -> void:
@@ -1531,8 +1552,11 @@ func _preparar_los_casilleros() -> void:
 			fantasma.surface_set_material(superficie, material)
 		var fila := Node3D.new()
 		fila.name = "ZonaDe" + producto.nombre
-		add_child(fila)
-		_generados.append(fila)
+		var caja := modelo.get_aabb()
+		var centro := caja.get_center()
+		var radio := caja.size.length() / 2.0
+		var forma := BoxShape3D.new()
+		forma.size = caja.size
 		var zonas: Array[ZonaDeReposicion] = []
 		for indice in disposicion.casilleros_de(producto.id):
 			var zona := ZonaDeReposicion.new()
@@ -1542,29 +1566,25 @@ func _preparar_los_casilleros() -> void:
 			zona.collision_layer = 0
 			zona.collision_mask = 0
 			zona.add_to_group(ReglasDelJugador.GRUPO_INTERACTUABLE)
-			fila.add_child(zona)
-			var caja := modelo.get_aabb()
-			var copia := global_transform * _copia_del_casillero(producto.id, indice)
-			zona.global_transform = Transform3D(copia.basis, copia * caja.get_center())
+			var copia := _copia_del_casillero(producto.id, indice)
+			zona.transform = Transform3D(copia.basis, copia * centro)
 			var cuerpo := CollisionShape3D.new()
-			var forma := BoxShape3D.new()
-			forma.size = caja.size
 			cuerpo.shape = forma
 			zona.add_child(cuerpo)
 			var vista := MeshInstance3D.new()
 			vista.mesh = modelo
 			vista.gi_mode = GeometryInstance3D.GI_MODE_DYNAMIC
 			vista.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			vista.position = -caja.get_center()
+			vista.position = -centro
 			vista.material_override = sin_superficie
 			vista.material_overlay = _aristas
 			vista.visible = false
-			zona.add_child(vista)
 			var laterales := MeshInstance3D.new()
 			laterales.mesh = modelo
 			laterales.material_override = _laterales
 			laterales.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			vista.add_child(laterales)
+			zona.add_child(vista)
 			zona.vista = vista
 			zona.sin_superficie = sin_superficie
 			var previsualizacion := MeshInstance3D.new()
@@ -1575,9 +1595,12 @@ func _preparar_los_casilleros() -> void:
 			previsualizacion.visible = false
 			zona.add_child(previsualizacion)
 			zona.previsualizacion = previsualizacion
-			zona.radio = caja.size.length() / 2.0
+			zona.radio = radio
 			zona.casillero_usado.connect(_usar_el_casillero)
+			fila.add_child(zona)
 			zonas.append(zona)
+		add_child(fila)
+		_generados.append(fila)
 		_casilleros.append(zonas)
 		_envolver_la_fila(zonas)
 
@@ -1635,11 +1658,7 @@ func _armar_los_bloques() -> void:
 		_bloques.append(casilleros[producto.id])
 
 
-func _malla_en_mundo(grupo: MeshInstance3D) -> ArrayMesh:
-	return _malla_con_la_vuelta(grupo.mesh, grupo.global_basis)
-
-
-func _malla_con_la_vuelta(malla: Mesh, vuelta: Basis) -> ArrayMesh:
+static func _malla_con_la_vuelta(malla: Mesh, vuelta: Basis) -> ArrayMesh:
 	var resultado := ArrayMesh.new()
 	for superficie: int in malla.get_surface_count():
 		var herramienta := SurfaceTool.new()

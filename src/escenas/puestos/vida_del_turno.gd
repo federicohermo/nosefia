@@ -94,7 +94,7 @@ func _ubicar_auto(avance: float) -> void:
 	z += 6.0 * pow(maxf(tramo, 0.0), 2.0)
 	var curva := CURVAS.x if z < 0.0 else CURVAS.y
 	var rumbo := Vector2(-2.0 * curva * z, 1.0).normalized()
-	_sedan.position = Vector3(CENTRO_RUTA - curva * z * z, 0.796, z)
+	_sedan.position = Vector3(CENTRO_RUTA - curva * z * z, 0.882, z)
 	var faroles := 1.0 - smoothstep(0.79, 1.0, absf(tramo))
 	_carroceria.set_shader_parameter("rumbo", rumbo)
 	_carroceria.set_shader_parameter("carroceria", 1.0 - smoothstep(0.49, 0.88, absf(tramo)))
@@ -114,6 +114,8 @@ func _encender_marquesina(intensidad: float) -> void:
 
 func _process(delta: float) -> void:
 	_tiempo += delta
+	# El `TIME` del shader no se puede frenar: la lluvia lleva el reloj de este nodo.
+	VIDRIO.set_shader_parameter("tiempo_lluvia", _tiempo)
 	if _tiempo - delta < 6.0:
 		_encender_marquesina(smoothstep(4.8, 6.0, _tiempo))
 	var viento := sin(_tiempo * 0.23) * 0.32 + sin(_tiempo * 0.075) * 0.18

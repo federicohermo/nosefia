@@ -3,7 +3,7 @@ schema_version: 1
 capability_id: CAP-PLY
 status: ratified
 owner: por definir
-provenance: GDD «Controles»; fichas «8. Tarea: Reposición», «Notas», «Interfaces virtuales durante la jornada» y «Referencia de controles»; decisiones de #368, #369, #370, #373 y #382; migración de los specs 003, 004, 006, 014, 034, 043; fichas de interacción, limpieza y basura revisadas el 2026-10-15; decisiones de #425, bordes de GJ-52 (#428) e interacción directa con compradores (#429); ocho jornadas de #526; cuartito de limpieza de #541; depósito trabado en la jornada 1 y baño abierto en todas de #574; salida voluntaria de #573; ticket escrito de #580; agacharse de #177; empuje de útiles y bolsas de #563; hoja que se frena con lo pesado de #218; patada a la unidad de #219; compuerta del mostrador empujada de #695; Esc que sale de las interfaces de #607; joystick de #380; la fila «7B» de la lista de pistas e hipótesis y la fila «Palanca» de «Objetos interactuables», de #790; la fila «Llave» de «Objetos interactuables», de #810; la tapa del contenedor que ofrece lo mismo que el cuerpo de #868, ficha GJ-84; correr con Shift y agacharse en Ctrl, decididos por el dueño sin issue; correr a 1,4 y agacharse como interruptor, del QA de #942; vista en vertical y referencia dentro de la pantalla, GJ-107 y decisiones del 2026-12-11 (#988); el toque en modo táctil, decisiones del dueño del 2026-12-11 sobre los controles para celular, #987; controles en pantalla, GJ-107, frame «CONTROLES – TÁCTIL» y decisiones del 2026-12-11, #989; controles táctiles según la guía de Apple «Game controls», QA del 2026-12-12 sobre #989; los puestos del local con el dedo y en vertical, GJ-107 y decisiones del 2026-12-11, #992; diseño vertical propio de cada puesto y textos legibles a 390×844, QA del 2026-12-12 sobre #992; varios dedos a la vez, Agacharse al alcance del pulgar y la vista que sigue al paso, QA del 2026-12-13 en un Android sobre #989; los íconos de los botones de acción según la mano y la mira, QA del 2026-12-14 sobre #989; el ícono que sigue al objeto y no al verbo, con el lector, el producto y la caja de tickets, segunda parte del QA del 2026-12-14 sobre #989; el joystick que lleva al jugador en curva y la respuesta al toque con fundidos, tercera parte del QA del 2026-12-14 sobre #989; la mopa dentro del balde de #986, GJ-99, decisiones del 2026-12-10 y 2026-12-11; orientación de la etiqueta de las cajas del depósito al apoyarlas en un estante, #1043
+provenance: GDD «Controles»; fichas «8. Tarea: Reposición», «Notas», «Interfaces virtuales durante la jornada» y «Referencia de controles»; decisiones de #368, #369, #370, #373 y #382; migración de los specs 003, 004, 006, 014, 034, 043; fichas de interacción, limpieza y basura revisadas el 2026-10-15; decisiones de #425, bordes de GJ-52 (#428) e interacción directa con compradores (#429); ocho jornadas de #526; cuartito de limpieza de #541; depósito trabado en la jornada 1 y baño abierto en todas de #574; salida voluntaria de #573; ticket escrito de #580; agacharse de #177; empuje de útiles y bolsas de #563; hoja que se frena con lo pesado de #218; patada a la unidad de #219; compuerta del mostrador empujada de #695; Esc que sale de las interfaces de #607; joystick de #380; la fila «7B» de la lista de pistas e hipótesis y la fila «Palanca» de «Objetos interactuables», de #790; la fila «Llave» de «Objetos interactuables», de #810; la tapa del contenedor que ofrece lo mismo que el cuerpo de #868, ficha GJ-84; correr con Shift y agacharse en Ctrl, decididos por el dueño sin issue; correr a 1,4 y agacharse como interruptor, del QA de #942; vista en vertical y referencia dentro de la pantalla, GJ-107 y decisiones del 2026-12-11 (#988); el toque en modo táctil, decisiones del dueño del 2026-12-11 sobre los controles para celular, #987; controles en pantalla, GJ-107, frame «CONTROLES – TÁCTIL» y decisiones del 2026-12-11, #989; controles táctiles según la guía de Apple «Game controls», QA del 2026-12-12 sobre #989; los puestos del local con el dedo y en vertical, GJ-107 y decisiones del 2026-12-11, #992; diseño vertical propio de cada puesto y textos legibles a 390×844, QA del 2026-12-12 sobre #992; varios dedos a la vez, Agacharse al alcance del pulgar y la vista que sigue al paso, QA del 2026-12-13 en un Android sobre #989; los íconos de los botones de acción según la mano y la mira, QA del 2026-12-14 sobre #989; el ícono que sigue al objeto y no al verbo, con el lector, el producto y la caja de tickets, segunda parte del QA del 2026-12-14 sobre #989; el joystick que lleva al jugador en curva y la respuesta al toque con fundidos, tercera parte del QA del 2026-12-14 sobre #989; la mopa dentro del balde de #986, GJ-99, decisiones del 2026-12-10 y 2026-12-11; orientación de la etiqueta de las cajas del depósito al apoyarlas en un estante, #1043; las puertas de paso que se abren al empujarlas, ficha GJ-131, #1064
 ---
 
 # Capacidad: lo que el empleado puede hacer
@@ -117,9 +117,10 @@ conservar los resultados, carga, agua, animaciones y rechazos de `store-cleanup`
 
 SI la mira enfoca una puerta, ENTONCES el primario DEBE resolver la puerta según BR-PLY-026,
 sin usar la herramienta ni pedir reposición. El secundario —usar, clic derecho por defecto—
-NO DEBE ejecutar los pares anteriores, salvo Limpiar —mopa sobre mancha—, que es del secundario
-(BR-PLY-036). El uso de la mopa sobre piso despejado conserva su gesto secundario y sus
-resultados de BR-CLN-024: no pertenece a los pares que cambian al primario.
+NO DEBE ejecutar los pares anteriores, salvo los que BR-PLY-036 le asigna: Vertir —jabón o
+producto de limpieza habilitado sobre balde—, Mojar —mopa sobre balde— y Limpiar —mopa sobre
+mancha—. El uso de la mopa sobre piso despejado conserva su gesto secundario y sus resultados de
+BR-CLN-024.
 Sin interacción contextual declarada, el primario DEBE conservar agarrar y dejar.
 
 ### BR-PLY-013 — Lo que se suelta queda quieto
@@ -444,9 +445,10 @@ primero el examen, después la acción primaria y por último el secundario disp
 | Entregar | primario | comprador con inicial terminada y objeto en mano, cuando atención habilita el gesto |
 | Llenar | primario | balde sobre lavatorio |
 | Vaciar | primario | balde sobre inodoro |
-| Vertir | primario | jabón o producto de limpieza habilitado sobre balde |
-| Mojar | primario | mopa sobre balde con agua o inodoro |
-| Meter | primario | mopa sobre balde vacío |
+| Vertir | secundario | jabón o producto de limpieza habilitado sobre balde |
+| Mojar | primario | mopa sobre inodoro |
+| Mojar | secundario | mopa sobre balde con agua |
+| Meter | primario | mopa sobre balde |
 | Meter producto | primario | caja apoyada, unidad coincidente y capacidad de recibirla |
 | Sacar producto | secundario | caja apoyada, mano vacía y al menos una unidad |
 | Limpiar | secundario | mopa sobre mancha |
@@ -469,8 +471,11 @@ El sistema DEBE decidir sin mutaciones qué interacción declara cada gesto para
 mano/objetivo. El despacho y la referencia DEBEN usar la misma decisión. Los pares de
 limpieza DEBEN conservar Llenar, Vaciar, Vertir y Limpiar aunque el balde esté lleno
 o vacío o con la mopa adentro, la mopa seca o el jabón sea incorrecto: mirar una mancha NO DEBE
-revelar su jabón. Para el par mopa sobre balde, el sistema DEBE declarar Mojar cuando el balde
-tiene agua (sola o teñida) y Meter cuando el balde está vacío. Con la mano vacía y la mopa dentro
+revelar su jabón. Para el par mopa sobre balde, el sistema DEBE declarar Meter por el primario, y
+además Mojar por el secundario cuando el balde tiene agua (sola o teñida). Con el balde vacío, el
+secundario NO DEBE nombrar Mojar ni meter la mopa: pide mojar y se rechaza (BR-CLN-018). Vertir
+DEBE declararse por el secundario, y el primario con ese jabón sobre el balde DEBE conservar dejar
+(BR-PLY-012). Con la mano vacía y la mopa dentro
 del balde, ambos objetivos son levantables y declaran Agarrar: la mopa para sacarla y el balde para
 llevar ambos juntos.
 
@@ -480,7 +485,7 @@ Un tacho sólo DEBE ofrecer extracción con bolsa y mano vacía; una puerta trab
 ofrecer Abrir, salvo la entrada principal de BR-PLY-041. La tapa DEBE ofrecer
 su alternancia, salvo abierta del todo con algo en la mano: entonces DEBE ofrecer lo mismo que el
 cuerpo (BR-CLN-025), y nunca alternar y tirar con el mismo clic.
-El secundario sobre todos esos objetivos NO DEBE ofrecer los usos trasladados al primario;
+El secundario sobre todos esos objetivos NO DEBE ofrecer los usos del primario;
 Sacar producto conserva el secundario, y las acciones ajenas conservan su contrato.
 Limpiar DEBE declararse por el secundario, y el primario sobre la mancha con la mopa NO DEBE
 limpiar ni soltarla ni ofrecer Dejar.
@@ -654,13 +659,18 @@ Sólo se patea la unidad de producto: la caja, la bolsa y los útiles conservan 
 unidad pateada NO cuenta como repuesta: reponer se cumple sólo con el gesto de colocarla en el
 estante ([`store-stock`](../store-stock/store-stock.md)).
 
-### BR-PLY-053 — La compuerta del mostrador se abre al empujarla desde afuera
+### BR-PLY-053 — La compuerta del mostrador y las puertas de paso se abren al empujarlas
 
-CUANDO el jugador camina contra la compuerta del mostrador desde afuera —el lado contrario a sus
-bisagras— y la compuerta no está trabada, el sistema DEBE abrirla hacia adentro, como si se
-accionara (BR-PLY-011). Empujar una compuerta abierta NO DEBE cerrarla: el cuerpo sigue contra la
-hoja mientras pasa. Desde adentro la compuerta NO DEBE ceder al empujarla. Cerrarla sigue siendo
-accionarla.
+CUANDO el jugador camina contra la compuerta del mostrador o contra una puerta de paso desde el
+lado contrario a sus bisagras —en la compuerta, desde afuera—, y la puerta no está trabada, el
+sistema DEBE abrirla alejándola del jugador, como si se accionara (BR-PLY-011), y avisar una sola
+vez que se abrió (BR-PLY-020). Son puertas de paso la que lleva del local al depósito, la de
+entrada al baño, la del cuartito de limpieza y las de los cubículos del baño. Empujar una puerta
+abierta NO DEBE cerrarla: el cuerpo sigue contra la hoja mientras pasa. Desde el lado de sus
+bisagras la puerta NO DEBE ceder. Las puertas de las heladeras, la entrada principal, el portón y
+la oficina del jefe NO DEBEN abrirse al empujarlas. Sólo empuja el jugador: una caja, un útil u
+otro objeto NO DEBEN abrir una puerta. Cerrarla sigue siendo accionarla, y quien la cierra sin
+moverse NO DEBE reabrirla.
 
 ### BR-PLY-054 — Esc sale de la computadora, de la caja y de las notas
 
@@ -1109,10 +1119,11 @@ no baja.
 ### AC-PLY-014 — El uso declarado y los demás *(verifica BR-PLY-012)*
 
 DADO la mopa sobre una mancha ENTONCES el efecto es limpiar; el balde sobre el lavatorio, llenar;
-cualquiera de los tres jabones sobre el balde, teñir; la mopa sobre el balde con agua, mojar; la
-mopa sobre el balde vacío, meter; el balde sobre el inodoro, vaciar; la mopa sobre el inodoro,
-enjuagar; y el ticket sobre el inodoro, desechar. Con cualquier par no declarado —uno de ésos al
-revés, u otro objeto— o con las manos vacías, no hay efecto.
+cualquiera de los tres jabones sobre el balde, teñir; la mopa sobre el balde, meter con el primario
+y mojar con el secundario; el balde sobre el inodoro, vaciar; la mopa sobre el inodoro, enjuagar; y
+el ticket sobre el inodoro, desechar. SI el balde está vacío, ENTONCES mojar se rechaza. Con
+cualquier par no declarado —uno de ésos al revés, u otro objeto— o con las manos vacías, no hay
+efecto.
 
 ### AC-PLY-015 — Lo soltado se duerme *(verifica BR-PLY-013)*
 
@@ -1634,10 +1645,11 @@ ofrece Examinar (mano) y Dejar. Ninguna consulta cambia unidades ni mano.
 
 DADO, por turno, mopa seca o de jabón incorrecto sobre mancha, balde lleno sobre lavatorio,
 balde vacío sobre inodoro, jabón sobre balde vacío o teñido y mopa sobre balde con agua CUANDO
-se consulta ENTONCES ofrece por primario Llenar, Vaciar, Vertir y Mojar, según el par, y la mopa
-sobre mancha ofrece Limpiar por secundario y ninguna línea primaria. DADO mopa sobre balde vacío
-ENTONCES ofrece Meter por primario y no ofrece Mojar ni Dejar. Ningún caso ofrece Dejar ni
-muta. DADO mopa sobre inodoro ENTONCES ofrece Mojar. DADO lector lleno y
+se consulta ENTONCES ofrece Llenar y Vaciar por primario, según el par; Vertir por secundario, con
+Dejar por primario; y la mopa sobre balde con agua ofrece Meter por primario y Mojar por secundario.
+La mopa sobre mancha ofrece Limpiar por secundario y ninguna línea primaria. DADO mopa sobre balde
+vacío ENTONCES ofrece Meter por primario y no ofrece Mojar ni Dejar. Ninguno de esos casos muta.
+DADO mopa sobre inodoro ENTONCES ofrece Mojar por primario. DADO lector lleno y
 unidad sostenida ENTONCES conserva Interactuar por primario, no por secundario. DADO una
 puerta cerrada o trabada ENTONCES ofrece Abrir, salvo la entrada principal de BR-PLY-041;
 abierta, Cerrar; nota, Mirar. Mano vacía ante
@@ -2065,6 +2077,39 @@ se la empuja ENTONCES sigue cerrada.
 
 DADO la compuerta del mostrador cerrada CUANDO un cuerpo camina contra ella desde adentro ENTONCES
 sigue cerrada.
+
+### AC-PLY-332 — Chocar una puerta de paso la abre *(verifica BR-PLY-053)*
+
+DADO una puerta de paso cerrada y no trabada CUANDO el jugador camina contra ella desde el lado
+contrario a sus bisagras ENTONCES la hoja gira alejándose de él hasta abierta, avisa una sola vez
+que se abrió y queda abierta después de que pasa; accionarla después la cierra.
+
+### AC-PLY-333 — Desde las bisagras la puerta de paso no cede *(verifica BR-PLY-053)*
+
+DADO una puerta de paso cerrada CUANDO el jugador camina contra ella desde el lado de sus bisagras
+ENTONCES sigue cerrada y no avisa nada.
+
+### AC-PLY-334 — El cuartito se empuja sólo sin traba *(verifica BR-PLY-053, BR-PLY-020)*
+
+DADO una jornada que no pide limpiar CUANDO el jugador camina contra la puerta del cuartito desde
+cualquiera de sus dos lados ENTONCES sigue cerrada y no avisa nada. DADO una jornada siguiente que
+pide limpiar CUANDO la choca desde el lado contrario a sus bisagras ENTONCES se abre.
+
+### AC-PLY-335 — Las demás puertas no ceden al chocarlas *(verifica BR-PLY-053)*
+
+DADO las puertas de las heladeras, la entrada principal, el portón y la oficina del jefe cerradas
+CUANDO el jugador camina contra ellas ENTONCES siguen cerradas y no avisan nada.
+
+### AC-PLY-336 — Empuja el jugador y no lo que lleva o suelta *(verifica BR-PLY-053)*
+
+DADO una puerta de paso cerrada CUANDO una caja o un útil sueltos la tocan ENTONCES sigue cerrada.
+DADO el jugador con una caja en la mano CUANDO camina contra ella desde el lado contrario a sus
+bisagras ENTONCES se abre y la caja sigue en la mano.
+
+### AC-PLY-337 — Cerrarla quieto no la reabre *(verifica BR-PLY-053, BR-PLY-011)*
+
+DADO una puerta de paso abierta y el jugador quieto junto al vano, del lado contrario a sus
+bisagras, CUANDO la acciona ENTONCES la hoja cierra del todo y queda cerrada.
 
 ### AC-PLY-165 — Una tarea cumplida se tacha en rojo y lo pierde al descumplirse *(verifica BR-PLY-030)*
 
@@ -2654,14 +2699,14 @@ lectura. DADO 1920×1080 sin modo táctil ENTONCES el borde es el del tema de si
 ### AC-PLY-309 — La referencia de la mopa sobre el balde sigue el estado del agua *(verifica BR-PLY-035, BR-PLY-036)*
 
 DADO la mopa en la mano y el balde vacío enfocado CUANDO se consulta la referencia de controles
-ENTONCES la línea primaria es Meter y no dice Mojar ni Dejar. DADO la mopa en la mano y el balde
-con agua (sola o teñida) enfocado ENTONCES la línea primaria es Mojar. Consultar no muta la mano,
-el balde ni la mopa.
+ENTONCES la línea primaria es Meter, no hay línea secundaria y no dice Mojar ni Dejar. DADO la mopa
+en la mano y el balde con agua (sola o teñida) enfocado ENTONCES la línea primaria es Meter y la
+secundaria es Mojar. Consultar no muta la mano, el balde ni la mopa.
 
 ### AC-PLY-310 — Con la mano vacía y la mopa adentro cada objetivo responde Agarrar *(verifica BR-PLY-035, BR-PLY-036, BR-PLY-012)*
 
 DADO la mano vacía y la mopa dentro del balde CUANDO la mira enfoca la mopa ENTONCES ofrece Agarrar
-y el primario saca sólo la mopa a la mano, dejando el balde vacío donde estaba. CUANDO la mira
+y el primario saca sólo la mopa a la mano, dejando el balde donde estaba. CUANDO la mira
 enfoca el balde ENTONCES ofrece Agarrar y el primario levanta el balde junto con la mopa adentro.
 
 ### AC-PLY-311 — En un estante del depósito la caja queda con la etiqueta al pasillo *(verifica BR-PLY-018)*
@@ -2754,6 +2799,20 @@ completo (retrato, diálogo, barra de progreso y botones) queda centrado dentro 
 coherente, sin hueco vacío entre el retrato y el diálogo. DADO el menú de pausa en apaisado táctil
 a 844×390, 1180×820 y 1920×1080 ENTONCES el marco (cabecera, opciones y pie) acota su ancho útil
 centrado y deja aire vertical cómodo entre los cuatro botones y las líneas superior e inferior.
+
+### AC-PLY-322 — Con un jabón sobre el balde, Vertir es del secundario *(verifica BR-PLY-012, BR-PLY-035, BR-PLY-036)*
+
+DADO un jabón en la mano y el balde con agua sin jabón enfocado CUANDO se consulta la referencia
+ENTONCES la línea primaria es Dejar y la secundaria es Vertir. CUANDO se hace el secundario ENTONCES
+el agua se tiñe de ese jabón y el jabón sigue en la mano. DADO el mismo caso CUANDO se hace el
+primario ENTONCES el agua no se tiñe y el jabón se deja.
+
+### AC-PLY-323 — En modo táctil, Meter va en Agarrar/Soltar y Mojar o Vertir en Interactuar *(verifica BR-PLY-035, BR-PLY-036, BR-PLY-089)*
+
+DADO el modo táctil y la mopa en la mano frente al balde vacío ENTONCES Agarrar/Soltar se ve e
+Interactuar no. DADO el balde con agua ENTONCES se ven los dos. DADO un jabón en la mano frente al
+balde ENTONCES se ven los dos. DADO la mopa en la mano frente al inodoro ENTONCES se ve
+Agarrar/Soltar e Interactuar no.
 
 ## No objetivos
 

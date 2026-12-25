@@ -3,7 +3,7 @@ schema_version: 1
 capability_id: CAP-CLN
 status: ratified
 owner: por definir
-provenance: GDD «Limpiar» y «Sacar la basura»; fichas «9. Tarea: Limpieza», «Particulares de cada jornada» y «Contenedor de basura»; decisiones de #370 y #372; migración de los specs 010, 015, 043; ajustes del dueño sobre duración de la mopa, mezcla, enjuague y agua temporal; fichas Limpieza, Particulares y Contenedor revisadas el 2026-10-15; decisiones de #425; anomalía J2 y sustitución por Poético de #432, 2026-10-15; ocho jornadas de #526; cuartito de limpieza de #541; exención de Poético en el desorden de #517, ficha «Llamados de atención extra» revisada el 2026-10-20; exención de ticket, pista, bolsa y producto vencido de #516; heladeras abiertas al cierre de #550, decisión del 2026-10-26; útiles fuera del contenedor de #552, ficha «Contenedor de basura» revisada el 2026-10-20; útil en la mano al cierre cuenta como guardado de #386, decisión del 2026-10-26; manchas de las jornadas 6 a 8 de #457, ficha Limpieza revisada el 2026-10-20; el contenedor abierto desecha desde cuerpo y tapa de #868, ficha GJ-84; la mopa dentro del balde de #986, GJ-99, decisiones del 2026-12-10 y 2026-12-11
+provenance: GDD «Limpiar» y «Sacar la basura»; fichas «9. Tarea: Limpieza», «Particulares de cada jornada» y «Contenedor de basura»; decisiones de #370 y #372; migración de los specs 010, 015, 043; ajustes del dueño sobre duración de la mopa, mezcla, enjuague y agua temporal; fichas Limpieza, Particulares y Contenedor revisadas el 2026-10-15; decisiones de #425; anomalía J2 y sustitución por Poético de #432, 2026-10-15; ocho jornadas de #526; cuartito de limpieza de #541; exención de Poético en el desorden de #517, ficha «Llamados de atención extra» revisada el 2026-10-20; exención de ticket, pista, bolsa y producto vencido de #516; heladeras abiertas al cierre de #550, decisión del 2026-10-26; útiles fuera del contenedor de #552, ficha «Contenedor de basura» revisada el 2026-10-20; útil en la mano al cierre cuenta como guardado de #386, decisión del 2026-10-26; manchas de las jornadas 6 a 8 de #457, ficha Limpieza revisada el 2026-10-20; el contenedor abierto desecha desde cuerpo y tapa de #868, ficha GJ-84; la mopa dentro del balde de #986, GJ-99, decisiones del 2026-12-10 y 2026-12-11; meter con el primario y mojar y teñir con el secundario de #1063, ficha Limpieza revisada el 2026-12-21 y decisiones del 2026-12-22; la mopa se moja al entrar a un balde con agua y no se seca adentro, y el agua se agita cuando la mopa entra o sale, QA del dueño en el PR #1067, 2026-12-22
 ---
 
 # Capacidad: dejar el local en orden
@@ -166,7 +166,7 @@ transición. El agua está disponible desde la aceptación; repintar no reinicia
 
 ### BR-CLN-016 — El jabón tiñe el agua
 
-CUANDO se usa un jabón sobre el balde, SI la mopa está adentro del balde, ENTONCES el sistema DEBE
+CUANDO se usa un jabón sobre el balde con el secundario, SI la mopa está adentro del balde, ENTONCES el sistema DEBE
 rechazarlo sin efecto y dejar el balde como estaba y el jabón en la mano, sin sonido ni subtítulo
 nuevo. SI la mopa no está adentro y el balde tiene agua sin jabón, ENTONCES el sistema DEBE
 teñirla de ese jabón, y el agua DEBE verse del color del jabón. SI la mopa no está adentro y el
@@ -187,15 +187,19 @@ El vaciado aceptado DEBE mostrar el nivel bajando rápidamente antes de ocultar 
 conservando su color durante la descarga. El balde queda vacío desde la aceptación. Una
 nueva carga parte del nivel visible actual; abrir otra jornada cancela estas transiciones.
 
-### BR-CLN-018 — La mopa se moja con agua o se guarda en el balde vacío
+### BR-CLN-018 — La mopa se guarda con el primario y se moja con el secundario
 
-CUANDO se usa la mopa sobre el balde, SI el balde tiene agua, ENTONCES el sistema DEBE dejar la
-mopa mojada de lo mismo —agua sola, o agua con su jabón—, aunque antes estuviera mojada de otra
-cosa, sin meterla adentro, y su punta DEBE verse del color del agua. Mojar la mopa no gasta el agua
-del balde. SI el balde está vacío, ENTONCES el sistema DEBE meter la mopa dentro del balde, vaciar
-la mano, conservar la humedad que tenía la mopa y NO rechazarlo por «balde vacío». Con la mano vacía
-y la mopa dentro del balde, agarrar la mopa la saca y deja el balde vacío donde estaba; agarrar el
-balde levanta los dos juntos.
+CUANDO se usa la mopa sobre el balde con el primario, el sistema DEBE meterla dentro del balde
+—vacío o con agua— y vaciar la mano. SI el balde tiene agua, ENTONCES la mopa DEBE quedar mojada
+de lo mismo —agua sola, o agua con su jabón—, aunque antes estuviera mojada de otra cosa, y con la
+carga completa. SI está vacío, ENTONCES DEBE conservar la humedad que tenía. CUANDO se usa con el
+secundario, SI el balde tiene agua, ENTONCES el sistema DEBE mojarla en la mano, sin meterla
+adentro: sólo el secundario moja en la mano, y el primario moja al entrar si hay agua. SI
+el balde está vacío, ENTONCES DEBE rechazarlo por **balde vacío** y dejar la mopa en la mano. La
+punta DEBE verse del color del agua, adentro del balde y afuera. Mojar la mopa no gasta el agua
+del balde ni la cambia. Con la mano vacía y la mopa dentro del balde, agarrar la mopa la saca y
+deja el balde donde estaba, con el agua que tenía; agarrar el balde levanta los dos juntos.
+CUANDO la mopa entra al balde con agua o sale de él, la superficie del agua DEBE agitarse.
 
 ### BR-CLN-019 — Sólo el jabón que corresponde borra
 
@@ -217,13 +221,16 @@ nada.
 
 MIENTRAS dura la jornada, el sistema DEBE conservar qué tiene el balde, de qué está mojada la mopa
 y qué manchas quedan. Soltar un útil o cambiar de mano no recarga ni vacía el balde. La mopa
-sigue perdiendo su carga por el tiempo transcurrido, incluso apoyada o examinada.
+sigue perdiendo su carga por el tiempo transcurrido, incluso apoyada o examinada, salvo dentro del
+balde con agua.
 
 ### BR-CLN-022 — La carga de la mopa tiene duración y recorrido limitados
 
 MIENTRAS dura la jornada, el sistema DEBE descontar la carga de la mopa por tiempo real y,
 cuando se lleva en la mano, por distancia recorrida. Los dos límites —una duración en reposo
-y un recorrido— los declara el dominio. CUANDO se agota, ENTONCES DEBE quedar seca y
+y un recorrido— los declara el dominio. MIENTRAS está dentro del balde con agua NO DEBE perder
+carga; al sacarla, el tiempo y el recorrido se cuentan desde ese momento. CUANDO se agota,
+ENTONCES DEBE quedar seca y
 rechazar la limpieza. Remojarla en un balde con agua recupera la carga completa. La punta
 DEBE perder intensidad de color y gotear durante el desgaste, sin generar nuevas manchas ni
 reservar partículas sin límite. La pausa detiene el desgaste. Caminar DEBE agotarla antes
@@ -385,7 +392,7 @@ declara basura DEBE permitir extraer; las demás DEBEN conservar los tachos sin 
 
 ### BR-CLN-033 — Poético prepara azul sólo durante la cuarta jornada
 
-MIENTRAS la jornada es 4, CUANDO se usa con clic izquierdo una unidad real del producto Poético
+MIENTRAS la jornada es 4, CUANDO se usa con el secundario una unidad real del producto Poético
 sobre el balde, el sistema DEBE aplicar los mismos permisos, rechazos y mezcla azul del jabón
 azul (BR-CLN-016). La identidad DEBE ser la del producto, no su nombre visible. En las demás
 jornadas Poético NO DEBE actuar como jabón, y ningún otro producto DEBE adquirir ese efecto.
@@ -411,13 +418,14 @@ un teñido aceptado ni alterar agua, mopa, manchas, mano o inventario.
 
 ### BR-CLN-036 — El gesto del par ejecuta los pares de limpieza y el descarte de papel
 
-CUANDO el primario encuentra balde/lavatorio, jabón/balde, mopa/balde con agua, mopa/balde vacío,
-mopa/inodoro o balde/inodoro, el sistema DEBE pedir respectivamente llenar, teñir, mojar, meter,
-enjuagar o vaciar, conservando los resultados y rechazos de BR-CLN-015 a BR-CLN-023. El secundario
-NO DEBE ejecutar esos pares. CUANDO el secundario encuentra mopa/mancha, el sistema DEBE pedir limpiar,
-con los mismos resultados y rechazos; el primario sobre esa mancha NO DEBE limpiar ni soltar la
-mopa. Un rechazo DEBE conservar el útil en la mano, sin soltarlo ni cambiar el agua, carga o
-manchas por un efecto adicional.
+CUANDO el primario encuentra balde/lavatorio, mopa/balde, mopa/inodoro o balde/inodoro, el sistema
+DEBE pedir respectivamente llenar, meter, enjuagar o vaciar, conservando los resultados y rechazos
+de BR-CLN-015 a BR-CLN-023. El secundario NO DEBE llenar, meter, enjuagar ni vaciar. CUANDO el
+secundario encuentra jabón/balde, mopa/balde o mopa/mancha, el sistema DEBE pedir respectivamente
+teñir, mojar o limpiar, con los mismos resultados y rechazos. El primario NO DEBE teñir, mojar en la
+mano ni limpiar (al meter la mopa en el balde con agua, la moja al entrar según BR-CLN-018): con un
+jabón sobre el balde conserva dejar, y sobre la mancha NO DEBE soltar la mopa. Un rechazo DEBE conservar el útil en la mano, sin soltarlo ni cambiar el agua, carga o manchas
+por un efecto adicional.
 El agua temporal sobre piso despejado DEBE conservar el secundario y BR-CLN-024.
 
 CUANDO se hace el primario con un ticket propio sobre el inodoro, el sistema DEBE pedir su
@@ -544,11 +552,12 @@ adentro aplica AC-CLN-082.
 
 ### AC-CLN-022 — Mojar la mopa *(verifica BR-CLN-018)*
 
-DADO el balde con agua sin jabón CUANDO se usa la mopa sobre él ENTONCES la mopa queda mojada de
-agua y su punta se ve del color del agua. DADO la mopa mojada de azul y el balde teñido de
-amarillo CUANDO se la moja ENTONCES queda mojada de amarillo, y el balde sigue teñido de amarillo.
-DADO la mopa en la mano y el balde vacío CUANDO se la usa sobre el balde ENTONCES queda dentro
-del balde, la mano queda vacía y la mopa conserva su humedad sin rechazarse por «balde vacío».
+DADO el balde con agua sin jabón CUANDO se usa la mopa sobre él con el secundario ENTONCES la mopa
+queda mojada de agua, sigue en la mano y su punta se ve del color del agua. DADO la mopa mojada de
+azul y el balde teñido de amarillo CUANDO se la moja ENTONCES queda mojada de amarillo, no queda
+adentro y el balde sigue teñido de amarillo. DADO la mopa en la mano y el balde vacío CUANDO se la
+usa con el secundario ENTONCES el resultado es «balde vacío», la mopa sigue en la mano y el balde
+sigue sin ella.
 
 ### AC-CLN-023 — Borrar una mancha *(verifica BR-CLN-019)*
 
@@ -914,13 +923,13 @@ debajo.
 ### AC-CLN-061 — Sustitución limitada por jornada e identidad *(verifica BR-CLN-033)*
 
 DADO una unidad real de Poético retirada de caja y luego una de góndola, en casos separados,
-CUANDO se usa con izquierdo sobre agua sin jabón en jornada 4 ENTONCES tiñe azul y conserva la
+CUANDO se usa con el secundario sobre agua sin jabón en jornada 4 ENTONCES tiñe azul y conserva la
 unidad. En jornadas 1, 3 y 5 no tiñe ni ofrece «echar jabón». Otro producto renombrado Poético
 no tiñe en ninguna jornada. En jornada 4 lavatorio, inodoro y manchas no reciben efecto de Poético.
 
 ### AC-CLN-062 — Vacío y teñido rechazan sin caída *(verifica BR-CLN-033, BR-CLN-035)*
 
-DADO jornada 4 y Poético en mano CUANDO se usa sobre balde vacío sin la mopa adentro ENTONCES
+DADO jornada 4 y Poético en mano CUANDO se usa con el secundario sobre balde vacío sin la mopa adentro ENTONCES
 responde «balde vacío»; con la mopa adentro responde «sin efecto» sin cambiar el balde (AC-CLN-082);
 sobre agua azul, rosa o amarilla, «balde ya teñido». En todos los casos permanecen idénticos
 agua, mopa, manchas, mano y cantidades de mercadería, sin soltar ni publicar teñido aceptado.
@@ -958,11 +967,13 @@ no se publica teñido aceptado ni cambian mano o estados de limpieza.
 
 DADO balde vacío sin la mopa adentro sobre lavatorio, jabón sobre agua sola, mopa sobre balde con agua,
 mopa sobre inodoro, mopa del jabón correcto sobre mancha y balde lleno sobre inodoro,
-por turno CUANDO se hace el gesto del par —primario, salvo la mopa sobre mancha, que es el
-secundario— ENTONCES ocurre exactamente llenar, teñir, mojar, enjuagar, borrar o vaciar
+por turno CUANDO se hace el gesto del par —secundario para teñir, mojar y borrar; primario para los
+demás— ENTONCES ocurre exactamente llenar, teñir, mojar, enjuagar, borrar o vaciar
 respectivamente, con el útil sostenido, las animaciones vigentes y sin efecto adicional del
-otro gesto. El gesto contrario no ejecuta ninguno de esos seis usos: el primario sobre la
-mancha con la mopa no borra ni suelta.
+otro gesto. El gesto contrario no ejecuta ninguno de esos seis usos: el primario sobre el balde con
+el jabón lo deja en vez de teñir, el primario sobre el balde con la mopa la mete en vez de mojarla
+en la mano (con agua queda mojada al entrar, AC-CLN-085),
+y el primario sobre la mancha con la mopa no borra ni suelta.
 
 ### AC-CLN-068 — El uso rechazado no suelta ni recarga *(verifica BR-CLN-036, BR-CLN-020, BR-CLN-024)*
 
@@ -1028,20 +1039,22 @@ abre cada jornada con útiles de limpieza (desde la 2, incluida la 4 sin jabón 
 al cargar una partida guardada, ENTONCES la mano está vacía, el balde está vacío, la mopa está seca
 y dentro del balde, y la mopa permanece quieta sin salir expulsada ni atravesar o mover el balde.
 
-### AC-CLN-081 — Usar la mopa sobre el balde vacío la mete sin cambiar su humedad *(verifica BR-CLN-018)*
+### AC-CLN-081 — El primario con la mopa la mete en el balde *(verifica BR-CLN-018, BR-CLN-036)*
 
-DADO la mopa en la mano (seca o mojada) y el balde vacío CUANDO se pulsa el primario sobre el balde
-ENTONCES la mopa queda dentro del balde, la mano queda vacía, el uso responde un resultado de éxito
-inequívoco (ni «sin efecto» ni «balde vacío») y la mopa conserva su humedad. DADO un segundo primario con la mano vacía sobre la mopa adentro ENTONCES
-la mopa vuelve a la mano y el balde queda donde estaba, vacío. DADO la mopa en la mano y el balde
-con agua (sola o teñida) CUANDO se pulsa el primario sobre el balde ENTONCES la mopa se moja y no
-queda adentro.
+DADO la mopa en la mano (seca o mojada) y el balde vacío o, por separado, con agua (sola o teñida)
+CUANDO se pulsa el primario sobre el balde ENTONCES la mopa queda dentro del balde, la mano queda
+vacía, el uso responde un resultado de éxito inequívoco (ni «sin efecto» ni «balde vacío») y el
+balde conserva su agua. Con el balde vacío la mopa conserva su humedad y sigue secándose; con agua
+queda como fija AC-CLN-085. DADO un segundo primario con la mano vacía sobre la mopa adentro
+ENTONCES la mopa vuelve a la mano y el balde queda donde estaba, con el agua que tenía. DADO que
+el balde no tiene lugar para la mopa CUANDO se pulsa el primario ENTONCES la mopa sigue en la mano
+y con la humedad que tenía.
 
 ### AC-CLN-082 — Con la mopa adentro no se llena, no se tiñe y no se vacía *(verifica BR-CLN-015, BR-CLN-016, BR-CLN-017)*
 
-DADO el balde vacío con la mopa adentro CUANDO se usa el balde sobre el lavatorio o el inodoro, o
-se usa un jabón sobre el balde, ENTONCES el balde sigue vacío con la mopa adentro, el objeto usado
-sigue en la mano, no suena el rechazo y no aparece ningún subtítulo nuevo.
+DADO el balde con la mopa adentro, vacío o con agua, CUANDO se usa el balde sobre el lavatorio o el
+inodoro, o se usa un jabón sobre el balde, ENTONCES el balde conserva su agua y la mopa adentro, el
+objeto usado sigue en la mano, no suena el rechazo y no aparece ningún subtítulo nuevo.
 
 ### AC-CLN-083 — Sacar la mopa devuelve llenar, teñir y vaciar *(verifica BR-CLN-015, BR-CLN-016, BR-CLN-017)*
 
@@ -1055,6 +1068,18 @@ el jugador levanta el balde con la mopa adentro, ambos se mueven juntos y no pue
 objeto (una sola mano). CUANDO se deja el balde en otro lugar ENTONCES la mopa sigue adentro en ese
 lugar. Al cierre, si ambos quedan fuera del cuartito cuentan como útiles fuera del cuartito; si
 quedan en el cuartito o en la mano del jugador, ambos cuentan como guardados.
+
+### AC-CLN-085 — Con agua, la mopa se moja al entrar y no se seca adentro *(verifica BR-CLN-018, BR-CLN-022)*
+
+DADO el balde con agua sin jabón y la mopa seca CUANDO se la mete con el primario ENTONCES queda
+mojada de agua, con la carga completa. DADO el balde teñido de rosa y la mopa mojada de azul CUANDO
+se la mete ENTONCES queda mojada de rosa, con la carga completa, su punta se ve rosa y el balde
+sigue rosa. CUANDO pasa más que la duración en reposo con la mopa adentro ENTONCES conserva la
+carga completa. CUANDO se la saca con la mano vacía ENTONCES sigue mojada de rosa, con la carga
+completa, y vuelve a secarse desde ese momento, sin descontar el recorrido anterior. DADO la
+superficie del agua quieta CUANDO la mopa entra y, por separado, CUANDO sale ENTONCES la superficie
+se agita. DADO el balde vacío, o sin lugar para la mopa, CUANDO se pulsa el primario ENTONCES no se
+agita ninguna superficie.
 
 ## No objetivos
 

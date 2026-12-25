@@ -25,8 +25,10 @@ import unittest
 from lib.despliegue import (
     AISLAMIENTO,
     CACHE,
+    COMPRESION_MOVIL,
     COMPRIMIDOS_BROTLI,
     HILOS,
+    IMPORTAR_ETC2_ASTC,
     OBLIGATORIOS,
     PISO_DEL_WASM,
     PUBLICADOS,
@@ -39,11 +41,13 @@ from lib.despliegue import (
     pide_hilos,
     preset_web,
     problemas_de_la_publicacion,
+    problemas_moviles,
     veredicto_del_export,
 )
 from lib.repo import RAIZ
 
 PRESETS = RAIZ / "export_presets.cfg"
+PROYECTO = RAIZ / "project.godot"
 VERCEL = RAIZ / "vercel.json"
 VERSION_DEL_MOTOR = RAIZ / ".godot-version"
 WORKFLOWS = RAIZ / ".github" / "workflows"
@@ -56,6 +60,17 @@ DOC = RAIZ / "docs" / "infra" / "despliegue.md"
 
 def _texto(ruta) -> str:
     return ruta.read_text(encoding="utf-8")
+
+
+def _imports_hdr_del_repo() -> dict[str, str]:
+    encontrados: dict[str, str] = {}
+    for patron in ("*.exr.import", "*.hdr.import"):
+        for archivo in sorted(RAIZ.rglob(patron)):
+            rel = str(archivo.relative_to(RAIZ)).replace("\\", "/")
+            if rel.startswith((".godot/", "export/", "build/", ".claude/", ".agents/")):
+                continue
+            encontrados[rel] = _texto(archivo)
+    return encontrados
 
 
 def sano(hilos: bool = True) -> tuple[str, dict]:
@@ -122,6 +137,55 @@ class ElParEnDisco(unittest.TestCase):
         # los hilos encendidos, o borrar el `must-revalidate`: las tres lo ponen rojo, y volver
         # el archivo atrás lo pone verde. Verificado en las dos direcciones el 2026-09-06.
         self.assertEqual(desajustes_del_par(self.cfg, self.vercel), [])
+
+    def test_el_proyecto_es_compatible_con_webgl2_movil(self):
+        self.assertEqual(
+            problemas_moviles(self.cfg, _texto(PROYECTO), _imports_hdr_del_repo()),
+            [],
+        )
+
+
+class CompatibilidadMovil(unittest.TestCase):
+    """Que el gate móvil pueda ponerse rojo ante ETC2 apagado o ASTC HDR en lightmaps."""
+
+    def _valido(self) -> tuple[str, str, dict[str, str]]:
+        cfg = (
+            "[preset.0]\n"
+            'name="Web"\nplatform="Web"\n\n'
+            f"[preset.0.options]\n{COMPRESION_MOVIL}=true\n"
+        )
+        proyecto = f"[rendering]\n{IMPORTAR_ETC2_ASTC}=true\n"
+        imports_hdr = {
+            "src/escenas/almacen.exr.import": (
+                'path="res://.godot/imported/almacen.ctexarray"\ncompress/hdr_compression=0\n'
+            )
+        }
+        return cfg, proyecto, imports_hdr
+
+    def test_configuracion_movil_valida_no_reporta_problemas(self):
+        self.assertEqual(problemas_moviles(*self._valido()), [])
+
+    def test_apagar_compresion_movil_es_rojo(self):
+        cfg, proyecto, imports_hdr = self._valido()
+        cfg = cfg.replace("true", "false")
+        self.assertTrue(any(COMPRESION_MOVIL in p for p in problemas_moviles(cfg, proyecto, imports_hdr)))
+
+    def test_apagar_import_etc2_astc_es_rojo(self):
+        cfg, proyecto, imports_hdr = self._valido()
+        proyecto = proyecto.replace("true", "false")
+        self.assertTrue(any(IMPORTAR_ETC2_ASTC in p for p in problemas_moviles(cfg, proyecto, imports_hdr)))
+
+    def test_astc_hdr_en_lightmap_es_rojo(self):
+        cfg, proyecto, _ = self._valido()
+        imports_hdr = {
+            "src/escenas/almacen.exr.import": (
+                'path.astc="res://.godot/imported/almacen.astc.ctexarray"\n'
+                "compress/hdr_compression=1\n"
+            )
+        }
+        problemas = problemas_moviles(cfg, proyecto, imports_hdr)
+        self.assertTrue(any("ASTC HDR" in p for p in problemas))
+        self.assertTrue(any("path.astc" in p for p in problemas))
 
 
 class ElParDesatado(unittest.TestCase):

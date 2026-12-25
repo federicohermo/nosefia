@@ -170,8 +170,7 @@ func _apagar_el_local(raiz: Node, horno: LightmapGI) -> void:
 	for luz in apagadas:
 		luz.light_bake_mode = Light3D.BAKE_DISABLED
 	var emision := CorteDeLuz.emision_del_local(raiz)
-	for material: BaseMaterial3D in emision:
-		material.emission_energy_multiplier = 0.0
+	CorteDeLuz.fijar_emision(emision, false)
 	CorteDeLuz.reforzar_la_emergencia(raiz)
 	CorteDeLuz.abrir_a_la_calle(raiz, horno)
 	print(

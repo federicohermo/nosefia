@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c5o3fhxorg6ax"
 path.s3tc="res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_bano_ivory_oscuro_color.png-282ff635e1559d0fd5cb983147c08bab.s3tc.ctex"
+path.etc2="res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_bano_ivory_oscuro_color.png-282ff635e1559d0fd5cb983147c08bab.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/SEPT_JUEGOS_PROTOTIPO_bano_ivory_oscuro_color.png"
-dest_files=["res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_bano_ivory_oscuro_color.png-282ff635e1559d0fd5cb983147c08bab.s3tc.ctex"]
+dest_files=["res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_bano_ivory_oscuro_color.png-282ff635e1559d0fd5cb983147c08bab.s3tc.ctex", "res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_bano_ivory_oscuro_color.png-282ff635e1559d0fd5cb983147c08bab.etc2.ctex"]
 
 [params]
 

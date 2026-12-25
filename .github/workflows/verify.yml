@@ -16,7 +16,7 @@ jobs:
   verify-particion:
     name: Partición ${{ matrix.particion }} · ${{ matrix.tema }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -24,6 +24,10 @@ jobs:
           - particion: 0
             tema: Funcionalidad y rendimiento
           - particion: 1
+            tema: Interacción y tacto
+          - particion: 2
+            tema: Escenas y puestos
+          - particion: 3
             tema: Flujos y validaciones
     steps:
       - uses: actions/checkout@v5
@@ -108,7 +112,7 @@ jobs:
         run: >-
           python .claude/scripts/verificar.py
           --particion-tests ${{ matrix.particion }}/${{ strategy.job-total }}
-          --workers-tests 2
+          --workers-tests 4
 
       - name: Registrar recursos derivados actuales
         if: always()

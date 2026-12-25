@@ -148,27 +148,37 @@ static func restaurar_el_borde() -> void:
 
 ## En apaisado táctil, los bordes del tema llevan al menos un píxel; después vuelven a los de
 ## escritorio. Se escriben en el propio tema y no en una copia: `AjusteDePreferencias` reconoce
-## las pantallas por ese tema, y la letra y el brillo se aplican sobre él. Escribir un estilo avisa
-## a todos los controles del tema, y `ajustar` corre en cada cuadro: sólo se escribe si el ancho
-## cambió.
+## las pantallas por ese tema, y la letra y el brillo se aplican sobre él. Cada escritura sin
+## agrupar avisa a todos los controles del tema (~60 veces en un solo cuadro): se deduplican los
+## estilos y se bloquean sus señales para emitir un único cambio al terminar.
 static func _poner_el_borde(apaisada_tactil: bool, escala: float) -> void:
 	var ancho := borde_en(escala) if apaisada_tactil else 0
 	if ancho == _borde_puesto:
 		return
 	_borde_puesto = ancho
+	var vistos: Dictionary[StyleBoxFlat, bool] = {}
+	var cambio := false
+	TEMA.set_block_signals(true)
 	for tipo: StringName in TEMA.get_stylebox_type_list():
 		for nombre: StringName in TEMA.get_stylebox_list(tipo):
 			var estilo := TEMA.get_stylebox(nombre, tipo) as StyleBoxFlat
-			if estilo == null or not _tiene_todos_los_margenes(estilo):
+			if estilo == null or vistos.has(estilo) or not _tiene_todos_los_margenes(estilo):
 				continue
+			vistos[estilo] = true
 			if not estilo.has_meta(_BORDE_DE_ESCRITORIO):
 				estilo.set_meta(_BORDE_DE_ESCRITORIO, _bordes_de(estilo))
 			var de_escritorio: Array = estilo.get_meta(_BORDE_DE_ESCRITORIO)
+			estilo.set_block_signals(true)
 			for lado: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 				var propio: int = de_escritorio[lado]
 				var nuevo := maxi(propio, ancho) if propio > 0 else propio
 				if estilo.get_border_width(lado) != nuevo:
 					estilo.set_border_width(lado, nuevo)
+					cambio = true
+			estilo.set_block_signals(false)
+	TEMA.set_block_signals(false)
+	if cambio:
+		TEMA.emit_changed()
 
 
 static func _bordes_de(estilo: StyleBoxFlat) -> Array:

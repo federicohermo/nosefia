@@ -366,13 +366,18 @@ func _probar_clic_real(clase: String) -> void:
 	assert_bool(get_tree().paused).is_false()
 	var reloj: RelojDelTurno = almacen.get("_reloj")
 	var turno: Turno = reloj.get("_turno")
+	# Cobra lo que corrió antes de abrir.
+	reloj.call("_process", 0.0)
 	var antes := turno.tiempo_restante()
 	await get_tree().create_timer(0.05).timeout
 	reloj.call("_process", 0.0)
-	assert_float(turno.tiempo_restante()).is_less(antes)
+	assert_float(turno.tiempo_restante()).is_equal(antes)
 	assert_str(atendida.dialogo().entrada_actual()).is_equal("Inicial")
 	await _pulsar_real()
 	assert_bool(atendida.dialogo().terminado()).is_true()
+	await get_tree().create_timer(0.05).timeout
+	reloj.call("_process", 0.0)
+	assert_float(turno.tiempo_restante()).is_less(antes)
 	assert_bool(jugador.call("suspendido")).is_false()
 	assert_object(agarre.cuerpo_sostenido()).is_same(papel)
 	assert_array(soltados).is_empty()

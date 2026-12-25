@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ckcfjp0jfoqjb"
 path.s3tc="res://.godot/imported/hueco_del_lector_paleta.png-bd2e88d51ffefe90673e8885f5665471.s3tc.ctex"
+path.etc2="res://.godot/imported/hueco_del_lector_paleta.png-bd2e88d51ffefe90673e8885f5665471.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/hueco_del_lector_paleta.png"
-dest_files=["res://.godot/imported/hueco_del_lector_paleta.png-bd2e88d51ffefe90673e8885f5665471.s3tc.ctex"]
+dest_files=["res://.godot/imported/hueco_del_lector_paleta.png-bd2e88d51ffefe90673e8885f5665471.s3tc.ctex", "res://.godot/imported/hueco_del_lector_paleta.png-bd2e88d51ffefe90673e8885f5665471.etc2.ctex"]
 
 [params]
 

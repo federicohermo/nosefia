@@ -62,8 +62,9 @@ from lib.particiones_de_tests import (  # noqa: E402
     ParticionTests,
     agrupar_suites,
     comprobar_cobertura,
-    comprobar_reporte,
-    repartir_en_lotes,
+    leer_reporte,
+    repartir_grupos_en_workers,
+    resumen_de_tiempos,
     seleccionar_suites,
 )
 from lib.repo import RAIZ, REPORTES, TESTS  # noqa: E402
@@ -276,42 +277,68 @@ def nodo_tests(
     )
     resultado = Resultado("tests", 0, "", 0.0)
     ejecutadas: list[str] = []
+    tiempos: dict[str, float] = {}
+    n_workers = _workers_para_grupo(len(suites), particion, workers)
     max_workers_usados = 1
-    for grupo in grupos:
-        n_workers = _workers_para_grupo(len(grupo.suites), particion, workers)
-        max_workers_usados = max(max_workers_usados, n_workers)
-        if n_workers == 1:
+    if n_workers == 1:
+        for grupo in grupos:
             carpeta = reportes / grupo.nombre
             carpeta.mkdir()
             entorno = entorno_de_la_suite(dict(os.environ), RAIZ, sys.platform)
-            parcial, comprobadas = _ejecutar_grupo(godot, grupo, carpeta, entorno)
+            parcial, comprobadas, tiempos_grupo = _ejecutar_grupo(godot, grupo, carpeta, entorno)
             resultado.codigo = resultado.codigo or parcial.codigo
             resultado.segundos += parcial.segundos
             resultado.salida += f"\nGrupo {grupo.nombre}:\n{parcial.salida}\n"
             ejecutadas.extend(comprobadas)
-        else:
-            lotes = repartir_en_lotes(list(grupo.suites), n_workers)
-            tareas = []
-            for indice, lote in enumerate(lotes):
+            tiempos.update(tiempos_grupo)
+    else:
+        planes = repartir_grupos_en_workers(grupos, n_workers)
+        max_workers_usados = len(planes)
+        tareas = []
+        for indice, plan in enumerate(planes):
+            entorno = entorno_de_la_suite(
+                dict(os.environ), RAIZ, sys.platform, f"worker-{indice}"
+            )
+            pasos = []
+            for grupo in plan:
                 carpeta = reportes / f"{grupo.nombre}-w{indice}"
                 carpeta.mkdir()
-                entorno = entorno_de_la_suite(
-                    dict(os.environ), RAIZ, sys.platform, f"worker-{indice}"
+                pasos.append((grupo, carpeta))
+            tareas.append((indice, pasos, entorno))
+
+        def _ejecutar_worker(
+            item: tuple[int, list[tuple[GrupoTests, Path]], dict[str, str]],
+        ) -> tuple[int, int, float, str, list[str], dict[str, float]]:
+            indice_w, pasos_w, entorno_w = item
+            codigo_w = 0
+            segundos_w = 0.0
+            salida_w = ""
+            comprobadas_w: list[str] = []
+            tiempos_w: dict[str, float] = {}
+            for grupo_w, carpeta_w in pasos_w:
+                parcial, comprobadas, tiempos_grupo = _ejecutar_grupo(
+                    godot, grupo_w, carpeta_w, entorno_w
                 )
-                tareas.append((indice, GrupoTests(tuple(lote), grupo.fps_fijos), carpeta, entorno))
-            with ThreadPoolExecutor(max_workers=len(tareas)) as pool:
-                resultados_lotes = list(
-                    pool.map(
-                        lambda item: (item[0], *_ejecutar_grupo(godot, item[1], item[2], item[3])),
-                        tareas,
-                    )
-                )
-            resultado.segundos += max(parcial.segundos for _, parcial, _ in resultados_lotes)
-            for indice, parcial, comprobadas in resultados_lotes:
-                resultado.codigo = resultado.codigo or parcial.codigo
-                resultado.salida += f"\nGrupo {grupo.nombre} [worker {indice}]:\n{parcial.salida}\n"
-                ejecutadas.extend(comprobadas)
+                codigo_w = codigo_w or parcial.codigo
+                segundos_w += parcial.segundos
+                salida_w += f"\nGrupo {grupo_w.nombre} [worker {indice_w}]:\n{parcial.salida}\n"
+                comprobadas_w.extend(comprobadas)
+                tiempos_w.update(tiempos_grupo)
+            return indice_w, codigo_w, segundos_w, salida_w, comprobadas_w, tiempos_w
+
+        with ThreadPoolExecutor(max_workers=len(tareas)) as pool:
+            resultados_workers = list(pool.map(_ejecutar_worker, tareas))
+        resultado.segundos = max(segundos_w for _, _, segundos_w, _, _, _ in resultados_workers)
+        for _, codigo_w, _, salida_w, comprobadas_w, tiempos_w in resultados_workers:
+            resultado.codigo = resultado.codigo or codigo_w
+            resultado.salida += salida_w
+            ejecutadas.extend(comprobadas_w)
+            tiempos.update(tiempos_w)
     (reportes / "salida-gdunit4.log").write_text(resultado.salida, encoding="utf-8")
+    (reportes / "tiempos.json").write_text(
+        json.dumps(dict(sorted(tiempos.items())), ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
     try:
         comprobar_cobertura(suites, ejecutadas)
         cobertura = f"{len(ejecutadas)}/{len(suites)} suites verificadas por ruta en JUnit"
@@ -322,15 +349,17 @@ def nodo_tests(
     if max_workers_usados > 1:
         alcance += f" ({max_workers_usados} workers)"
     detalle = f"{alcance}: {cobertura}"
-    (reportes / "cobertura.txt").write_text(detalle + "\n", encoding="utf-8")
-    resultado.salida += "\n" + detalle
-    resultado.aviso = "\n".join(texto for texto in (aviso, detalle) if texto)
+    resumen_tiempos = resumen_de_tiempos(tiempos)
+    bloque_cobertura = "\n".join(texto for texto in (detalle, resumen_tiempos) if texto)
+    (reportes / "cobertura.txt").write_text(bloque_cobertura + "\n", encoding="utf-8")
+    resultado.salida += "\n" + bloque_cobertura
+    resultado.aviso = "\n".join(texto for texto in (aviso, bloque_cobertura) if texto)
     return resultado
 
 
 def _ejecutar_grupo(
     godot: str, grupo: GrupoTests, reportes: Path, entorno: dict[str, str]
-) -> tuple[Resultado, list[str]]:
+) -> tuple[Resultado, list[str], dict[str, float]]:
     (reportes / "suites-esperadas.txt").write_text(
         "\n".join(grupo.suites) + "\n", encoding="utf-8"
     )
@@ -361,13 +390,15 @@ def _ejecutar_grupo(
     )
     (reportes / "salida-gdunit4.log").write_text(resultado.salida, encoding="utf-8")
     ejecutadas: list[str] = []
+    tiempos: dict[str, float] = {}
     try:
         archivos = list(reportes.rglob("results.xml"))
         if len(archivos) != 1:
             raise ValueError(
                 f"se esperaba un reporte JUnit nuevo, se encontraron {len(archivos)}"
             )
-        ejecutadas = comprobar_reporte(list(grupo.suites), archivos[0].read_text(encoding="utf-8"))
+        tiempos = leer_reporte(list(grupo.suites), archivos[0].read_text(encoding="utf-8"))
+        ejecutadas = list(tiempos)
         cobertura = f"{len(ejecutadas)}/{len(grupo.suites)} suites verificadas por ruta en JUnit"
     except (OSError, ValueError) as error:
         resultado.codigo = resultado.codigo or 1
@@ -375,7 +406,7 @@ def _ejecutar_grupo(
     detalle = f"Grupo {grupo.nombre}: {cobertura}"
     (reportes / "cobertura.txt").write_text(detalle + "\n", encoding="utf-8")
     resultado.salida += "\n" + detalle
-    return resultado, ejecutadas
+    return resultado, ejecutadas, tiempos
 
 
 NODOS = (nodo_lint, nodo_formato, nodo_capas, nodo_tdd, nodo_specs, nodo_harness, nodo_tests)

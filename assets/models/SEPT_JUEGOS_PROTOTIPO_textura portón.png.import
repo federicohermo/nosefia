@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://vefxiylaltlg"
 path.s3tc="res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_textura portón.png-5613118269b52535f50e7647d6eb5884.s3tc.ctex"
+path.etc2="res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_textura portón.png-5613118269b52535f50e7647d6eb5884.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/SEPT_JUEGOS_PROTOTIPO_textura portón.png"
-dest_files=["res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_textura portón.png-5613118269b52535f50e7647d6eb5884.s3tc.ctex"]
+dest_files=["res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_textura portón.png-5613118269b52535f50e7647d6eb5884.s3tc.ctex", "res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_textura portón.png-5613118269b52535f50e7647d6eb5884.etc2.ctex"]
 
 [params]
 

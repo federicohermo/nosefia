@@ -11,7 +11,6 @@ const FONDO_RUTA := -56.0
 const FIN_PLAYA := -10.5
 const BORDE_SUR := 78.0
 const BORDE_NORTE := -66.0
-const ESCALA_AUTO := 1.32
 const ALTURA_DEL_UMBRAL := 0.10223747
 const ALTURA_DEL_SUELO := ALTURA_DEL_UMBRAL - 0.12
 const ORIGEN := Vector3(-1.4, 1.8, -1.3)
@@ -74,9 +73,9 @@ func _ready() -> void:
 	suelo.set_shader_parameter(
 		"surtidor_lejano", (_pie(Vector2(0.4045, 0.5697)) + _pie(Vector2(0.4741, 0.5699))) * 0.5
 	)
-	var apoyo_auto := (_pie(Vector2(0.32489, 0.55911)) + _pie(Vector2(0.35292, 0.55826))) * 0.5
+	var apoyo_auto := Vector3(-12.02, ALTURA_DEL_SUELO, 8.56)
 	suelo.set_shader_parameter("auto_estacionado", apoyo_auto)
-	suelo.set_shader_parameter("escala_auto", ESCALA_AUTO)
+	suelo.set_shader_parameter("escala_auto", 1.0)
 	for limites: Rect2 in [
 		Rect2(-18, -24, 13.30, 39),
 		Rect2(-4.70, -8.25, 2.22, 23.25),
@@ -147,8 +146,9 @@ func _ready() -> void:
 			]
 		)
 	)
-	var auto := _tarjeta(
-		"Auto",
+	var material_auto := _material(PROYECCION)
+	material_auto.set_shader_parameter("usar_uv_malla", true)
+	var auto := _auto_con_relieve(
 		PackedVector2Array(
 			[
 				Vector2(0.30504, 0.53481),
@@ -163,65 +163,46 @@ func _ready() -> void:
 				Vector2(0.35782, 0.52987),
 				Vector2(0.36017, 0.53262),
 				Vector2(0.36089, 0.53517),
-				Vector2(0.36098, 0.54925),
-				Vector2(0.35909, 0.55034),
-				Vector2(0.35647, 0.55052),
-				Vector2(0.35583, 0.55363),
-				Vector2(0.35475, 0.55619),
-				Vector2(0.35321, 0.55802),
-				Vector2(0.35195, 0.55875),
-				Vector2(0.35041, 0.55857),
-				Vector2(0.34860, 0.55619),
-				Vector2(0.34761, 0.55290),
-				Vector2(0.34707, 0.55016),
-				Vector2(0.34535, 0.55016),
-				Vector2(0.34445, 0.55308),
-				Vector2(0.34300, 0.55546),
-				Vector2(0.34146, 0.55656),
-				Vector2(0.33993, 0.55619),
-				Vector2(0.33848, 0.55345),
-				Vector2(0.33740, 0.55052),
-				Vector2(0.33143, 0.55034),
-				Vector2(0.33053, 0.55345),
-				Vector2(0.32917, 0.55656),
-				Vector2(0.32782, 0.55838),
-				Vector2(0.32628, 0.55930),
-				Vector2(0.32475, 0.55930),
-				Vector2(0.32267, 0.55692),
-				Vector2(0.32158, 0.55400),
-				Vector2(0.32104, 0.55089),
-				Vector2(0.31752, 0.55107),
-				Vector2(0.31670, 0.55400),
-				Vector2(0.31526, 0.55637),
-				Vector2(0.31363, 0.55710),
-				Vector2(0.31209, 0.55619),
-				Vector2(0.31074, 0.55418),
-				Vector2(0.30965, 0.55089),
-				Vector2(0.30730, 0.55162),
+				Vector2(0.36098, 0.54720),
+				Vector2(0.35909, 0.54820),
+				Vector2(0.35540, 0.54940),
+				Vector2(0.35480, 0.55350),
+				Vector2(0.35380, 0.55580),
+				Vector2(0.35240, 0.55720),
+				Vector2(0.35120, 0.55760),
+				Vector2(0.35000, 0.55740),
+				Vector2(0.34880, 0.55560),
+				Vector2(0.34790, 0.55250),
+				Vector2(0.34740, 0.54980),
+				Vector2(0.34100, 0.54980),
+				Vector2(0.33140, 0.54980),
+				Vector2(0.32980, 0.55320),
+				Vector2(0.32860, 0.55600),
+				Vector2(0.32720, 0.55760),
+				Vector2(0.32580, 0.55820),
+				Vector2(0.32450, 0.55820),
+				Vector2(0.32300, 0.55620),
+				Vector2(0.32200, 0.55340),
+				Vector2(0.32140, 0.55020),
+				Vector2(0.31350, 0.55040),
+				Vector2(0.30730, 0.55060),
 				Vector2(0.30685, 0.54724),
 				Vector2(0.30550, 0.54541),
 			]
 		),
-		Vector2(0.3, 0.558),
-		Vector2(0.36, 0.558),
-		foto,
 		PackedVector2Array(
 			[
-				Vector2(0.35195, 0.55875),
-				Vector2(0.35041, 0.55857),
-				Vector2(0.34146, 0.55656),
-				Vector2(0.33993, 0.55619),
-				Vector2(0.32628, 0.55930),
-				Vector2(0.32475, 0.55930),
-				Vector2(0.31526, 0.55637),
-				Vector2(0.31363, 0.55710),
-				Vector2(0.31209, 0.55619),
+				Vector2(0.35120, 0.55760),
+				Vector2(0.35000, 0.55740),
+				Vector2(0.32580, 0.55820),
+				Vector2(0.32450, 0.55820),
 			]
-		)
+		),
+		material_auto
 	)
-	# Escalar desde las ruedas conserva el contacto con el asfalto.
-	auto.scale = Vector3.ONE * ESCALA_AUTO
-	auto.position = apoyo_auto * (1.0 - ESCALA_AUTO)
+	# El relieve se construye en metros reales (4,35 x 1,72 x 1,48 m) apoyado directo en el asfalto.
+	auto.scale = Vector3.ONE
+	auto.position = Vector3.ZERO
 	_tarjeta(
 		"Poste",
 		PackedVector2Array(
@@ -326,13 +307,105 @@ func _levantar_frentes(puntos: PackedVector3Array, indices: PackedInt32Array) ->
 			break
 
 
+## Construye el auto estacionado como una cáscara 2.5D limpia (4,35 x 1,72 x 1,60 m)
+## texturada directamente con la foto original, logrando paralaje limpio sin deformar la chapa.
+func _auto_con_relieve(
+	contorno: PackedVector2Array, apoyos: PackedVector2Array, material: ShaderMaterial
+) -> MeshInstance3D:
+	var uvs := PackedVector2Array(contorno)
+	# Vértices interiores sobre las aristas reales: esquina frontal, cintura, techo y bajos.
+	var interiores := PackedVector2Array(
+		[
+			Vector2(0.3190, 0.5495),
+			Vector2(0.3190, 0.5410),
+			Vector2(0.3190, 0.5335),
+			Vector2(0.3120, 0.5420),
+			Vector2(0.3120, 0.5345),
+			Vector2(0.3235, 0.5220),
+			Vector2(0.3280, 0.5290),
+			Vector2(0.3360, 0.5290),
+			Vector2(0.3460, 0.5290),
+			Vector2(0.3545, 0.5290),
+			Vector2(0.3340, 0.5150),
+			Vector2(0.3400, 0.5150),
+			Vector2(0.3485, 0.5160),
+			Vector2(0.3255, 0.5410),
+			Vector2(0.3345, 0.5410),
+			Vector2(0.3435, 0.5410),
+			Vector2(0.3520, 0.5410),
+		]
+	)
+	for p: Vector2 in interiores:
+		uvs.append(p)
+	var todos := Geometry2D.triangulate_delaunay(uvs)
+	var indices := PackedInt32Array()
+	for i: int in range(0, todos.size(), 3):
+		var ia := todos[i]
+		var ib := todos[i + 1]
+		var ic := todos[i + 2]
+		var centroide := (uvs[ia] + uvs[ib] + uvs[ic]) / 3.0
+		if not Geometry2D.is_point_in_polygon(centroide, contorno):
+			continue
+		indices.append(ia)
+		indices.append(ib)
+		indices.append(ic)
+
+	# Sistema local en metros reales: esquina delantera izquierda en 3/4 frente (-70°).
+	var angulo := deg_to_rad(-70.0)
+	var normal_lado := Vector3(cos(angulo), 0.0, sin(angulo))
+	var normal_frente := Vector3(-sin(angulo), 0.0, cos(angulo))
+	var dir_largo := -normal_frente
+	var dir_ancho := -normal_lado
+	var esquina := Vector3(-9.75, ALTURA_DEL_SUELO + 0.006, 8.45)
+	var largo_total := 4.35
+	var ancho_total := 1.72
+	var alto_total := 1.60
+
+	var puntos := PackedVector3Array()
+	for uv: Vector2 in uvs:
+		var y := (
+			0.0
+			if apoyos.has(uv)
+			else clampf((0.5582 - uv.y) / (0.5582 - 0.5140), 0.0, 1.0) * alto_total
+		)
+		var u_arista := 0.3190
+		var s_l_arista := 0.0
+		var s_f_arista := 0.0
+		if uv.y < 0.5335:
+			if uv.y >= 0.5290:
+				var t_capot := clampf((0.5335 - uv.y) / (0.5335 - 0.5290), 0.0, 1.0)
+				u_arista = lerpf(0.3190, 0.3280, t_capot)
+				s_l_arista = 0.98 * t_capot
+			else:
+				var t_vidrio := clampf((0.5290 - uv.y) / (0.5290 - 0.5140), 0.0, 1.0)
+				u_arista = lerpf(0.3280, 0.3340, t_vidrio)
+				s_l_arista = 0.98 + 0.62 * t_vidrio
+				s_f_arista = 0.22 * t_vidrio
+		var s_l := s_l_arista
+		var s_f := s_f_arista
+		if uv.x < u_arista:
+			var t_f := clampf((u_arista - uv.x) / 0.0138, 0.0, 1.08)
+			s_f = s_f_arista + t_f * (ancho_total - 2.0 * s_f_arista)
+		else:
+			var t_l := clampf((uv.x - u_arista) / maxf(0.3610 - u_arista, 0.001), 0.0, 1.0)
+			s_l = s_l_arista + t_l * (largo_total - s_l_arista)
+		puntos.append(esquina + dir_largo * s_l + dir_ancho * s_f + Vector3.UP * y)
+	return _malla("Auto", puntos, indices, material, uvs)
+
+
 func _malla(
-	nombre: String, puntos: PackedVector3Array, indices: PackedInt32Array, material: ShaderMaterial
+	nombre: String,
+	puntos: PackedVector3Array,
+	indices: PackedInt32Array,
+	material: ShaderMaterial,
+	uvs: PackedVector2Array = PackedVector2Array()
 ) -> MeshInstance3D:
 	var datos: Array = []
 	datos.resize(Mesh.ARRAY_MAX)
 	datos[Mesh.ARRAY_VERTEX] = puntos
 	datos[Mesh.ARRAY_INDEX] = indices
+	if not uvs.is_empty():
+		datos[Mesh.ARRAY_TEX_UV] = uvs
 	var malla := ArrayMesh.new()
 	malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, datos)
 	var instancia := MeshInstance3D.new()

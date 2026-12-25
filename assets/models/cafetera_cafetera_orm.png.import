@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b3f2kr7bcj2lu"
 path.s3tc="res://.godot/imported/cafetera_cafetera_orm.png-d9b61d47896d5e5aad04e64adfacce7c.s3tc.ctex"
+path.etc2="res://.godot/imported/cafetera_cafetera_orm.png-d9b61d47896d5e5aad04e64adfacce7c.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/cafetera_cafetera_orm.png"
-dest_files=["res://.godot/imported/cafetera_cafetera_orm.png-d9b61d47896d5e5aad04e64adfacce7c.s3tc.ctex"]
+dest_files=["res://.godot/imported/cafetera_cafetera_orm.png-d9b61d47896d5e5aad04e64adfacce7c.s3tc.ctex", "res://.godot/imported/cafetera_cafetera_orm.png-d9b61d47896d5e5aad04e64adfacce7c.etc2.ctex"]
 
 [params]
 

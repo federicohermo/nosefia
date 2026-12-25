@@ -83,9 +83,14 @@ func _ready() -> void:
 
 func _al_agarrar(nodo: Node3D) -> void:
 	if nodo == mopa and balde.lleva_a(mopa):
+		_agitar_con_la_mopa(0.7)
 		balde.sacar_util(false)
 		if limpiador.piso() != null:
 			limpiador.piso().sacar_mopa()
+			# Lo caminado mientras estaba adentro no se descuenta.
+			_posicion_previa = jugador.global_position
+			_muestreada = true
+			repintar()
 
 
 func _al_guardar_la_mopa() -> void:
@@ -96,9 +101,23 @@ func _al_guardar_la_mopa() -> void:
 	if jugador.agarre.cuerpo_sostenido() == mopa:
 		jugador.agarre.entregar()
 	balde.guardar_util(mopa)
+	repintar()
+	_agitar_con_la_mopa(-0.7)
+
+
+## El agua se agita del lado por el que cruza la mopa: baja al entrar y sube al salir.
+func _agitar_con_la_mopa(fuerza: float) -> void:
+	# La superficie sigue visible mientras se vacía: manda el dominio.
+	if limpiador.piso() == null or not limpiador.piso().balde().tiene_agua():
+		return
+	var lado := Vector2(0.0, balde.lado_del_contenido() * 0.5)
+	(balde.carga as SuperficieLiquida).sacudir(fuerza, lado)
 
 
 func _al_mojar_la_mopa() -> void:
+	# Al entrar al balde la señal sólo suena: no hay mojada en la mano.
+	if limpiador.piso().balde().tiene_mopa():
+		return
 	# El recorrido anterior a mojarla no pertenece a la carga recién recuperada.
 	_posicion_previa = jugador.global_position
 	_muestreada = true
@@ -441,12 +460,20 @@ func _al_pedir_uso(objetivo: Node3D) -> void:
 		return
 	var destino := _destino_de(objetivo)
 	if destino != &"":
+		# Sin lugar para quedar adentro no se pide el uso: el dominio la mojaría igual.
+		if (
+			objetivo == balde
+			and jugador.uso_es_primario()
+			and jugador.id_en_la_mano() == ReglasDeLaLimpieza.ID_DE_LA_MOPA
+			and not balde.guardar_util(mopa, true)
+		):
+			return
 		_recipiente_de_la_mojada = objetivo
-		limpiador.usar(jugador.id_en_la_mano(), destino)
+		limpiador.usar(jugador.id_en_la_mano(), destino, jugador.uso_es_primario())
 		_recipiente_de_la_mojada = null
 
 
-## El gesto de ese objetivo con lo que hay en la mano: distingue balde vacío de balde con agua
+## Los gestos de ese objetivo con lo que hay en la mano: distingue balde vacío de balde con agua
 ## sin revelar el color de la mezcla ni cambiar el piso.
 func _contexto_de_limpiar(
 	objetivo: Node3D, sostenido: ObjetoDelAlmacen
@@ -455,12 +482,13 @@ func _contexto_de_limpiar(
 	if destino == &"":
 		return null
 	var en_la_mano := ObjetoDelAlmacen.SIN_ID if sostenido == null else sostenido.id
+	var piso := limpiador.piso()
 	var efecto := (
-		limpiador.piso().efecto(en_la_mano, destino)
-		if limpiador.piso() != null
-		else _pares.resolver(en_la_mano, destino)
+		piso.efecto(en_la_mano, destino) if piso != null else _pares.resolver(en_la_mano, destino)
 	)
-	return ReferenciaDeControles.contexto_del_uso(efecto)
+	return ReferenciaDeControles.contexto_del_uso(
+		efecto, piso != null and piso.balde().tiene_agua()
+	)
 
 
 ## Qué es, para limpiar, lo que la mira tiene adelante: un artefacto del baño dice qué es, y un

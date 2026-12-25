@@ -5,13 +5,6 @@
 ## escrita acá arriba nace sin test: está medido que ni `gate_de_tests.py` ni `gate_de_capas.py`
 ## la ven.
 ## Todo lo que se lee sale ya decidido de `Atencion`.
-##
-## **No pausa nada, y es deliberado**: mientras el panel está arriba el turno sigue corriendo.
-## Atender cuesta minutos, y ésa es la mitad de la tensión que este spec pone del lado de la
-## tarea.
-##
-## Va en `diegetica/` y no en `interrupciones/`, que es el criterio de esa carpeta —si el reloj
-## sigue corriendo—: éste corre.
 class_name PanelDeLaVentanilla
 extends CanvasLayer
 

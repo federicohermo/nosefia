@@ -272,6 +272,13 @@ func _conservar_imagen() -> void:
 	_retiradas.append(retirada)
 
 
+## Los que ya se van son parte del entorno. El del vidrio sigue en su conversación.
+func frenar_a_los_que_se_van(modo: Node.ProcessMode) -> void:
+	for retirada in _retiradas:
+		if is_instance_valid(retirada):
+			retirada.process_mode = modo
+
+
 func _limpiar_retiradas() -> void:
 	for retirada in _retiradas:
 		if is_instance_valid(retirada):

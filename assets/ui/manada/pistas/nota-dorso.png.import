@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b302pbkkmxiyc"
 path.s3tc="res://.godot/imported/nota-dorso.png-b99ed518701dd66a4cfeceb3831d3a42.s3tc.ctex"
+path.etc2="res://.godot/imported/nota-dorso.png-b99ed518701dd66a4cfeceb3831d3a42.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/manada/pistas/nota-dorso.png"
-dest_files=["res://.godot/imported/nota-dorso.png-b99ed518701dd66a4cfeceb3831d3a42.s3tc.ctex"]
+dest_files=["res://.godot/imported/nota-dorso.png-b99ed518701dd66a4cfeceb3831d3a42.s3tc.ctex", "res://.godot/imported/nota-dorso.png-b99ed518701dd66a4cfeceb3831d3a42.etc2.ctex"]
 
 [params]
 

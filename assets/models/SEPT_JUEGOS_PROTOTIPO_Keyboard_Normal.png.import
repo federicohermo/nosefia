@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://pq03072yxovr"
 path.s3tc="res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_Keyboard_Normal.png-98f8e2c29f35e5987a7a0cb668142bb3.s3tc.ctex"
+path.etc2="res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_Keyboard_Normal.png-98f8e2c29f35e5987a7a0cb668142bb3.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/SEPT_JUEGOS_PROTOTIPO_Keyboard_Normal.png"
-dest_files=["res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_Keyboard_Normal.png-98f8e2c29f35e5987a7a0cb668142bb3.s3tc.ctex"]
+dest_files=["res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_Keyboard_Normal.png-98f8e2c29f35e5987a7a0cb668142bb3.s3tc.ctex", "res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_Keyboard_Normal.png-98f8e2c29f35e5987a7a0cb668142bb3.etc2.ctex"]
 
 [params]
 

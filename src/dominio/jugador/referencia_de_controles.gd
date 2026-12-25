@@ -22,6 +22,7 @@ enum Linea {
 	METER,
 	LIMPIAR,
 	INTERACTUAR_PRIMARIO,
+	MOJAR_PRIMARIO,
 	VOLVER,
 	CONSUMIR,
 	NINGUNA,
@@ -74,6 +75,7 @@ const TEXTOS: Dictionary[Linea, String] = {
 	Linea.METER: "Meter",
 	Linea.LIMPIAR: "Limpiar",
 	Linea.INTERACTUAR_PRIMARIO: "Interactuar",
+	Linea.MOJAR_PRIMARIO: "Mojar",
 	Linea.VOLVER: "Volver",
 	Linea.CONSUMIR: "Consumir",
 }
@@ -134,7 +136,17 @@ static func texto(linea: Linea, control: String) -> String:
 static func accion(linea: Linea) -> StringName:
 	if linea in [Linea.EXAMINAR_LA_MANO, Linea.EXAMINAR, Linea.VOLVER]:
 		return ReglasDeLosObjetos.ACCION_EXAMINAR
-	if linea in [Linea.SACAR_PRODUCTO, Linea.INTERACTUAR, Linea.LIMPIAR, Linea.CONSUMIR]:
+	if (
+		linea
+		in [
+			Linea.SACAR_PRODUCTO,
+			Linea.INTERACTUAR,
+			Linea.LIMPIAR,
+			Linea.VERTIR,
+			Linea.MOJAR,
+			Linea.CONSUMIR,
+		]
+	):
 		return ReglasDelJugador.ACCION_USAR
 	return ReglasDeLosObjetos.ACCION_AGARRAR
 
@@ -161,25 +173,32 @@ static func contexto_de_la_caja(caja: ContenidoDeLaCaja, sostenido: ObjetoDelAlm
 	return contexto
 
 
-## Limpiar es el secundario, y el primario sobre la mancha no suelta la mopa.
-static func contexto_del_uso(efecto: Uso.Efecto) -> Contexto:
+## Limpiar y verter son del secundario: el primario no suelta la mopa sobre la mancha, y sí deja el
+## jabón sobre el balde. Con la mopa, `MOJAR` es el par sobre el balde: mete por primario y moja
+## por secundario.
+static func contexto_del_uso(efecto: Uso.Efecto, balde_con_agua: bool = false) -> Contexto:
 	var verbos := {
 		Uso.Efecto.LLENAR: Linea.LLENAR,
 		Uso.Efecto.VACIAR: Linea.VACIAR,
-		Uso.Efecto.TENIR: Linea.VERTIR,
-		Uso.Efecto.MOJAR: Linea.MOJAR,
-		Uso.Efecto.GUARDAR: Linea.METER,
-		Uso.Efecto.ENJUAGAR: Linea.MOJAR,
-		Uso.Efecto.LIMPIAR: Linea.LIMPIAR,
+		Uso.Efecto.ENJUAGAR: Linea.MOJAR_PRIMARIO,
 	}
-	if not verbos.has(efecto):
-		return null
-	if efecto == Uso.Efecto.LIMPIAR:
-		var contexto := Contexto.new()
-		contexto.secundario = Linea.LIMPIAR
-		contexto.ruta_primaria = Ruta.IGNORAR
-		return contexto
-	return contexto_primario(verbos[efecto])
+	match efecto:
+		Uso.Efecto.LIMPIAR:
+			var contexto := Contexto.new()
+			contexto.secundario = Linea.LIMPIAR
+			contexto.ruta_primaria = Ruta.IGNORAR
+			return contexto
+		Uso.Efecto.TENIR:
+			var contexto := Contexto.new()
+			contexto.secundario = Linea.VERTIR
+			return contexto
+		Uso.Efecto.MOJAR:
+			var contexto := contexto_primario(Linea.METER)
+			contexto.ruta_secundaria = Ruta.PEDIR_USO
+			if balde_con_agua:
+				contexto.secundario = Linea.MOJAR
+			return contexto
+	return contexto_primario(verbos[efecto]) if verbos.has(efecto) else null
 
 
 static func contexto_del_lector(sostenido: ObjetoDelAlmacen, presente: bool) -> Contexto:

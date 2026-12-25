@@ -61,6 +61,7 @@ var _inventario: Inventario
 ## En el orden en que llegaron, y sin `id` repetido: la identidad es el `id` y nunca la
 ## instancia, porque `Catalogo.de()` construye un producto nuevo en cada llamada.
 var _aceptados: Array[Producto] = []
+var _aceptados_por_id: Dictionary[Producto.Id, Producto] = {}
 
 ## `id` → los casilleros de su fila, con los ocupados primero. Arranca con los vacíos que declaró
 ## la apertura al final, o en el orden de la fila si no declaró ninguno.
@@ -83,9 +84,10 @@ func _init(
 	contenidos = los_contenidos
 	vencidos = VencidosDeLaGondola.new(vencidos_de_apertura)
 	for producto in aceptados:
-		if producto == null or _aceptado_con_el_id_de(producto) != null:
+		if producto == null or _aceptados_por_id.has(producto.id):
 			continue
 		_aceptados.append(producto)
+		_aceptados_por_id[producto.id] = producto
 
 
 ## Si este estante es el lugar de ese producto.
@@ -418,7 +420,4 @@ func _ordenados(tramo: PackedInt32Array) -> Array[int]:
 func _aceptado_con_el_id_de(producto: Producto) -> Producto:
 	if producto == null:
 		return null
-	for aceptado in _aceptados:
-		if aceptado.id == producto.id:
-			return aceptado
-	return null
+	return _aceptados_por_id.get(producto.id, null)

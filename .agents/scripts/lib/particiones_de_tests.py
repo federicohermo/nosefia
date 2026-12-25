@@ -9,62 +9,58 @@ from types import MappingProxyType
 from xml.etree import ElementTree
 
 
-# Suites de 8 s o más según el JUnit de staging (corrida 50917606989, commit c240ca9ea).
-# El tiempo de capa_tactil_con_tope_test.gd viene del JUnit de la corrida 50917876810.
+# Suites de 6 s o más medidas en JUnit con 4 workers tras las optimizaciones de carga de
+# `almacen.tscn`, caches estáticos y `SUITES_FISICA_60` en el mismo pool de workers.
 # Son estimaciones para balancear particiones, nunca el inventario.
 SEGUNDOS_ESTIMADOS: Mapping[str, float] = MappingProxyType({
-    "test/escenas/puestos_tactiles_en_el_almacen_test.gd": 476.0,
-    "test/escenas/botones_tactiles_en_el_almacen_test.gd": 430.0,
-    "test/escenas/ventanilla_con_el_dedo_test.gd": 387.0,
-    "test/escenas/respuesta_al_toque_tactil_test.gd": 316.0,
-    "test/escenas/capa_tactil_con_tope_test.gd": 267.0,
-    "test/escenas/joystick_tactil_en_el_almacen_test.gd": 256.0,
-    "test/escenas/juego_en_el_area_segura_test.gd": 150.0,
-    "test/escenas/puestos_en_el_area_segura_test.gd": 145.0,
-    "test/escenas/vista_al_paso_tactil_test.gd": 140.0,
-    "test/escenas/puestos_apaisado_tactil_test.gd": 138.0,
-    "test/escenas/celular_tactil_en_el_almacen_test.gd": 109.0,
-    "test/escenas/reposicion_manual_test.gd": 88.0,
-    "test/escenas/modo_tactil_en_el_almacen_test.gd": 79.0,
-    "test/escenas/un_texto_por_vez_test.gd": 57.0,
-    "test/escenas/celular_de_ejemplo_en_el_almacen_test.gd": 51.0,
-    "test/escenas/router_del_wifi_en_el_almacen_test.gd": 44.0,
-    "test/escenas/atencion_de_la_segunda_jornada_test.gd": 36.0,
-    "test/escenas/puestos/caja_registradora_test.gd": 29.0,
-    "test/escenas/jornada_integrada_test.gd": 27.0,
-    "test/escenas/anomalia_de_la_segunda_jornada_test.gd": 24.0,
-    "test/escenas/entrada_bloqueada_salvo_debug_test.gd": 24.0,
-    "test/escenas/cierre_anticipado_en_el_almacen_test.gd": 23.0,
-    "test/escenas/interaccion_directa_con_el_comprador_test.gd": 22.0,
-    "test/escenas/corte_de_luz_en_el_almacen_test.gd": 21.0,
-    "test/escenas/palanca_test.gd": 20.0,
-    "test/escenas/freezer_fuera_de_servicio_test.gd": 19.0,
-    "test/escenas/pistas_de_la_segunda_jornada_test.gd": 18.0,
-    "test/escenas/ausencia_en_el_almacen_test.gd": 15.0,
-    "test/escenas/cierre_de_la_segunda_jornada_test.gd": 15.0,
-    "test/escenas/devolucion_en_el_almacen_test.gd": 15.0,
-    "test/escenas/celular_en_el_almacen_test.gd": 15.0,
-    "test/escenas/objetos/mopa_en_el_balde_fisica_test.gd": 15.0,
-    "test/escenas/mopa_dentro_del_balde_escena_test.gd": 13.0,
-    "test/dominio/almacen/dialogos_de_cami_y_tia_test.gd": 13.0,
-    "test/escenas/entrada_a_la_noche_en_el_almacen_test.gd": 13.0,
-    "test/escenas/tickets_del_cierre_test.gd": 12.0,
-    "test/escenas/apertura_sorteada_test.gd": 12.0,
-    "test/escenas/objetos/caja_que_recibe_y_cuenta_test.gd": 12.0,
-    "test/escenas/cierre_del_almacen_test.gd": 11.0,
-    "test/escenas/nota_bajo_la_puerta_test.gd": 10.0,
-    "test/escenas/atencion_de_la_primera_jornada_test.gd": 9.0,
-    "test/escenas/consecuencias_del_contenedor_test.gd": 9.0,
-    "test/escenas/cierre_de_la_prueba_en_el_almacen_test.gd": 9.0,
-    "test/escenas/utiles_y_cajas_en_la_mano_test.gd": 9.0,
+    "test/escenas/reposicion_manual_test.gd": 29.0,
+    "test/escenas/puestos_tactiles_en_el_almacen_test.gd": 26.0,
+    "test/escenas/interaccion_directa_con_el_comprador_test.gd": 17.0,
+    "test/escenas/atencion_de_la_segunda_jornada_test.gd": 17.0,
+    "test/escenas/palanca_test.gd": 16.0,
+    "test/escenas/cierre_anticipado_en_el_almacen_test.gd": 15.0,
+    "test/escenas/corte_de_luz_en_el_almacen_test.gd": 14.0,
+    "test/escenas/botones_tactiles_en_el_almacen_test.gd": 12.0,
+    "test/escenas/puestos/caja_registradora_test.gd": 12.0,
+    "test/escenas/puestos_en_el_area_segura_test.gd": 12.0,
+    "test/escenas/pistas_de_la_segunda_jornada_test.gd": 11.0,
+    "test/escenas/ventanilla_con_el_dedo_test.gd": 11.0,
+    "test/escenas/jornada_integrada_test.gd": 11.0,
+    "test/escenas/objetos/mopa_en_el_balde_fisica_test.gd": 11.0,
+    "test/escenas/celular_en_el_almacen_test.gd": 10.0,
+    "test/escenas/anomalia_de_la_segunda_jornada_test.gd": 10.0,
+    "test/escenas/cierre_de_la_segunda_jornada_test.gd": 9.0,
+    "test/escenas/joystick_tactil_en_el_almacen_test.gd": 9.0,
+    "test/escenas/apertura_sorteada_test.gd": 9.0,
+    "test/escenas/cierre_del_almacen_test.gd": 9.0,
+    "test/escenas/entrada_a_la_noche_en_el_almacen_test.gd": 8.0,
+    "test/escenas/respuesta_al_toque_tactil_test.gd": 8.0,
+    "test/escenas/router_del_wifi_en_el_almacen_test.gd": 8.0,
+    "test/escenas/objetos/caja_que_recibe_y_cuenta_test.gd": 8.0,
+    "test/escenas/tickets_del_cierre_test.gd": 8.0,
+    "test/escenas/nota_bajo_la_puerta_test.gd": 8.0,
+    "test/escenas/mopa_dentro_del_balde_escena_test.gd": 7.0,
+    "test/escenas/un_texto_por_vez_test.gd": 7.0,
+    "test/escenas/freezer_fuera_de_servicio_test.gd": 6.0,
+    "test/escenas/ausencia_en_el_almacen_test.gd": 6.0,
+    "test/escenas/utiles_y_cajas_en_la_mano_test.gd": 6.0,
 })
 SEGUNDOS_POR_SUITE_NUEVA = 1.0
 # Los otros gates comparten la última partición.
 SEGUNDOS_RESERVADOS_PARA_GATES = 50.0
 
 
-# Suites que requieran ejecución aislada a `--fixed-fps 60`. Hoy vacío: todas corren en reloj normal.
-SUITES_FISICA_60: frozenset[str] = frozenset()
+# Costo aproximado de levantar un segundo proceso Godot en un mismo worker.
+SEGUNDOS_ARRANQUE_GRUPO_EXTRA = 4.0
+
+# Estas suites afirman pasos de simulación y estado físico a 60 Hz, sin depender de
+# duración real ni relojes monotónicos, y aceleran de forma verificada con `--fixed-fps 60`.
+SUITES_FISICA_60: frozenset[str] = frozenset({
+    "test/escenas/freezer_fuera_de_servicio_test.gd",
+    "test/escenas/jornada_integrada_test.gd",
+    "test/escenas/puestos/caja_registradora_test.gd",
+    "test/escenas/reposicion_manual_test.gd",
+})
 
 
 @dataclass(frozen=True)
@@ -207,7 +203,87 @@ def repartir_en_lotes(
     return _asignar_lotes(normalizadas, total, segundos_estimados, reservar_ultima=0.0)
 
 
-def comprobar_reporte(suites: list[str], xml: str) -> list[str]:
+def repartir_grupos_en_workers(
+    grupos: tuple[GrupoTests, ...],
+    cantidad: int,
+    segundos_estimados: Mapping[str, float] | None = None,
+) -> list[list[GrupoTests]]:
+    """Reparte todos los grupos en hasta `cantidad` workers concurrentes sin barreras entre grupos."""
+    if isinstance(cantidad, bool) or not isinstance(cantidad, int) or cantidad < 1:
+        raise ValueError("la cantidad de workers debe ser un entero positivo")
+    activos = [grupo for grupo in grupos if grupo.suites]
+    if not activos:
+        return []
+    if len(activos) == 1:
+        grupo = activos[0]
+        return [
+            [GrupoTests(tuple(lote), grupo.fps_fijos)]
+            for lote in repartir_en_lotes(list(grupo.suites), cantidad, segundos_estimados)
+        ]
+    costos = _validar_estimaciones(segundos_estimados)
+    total_suites = sum(len(grupo.suites) for grupo in activos)
+    total_workers = min(cantidad, total_suites)
+    costo_por_grupo = [
+        sum(costos.get(ruta, SEGUNDOS_POR_SUITE_NUEVA) for ruta in grupo.suites)
+        for grupo in activos
+    ]
+    costo_total = sum(costo_por_grupo)
+    indice_mayor = max(
+        range(len(activos)),
+        key=lambda i: (costo_por_grupo[i], len(activos[i].suites)),
+    )
+    cargas = [0.0] * total_workers
+    planes: list[list[GrupoTests]] = [[] for _ in range(total_workers)]
+
+    for indice, grupo in enumerate(activos):
+        if indice == indice_mayor:
+            continue
+        proporcion = costo_por_grupo[indice] / costo_total if costo_total > 0 else 0.0
+        shards = min(
+            total_workers,
+            len(grupo.suites),
+            max(1, round(total_workers * proporcion)),
+        )
+        for lote in repartir_en_lotes(list(grupo.suites), shards, costos):
+            elegido = min(range(total_workers), key=lambda i: (cargas[i], i))
+            planes[elegido].append(GrupoTests(tuple(lote), grupo.fps_fijos))
+            costo_lote = sum(costos.get(ruta, SEGUNDOS_POR_SUITE_NUEVA) for ruta in lote)
+            cargas[elegido] += costo_lote + SEGUNDOS_ARRANQUE_GRUPO_EXTRA
+
+    mayor = activos[indice_mayor]
+    lotes_mayor: list[list[str]] = [[] for _ in range(total_workers)]
+    for ruta in sorted(
+        _validar_suites(list(mayor.suites)),
+        key=lambda ruta: (-costos.get(ruta, SEGUNDOS_POR_SUITE_NUEVA), ruta),
+    ):
+        elegido = min(range(total_workers), key=lambda i: (cargas[i], i))
+        lotes_mayor[elegido].append(ruta)
+        cargas[elegido] += costos.get(ruta, SEGUNDOS_POR_SUITE_NUEVA)
+
+    for indice, lote in enumerate(lotes_mayor):
+        if lote:
+            planes[indice].insert(0, GrupoTests(tuple(sorted(lote)), mayor.fps_fijos))
+    return [plan for plan in planes if plan]
+
+
+UMBRAL_SUITE_SIN_ESTIMAR = 15.0
+FACTOR_DERIVA_ESTIMACION = 2.0
+MINIMO_DERIVA_SEGUNDOS = 10.0
+
+
+def _segundos_del_atributo(valor: str | None) -> float:
+    if not valor:
+        return 0.0
+    try:
+        segundos = float(valor)
+    except ValueError:
+        return 0.0
+    if not math.isfinite(segundos) or segundos < 0:
+        return 0.0
+    return segundos
+
+
+def leer_reporte(suites: list[str], xml: str) -> dict[str, float]:
     """Un exit cero con descubrimiento vacío no demuestra que corrieron los archivos pedidos."""
     try:
         raiz = ElementTree.fromstring(xml)
@@ -215,7 +291,8 @@ def comprobar_reporte(suites: list[str], xml: str) -> list[str]:
         raise ValueError(f"el reporte JUnit no es XML válido: {error}") from error
     if raiz.tag != "testsuites":
         raise ValueError("el reporte JUnit no contiene testsuites")
-    ejecutadas = []
+    ejecutadas: list[str] = []
+    tiempos: dict[str, float] = {}
     for suite in raiz.findall("testsuite"):
         nombre = suite.get("name", "")
         paquete = suite.get("package", "")
@@ -226,7 +303,9 @@ def comprobar_reporte(suites: list[str], xml: str) -> list[str]:
         if casos < 1 or len(suite.findall("testcase")) != casos:
             raise ValueError(f"el reporte contiene una suite sin todos sus casos: {ruta}")
         ejecutadas.append(ruta)
-    return comprobar_cobertura(suites, ejecutadas)
+        tiempos[ruta] = _segundos_del_atributo(suite.get("time"))
+    comprobar_cobertura(suites, ejecutadas)
+    return {ruta: tiempos[ruta] for ruta in sorted(tiempos)}
 
 
 def comprobar_cobertura(suites: list[str], ejecutadas: list[str]) -> list[str]:
@@ -239,3 +318,47 @@ def comprobar_cobertura(suites: list[str], ejecutadas: list[str]) -> list[str]:
             f"cobertura de suites incompleta: faltantes={faltantes}, sobrantes={sobrantes}"
         )
     return sorted(ejecutadas)
+
+
+def alertas_de_tiempos(
+    tiempos: Mapping[str, float],
+    segundos_estimados: Mapping[str, float] | None = None,
+    *,
+    umbral_sin_estimar: float = UMBRAL_SUITE_SIN_ESTIMAR,
+    factor_deriva: float = FACTOR_DERIVA_ESTIMACION,
+    minimo_deriva: float = MINIMO_DERIVA_SEGUNDOS,
+) -> list[str]:
+    costos = _validar_estimaciones(segundos_estimados)
+    alertas: list[str] = []
+    for ruta, real in sorted(tiempos.items(), key=lambda par: (-par[1], par[0])):
+        estimada = costos.get(ruta)
+        if estimada is None:
+            if real >= umbral_sin_estimar:
+                alertas.append(
+                    f"{ruta}: {real:.1f}s (sin estimar en SEGUNDOS_ESTIMADOS; "
+                    f"umbral {umbral_sin_estimar:.0f}s)"
+                )
+        elif real >= minimo_deriva and real > estimada * factor_deriva:
+            alertas.append(f"{ruta}: {real:.1f}s (estimada {estimada:.1f}s, >{factor_deriva:g}x)")
+    return alertas
+
+
+def resumen_de_tiempos(
+    tiempos: Mapping[str, float],
+    segundos_estimados: Mapping[str, float] | None = None,
+    *,
+    top: int = 5,
+) -> str:
+    total = sum(tiempos.values())
+    if total <= 0.0:
+        return ""
+    mas_lentas = [
+        (r, s) for r, s in sorted(tiempos.items(), key=lambda par: (-par[1], par[0]))[:top] if s > 0
+    ]
+    top_texto = ", ".join(f"{PurePosixPath(r).name} {s:.1f}s" for r, s in mas_lentas)
+    lineas = [f"Tiempos JUnit: {total:.1f}s total | Top {len(mas_lentas)}: {top_texto}"]
+    alertas = alertas_de_tiempos(tiempos, segundos_estimados)
+    if alertas:
+        lineas.append("Deriva de tiempos (revisar rendimiento o recalibrar SEGUNDOS_ESTIMADOS):")
+        lineas.extend(f"  - {alerta}" for alerta in alertas)
+    return "\n".join(lineas)

@@ -286,8 +286,13 @@ static func esquinas_de_los_botones(vertical: bool) -> Dictionary:
 
 
 ## Los píxeles de un punto del diseño de los controles en una pantalla de `pantalla` píxeles.
+## El tope `UNIDAD_MAXIMA` está en puntos lógicos y se escala por `AreaSegura.pixeles_por_punto`
+## para no achicar los controles en celulares con alta densidad de pantalla.
 static func unidad_de(pantalla: Vector2) -> float:
-	return minf(minf(pantalla.x, pantalla.y) / LADO_CORTO_DEL_DISENO, UNIDAD_MAXIMA)
+	var densidad := AreaSegura.pixeles_por_punto(pantalla)
+	if densidad <= 0.0:
+		densidad = 1.0
+	return minf(minf(pantalla.x, pantalla.y) / LADO_CORTO_DEL_DISENO, UNIDAD_MAXIMA * densidad)
 
 
 ## Con la pantalla cubierta no se ve ningún control, como en la pausa.

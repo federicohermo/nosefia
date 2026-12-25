@@ -4,18 +4,19 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b8jal57aqwwoq"
 path.s3tc="res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_Mouse_Metallic-Mouse_Roughness.png-e5f7df1224e8c6e008b87f08d3581455.s3tc.ctex"
+path.etc2="res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_Mouse_Metallic-Mouse_Roughness.png-e5f7df1224e8c6e008b87f08d3581455.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "2adaef5595015b09662bd37b90621e41"
+"md5": "075318ae5731efde23bbc7db4a3c1a0a"
 }
 
 [deps]
 
 source_file="res://assets/models/SEPT_JUEGOS_PROTOTIPO_Mouse_Metallic-Mouse_Roughness.png"
-dest_files=["res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_Mouse_Metallic-Mouse_Roughness.png-e5f7df1224e8c6e008b87f08d3581455.s3tc.ctex"]
+dest_files=["res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_Mouse_Metallic-Mouse_Roughness.png-e5f7df1224e8c6e008b87f08d3581455.s3tc.ctex", "res://.godot/imported/SEPT_JUEGOS_PROTOTIPO_Mouse_Metallic-Mouse_Roughness.png-e5f7df1224e8c6e008b87f08d3581455.etc2.ctex"]
 
 [params]
 

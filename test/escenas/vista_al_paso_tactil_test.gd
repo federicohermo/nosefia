@@ -86,7 +86,7 @@ func test_sin_el_dedo_en_el_joystick_la_vista_no_sigue() -> void:  # AC-PLY-264
 
 
 func _velocidad() -> Vector3:
-	return _jugador.call("_velocidad_horizontal")
+	return _jugador.call("velocidad_pedida")
 
 
 func test_con_la_perilla_a_un_costado_el_cuerpo_avanza_sin_correrse() -> void:  # AC-PLY-284

@@ -636,3 +636,14 @@ func test_guardar_mopa_bajo_estante_bajo_se_rechaza_sin_penetrar_ni_soltar() -> 
 		)
 		. is_empty()
 	)
+	# 3) Por clic y con agua: la mopa que no entró no se moja.
+	limpiador.piso().balde().llenar()
+	var jugador: Node3D = almacen.get("_jugador")
+	jugador.set("_enfocado", balde)
+	var clic := InputEventAction.new()
+	clic.action = ReglasDeLosObjetos.ACCION_AGARRAR
+	clic.pressed = true
+	jugador.call("_unhandled_input", clic)
+	assert_object(agarre.cuerpo_sostenido()).is_same(mopa)
+	assert_bool(limpiador.piso().balde().tiene_mopa()).is_false()
+	assert_bool(limpiador.piso().mopa().esta_mojada()).is_false()

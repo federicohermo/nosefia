@@ -36,6 +36,14 @@ const TAMANO_DEL_TEXTO_DE_PISTA := Vector2(304.0, 37.0)
 const FLECHA := preload("res://assets/ui/manada/ticket_flecha.svg")
 const EQUIS := preload("res://assets/ui/manada/ticket_x.svg")
 
+static var _estilo_item_normal: StyleBoxFlat
+static var _estilo_item_resaltado: StyleBoxFlat
+static var _estilo_vacio_normal: StyleBoxFlat
+static var _estilo_vacio_resaltado: StyleBoxFlat
+
+var _catalogo: Array[Producto] = []
+var _lista_poblada := false
+var _items: VBoxContainer
 var _producto: Producto
 var _abierta := false
 var _lleno := _estilo(COLOR_CLARO)
@@ -59,8 +67,9 @@ var _tween: Tween
 
 
 func armar(catalogo: Array[Producto]) -> void:
+	_catalogo = catalogo
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_lista = _armar_la_lista(catalogo)
+	_lista = _armar_la_lista()
 	add_child(_lista)
 	_cabecera = _boton(_vacio, _vacio)
 	_cabecera.name = "Cabecera"
@@ -154,6 +163,7 @@ func _alternar() -> void:
 	if _abierta:
 		cerrar()
 		return
+	_poblar_la_lista()
 	_abierta = true
 	_ajustar_el_alto_de_la_lista()
 	_lista.visible = true
@@ -169,8 +179,7 @@ func _alternar() -> void:
 ## Con la lista abierta la cruceta elige entre los productos. Se empieza por el primero y no por
 ## la opción vacía, que borraría el renglón con el primer X.
 func _enfocar_el_primer_producto() -> void:
-	var items := _lista.get_node("Desplazamiento/Items")
-	var primero := items.get_child(mini(PRIMER_PRODUCTO, items.get_child_count() - 1)) as Button
+	var primero := _items.get_child(mini(PRIMER_PRODUCTO, _items.get_child_count() - 1)) as Button
 	if primero != null:
 		primero.grab_focus(true)
 
@@ -259,7 +268,7 @@ func _pintar() -> void:
 	_cabecera.size = Vector2(ANCHO, alto)
 
 
-func _armar_la_lista(catalogo: Array[Producto]) -> Panel:
+func _armar_la_lista() -> Panel:
 	var lista := Panel.new()
 	lista.name = "Lista"
 	lista.size = Vector2(ANCHO, ALTO_DE_LA_LISTA)
@@ -277,26 +286,38 @@ func _armar_la_lista(catalogo: Array[Producto]) -> Panel:
 	desplazamiento.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	lista.add_child(desplazamiento)
 	ArrastreDeLista.en(desplazamiento)
-	var items := VBoxContainer.new()
-	items.name = "Items"
-	items.add_theme_constant_override("separation", 0)
-	items.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	desplazamiento.add_child(items)
-	var margen := Control.new()
-	margen.custom_minimum_size.y = 4.0
-	margen.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	items.add_child(margen)
-	items.add_child(_item(null))
-	for producto in catalogo:
-		items.add_child(_item(producto))
+	_items = VBoxContainer.new()
+	_items.name = "Items"
+	_items.add_theme_constant_override("separation", 0)
+	_items.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	desplazamiento.add_child(_items)
 	lista.add_child(_borde_de_pixel())
 	return lista
 
 
+func _poblar_la_lista() -> void:
+	if _lista_poblada:
+		return
+	_lista_poblada = true
+	if _estilo_item_normal == null:
+		_estilo_item_normal = _estilo(COLOR_DEL_PANEL, 56.0)
+		_estilo_item_resaltado = _estilo(COLOR_CLARO, 56.0)
+		_estilo_vacio_normal = _estilo(COLOR_DEL_PANEL, MARGEN_DEL_VACIO)
+		_estilo_vacio_resaltado = _estilo(COLOR_CLARO, MARGEN_DEL_VACIO)
+	var margen := Control.new()
+	margen.custom_minimum_size.y = 4.0
+	margen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_items.add_child(margen)
+	_items.add_child(_item(null))
+	for producto in _catalogo:
+		_items.add_child(_item(producto))
+
+
 ## Sin producto es la opción vacía de Figma: «>» y ningún nombre.
 func _item(producto: Producto) -> Button:
-	var margen := 56.0 if producto != null else MARGEN_DEL_VACIO
-	var item := _boton(_estilo(COLOR_DEL_PANEL, margen), _estilo(COLOR_CLARO, margen))
+	var normal := _estilo_item_normal if producto != null else _estilo_vacio_normal
+	var resaltado := _estilo_item_resaltado if producto != null else _estilo_vacio_resaltado
+	var item := _boton(normal, resaltado)
 	item.text = Catalogo.de(producto.id).nombre.to_upper() if producto != null else ">"
 	item.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	item.custom_minimum_size.y = ALTO_DEL_ITEM

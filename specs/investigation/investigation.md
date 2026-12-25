@@ -63,11 +63,11 @@ lo registrara, mirar la pantalla cerraría el hallazgo.
 El sistema DEBE ofrecer únicamente el registro de ventas en la computadora, sin una app de notas
 manuales. Los chats, incluido el de notas de pistas, DEBEN leerse en el celular.
 
-### BR-INV-006 — Leer no cobra tiempo adicional
+### BR-INV-006 — Leer no cobra tiempo
 
 CUANDO se abre o cierra la computadora, o se abre o cierra el celular, se lee un chat o se amplía
-una foto, el sistema NO DEBE descontar tiempo por el gesto. MIENTRAS el celular está abierto
-durante la jornada sin pausa, el reloj DEBE seguir descontando el tiempo real de juego.
+una foto, el sistema NO DEBE descontar tiempo por el gesto. MIENTRAS el celular está abierto, el
+turno NO DEBE descontar (BR-SHF-003).
 
 ### BR-INV-007 — Reabrir conserva el registro
 
@@ -1225,7 +1225,7 @@ sólo el registro de ventas, sin una app de notas manuales, y los chats se ofrec
 DADO un turno entero CUANDO se abre y cierra la computadora, o se abre el celular, se lee un
 chat, se amplía una foto y se cierra el celular en el mismo instante ENTONCES el turno no bajó
 un solo segundo. CUANDO pasan 30 segundos reales con el celular abierto, sin pausa, ENTONCES
-descuenta exactamente lo mismo que 30 segundos sin el celular.
+el turno no baja.
 
 ### AC-INV-008 — Reabrir conserva lo anotado *(verifica BR-INV-007)*
 

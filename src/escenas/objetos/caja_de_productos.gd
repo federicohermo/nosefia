@@ -73,6 +73,10 @@ const RUTA_DEL_REPARTO := "res://assets/boxes/atlas_de_cajas.json"
 const PINTURA := preload("res://src/escenas/puestos/producto_de_la_gondola.gdshader")
 const OclusionDeContacto := preload("res://src/escenas/objetos/oclusion_de_contacto.gd")
 
+static var _reparto_cargado := false
+static var _reparto_cache: Dictionary = {}
+static var _atlas_cargados: Dictionary[String, Texture2D] = {}
+
 @export var producto: Producto.Id = Producto.Id.ACTRONCITO
 @export var datos: ObjetoDelAlmacen
 @export var mallas: Array[MeshInstance3D] = []
@@ -141,7 +145,7 @@ func _ponerse_su_etiqueta() -> void:
 		var atlas: String = etiqueta["atlas"]
 		var tamano: Array = reparto["atlas"][atlas]
 		var rect: Array = etiqueta["rect"]
-		rotulado.set_shader_parameter("textura", load("res://assets/boxes/" + atlas))
+		rotulado.set_shader_parameter("textura", _textura_del_atlas(atlas))
 		rotulado.set_shader_parameter(
 			"escala_uv", Vector3(rect[2] / float(tamano[0]), rect[3] / float(tamano[1]), 1.0)
 		)
@@ -152,12 +156,20 @@ func _ponerse_su_etiqueta() -> void:
 	malla.set_surface_override_material(0, rotulado)
 
 
+static func _textura_del_atlas(atlas: String) -> Texture2D:
+	if not _atlas_cargados.has(atlas):
+		_atlas_cargados[atlas] = load("res://assets/boxes/" + atlas) as Texture2D
+	return _atlas_cargados[atlas]
+
+
 ## Dónde cae la etiqueta de cada caja. Sin el atlas armado no hay reparto, y la caja queda con la
 ## textura genérica en vez de tirar el juego. La comprobación es `armar_atlas.py --comprobar`.
 static func _reparto() -> Dictionary:
-	if not ResourceLoader.exists(RUTA_DEL_REPARTO):
-		return {}
-	return (load(RUTA_DEL_REPARTO) as JSON).data
+	if not _reparto_cargado:
+		_reparto_cargado = true
+		if ResourceLoader.exists(RUTA_DEL_REPARTO):
+			_reparto_cache = (load(RUTA_DEL_REPARTO) as JSON).data
+	return _reparto_cache
 
 
 func es_grande() -> bool:

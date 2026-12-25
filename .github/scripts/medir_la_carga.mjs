@@ -86,7 +86,7 @@ const navegador = await chromium.launch({
     '--disable-background-timer-throttling',
     ...(sinVentana && process.platform === 'win32' && !software ? ['--use-angle=d3d11'] : []),
     // Desde Chrome 137, WebGL no cae solo en SwiftShader: hay que pedirlo.
-    ...(software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []),
+    ...(software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage'] : []),
   ],
 });
 
