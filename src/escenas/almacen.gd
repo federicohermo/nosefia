@@ -205,21 +205,32 @@ func _compradores_de_la_partida(jornada: int) -> Array[Comprador]:
 	return Compradores.de_la_jornada(jornada, _partida.semilla)
 
 
-## Escala 3D para móviles en la web: mantiene la UI 2D a resolución nativa y recorta el fillrate
-## en pantallas FHD+ (p. ej. Moto G82, Tecno Pova 6) donde DPR >= 2 multiplica píxeles sombreados.
-static func escala_3d_para_movil(es_web_movil: bool, dpr: float) -> float:
-	if not es_web_movil:
-		return 1.0
-	return clampf(1.5 / maxf(dpr, 1.0), 0.75, 1.0)
+## Escala 3D en Web: acota el fillrate en pantallas HiDPI y resoluciones mayores a 1080p
+## (1440p, 4K, Retina y móviles FHD+) manteniendo la UI 2D nativa y sin tocar 1080p al 100 %.
+static func escala_3d_en_web(dpr: float, alto_fisico: int) -> float:
+	var dpr_seguro: float = 1.0 if is_nan(dpr) else maxf(dpr, 1.0)
+	var por_dpr: float = clampf(1.5 / dpr_seguro, 0.75, 1.0)
+	var por_alto: float = clampf(1080.0 / float(maxi(alto_fisico, 1)), 0.5, 1.0)
+	return minf(por_dpr, por_alto)
 
 
 func _enter_tree() -> void:
-	_ajustar_calidad_movil_en_web()
+	_ajustar_calidad_en_web()
 
 
-func _ajustar_calidad_movil_en_web() -> void:
+func _exit_tree() -> void:
+	var vista: Viewport = get_viewport()
+	if vista != null and vista.size_changed.is_connected(_aplicar_escala_3d_en_web):
+		vista.size_changed.disconnect(_aplicar_escala_3d_en_web)
+
+
+func _ajustar_calidad_en_web() -> void:
 	if not OS.has_feature("web"):
 		return
+	var vista: Viewport = get_viewport()
+	if vista == null:
+		return
+	# Sólo móviles desactivan MSAA 3D por límite de fillrate; escritorio conserva el del proyecto.
 	var es_movil: bool = bool(
 		JavaScriptBridge.eval(
 			(
@@ -228,14 +239,31 @@ func _ajustar_calidad_movil_en_web() -> void:
 			)
 		)
 	)
-	if not es_movil:
-		return
-	var dpr: float = float(JavaScriptBridge.eval("window.devicePixelRatio || 1"))
+	_configurar_calidad_en_vista(vista, es_movil, _aplicar_escala_3d_en_web)
+
+
+static func _configurar_calidad_en_vista(
+	vista: Viewport, es_movil: bool, al_redimensionar: Callable
+) -> void:
+	if es_movil:
+		vista.msaa_3d = Viewport.MSAA_DISABLED
+	al_redimensionar.call()
+	if not vista.size_changed.is_connected(al_redimensionar):
+		vista.size_changed.connect(al_redimensionar)
+
+
+func _aplicar_escala_3d_en_web() -> void:
 	var vista: Viewport = get_viewport()
 	if vista == null:
 		return
-	vista.msaa_3d = Viewport.MSAA_DISABLED
-	vista.scaling_3d_scale = escala_3d_para_movil(true, dpr)
+	var crudo: Variant = JavaScriptBridge.eval("window.devicePixelRatio || 1")
+	var dpr: float = float(crudo) if crudo is float or crudo is int else 1.0
+	_aplicar_escala_3d_a_vista(vista, dpr)
+
+
+static func _aplicar_escala_3d_a_vista(vista: Viewport, dpr: float) -> void:
+	var alto_fisico: int = int(roundf(vista.get_visible_rect().size.y))
+	vista.scaling_3d_scale = escala_3d_en_web(dpr, alto_fisico)
 
 
 func _ready() -> void:
