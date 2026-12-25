@@ -160,6 +160,7 @@ var _presencias_de_las_cajas: Dictionary[Node3D, PresenciaDeCaja] = {}
 var _ir_al_menu: Callable = volver_al_menu
 ## Cómo se arranca otra partida desde la pantalla de final. Es una variable por la misma razón.
 var _ir_a_la_partida_nueva: Callable = abrir_partida_nueva
+var _reiniciando_partida := false
 var _gestos := SubtitulosDeLosGestos.new()
 ## Dónde nació el pensamiento que se ve, y a qué distancia estaba el jugador entonces.
 var _lugar_del_pensamiento := Vector3.INF
@@ -1177,14 +1178,46 @@ func _comenzar_nueva_partida() -> void:
 	_ir_a_la_partida_nueva.call()
 
 
-## Sin pasar por el menú: un almacén nuevo, que lee el guardado ya borrado, toma el lugar de éste.
+## Sin pasar por el menú: retira y libera este almacén antes de instanciar el nuevo en el cuadro
+## siguiente, evitando que coexistan dos árboles completos en memoria.
 func abrir_partida_nueva() -> void:
+	if _reiniciando_partida or not is_inside_tree():
+		return
 	var arbol := get_tree()
-	var nuevo: Node = load(scene_file_path).instantiate()
+	var ruta := scene_file_path
+	if ruta.is_empty():
+		push_error("Almacen sin archivo de escena para abrir partida nueva")
+		return
+	_reiniciando_partida = true
+	var id_anterior := get_instance_id()
+	if arbol.current_scene == self:
+		arbol.current_scene = null
+	queue_free()
+	var padre := get_parent()
+	if padre != null:
+		padre.remove_child(self)
+	arbol.process_frame.connect(
+		_instanciar_partida_nueva.bind(arbol, ruta, id_anterior), CONNECT_ONE_SHOT
+	)
+
+
+## Callback estático del relevo: no retiene referencia a la instancia anterior y espera a que
+## `queue_free()` la libere por completo antes de instanciar el nuevo almacén.
+static func _instanciar_partida_nueva(arbol: SceneTree, ruta: String, id_anterior: int) -> void:
+	if is_instance_id_valid(id_anterior):
+		arbol.process_frame.connect(
+			_instanciar_partida_nueva.bind(arbol, ruta, id_anterior), CONNECT_ONE_SHOT
+		)
+		return
+	arbol.paused = false
+	var escena := load(ruta) as PackedScene
+	if escena == null:
+		push_error("No se pudo cargar la escena del almacén: %s" % ruta)
+		return
+	var nuevo: Node = escena.instantiate()
 	arbol.root.add_child(nuevo)
 	nuevo.call("empezar_partida_nueva")
 	arbol.current_scene = nuevo
-	queue_free()
 
 
 func _estados_del_cierre() -> Array[ReglasDelCierre.Estado]:
