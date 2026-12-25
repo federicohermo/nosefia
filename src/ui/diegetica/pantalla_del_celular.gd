@@ -268,6 +268,8 @@ var _abierto: int = -1
 var _lista_pendiente: bool = false
 ## El historial que sigue el dedo: el del chat o el de la lista.
 var _scroll_arrastrado: ScrollContainer
+## Tramos de pista ya emitidos en el chat abierto para no repetir la señal en cada paso de scroll.
+var _tramos_registrados: Dictionary[String, bool] = {}
 
 
 func _ready() -> void:
@@ -330,11 +332,13 @@ func _ready() -> void:
 	_scroll.gui_input.connect(_al_tocar_el_historial.bind(_scroll))
 	_scroll_de_la_lista.gui_input.connect(_al_tocar_el_historial.bind(_scroll_de_la_lista))
 	_scroll.get_v_scroll_bar().changed.connect(_actualizar_desplazamiento)
+	_scroll.get_v_scroll_bar().value_changed.connect(_al_cambiar_scroll_del_chat)
 	_scroll_arrastrado = _scroll
 	_telefono.visibility_changed.connect(
 		func() -> void:
 			if _telefono.is_visible_in_tree():
 				_enfocar_el_primero.call_deferred()
+				_revisar_pistas_visibles.call_deferred()
 			else:
 				_terminar_arrastre()
 	)
@@ -549,6 +553,8 @@ func recibir(mensaje: Mensaje, indice: int, primer_nuevo: int = Celular.AL_FINAL
 	var quieto := not _arrastrando and not _inercia.en_curso()
 	if al_final and quieto and not _foto_ampliada.visible:
 		_acomodar_la_lectura.call_deferred(true)
+	else:
+		_revisar_pistas_visibles.call_deferred()
 
 
 func quitar_opcion() -> void:
@@ -1960,6 +1966,7 @@ func _acomodar_la_lectura(siguiendo: bool) -> void:
 	var barra := _scroll.get_v_scroll_bar()
 	if _ancla < 0 or _ancla >= _burbujas.size():
 		_scroll.scroll_vertical = int(barra.max_value)
+		_revisar_pistas_visibles.call_deferred()
 		return
 	var inicio := _burbujas[_ancla].position.y
 	var fin := _fin_de_los_mensajes()
@@ -1968,6 +1975,41 @@ func _acomodar_la_lectura(siguiendo: bool) -> void:
 	await get_tree().process_frame
 	var destino := maxf(inicio, fin - barra.page) if siguiendo else inicio
 	_scroll.scroll_vertical = int(destino)
+	_revisar_pistas_visibles.call_deferred()
+
+
+func _al_cambiar_scroll_del_chat(_valor: float) -> void:
+	_revisar_pistas_visibles()
+
+
+## Registra automáticamente los tramos de pista cuyos mensajes aparecen dentro de la zona visible
+## del chat, sin exigir clic sobre el texto resaltado.
+func _revisar_pistas_visibles() -> void:
+	if not _hay_chat() or not _telefono.is_visible_in_tree() or _foto_ampliada.visible:
+		return
+	var barra := _scroll.get_v_scroll_bar()
+	var alto_visible: float = barra.page if barra.page > 0.0 else _scroll.size.y
+	if alto_visible <= 0.0:
+		return
+	var inicio_visible := float(_scroll.scroll_vertical)
+	var fin_visible := inicio_visible + alto_visible
+	var total := mini(_historial.size(), _burbujas.size())
+	for indice in total:
+		var mensaje := _historial[indice]
+		if mensaje.pista_del_tramo(mensaje.tramo_de_pista).is_empty():
+			continue
+		var clave := "%s|%s" % [mensaje.identidad, mensaje.tramo_de_pista]
+		if _tramos_registrados.has(clave):
+			continue
+		var burbuja := _burbujas[indice]
+		if not is_instance_valid(burbuja) or burbuja.size.y <= 0.0:
+			continue
+		var arriba := burbuja.position.y
+		var abajo := arriba + burbuja.size.y
+		var solape := minf(abajo, fin_visible) - maxf(arriba, inicio_visible)
+		if solape >= minf(24.0, burbuja.size.y * 0.5):
+			_tramos_registrados[clave] = true
+			tramo_pedido.emit(mensaje.identidad, mensaje.tramo_de_pista)
 
 
 func _fin_de_los_mensajes() -> float:
@@ -1998,6 +2040,7 @@ func _limpiar() -> void:
 	_relleno = null
 	_historial.clear()
 	_burbujas.clear()
+	_tramos_registrados.clear()
 	_vaciar(_mensajes)
 
 

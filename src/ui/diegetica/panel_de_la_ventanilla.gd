@@ -148,7 +148,7 @@ func _al_cambiar_los_avisos() -> void:
 
 
 func fragmento_bajo_el_cursor() -> bool:
-	return visible and _burbuja.visible and _sobre_un_fragmento
+	return false
 
 
 func _mostrar_comprador(atencion: Atencion) -> void:
@@ -159,9 +159,31 @@ func _mostrar_comprador(atencion: Atencion) -> void:
 	_burbuja.visible = atencion.abre_la_ventanilla()
 	if _burbuja.visible:
 		_sobre_un_fragmento = false
-		_texto.text = atencion.dialogo().entrada_actual()
+		var actual: String = atencion.dialogo().entrada_actual()
+		_texto.text = actual
 		_acomodar_dialogo.call_deferred()
+		for identidad: String in extraer_pistas_de_texto(actual):
+			pista_pedida.emit(identidad)
 	visible = true
+
+
+## Devuelve todas las identidades `[url=ID]` incrustadas en un texto de diálogo.
+static func extraer_pistas_de_texto(texto: String) -> PackedStringArray:
+	var encontradas := PackedStringArray()
+	var desde := 0
+	while true:
+		var abre := texto.find("[url=", desde)
+		if abre < 0:
+			break
+		var inicio := abre + 5
+		var cierre := texto.find("]", inicio)
+		if cierre < 0:
+			break
+		var identidad := texto.substr(inicio, cierre - inicio).strip_edges()
+		if not identidad.is_empty() and not encontradas.has(identidad):
+			encontradas.append(identidad)
+		desde = cierre + 1
+	return encontradas
 
 
 ## La letra del diálogo no baja de la del comprador en el local, que se mide con el lado corto de

@@ -1319,6 +1319,9 @@ func _decir_entrega(texto: String) -> void:
 	var ventanilla: PuestoDeVentanilla = $Estructura/Ventanilla
 	_hud.decir_comprador(texto)
 	_anclar_en(ventanilla.comprador_visible.global_position)
+	for identidad: String in PanelDeLaVentanilla.extraer_pistas_de_texto(texto):
+		_pedir_pista(identidad, Pista.Canal.COMPRADOR)
+		_al_rescatar_pista_memoria(identidad)
 
 
 ## Un producto entregado suena como al apoyarse, en el apoyo de la ventanilla. Va directo al
@@ -2114,7 +2117,9 @@ func _al_rescatar_pista_memoria(identidad: String) -> void:
 	var texto: String = _partida.memoria.registrar_pista_rescatada(identidad)
 	if texto != "":
 		_volcar_indicios_al_celular()
-		_hud.pensar("Anotado en el celular: " + texto)
+		var avisos: PilaDeNotificaciones = get_node_or_null("Interfaz/PilaDeNotificaciones")
+		if avisos != null:
+			avisos.avisar_pista()
 
 
 func _al_vencer_comprador_memoria(comprador: Comprador) -> void:
@@ -2135,7 +2140,7 @@ func _al_hablar_comprador_memoria() -> void:
 
 
 func _volcar_indicios_al_celular() -> void:
-	if _celular == null or (_wifi != null and not _wifi.hay_wifi()):
+	if _celular == null:
 		return
 	for linea: String in _partida.memoria.tomar_indicios_pendientes():
 		_seq_memoria += 1

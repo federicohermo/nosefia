@@ -287,13 +287,6 @@ func reaccion_por_temperatura(personaje: int, unidad: UnidadDeProducto) -> Strin
 					)
 					% nombre_p
 				)
-			_anotar_indicio(
-				"cami_heladera",
-				(
-					"Cami rechazó %s caliente y dijo que Peldaño nunca arregla las heladeras."
-					% nombre_p
-				)
-			)
 			return (
 				("¡Ay no, bebé! Caliente no me llevo este %s ni loca jajajaj… seguro %s.")
 				% [nombre_p, _enlace_pista("MEM_HELADERA", "Peldaño ni arregla las heladeras")]
@@ -354,10 +347,6 @@ func evaluar_producto_vencido(personaje: int, producto: Producto) -> Dictionary:
 				"texto": "zzzz… gracias… si está pasado capaz pega más fuerte…",
 			}
 		DialogosDeCompradores.Personaje.TIA:
-			_anotar_indicio(
-				"tia_vencido",
-				"Tía notó que %s estaba vencido y se lo llevó igual sin inmutarse." % nombre_p
-			)
 			return {
 				"aceptar": true,
 				"texto":
@@ -625,10 +614,6 @@ func dialogo_despedida(comprador: Comprador) -> Dialogo:
 		DialogosDeCompradores.Personaje.TIA:
 			if luz_cortada or poetico_usado or puerta_deposito_abierta:
 				lineas.append("…… %s. Volveré." % _enlace_pista("MEM_TIA", "Nada cambia acá atrás"))
-				_anotar_indicio(
-					"tia_despedida_rara",
-					"Tía comentó que nada cambia atrás antes de irse. Conoce a los empleados anteriores."
-				)
 			else:
 				lineas.append("Hasta luego…. Volveré.")
 		DialogosDeCompradores.Personaje.FEDE:
@@ -773,10 +758,6 @@ func reaccion_a_producto_extra(personaje: int, producto_id: Producto.Id) -> Stri
 		DialogosDeCompradores.Personaje.TIN:
 			if producto_id == Producto.Id.MALBARDO:
 				_sumar_confianza(personaje, 0.35, producto_id)
-				_anotar_indicio(
-					"tin_malbardo",
-					"Tin te avisó tras convidarle Malbardo: Peldaño revisa hasta el último ticket de la caja."
-				)
 				return (
 					"¡Nooo, wacho! ¿Un Malbardo de onda?! Te juro que era un chiste, hermano, "
 					+ (
@@ -809,10 +790,6 @@ func reaccion_a_producto_extra(personaje: int, producto_id: Producto.Id) -> Stri
 				]
 			):
 				_sumar_confianza(personaje, 0.4, producto_id)
-				_anotar_indicio(
-					"cami_dulce_peldano",
-					"Cami se soltó tras darle algo dulce: los empleados no duran nada por las actitudes raras de Enrique Peldaño."
-				)
 				return (
 					"¡Ay amor, me leíste la mente! Qué te puedo decir, me gusta lo dulce jajajaj. "
 					+ (
@@ -823,10 +800,6 @@ func reaccion_a_producto_extra(personaje: int, producto_id: Producto.Id) -> Stri
 		DialogosDeCompradores.Personaje.FEDE:
 			if producto_id == Producto.Id.MALBARDO:
 				_sumar_confianza(personaje, 0.3, producto_id)
-				_anotar_indicio(
-					"fede_malbardo",
-					"Fede aceptó un Malbardo y soltó que las cajas del depósito siempre vienen cambiadas."
-				)
 				return (
 					"Un pucho de cortesía… vos entendés de hospitalidad, compañero. Entre nos: %s."
 					% _enlace_pista("MEM_CAJAS", "las cajas del fondo siempre vienen cambiadas")
@@ -841,10 +814,6 @@ func reaccion_a_producto_extra(personaje: int, producto_id: Producto.Id) -> Stri
 				]
 			):
 				_sumar_confianza(personaje, 0.35, producto_id)
-				_anotar_indicio(
-					"fede_cajas",
-					"Fede te comentó en confianza que la mercadería del depósito siempre viene cambiada o a medias."
-				)
 				return (
 					"¡Guau, compañero! Sabés exactamente lo que busco para un momento de tranquilidad "
 					+ (
@@ -866,10 +835,6 @@ func reaccion_a_producto_extra(personaje: int, producto_id: Producto.Id) -> Stri
 				]
 			):
 				_sumar_confianza(personaje, 0.35, producto_id)
-				_anotar_indicio(
-					"mia_brebaje",
-					"Mía admitió que alguien del pueblo le pasó el tip de mezclar Poético con Pura-Cola para el insomnio."
-				)
 				return (
 					"zzzz… ¿me das esto? gracias… necesito algo más potente… alguien me dijo que %s…"
 					% _enlace_pista(
@@ -879,20 +844,12 @@ func reaccion_a_producto_extra(personaje: int, producto_id: Producto.Id) -> Stri
 		DialogosDeCompradores.Personaje.TIA:
 			if producto_id == Producto.Id.MALBARDO:
 				_sumar_confianza(personaje, 0.25, producto_id)
-				_anotar_indicio(
-					"tia_malbardo",
-					"Tía aceptó un Malbardo y mencionó que el empleado anterior fumaba en el depósito."
-				)
 				return (
 					"…… Gracias. %s también dejaba colillas atrás."
 					% _enlace_pista("MEM_TIA", "El de antes")
 				)
 			if producto_id == Producto.Id.POETICO:
 				_sumar_confianza(personaje, 0.3, producto_id)
-				_anotar_indicio(
-					"tia_poetico",
-					"Tía reconoció el olor de Poético: dijo que el empleado anterior también lo usaba de noche."
-				)
 				return (
 					"…… Ese olor. %s también usaba eso." % _enlace_pista("MEM_TIA", "El de antes")
 				)
@@ -1010,10 +967,6 @@ func _linea_por_estado_del_local(personaje: int) -> String:
 	if luz_cortada:
 		match personaje:
 			DialogosDeCompradores.Personaje.TIA:
-				_anotar_indicio(
-					"tia_oscuridad",
-					"Con la luz cortada, Tía ni se inmutó y miró directo hacia el depósito."
-				)
 				return "…… Sin luz se escucha mejor %s." % _enlace_pista("MEM_TIA", "lo de atrás")
 			DialogosDeCompradores.Personaje.CAMI:
 				return "¡Ay, amor! ¿Otra vez sin luz? Este local se cae a pedazos y Peldaño ni aparece."
@@ -1023,19 +976,11 @@ func _linea_por_estado_del_local(personaje: int) -> String:
 				return "Qué oscuro está acá adentro… ¿se cortó la luz?"
 	if puerta_deposito_abierta:
 		if personaje == DialogosDeCompradores.Personaje.CAMI:
-			_anotar_indicio(
-				"cami_deposito",
-				"Cami espió por la puerta del depósito abierta y comentó que al empleado anterior tampoco le gustaba entrar ahí."
-			)
 			return (
 				"¡Che, tenés la puerta del depósito abierta! Mirá que %s, ¿eh?"
 				% _enlace_pista("MEM_DEPOSITO", "al chico de antes le daba cosa entrar ahí")
 			)
 		if personaje == DialogosDeCompradores.Personaje.TIA:
-			_anotar_indicio(
-				"tia_deposito",
-				"Con la puerta del depósito abierta, Tía se quedó mirando el fondo y dijo que todavía está igual."
-			)
 			return "…… Dejaste abierto atrás. …… %s." % _enlace_pista("MEM_DEPOSITO", "Sigue igual")
 	if wifi_cortado and personaje == DialogosDeCompradores.Personaje.CAMI:
 		return "¡Ay, no me carga nada el celu acá afuera! ¿Peldaño ni paga el WiFi? Qué gede."
@@ -1098,6 +1043,43 @@ func _linea_por_historia_y_pistas(personaje: int) -> String:
 				"¡Recién me crucé a %s re caliente afuera! ¿Qué pasó, belleza tropical?" % nombre_v
 			)
 		return "Recién vi irse a %s medio caliente de la ventanilla…" % nombre_v
+	var conf: float = float(confianza.get(personaje, 0.35))
+	if conf >= 0.55:
+		match personaje:
+			DialogosDeCompradores.Personaje.TIN:
+				if not pistas_rescatadas.has("MEM_TICKET"):
+					return (
+						"Che amigou, como ya nos tenemos confianza te tiro una: %s."
+						% _enlace_pista("MEM_TICKET", "Peldaño revisa hasta el último ticket")
+					)
+			DialogosDeCompradores.Personaje.FEDE:
+				if not pistas_rescatadas.has("MEM_CAJAS"):
+					return (
+						"Ya que nos conocemos, compañero, ojo con el depósito: %s."
+						% _enlace_pista("MEM_CAJAS", "las cajas siempre vienen cambiadas")
+					)
+			DialogosDeCompradores.Personaje.MIA:
+				if not pistas_rescatadas.has("MEM_BREBAJE"):
+					return (
+						"che… vos me caés bien… alguien del pueblo me dijo que %s… zzzzz…"
+						% _enlace_pista(
+							"MEM_BREBAJE", "mezclar Poético con Pura-Cola te hace dormir"
+						)
+					)
+			DialogosDeCompradores.Personaje.TIA:
+				if not pistas_rescatadas.has("MEM_TIA"):
+					return (
+						"…… Con vos se puede hablar. %s tampoco duraba mucho acá atrás."
+						% _enlace_pista("MEM_TIA", "El empleado anterior")
+					)
+			DialogosDeCompradores.Personaje.CAMI:
+				if not pistas_rescatadas.has("MEM_PELDANO"):
+					return (
+						"¡Ay amor, con la buena onda que pegamos te cuento un chisme: %s!"
+						% _enlace_pista(
+							"MEM_PELDANO", "nadie dura acá por las actitudes raras de Peldaño"
+						)
+					)
 	return ""
 
 
