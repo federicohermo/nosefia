@@ -1414,8 +1414,11 @@ func _avanzar_el_pedido(ahora: int) -> void:
 func _detectar_sonda_web() -> bool:
 	if not _en_la_web:
 		return false
+	# `JavaScriptBridge.eval` devuelve un booleano como `int` (1/0) en Godot Web.
 	var respuesta: Variant = _evaluar_js_web.call("window.__sondaInstalada === true")
-	return respuesta is bool and respuesta
+	if respuesta is bool:
+		return respuesta
+	return respuesta is int and respuesta == 1
 
 
 func _evaluar_js_web_nativo(codigo: String) -> Variant:

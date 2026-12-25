@@ -34,7 +34,8 @@ func test_fuera_de_web_nunca_evalua_javascript_ni_en_la_deteccion_inicial() -> v
 
 func test_en_web_sin_sonda_consulta_una_vez_y_no_publica_ni_formatea() -> void:
 	var llamadas: Array[String] = []
-	var almacen := _instanciar_almacen(true, _capturar_eval(llamadas, false))
+	# Godot Web devuelve booleanos de `JavaScriptBridge.eval` como `int` (0/1).
+	var almacen := _instanciar_almacen(true, _capturar_eval(llamadas, 0))
 	add_child(almacen)
 
 	assert_array(llamadas).is_equal([CONSULTA_SONDA])
@@ -56,10 +57,16 @@ func test_en_web_sin_sonda_consulta_una_vez_y_no_publica_ni_formatea() -> void:
 	assert_array(llamadas).is_equal([CONSULTA_SONDA])
 	assert_str(str(almacen.get("_ultimo_estado_web"))).is_empty()
 
+	for respuesta_inactiva: Variant in [false, null, "true", 2]:
+		var consultas: Array[String] = []
+		almacen.set("_evaluar_js_web", _capturar_eval(consultas, respuesta_inactiva))
+		assert_bool(bool(almacen.call("_detectar_sonda_web"))).is_false()
+		assert_array(consultas).is_equal([CONSULTA_SONDA])
+
 
 func test_en_web_con_sonda_publica_al_cambiar_y_no_repite_con_estado_identico() -> void:
 	var llamadas: Array[String] = []
-	var almacen := _instanciar_almacen(true, _capturar_eval(llamadas, true))
+	var almacen := _instanciar_almacen(true, _capturar_eval(llamadas, 1))
 	add_child(almacen)
 
 	assert_array(llamadas).is_equal([CONSULTA_SONDA])
@@ -119,7 +126,7 @@ func test_en_web_con_sonda_publica_al_cambiar_y_no_repite_con_estado_identico() 
 
 func test_sin_reloj_no_publica_y_una_nueva_instancia_con_sonda_vuelve_a_publicar() -> void:
 	var llamadas_primero: Array[String] = []
-	var primero := _instanciar_almacen(true, _capturar_eval(llamadas_primero, true))
+	var primero := _instanciar_almacen(true, _capturar_eval(llamadas_primero, 1))
 	add_child(primero)
 	assert_array(llamadas_primero).is_equal([CONSULTA_SONDA])
 
@@ -154,11 +161,11 @@ func _instanciar_almacen(en_web: bool, evaluar: Callable) -> Node3D:
 	return almacen
 
 
-func _capturar_eval(llamadas: Array[String], sonda_instalada: bool) -> Callable:
+func _capturar_eval(llamadas: Array[String], respuesta_sonda: Variant) -> Callable:
 	return func(codigo: String) -> Variant:
 		llamadas.append(codigo)
 		if codigo == CONSULTA_SONDA:
-			return sonda_instalada
+			return respuesta_sonda
 		return null
 
 
