@@ -46,6 +46,19 @@ el issue** y se descarga por la 2 o la 4 de `sin-deuda.md` — no se escribe igu
 Los `.tscn` compartidos son el caso caro: **una escena no se mergea.** Dos issues que tocan la
 misma escena se ordenan, no se paralelizan.
 
+## Criterios de implementación
+
+- **Cambio mínimo, sin sobreingeniería.** Implementá lo mínimo necesario para cumplir el issue y
+  sus criterios. No agregues abstracciones, capas, flags ni generalizaciones especulativas.
+- **Sin duplicación.** No dupliques código, documentación ni comentarios. Cada regla, hecho o
+  valor fijo vive en un solo lugar.
+- **Sin comentarios redundantes.** No documentes ni comentes lo que es inferible desde el código.
+  Comentá sólo un porqué, restricción o invariante que el código no exprese por sí solo.
+- **Blast radius, invariantes y rendimiento.** Antes de editar código compartido, escenas o
+  estructuras de datos, verificá qué otros sistemas, estados (pausa, reinicio, cambio de jornada,
+  save/load) o invariantes dependen de eso. Evitá regresiones en hot paths (`_process`,
+  `_physics_process`), alocaciones por cuadro, fugas de ciclo de vida y física acoplada al FPS.
+
 ## Pruebas de funcionalidad y rendimiento
 
 **Sólo se escriben pruebas de funcionalidad/features (flujos observables por el jugador) y de

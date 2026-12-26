@@ -130,9 +130,10 @@ Lanzá los carriles en **un solo mensaje**, un `Agent` por carril con `isolation
 
 Cada agente recibe, literal:
 
-- **El preámbulo destilado una vez para todo el lote**: las cuatro capas y su dirección, las
-  convenciones verificables con quién verifica cada una, y las trampas de este repo. Es el ahorro
-  propio del batch — sin esto, N carriles lo re-derivan N veces desde frío.
+- **El preámbulo destilado una vez para todo el lote**: las cuatro capas y su dirección, los
+  criterios de implementación de `implement-feature`, las convenciones verificables con quién
+  verifica cada una, y las trampas de este repo. Es el ahorro propio del batch — sin esto, N
+  carriles lo re-derivan N veces desde frío.
 - **Y el preámbulo se mide en la máquina donde corren los carriles.** Los comandos de este skill
   son los de la máquina Windows del equipo. En un contenedor Linux de la nube no hay PowerShell,
   ni Godot, ni Blender, y `download.blender.org` puede estar bloqueado. Lo que anduvo el
