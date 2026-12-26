@@ -116,16 +116,12 @@ func test_adentro_del_balde_con_agua_no_se_seca_y_afuera_vuelve_a_secarse() -> v
 	assert_float(piso.mopa().carga_restante()).is_less(1.0)
 
 
-func test_con_la_mopa_adentro_no_se_llena_ni_tine_ni_vacia() -> void:  # AC-CLN-082
+func test_con_la_mopa_adentro_no_se_llena_ni_vacia() -> void:  # AC-CLN-082
 	var piso := PisoDelLocal.de_la_jornada(ReglasDeLaPartida.PRIMERA_JORNADA_COMPLETA)
 	assert_bool(piso.balde().tiene_mopa()).is_true()
 	(
 		assert_int(piso.usar(ReglasDeLaLimpieza.ID_DEL_BALDE, ReglasDeLaLimpieza.ID_DEL_LAVATORIO))
 		. is_equal(ReglasDeLaLimpieza.Resultado.SIN_EFECTO)
-	)
-	assert_bool(piso.balde().tiene_agua()).is_false()
-	assert_int(piso.usar(&"jabon_rosa", ReglasDeLaLimpieza.ID_DEL_BALDE)).is_equal(
-		ReglasDeLaLimpieza.Resultado.SIN_EFECTO
 	)
 	assert_bool(piso.balde().tiene_agua()).is_false()
 	(
@@ -139,7 +135,6 @@ func test_con_la_mopa_adentro_no_se_llena_ni_tine_ni_vacia() -> void:  # AC-CLN-
 	piso.meter_mopa()
 	for par: Array in [
 		[ReglasDeLaLimpieza.ID_DEL_BALDE, ReglasDeLaLimpieza.ID_DEL_LAVATORIO],
-		[&"jabon_rosa", ReglasDeLaLimpieza.ID_DEL_BALDE],
 		[ReglasDeLaLimpieza.ID_DEL_BALDE, ReglasDeLaLimpieza.ID_DEL_INODORO],
 	]:
 		assert_int(piso.usar(par[0], par[1])).is_equal(ReglasDeLaLimpieza.Resultado.SIN_EFECTO)
@@ -147,16 +142,50 @@ func test_con_la_mopa_adentro_no_se_llena_ni_tine_ni_vacia() -> void:  # AC-CLN-
 	assert_bool(piso.balde().tiene_mopa()).is_true()
 
 
-func test_sacar_la_mopa_devuelve_llenar_tenir_y_vaciar() -> void:  # AC-CLN-083
+# AC-CLN-020 AC-CLN-061 AC-CLN-062 AC-CLN-068
+func test_tenir_con_la_mopa_adentro_tine_agua_y_mopa_y_conserva_rechazos() -> void:
+	var piso := PisoDelLocal.de_la_jornada(ReglasDeLaPartida.PRIMERA_JORNADA_COMPLETA)
+	var balde := ReglasDeLaLimpieza.ID_DEL_BALDE
+	assert_int(piso.usar(&"jabon_rosa", balde, false)).is_equal(
+		ReglasDeLaLimpieza.Resultado.BALDE_VACIO
+	)
+	assert_bool(piso.balde().tiene_agua()).is_false()
+	assert_bool(piso.mopa().esta_mojada()).is_false()
+	piso.sacar_mopa()
+	piso.balde().llenar()
+	piso.meter_mopa()
+	assert_int(piso.usar(&"jabon_rosa", balde, false)).is_equal(
+		ReglasDeLaLimpieza.Resultado.BALDE_TENIDO
+	)
+	assert_bool(piso.balde().tiene_mopa()).is_true()
+	assert_int(piso.balde().agua()).is_equal(ReglasDeLaLimpieza.Agua.ROSA)
+	assert_int(piso.mopa().agua()).is_equal(ReglasDeLaLimpieza.Agua.ROSA)
+	assert_float(piso.mopa().carga_restante()).is_equal(1.0)
+	for jabon: StringName in [&"jabon_amarillo", &"jabon_rosa"]:
+		assert_int(piso.usar(jabon, balde, false)).is_equal(
+			ReglasDeLaLimpieza.Resultado.BALDE_YA_TENIDO
+		)
+	assert_int(piso.balde().agua()).is_equal(ReglasDeLaLimpieza.Agua.ROSA)
+	assert_int(piso.mopa().agua()).is_equal(ReglasDeLaLimpieza.Agua.ROSA)
+	var j4 := PisoDelLocal.de_la_jornada(AnomaliasDeLaJornada.JORNADA_SIN_AZUL)
+	var poetico := AnomaliasDeLaJornada.id_de_poetico()
+	assert_int(j4.usar(poetico, balde, false)).is_equal(ReglasDeLaLimpieza.Resultado.BALDE_VACIO)
+	j4.sacar_mopa()
+	j4.balde().llenar()
+	j4.meter_mopa()
+	assert_int(j4.usar(poetico, balde, false)).is_equal(ReglasDeLaLimpieza.Resultado.BALDE_TENIDO)
+	assert_int(j4.balde().agua()).is_equal(ReglasDeLaLimpieza.Agua.AZUL)
+	assert_int(j4.mopa().agua()).is_equal(ReglasDeLaLimpieza.Agua.AZUL)
+	assert_float(j4.mopa().carga_restante()).is_equal(1.0)
+
+
+func test_sacar_la_mopa_devuelve_llenar_y_vaciar() -> void:  # AC-CLN-083
 	var piso := PisoDelLocal.de_la_jornada(ReglasDeLaPartida.PRIMERA_JORNADA_COMPLETA)
 	assert_bool(piso.sacar_mopa()).is_true()
 	assert_bool(piso.sacar_mopa()).is_false()
 	(
 		assert_int(piso.usar(ReglasDeLaLimpieza.ID_DEL_BALDE, ReglasDeLaLimpieza.ID_DEL_LAVATORIO))
 		. is_equal(ReglasDeLaLimpieza.Resultado.BALDE_LLENADO)
-	)
-	assert_int(piso.usar(&"jabon_azul", ReglasDeLaLimpieza.ID_DEL_BALDE)).is_equal(
-		ReglasDeLaLimpieza.Resultado.BALDE_TENIDO
 	)
 	(
 		assert_int(piso.usar(ReglasDeLaLimpieza.ID_DEL_BALDE, ReglasDeLaLimpieza.ID_DEL_INODORO))

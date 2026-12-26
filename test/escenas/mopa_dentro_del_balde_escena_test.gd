@@ -403,10 +403,61 @@ func test_bloqueos_con_mopa_adentro_por_clic_no_suenan_ni_sueltan() -> void:
 			[
 				ReglasDeLaLimpieza.Resultado.SIN_EFECTO,
 				ReglasDeLaLimpieza.Resultado.SIN_EFECTO,
-				ReglasDeLaLimpieza.Resultado.SIN_EFECTO,
+				ReglasDeLaLimpieza.Resultado.BALDE_VACIO,
 			]
 		)
 	)
+
+
+# AC-CLN-020 AC-CLN-033 AC-CLN-068 AC-CLN-085
+func test_verter_jabon_con_mopa_adentro_tine_balde_y_mopa() -> void:
+	var almacen := await _abrir()
+	var par := _mopa_y_balde(almacen)
+	var mopa: Node3D = par[0]
+	var balde: Node3D = par[1]
+	var amarillo: Node3D = almacen.get_node("Objetos/JabonAmarillo")
+	var rosa: Node3D = almacen.get_node("Objetos/JabonRosa")
+	var agarre: Agarre = almacen.get("_agarre")
+	var limpiador: Limpiador = almacen.get("_limpiador")
+	_clic(almacen, mopa)
+	limpiador.piso().balde().llenar()
+	_clic(almacen, balde)
+	assert_bool(limpiador.piso().balde().tiene_mopa()).is_true()
+	assert_int(limpiador.piso().mopa().agua()).is_equal(ReglasDeLaLimpieza.Agua.LIMPIA)
+	var tenidos: Array[ReglasDeLaLimpieza.Agua] = []
+	var rechazos: Array[ReglasDeLaLimpieza.Resultado] = []
+	var mojadas := _mojadas_que_suenan(almacen)
+	limpiador.balde_tenido.connect(
+		func(agua: ReglasDeLaLimpieza.Agua) -> void: tenidos.append(agua)
+	)
+	limpiador.uso_rechazado.connect(
+		func(motivo: ReglasDeLaLimpieza.Resultado) -> void: rechazos.append(motivo)
+	)
+	assert_bool(agarre.pedir_agarrar(amarillo.get("datos"), amarillo)).is_true()
+	_clic(almacen, balde, false)
+	assert_object(agarre.cuerpo_sostenido()).is_same(amarillo)
+	assert_bool(limpiador.piso().balde().tiene_mopa()).is_true()
+	assert_bool(balde.call("lleva_a", mopa)).is_true()
+	assert_int(limpiador.piso().balde().agua()).is_equal(ReglasDeLaLimpieza.Agua.AMARILLO)
+	assert_int(limpiador.piso().mopa().agua()).is_equal(ReglasDeLaLimpieza.Agua.AMARILLO)
+	assert_float(limpiador.piso().mopa().carga_restante()).is_equal(1.0)
+	assert_that(mopa.call("color_de_la_carga")).is_equal(limpiador.piso().mopa().color())
+	assert_that(balde.get("carga").call("color_de_la_superficie")).is_equal(
+		limpiador.piso().balde().color()
+	)
+	assert_array(tenidos).contains_exactly([ReglasDeLaLimpieza.Agua.AMARILLO])
+	assert_int(mojadas[0]).is_equal(0)
+	agarre.soltar(false)
+	assert_bool(agarre.pedir_agarrar(rosa.get("datos"), rosa)).is_true()
+	_clic(almacen, balde, false)
+	assert_array(rechazos).contains_exactly([ReglasDeLaLimpieza.Resultado.BALDE_YA_TENIDO])
+	assert_int(limpiador.piso().balde().agua()).is_equal(ReglasDeLaLimpieza.Agua.AMARILLO)
+	assert_int(limpiador.piso().mopa().agua()).is_equal(ReglasDeLaLimpieza.Agua.AMARILLO)
+	agarre.soltar(false)
+	_clic(almacen, mopa)
+	assert_object(agarre.cuerpo_sostenido()).is_same(mopa)
+	assert_int(limpiador.piso().mopa().agua()).is_equal(ReglasDeLaLimpieza.Agua.AMARILLO)
+	assert_float(limpiador.piso().mopa().carga_restante()).is_equal(1.0)
 
 
 func test_sacar_mopa_permite_llenar_tenir_y_vaciar() -> void:  # AC-CLN-083 AC-PLY-310
