@@ -46,18 +46,34 @@ el issue** y se descarga por la 2 o la 4 de `sin-deuda.md` — no se escribe igu
 Los `.tscn` compartidos son el caso caro: **una escena no se mergea.** Dos issues que tocan la
 misma escena se ordenan, no se paralelizan.
 
-## Criterios de implementación
+## Criterios de implementación y evaluación del diff
 
-- **Cambio mínimo, sin sobreingeniería.** Implementá lo mínimo necesario para cumplir el issue y
-  sus criterios. No agregues abstracciones, capas, flags ni generalizaciones especulativas.
-- **Sin duplicación.** No dupliques código, documentación ni comentarios. Cada regla, hecho o
-  valor fijo vive en un solo lugar.
-- **Sin comentarios redundantes.** No documentes ni comentes lo que es inferible desde el código.
-  Comentá sólo un porqué, restricción o invariante que el código no exprese por sí solo.
-- **Blast radius, invariantes y rendimiento.** Antes de editar código compartido, escenas o
-  estructuras de datos, verificá qué otros sistemas, estados (pausa, reinicio, cambio de jornada,
-  save/load) o invariantes dependen de eso. Evitá regresiones en hot paths (`_process`,
-  `_physics_process`), alocaciones por cuadro, fugas de ciclo de vida y física acoplada al FPS.
+Antes de correr `verificar.py`, ejecutá la evaluación determinista sobre tu diff contra la base
+de la rama:
+
+```bash
+python .claude/scripts/evaluar_diff.py [base]
+```
+
+1. **Cero bloqueantes.** Ningún código agregado en `_process` o `_physics_process` puede introducir
+   búsquedas de árbol (`get_node`, `find_child`, `find_children`, `get_nodes_in_group`), cargas o
+   compilaciones (`load`, `ShaderMaterial.new`), alocaciones físicas por cuadro
+   (`PhysicsRayQueryParameters3D`, `PhysicsShapeQueryParameters3D`) ni movimiento físico en
+   `_process`.
+2. **Descargar cada alerta del informe.** Revisá cada símbolo nuevo sin usos o con un único
+   llamador (inlineá salvo que aclare un contrato real), cada bloque duplicado (una regla o hecho
+   vive en un solo lugar) y cada comentario marcado como narrativo o parafraseo (comentá sólo un
+   porqué, restricción o invariante no inferible desde el código).
+3. **Recorrer el mapa de blast radius.** Comprobá cada consumidor listado (`src/`, `test/` y
+   `.tscn`) antes de cerrar.
+4. **Chequeo semántico (lo que el script no puede deducir).** Validá sobre el diff:
+   - **Cambio mínimo, sin sobreingeniería:** cada archivo, método, flag o parámetro nuevo se
+     rastrea a un criterio del issue, sin refactors oportunistas ni guardas "por las dudas".
+   - **Invariantes y estados de corte:** identificá qué suposición sostenía el código modificado y
+     probá pausa, examen, cambio o reinicio de jornada, cierre, carga de guardado viejo e input
+     repetido cuando aplique.
+   - **Ciclo de vida:** toda señal dinámica, `Tween` o `Timer` tiene dueño y limpieza al desmontar
+     o reiniciar, con `is_instance_valid` sobre referencias a nodos efímeros.
 
 ## Pruebas de funcionalidad y rendimiento
 
