@@ -194,6 +194,7 @@ var _multiplicador_energia: float = 1.0
 var _acumulador_termico: float = 0.0
 var _aviso_heladera_rota_dado: bool = false
 var _ultima_temp_en_mano: float = MemoriaDelLocal.TEMPERATURA_AMBIENTE
+var _debugger: DebuggerSistemico
 
 @onready var _instrucciones: PantallaDeInstrucciones = $Interfaz/PantallaDeInstrucciones
 @onready var _celular: CelularDelEmpleado = $Interfaz/CelularDelEmpleado
@@ -386,6 +387,7 @@ func _ready() -> void:
 		_limpieza.balde.carga,
 	]
 	_cablear_el_corte_de_luz()
+	_armar_debugger_sistemico()
 	_ciclo.jornada_abierta.connect(vida.abrir_jornada)
 	_corte.luz_cambiada.connect(vida.cambiar_luz)
 	_atenciones.compra_realizada.connect(_computadora.revisar_registro)
@@ -2311,6 +2313,28 @@ func _volcar_indicios_al_celular() -> void:
 		msg.de_la_noche = false
 		msg.hora = _reloj.hora()
 		_celular.recibir_nota(msg)
+
+
+func _armar_debugger_sistemico() -> void:
+	_debugger = DebuggerSistemico.new()
+	add_child(_debugger)
+	_debugger.configurar(
+		_partida,
+		_reloj,
+		_agarre,
+		_atenciones,
+		_celular,
+		_limpiador,
+		_wifi,
+		_repositor,
+		func() -> Dictionary:
+			return {"mult": _multiplicador_energia, "restante": _tiempo_energia_restante},
+		func() -> Array[Node3D]:
+			return _reposicion_manual.unidades_sueltas() if _reposicion_manual != null else [],
+		func() -> bool: return _corte == null or _corte.hay_luz(),
+	)
+	_jugador.objetivo_enfocado.connect(_debugger.al_enfocar_objetivo)
+	_jugador.objetivo_perdido.connect(_debugger.al_perder_objetivo)
 
 
 ## Unifica claves de `StandardMaterial3D` que multiplicaban programas WebGL sin cambio visual
