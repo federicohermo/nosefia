@@ -9,24 +9,24 @@ Proyecto de la cátedra de Videojuegos (FADU) — **equipo Manada**. Godot 4.7, 
 ## Empezar
 
 ```bash
-pip install "gdtoolkit==4.8.*"                   # el linter de GDScript
-# y declarar GODOT_BIN con la ruta al ejecutable de Godot
-python .claude/scripts/verificar.py              # correr todo
+pip install "gdtoolkit==4.8.*"                              # el linter de GDScript
+python .github/scripts/descargar_godot_nativo.py descargar  # el motor corregido del proyecto
+python .claude/scripts/verificar.py                         # correr todo
 ```
 
 El paso a paso —incluidas las dos trampas de Windows que cuestan una tarde cada una— está en
 [docs/guides/quickstart.md](./docs/guides/quickstart.md).
 
-Abrí `project.godot` con Godot 4.7 para trabajar en el juego. gdUnit4 viene con el repo: no hay
-nada que instalar.
+Abrí `project.godot` con el motor corregido para trabajar en el juego. gdUnit4 viene con el repo:
+no hay nada que instalar.
 
 ## Cómo se trabaja acá
 
 - **El contrato manda.** Lo que el juego tiene que hacer vive en `specs/`, una capacidad por
-  archivo. El plan de un cambio es un issue de GitHub, y el prefijo de la rama dice qué clase
-  de cambio es: lo verifica un hook, no la buena voluntad.
-- **El test va primero.** Todo script de `src/dominio/` y `src/sistemas/` tiene su espejo en
-  `test/`, y un gate lo verifica.
+  archivo. El plan de un cambio es un issue de GitHub. El prefijo de la rama dice qué clase de
+  cambio es: lo verifica un hook, no la buena voluntad.
+- **El test funcional va primero.** Las pruebas cubren flujos observables y rendimiento, sin
+  espejos 1:1 ni tests de UI; `gate_de_tests.py` valida esa higiene.
 - **`staging` integra, `main` es lo que se entrega.** Cada cambio entra por su rama y su PR.
 - **`python .claude/scripts/verificar.py` antes de cada PR.** Es lo mismo que corre la CI.
 
