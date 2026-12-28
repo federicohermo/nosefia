@@ -151,6 +151,42 @@ class EvaluadorAstGdscript(unittest.TestCase):
         diff = _construir_diff({"src": {b: cuerpo_b}, "diff_archivo": b, "diff_inicio": 1})
         self.assertEqual(evaluar_ast(diff, {a: cuerpo, b: cuerpo_b}, {}).bloqueantes, ())
 
+    def test_wrapper_passthrough_alerta_reenvio_vacio_y_respeta_callable_override_cache_y_predicado(self):
+        ruta = "src/escenas/panel.gd"
+        codigo = "\n".join([
+            "class_name PanelPrueba",
+            "var _eval_js: Callable = _js_nativo",
+            "var _cache: int = -1",
+            "func _js_nativo(cod: String) -> Variant:",
+            "\treturn JavaScriptBridge.eval(cod)",
+            "func _caras_malla(m: Mesh) -> PackedVector3Array:",
+            "\treturn m.get_faces()",
+            "func _cache_dato(x: int) -> int:",
+            "\tif _cache < 0:",
+            "\t\t_cache = x",
+            "\treturn _cache",
+            "func _es_tarde(h: int) -> bool:",
+            "\treturn h >= 20",
+            "func _vacio(lista: Array) -> int:",
+            "\treturn lista.size()",
+            "func _reusado(lista: Array) -> int:",
+            "\treturn lista.size()",
+            "func usar(m: Mesh, lista: Array) -> int:",
+            "\t_caras_malla(m)",
+            "\tif _es_tarde(21):",
+            "\t\treturn _cache_dato(_vacio(lista)) + _reusado(lista) + _reusado(lista)",
+            "\treturn 0",
+        ])
+        test_override = (
+            "class Doble extends PanelPrueba:\n"
+            "\tfunc _caras_malla(m: Mesh) -> PackedVector3Array:\n"
+            "\t\treturn PackedVector3Array()\n"
+        )
+        diff = _construir_diff({"src": {ruta: codigo}, "diff_archivo": ruta, "diff_inicio": 1})
+        inf = evaluar_ast(diff, {ruta: codigo}, {"test/escenas/panel_test.gd": test_override})
+        alertas = [h.simbolo for h in inf.alertas if h.categoria == "wrapper_passthrough"]
+        self.assertEqual(alertas, ["_vacio"])
+
 
 class FixturesDeEvaluacion(unittest.TestCase):
     def test_todas_las_trampas_y_controles_cumplen_su_contrato(self):

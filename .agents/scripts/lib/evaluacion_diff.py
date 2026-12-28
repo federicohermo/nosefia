@@ -1,10 +1,9 @@
 """Evaluación determinista sobre el diff de implementación.
 
 Separa bloqueantes de alta precisión (hot paths no protegidos en `_process`/`_physics_process` y
-física dentro de `_process`) de alertas revisables (funciones nuevas muertas o wrappers triviales
-de un solo llamador en el mismo archivo, bloques duplicados y comentarios narrativos o que
-parafrasean el código), además del mapa calificado de blast radius incluyendo subclases y símbolos
-borrados o renombrados respecto de la base.
+física dentro de `_process`) de alertas revisables (funciones nuevas sin usos, bloques duplicados
+y comentarios narrativos o que parafrasean el código), además del mapa calificado de blast radius
+incluyendo subclases y símbolos borrados o renombrados respecto de la base.
 
 No lee disco ni ejecuta git: recibe el diff y los archivos como cadenas para que toda regla se
 ejerza en memoria desde `unittest`.
@@ -16,14 +15,15 @@ import re
 from lib.capas import _COMENTARIOS, _sin_comentarios_ni_strings
 
 VENTANA_DUPLICADO = 5
-MAX_LINEAS_WRAPPER = 4
 MAX_LECTORES_MOSTRADOS = 8
 
 _HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
 _FUNC_TOP = re.compile(r"^(?:static\s+)?func\s+([A-Za-z_]\w*)\b", re.MULTILINE)
 _DECL_SIMBOLO = re.compile(r"^(?:signal|const|enum)\s+([A-Za-z_]\w*)\b")
 _CLASS_NAME = re.compile(r"^\s*class_name\s+([A-Za-z_]\w*)", re.MULTILINE)
-_EXTENDS_NOMBRE = re.compile(r"^[ \t]*extends\s+([A-Za-z_]\w*)", re.MULTILINE)
+_EXTENDS_NOMBRE = re.compile(
+    r"^(?:[ \t]*class\s+[A-Za-z_]\w+\s+)?[ \t]*extends\s+([A-Za-z_]\w*)", re.MULTILINE
+)
 _EXTENDS_RUTA = re.compile(r"""^[ \t]*extends\s+["'](res://[^"']+)["']""", re.MULTILINE)
 _GUARDA_NULA = re.compile(r"\bif\b[^:\n]*==\s*null\b")
 
@@ -304,8 +304,8 @@ def _referencias_a_miembro(
     limpios_gd: dict[str, str],
     crudos_gd: dict[str, str],
     escenas: dict[str, str],
-) -> tuple[int, int, bool, list[str]]:
-    """Devuelve `(total_usos, usos_externos, en_connect, archivos_lectores)`."""
+) -> tuple[int, list[str]]:
+    """Devuelve `(total_usos, archivos_lectores)`."""
     esc = re.escape(simbolo)
     patron_local = re.compile(rf"\b{esc}\b")
     patron_subclase = re.compile(rf"\b{esc}\s*\(")
@@ -317,13 +317,9 @@ def _referencias_a_miembro(
     patron_tscn = re.compile(rf"""(?:method|signal)\s*=\s*["']{esc}["']""")
 
     total = 0
-    externos = 0
-    en_connect = False
     lectores: list[str] = []
     for ruta, limpio in sorted(limpios_gd.items()):
         crudo = crudos_gd[ruta]
-        if patron_connect.search(limpio):
-            en_connect = True
         if ruta == archivo_origen:
             conteo = max(
                 0,
@@ -340,34 +336,18 @@ def _referencias_a_miembro(
             conteo = len(patron_subclase.findall(limpio))
         if conteo > 0:
             total += conteo
-            externos += conteo
             lectores.append(ruta)
     for ruta, texto in sorted(escenas.items()):
         conteo = len(patron_tscn.findall(texto))
         if conteo > 0:
             total += conteo
-            externos += conteo
             lectores.append(ruta)
-    return total, externos, en_connect, lectores
+    return total, lectores
 
 
 def _funciones_declaradas(texto: str) -> set[str]:
     limpio = _sin_comentarios_ni_strings(texto)
     return {m.group(1) for m in _FUNC_TOP.finditer(limpio)}
-
-
-def _lineas_de_cuerpo(lineas_limpias: list[str], inicio: int, fin: int) -> int:
-    cuenta = 0
-    en_firma = not lineas_limpias[inicio - 1].rstrip().endswith(":")
-    for numero in range(inicio + 1, fin + 1):
-        texto = lineas_limpias[numero - 1].strip()
-        if en_firma:
-            if texto.endswith(":"):
-                en_firma = False
-            continue
-        if texto:
-            cuenta += 1
-    return cuenta
 
 
 def _evaluar_sobreingenieria(
@@ -381,14 +361,14 @@ def _evaluar_sobreingenieria(
     escenas: dict[str, str],
 ) -> list[Hallazgo]:
     hallazgos: list[Hallazgo] = []
-    for nombre, inicio, fin in _rangos_de_funciones(lineas_limpias):
+    for nombre, inicio, _ in _rangos_de_funciones(lineas_limpias):
         if inicio not in tocadas:
             continue
         if nombre in _CALLBACKS_MOTOR:
             continue
         if funciones_base is not None and nombre in funciones_base:
             continue
-        total, externos, en_connect, _ = _referencias_a_miembro(
+        total, _ = _referencias_a_miembro(
             nombre, ruta, subclases, limpios_gd, crudos_gd, escenas
         )
         if total == 0:
@@ -399,23 +379,6 @@ def _evaluar_sobreingenieria(
                     inicio,
                     nombre,
                     f"`{nombre}` nueva sin usos en src/, test/ ni .tscn",
-                    False,
-                )
-            )
-        elif (
-            total == 1
-            and externos == 0
-            and not en_connect
-            and _lineas_de_cuerpo(lineas_limpias, inicio, fin) <= MAX_LINEAS_WRAPPER
-        ):
-            hallazgos.append(
-                Hallazgo(
-                    "sobreingenieria",
-                    ruta,
-                    inicio,
-                    nombre,
-                    f"`{nombre}` wrapper trivial ({_lineas_de_cuerpo(lineas_limpias, inicio, fin)} "
-                    "líneas) con un único uso local: evaluar inline",
                     False,
                 )
             )
@@ -614,7 +577,7 @@ def _mapear_blast_radius(
         for simbolo in simbolos:
             if simbolo in _CALLBACKS_MOTOR:
                 continue
-            _, _, _, lectores = _referencias_a_miembro(
+            _, lectores = _referencias_a_miembro(
                 simbolo, ruta, subclases, limpios_gd, crudos_gd, escenas
             )
             impactos.append(Impacto(ruta, simbolo, tuple(sorted(set(lectores)))))

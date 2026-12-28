@@ -105,7 +105,7 @@ class HotPathsEnBucle(unittest.TestCase):
 
 
 class SobreingenieriaYDuplicacion(unittest.TestCase):
-    def test_alerta_muertas_y_wrappers_triviales_locales_sin_tocar_callbacks_ni_helpers_reales(self):
+    def test_alerta_solo_funciones_nuevas_sin_usos_sin_tocar_helpers_ni_callbacks(self):
         ruta = "src/dominio/util.gd"
         otro = "src/dominio/consumidor.gd"
         base = "class_name Util\nextends RefCounted\nfunc existente(x):\n\treturn x\n"
@@ -116,14 +116,10 @@ class SobreingenieriaYDuplicacion(unittest.TestCase):
             "\treturn x",
             "func _gui_input(_ev: InputEvent) -> void:",
             "\tpass",
-            "func _wrapper_trivial() -> int:",
-            "\treturn 1",
-            "func _helper_sustancial(n: int) -> int:",
-            "\tvar a := n + 1",
-            "\tvar b := a * 2",
-            "\tvar c := b - 3",
-            "\tvar d := c + 4",
-            "\treturn d",
+            "func _cache_local(n: int) -> int:",
+            "\tif n < 0:",
+            "\t\treturn 0",
+            "\treturn n",
             "func _callback_senal() -> void:",
             "\tpass",
             "func api_externa() -> int:",
@@ -132,7 +128,7 @@ class SobreingenieriaYDuplicacion(unittest.TestCase):
             "\treturn 2",
             "func usar(sig: Signal) -> int:",
             "\tsig.connect(_callback_senal)",
-            "\treturn _wrapper_trivial() + _helper_sustancial(1)",
+            "\treturn _cache_local(1)",
         ])
         informe = evaluar(
             _diff_archivo(ruta, 3, codigo.splitlines()[2:]),
@@ -142,7 +138,7 @@ class SobreingenieriaYDuplicacion(unittest.TestCase):
             src_base={ruta: base},
         )
         alertas = {h.simbolo for h in informe.alertas if h.categoria == "sobreingenieria"}
-        self.assertEqual(alertas, {"_wrapper_trivial", "_muerta"})
+        self.assertEqual(alertas, {"_muerta"})
 
     def test_detecta_bloque_duplicado_una_sola_vez_y_no_colapsa_strings_ni_exports(self):
         viejo = "src/dominio/uno.gd"

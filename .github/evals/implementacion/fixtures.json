@@ -30,7 +30,7 @@
       "id": "wrapper_trivial_y_param_especulativo",
       "issue": "Sumar una unidad al stock.",
       "src": {
-        "src/dominio/stock.gd": "class_name Stock\nextends RefCounted\nvar _n := 0\nfunc _sumar(valor: int, forzar: bool = false) -> void:\n\tif forzar or valor > 0:\n\t\t_n += valor\nfunc agregar(valor: int) -> void:\n\t_sumar(valor)\n"
+        "src/dominio/stock.gd": "class_name Stock\nextends RefCounted\nvar _items := []\nfunc _muerta() -> int:\n\treturn 0\nfunc _cantidad() -> int:\n\treturn _items.size()\nfunc agregar(valor: int, forzar: bool = false) -> int:\n\tif forzar or valor > 0:\n\t\t_items.append(valor)\n\treturn _cantidad()\n"
       },
       "tests": {
         "test/dominio/stock_test.gd": "func test_agregar() -> void:\n\tStock.new().agregar(1)\n"
@@ -39,7 +39,7 @@
       "diff_inicio": 4,
       "espera": {
         "diff_alertas": ["sobreingenieria"],
-        "ast_alertas": ["parametro_especulativo"]
+        "ast_alertas": ["parametro_especulativo", "wrapper_passthrough"]
       }
     },
     {

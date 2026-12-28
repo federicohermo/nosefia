@@ -1,6 +1,6 @@
 """Evaluador AST de GDScript con `tree-sitter-gdscript` sobre el diff de implementación.
 
-Complementa a `.claude/scripts/evaluar_diff.py` con cuatro controles estructurales:
+Complementa a `.claude/scripts/evaluar_diff.py` con cinco controles estructurales:
 - `hot_path_loop`: alocaciones (`[]`, `{}`, `.new()`, `Packed*Array()`, `.keys()`, `.values()`)
   dentro de loops en `_process` o `_physics_process`. Bloquea cuando son incondicionales en el
   loop y alerta cuando viven dentro de una rama `if` fría.
@@ -11,6 +11,9 @@ Complementa a `.claude/scripts/evaluar_diff.py` con cuatro controles estructural
   p99 medido en `src/` (`CC > 15` o anidamiento `> 4`).
 - `parametro_especulativo` (alerta): parámetros nuevos con valor por defecto nunca sobreescritos
   en ningún llamador, contando también los argumentos pasados vía `call()`/`call_deferred()`.
+- `wrapper_passthrough` (alerta): funciones privadas nuevas de una única sentencia de reenvío
+  directo sin lógica adicional y con un único uso local (excluyendo referencias `Callable` y
+  overrides en otros scripts o tests).
 
 Uso desde la raíz del repo o worktree:
 
@@ -374,6 +377,99 @@ def _evaluar_clones_tipo_2(
     return hallazgos
 
 
+def _es_wrapper_passthrough(fn_nodo: Node) -> bool:
+    """Detecta una función de 1 sola sentencia que reenvía sus parámetros a otra llamada sin lógica."""
+    cuerpo = fn_nodo.child_by_field_name("body")
+    if cuerpo is None:
+        return False
+    sentencias = [h for h in cuerpo.children if h.type not in _CLON_IGNORAR]
+    if len(sentencias) != 1:
+        return False
+    stmt = sentencias[0]
+    if stmt.type == "return_statement":
+        exprs = [h for h in stmt.children if h.type != "return" and h.type not in _CLON_IGNORAR]
+    elif stmt.type == "expression_statement":
+        exprs = [h for h in stmt.children if h.type not in _CLON_IGNORAR]
+    else:
+        return False
+    if len(exprs) != 1:
+        return False
+    expr = exprs[0]
+    if expr.type == "call":
+        args_nodo = expr.child_by_field_name("arguments")
+    elif expr.type == "attribute":
+        hijos = expr.children
+        if len(hijos) < 2 or hijos[-1].type != "attribute_call":
+            return False
+        if not all(h.type in ("identifier", ".") for h in hijos[:-1]):
+            return False
+        args_nodo = hijos[-1].child_by_field_name("arguments")
+    else:
+        return False
+
+    param_nombres = {p_nombre for _, p_nombre, _, _ in _parametros_de_funcion(fn_nodo)}
+    args = [h for h in args_nodo.children if h.type not in ("(", ")", ",")] if args_nodo else []
+    return all(arg.type == "identifier" and _texto(arg) in param_nombres for arg in args)
+
+
+def _usos_locales_passthrough(raiz: Node, fn_nodo: Node, nombre: str, texto_crudo: str) -> tuple[int, int]:
+    """Devuelve `(llamadas_directas, referencias_como_valor)` de `nombre` en el mismo archivo."""
+    llamadas = 0
+    como_valor = 0
+
+    def caminar(nodo: Node) -> None:
+        nonlocal llamadas, como_valor
+        if nodo == fn_nodo:
+            return
+        if nodo.type == "identifier" and _texto(nodo) == nombre:
+            padre = nodo.parent
+            if padre is not None and padre.type == "call" and padre.children and padre.children[0] == nodo:
+                llamadas += 1
+            elif (
+                padre is not None
+                and padre.type == "attribute_call"
+                and padre.children
+                and padre.children[0] == nodo
+            ):
+                abuelo = padre.parent
+                if (
+                    abuelo is not None
+                    and abuelo.type == "attribute"
+                    and len(abuelo.children) == 3
+                    and _texto(abuelo.children[0]) == "self"
+                ):
+                    llamadas += 1
+            else:
+                como_valor += 1
+            return
+        for hijo in nodo.children:
+            caminar(hijo)
+
+    caminar(raiz)
+    esc = re.escape(nombre)
+    if re.search(rf"""(?:call|call_deferred|Callable)\s*\([^)\n]*["']{esc}["']""", texto_crudo):
+        como_valor += 1
+    return llamadas, como_valor
+
+
+def _tiene_uso_u_override_externo(
+    ruta_origen: str, nombre: str, src: dict[str, str], tests: dict[str, str]
+) -> bool:
+    esc = re.escape(nombre)
+    patron_id = re.compile(rf"\b{esc}\b")
+    for texto in tests.values():
+        if patron_id.search(texto):
+            return True
+    patron_override = re.compile(rf"^[ \t]*(?:static\s+)?func\s+{esc}\b", re.MULTILINE)
+    patron_externo = re.compile(rf"""(?:\.\s*{esc}\b|["']{esc}["'])""")
+    for ruta, texto in src.items():
+        if ruta == ruta_origen:
+            continue
+        if patron_override.search(texto) or patron_externo.search(texto):
+            return True
+    return False
+
+
 def evaluar_ast(
     diff: str,
     src: dict[str, str],
@@ -395,6 +491,7 @@ def evaluar_ast(
     bloqueantes: list[HallazgoAst] = []
     alertas: list[HallazgoAst] = []
     candidatos_default: list[tuple[str, str, int, int, str]] = []
+    candidatos_passthrough: list[tuple[str, str, int]] = []
 
     for ruta in rutas_src:
         tocadas = agregadas[ruta]
@@ -437,8 +534,31 @@ def evaluar_ast(
                 for pos, p_nombre, con_default, p_linea in _parametros_de_funcion(nodo):
                     if con_default and p_linea in tocadas:
                         candidatos_default.append((ruta, nombre, pos, p_linea, p_nombre))
+                es_nueva = previas is None or nombre not in previas
+                if (
+                    es_nueva
+                    and inicio in tocadas
+                    and nombre.startswith("_")
+                    and _es_wrapper_passthrough(nodo)
+                ):
+                    llamadas, como_valor = _usos_locales_passthrough(raiz, nodo, nombre, src[ruta])
+                    if llamadas == 1 and como_valor == 0:
+                        candidatos_passthrough.append((ruta, nombre, inicio))
 
     bloqueantes.extend(_evaluar_clones_tipo_2(parser, agregadas, src, base_map))
+
+    for ruta, nombre, inicio in candidatos_passthrough:
+        if not _tiene_uso_u_override_externo(ruta, nombre, src, tests):
+            alertas.append(
+                HallazgoAst(
+                    "wrapper_passthrough",
+                    ruta,
+                    inicio,
+                    nombre,
+                    f"`{nombre}` reenvía directamente sin lógica adicional y tiene un único uso local: evaluar inline",
+                    False,
+                )
+            )
 
     if candidatos_default:
         max_args, dinamicos = _max_args_por_llamada(parser, {**src, **tests})
