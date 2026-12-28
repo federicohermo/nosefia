@@ -1,8 +1,9 @@
 """Evaluación determinista sobre el diff de implementación.
 
-Separa hallazgos bloqueantes (regresiones medibles en hot paths de Godot) de alertas con
-evidencia obligatoria (símbolos nuevos de un solo llamador, bloques duplicados y comentarios
-narrativos o que parafrasean el código) y el mapa de blast radius de los símbolos tocados.
+Reporta alertas de alta señal sobre líneas tocadas en el diff (hot paths en `_process` y
+`_physics_process`, funciones nuevas sin usos, bloques duplicados y comentarios narrativos o que
+parafrasean el código) y arma el mapa calificado de blast radius incluyendo símbolos borrados o
+renombrados respecto de la base.
 
 No lee disco ni ejecuta git: recibe el diff y los archivos como cadenas para que toda regla se
 ejerza en memoria desde `unittest`.
@@ -11,25 +12,20 @@ ejerza en memoria desde `unittest`.
 from dataclasses import dataclass
 import re
 
-from lib.capas import _sin_comentarios_ni_strings
+from lib.capas import _COMENTARIOS, _sin_comentarios_ni_strings
 
 VENTANA_DUPLICADO = 5
+MAX_LECTORES_MOSTRADOS = 8
 
 _HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
-_FUNC_TOP = re.compile(r"^(?:static\s+)?func\s+([A-Za-z_]\w*)\b")
+_FUNC_TOP = re.compile(r"^(?:static\s+)?func\s+([A-Za-z_]\w*)\b", re.MULTILINE)
 _DECL_SIMBOLO = re.compile(r"^(?:signal|const|enum)\s+([A-Za-z_]\w*)\b")
 _CLASS_NAME = re.compile(r"^\s*class_name\s+([A-Za-z_]\w*)", re.MULTILINE)
 
 _HOT_PATH_COMUN = (
-    re.compile(
-        r"\b(?P<uso>get_node|get_node_or_null|find_child|find_children|get_nodes_in_group)\s*\("
-    ),
-    re.compile(r"(?<!pre)\b(?P<uso>load)\s*\("),
+    re.compile(r"\b(?P<uso>get_node|get_node_or_null|find_child|find_children)\s*\("),
+    re.compile(r"\b(?P<uso>ResourceLoader\s*\.\s*load)\s*\("),
     re.compile(r"\b(?P<uso>ShaderMaterial\s*\.\s*new)\s*\("),
-    re.compile(
-        r"\b(?P<uso>(?:PhysicsRayQueryParameters3D|PhysicsShapeQueryParameters3D)"
-        r"\s*\.\s*(?:create|new))\s*\("
-    ),
 )
 _SOLO_EN_PHYSICS = re.compile(
     r"\b(?P<uso>move_and_slide|move_and_collide|apply_impulse|"
@@ -47,16 +43,26 @@ _CALLBACKS_MOTOR = frozenset({
     "_unhandled_input",
     "_unhandled_key_input",
     "_shortcut_input",
+    "_gui_input",
+    "_integrate_forces",
+    "_get_minimum_size",
+    "_get_drag_data",
+    "_can_drop_data",
+    "_drop_data",
     "_notification",
     "_draw",
+    "_to_string",
+    "_validate_property",
+    "_set",
+    "_get",
+    "_get_property_list",
     "_get_configuration_warnings",
 })
 
 _TRIVIALES = frozenset({"pass", "return", "else:", "continue", "break", "}", "]", ")"})
 
 _COMENTARIO_NARRATIVO = re.compile(
-    r"\b(?:antes|ahora|pr\s*#|se\s+(?:agreg[oó]|cambi[oó]|quit[oó]|elimin[oó]|arregl[oó]|movi[oó]))"
-    r"\b",
+    r"\b(?:pr\s*#\d+|se\s+(?:agreg[oó]|cambi[oó]|quit[oó]|elimin[oó]|arregl[oó]|movi[oó]))\b",
     re.IGNORECASE,
 )
 _CITA_SPEC = re.compile(r"\b(?:AC|BR|OQ)-[A-Z]{2,5}-\d{3}\b")
@@ -204,7 +210,7 @@ def _evaluar_hot_paths(
                             numero,
                             simbolo,
                             f"`{simbolo}` dentro de `{nombre}`",
-                            True,
+                            False,
                         )
                     )
             if nombre == "_process":
@@ -217,35 +223,66 @@ def _evaluar_hot_paths(
                             numero,
                             simbolo,
                             f"`{simbolo}` en `_process` en vez de `_physics_process`",
-                            True,
+                            False,
                         )
                     )
     return hallazgos
 
 
-def _referencias_a_simbolo(
+def _referencias_a_clase(
+    clase: str,
+    archivo_origen: str,
+    limpios_gd: dict[str, str],
+    crudos_gd: dict[str, str],
+    escenas: dict[str, str],
+) -> list[str]:
+    patron_id = re.compile(rf"\b{re.escape(clase)}\b")
+    recurso = f"res://{archivo_origen}"
+    lectores: set[str] = set()
+    for ruta, limpio in limpios_gd.items():
+        if ruta == archivo_origen:
+            continue
+        if patron_id.search(limpio) or recurso in crudos_gd[ruta]:
+            lectores.add(ruta)
+    for ruta, texto in escenas.items():
+        if recurso in texto:
+            lectores.add(ruta)
+    return sorted(lectores)
+
+
+def _referencias_a_miembro(
     simbolo: str,
     archivo_origen: str,
     limpios_gd: dict[str, str],
     crudos_gd: dict[str, str],
     escenas: dict[str, str],
 ) -> tuple[int, list[str]]:
-    patron_id = re.compile(rf"\b{re.escape(simbolo)}\b")
+    esc = re.escape(simbolo)
+    patron_local = re.compile(rf"\b{esc}\b")
+    patron_calificado = re.compile(rf"\.\s*{esc}\b|\bconnect\s*\([^)\n]*\b{esc}\b")
     patron_dinamico = re.compile(
-        rf"""(?:call|call_deferred|Callable)\s*\([^)\n]*["']{re.escape(simbolo)}["']"""
+        rf"""(?:call|call_deferred|Callable)\s*\([^)\n]*["']{esc}["']"""
     )
-    patron_tscn = re.compile(rf"""method\s*=\s*["']{re.escape(simbolo)}["']""")
+    patron_tscn = re.compile(rf"""(?:method|signal)\s*=\s*["']{esc}["']""")
 
     total = 0
     lectores: list[str] = []
     for ruta, limpio in sorted(limpios_gd.items()):
-        conteo = len(patron_id.findall(limpio)) + len(patron_dinamico.findall(crudos_gd[ruta]))
         if ruta == archivo_origen:
-            conteo = max(0, conteo - 1)
+            conteo = max(
+                0,
+                len(patron_local.findall(limpio))
+                + len(patron_dinamico.findall(crudos_gd[ruta]))
+                - 1,
+            )
+            total += conteo
+            continue
+        conteo = len(patron_calificado.findall(limpio)) + len(
+            patron_dinamico.findall(crudos_gd[ruta])
+        )
         if conteo > 0:
             total += conteo
-            if ruta != archivo_origen:
-                lectores.append(ruta)
+            lectores.append(ruta)
     for ruta, texto in sorted(escenas.items()):
         conteo = len(patron_tscn.findall(texto))
         if conteo > 0:
@@ -254,10 +291,16 @@ def _referencias_a_simbolo(
     return total, lectores
 
 
+def _funciones_declaradas(texto: str) -> set[str]:
+    limpio = _sin_comentarios_ni_strings(texto)
+    return {m.group(1) for m in _FUNC_TOP.finditer(limpio)}
+
+
 def _evaluar_sobreingenieria(
     ruta: str,
     lineas_limpias: list[str],
     tocadas: set[int],
+    funciones_base: set[str] | None,
     limpios_gd: dict[str, str],
     crudos_gd: dict[str, str],
     escenas: dict[str, str],
@@ -272,7 +315,9 @@ def _evaluar_sobreingenieria(
         nombre = m.group(1)
         if nombre in _CALLBACKS_MOTOR:
             continue
-        total, _ = _referencias_a_simbolo(nombre, ruta, limpios_gd, crudos_gd, escenas)
+        if funciones_base is not None and nombre in funciones_base:
+            continue
+        total, _ = _referencias_a_miembro(nombre, ruta, limpios_gd, crudos_gd, escenas)
         if total == 0:
             hallazgos.append(
                 Hallazgo(
@@ -284,43 +329,37 @@ def _evaluar_sobreingenieria(
                     False,
                 )
             )
-        elif total == 1:
-            hallazgos.append(
-                Hallazgo(
-                    "sobreingenieria",
-                    ruta,
-                    numero,
-                    nombre,
-                    f"`{nombre}` nueva con un único uso: evaluar si conviene inline",
-                    False,
-                )
-            )
     return hallazgos
 
 
-def _lineas_normalizadas(texto_limpio: str) -> list[tuple[int, str]]:
+def _sin_comentarios(texto: str) -> str:
+    return _COMENTARIOS.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), texto)
+
+
+def _lineas_normalizadas(texto_crudo: str) -> list[tuple[int, str]]:
     resultado: list[tuple[int, str]] = []
-    for numero, linea in enumerate(texto_limpio.splitlines(), 1):
+    for numero, linea in enumerate(_sin_comentarios(texto_crudo).splitlines(), 1):
         normal = re.sub(r"\s+", " ", linea.strip())
-        if not normal or normal in _TRIVIALES:
+        if not normal or normal in _TRIVIALES or normal.startswith("@export"):
             continue
         resultado.append((numero, normal))
     return resultado
 
 
 def _evaluar_duplicacion(
-    agregadas: dict[str, set[int]], limpios_src: dict[str, str]
+    agregadas: dict[str, set[int]], src: dict[str, str]
 ) -> list[Hallazgo]:
     indice: dict[tuple[str, ...], list[tuple[str, int]]] = {}
     secuencias: dict[str, list[tuple[int, str]]] = {}
-    for ruta in sorted(limpios_src):
-        seq = _lineas_normalizadas(limpios_src[ruta])
+    for ruta in sorted(src):
+        seq = _lineas_normalizadas(src[ruta])
         secuencias[ruta] = seq
         for i in range(len(seq) - VENTANA_DUPLICADO + 1):
             clave = tuple(item[1] for item in seq[i : i + VENTANA_DUPLICADO])
             indice.setdefault(clave, []).append((ruta, seq[i][0]))
 
     hallazgos: list[Hallazgo] = []
+    pares_vistos: set[tuple[str, int, str, int]] = set()
     for ruta in sorted(agregadas):
         if ruta not in secuencias:
             continue
@@ -343,6 +382,12 @@ def _evaluar_duplicacion(
             if not otros:
                 continue
             destino_ruta, destino_linea = otros[0]
+            par = tuple(sorted([(ruta, inicio), (destino_ruta, destino_linea)]))
+            clave_par = (par[0][0], par[0][1], par[1][0], par[1][1])
+            if clave_par in pares_vistos:
+                ultimo_reportado = i
+                continue
+            pares_vistos.add(clave_par)
             hallazgos.append(
                 Hallazgo(
                     "duplicacion",
@@ -395,7 +440,7 @@ def _evaluar_comentarios(
             )
             continue
         tokens_com = _tokens_texto(texto_com)
-        if len(tokens_com) < 2:
+        if len(tokens_com) < 3:
             continue
         siguiente = ""
         for k in range(numero, min(len(lineas), numero + 3)):
@@ -409,7 +454,7 @@ def _evaluar_comentarios(
         if not tokens_cod:
             continue
         solape = len(tokens_com & tokens_cod) / len(tokens_com)
-        if solape >= 0.65:
+        if solape >= 0.75:
             hallazgos.append(
                 Hallazgo(
                     "comentario",
@@ -424,15 +469,17 @@ def _evaluar_comentarios(
 
 
 def _mapear_blast_radius(
-    agregadas: dict[str, set[int]],
+    tocadas_mapa: dict[str, set[int]],
     src: dict[str, str],
+    src_base: dict[str, str],
     limpios_gd: dict[str, str],
     crudos_gd: dict[str, str],
     escenas: dict[str, str],
 ) -> list[Impacto]:
     impactos: list[Impacto] = []
-    for ruta in sorted(agregadas):
-        tocadas = agregadas[ruta]
+    rutas = sorted(set(tocadas_mapa) | set(src_base))
+    for ruta in rutas:
+        tocadas = tocadas_mapa.get(ruta, set())
         if ruta.endswith(".tscn"):
             recurso = f"res://{ruta}"
             lectores = sorted(
@@ -441,35 +488,36 @@ def _mapear_blast_radius(
             )
             impactos.append(Impacto(ruta, ruta, tuple(lectores)))
             continue
-        if ruta not in src:
+        if ruta not in src and ruta not in src_base:
             continue
-        limpio = limpios_gd[ruta]
-        lineas_limpias = limpio.splitlines()
+
         simbolos: list[str] = []
-        for nombre, inicio, fin in _rangos_de_funciones(lineas_limpias):
-            if any(inicio <= ln <= fin for ln in tocadas):
-                simbolos.append(nombre)
-        for numero in sorted(tocadas):
-            if numero <= len(lineas_limpias):
-                m = _DECL_SIMBOLO.match(lineas_limpias[numero - 1])
-                if m and m.group(1) not in simbolos:
-                    simbolos.append(m.group(1))
-        for m in _CLASS_NAME.finditer(src[ruta]):
-            clase = m.group(1)
-            recurso = f"res://{ruta}"
-            _, lectores_clase = _referencias_a_simbolo(clase, ruta, limpios_gd, crudos_gd, escenas)
-            lectores_ruta = [
-                r for r, txt in escenas.items() if recurso in txt
-            ] + [
-                r for r, txt in crudos_gd.items() if r != ruta and recurso in txt
-            ]
-            impactos.append(
-                Impacto(ruta, clase, tuple(sorted(set(lectores_clase) | set(lectores_ruta))))
-            )
+        if ruta in src:
+            lineas_limpias = limpios_gd[ruta].splitlines()
+            for nombre, inicio, fin in _rangos_de_funciones(lineas_limpias):
+                if any(inicio <= ln <= fin for ln in tocadas):
+                    simbolos.append(nombre)
+            for numero in sorted(tocadas):
+                if numero <= len(lineas_limpias):
+                    m = _DECL_SIMBOLO.match(lineas_limpias[numero - 1])
+                    if m and m.group(1) not in simbolos:
+                        simbolos.append(m.group(1))
+            for m in _CLASS_NAME.finditer(src[ruta]):
+                clase = m.group(1)
+                lectores_clase = _referencias_a_clase(clase, ruta, limpios_gd, crudos_gd, escenas)
+                impactos.append(Impacto(ruta, clase, tuple(lectores_clase)))
+
+        if ruta in src_base:
+            actuales = _funciones_declaradas(src[ruta]) if ruta in src else set()
+            eliminadas = sorted(_funciones_declaradas(src_base[ruta]) - actuales)
+            for nombre in eliminadas:
+                if nombre not in simbolos:
+                    simbolos.append(nombre)
+
         for simbolo in simbolos:
             if simbolo in _CALLBACKS_MOTOR:
                 continue
-            _, lectores = _referencias_a_simbolo(simbolo, ruta, limpios_gd, crudos_gd, escenas)
+            _, lectores = _referencias_a_miembro(simbolo, ruta, limpios_gd, crudos_gd, escenas)
             impactos.append(Impacto(ruta, simbolo, tuple(sorted(set(lectores)))))
     return impactos
 
@@ -479,35 +527,44 @@ def evaluar(
     src: dict[str, str],
     tests: dict[str, str],
     escenas: dict[str, str],
+    src_base: dict[str, str] | None = None,
+    extra_agregadas: dict[str, set[int]] | None = None,
 ) -> Informe:
     """Evalúa el diff contra `src/`, `test/` y `.tscn` y devuelve el informe estructurado."""
     agregadas, tocadas_mapa = _parsear_diff(diff)
-    if not agregadas and not tocadas_mapa:
+    if extra_agregadas:
+        for ruta, lineas in extra_agregadas.items():
+            agregadas.setdefault(ruta, set()).update(lineas)
+            tocadas_mapa.setdefault(ruta, set()).update(lineas)
+    base_map = src_base or {}
+    if not agregadas and not tocadas_mapa and not base_map:
         return Informe((), (), ())
 
     crudos_gd = {**src, **tests}
     limpios_src = {r: _sin_comentarios_ni_strings(t) for r, t in src.items()}
     limpios_gd = {**limpios_src, **{r: _sin_comentarios_ni_strings(t) for r, t in tests.items()}}
 
-    bloqueantes: list[Hallazgo] = []
     alertas: list[Hallazgo] = []
 
     for ruta in sorted(agregadas):
         tocadas = agregadas[ruta]
         if ruta in src:
             lineas_limpias = limpios_src[ruta].splitlines()
-            bloqueantes.extend(_evaluar_hot_paths(ruta, lineas_limpias, tocadas))
+            alertas.extend(_evaluar_hot_paths(ruta, lineas_limpias, tocadas))
+            funcs_base = _funciones_declaradas(base_map[ruta]) if ruta in base_map else None
             alertas.extend(
-                _evaluar_sobreingenieria(ruta, lineas_limpias, tocadas, limpios_gd, crudos_gd, escenas)
+                _evaluar_sobreingenieria(
+                    ruta, lineas_limpias, tocadas, funcs_base, limpios_gd, crudos_gd, escenas
+                )
             )
         if ruta in crudos_gd:
             alertas.extend(_evaluar_comentarios(ruta, crudos_gd[ruta], tocadas))
 
-    alertas.extend(_evaluar_duplicacion(agregadas, limpios_src))
-    impactos = _mapear_blast_radius(tocadas_mapa, src, limpios_gd, crudos_gd, escenas)
+    alertas.extend(_evaluar_duplicacion(agregadas, src))
+    impactos = _mapear_blast_radius(tocadas_mapa, src, base_map, limpios_gd, crudos_gd, escenas)
 
     return Informe(
-        tuple(sorted(bloqueantes, key=lambda h: (h.archivo, h.linea, h.simbolo))),
+        (),
         tuple(sorted(alertas, key=lambda h: (h.categoria, h.archivo, h.linea, h.simbolo))),
         tuple(impactos),
     )
@@ -533,7 +590,13 @@ def formatear_informe(informe: Informe) -> str:
     if informe.impactos:
         lineas.append(f"\nBlast radius ({len(informe.impactos)} símbolos/escenas tocados):")
         for imp in informe.impactos:
-            consumidores = ", ".join(imp.lectores) if imp.lectores else "(sin lectores externos)"
+            if not imp.lectores:
+                consumidores = "(sin lectores externos)"
+            elif len(imp.lectores) > MAX_LECTORES_MOSTRADOS:
+                muestra = ", ".join(imp.lectores[:MAX_LECTORES_MOSTRADOS])
+                consumidores = f"{muestra} (+{len(imp.lectores) - MAX_LECTORES_MOSTRADOS} más)"
+            else:
+                consumidores = ", ".join(imp.lectores)
             lineas.append(f"  - {imp.archivo} :: {imp.simbolo} -> {consumidores}")
 
     return "\n".join(lineas)

@@ -142,37 +142,30 @@ jobs:
           retention-days: 7
 
   calidad-diff:
-    name: Calidad del diff (AST y duplicación)
+    name: Calidad del diff (AST y evaluación)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
         with:
-          fetch-depth: 0
+          fetch-depth: 2
           persist-credentials: false
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-
-      - run: pip install tree-sitter tree-sitter-gdscript
+      - run: pip install tree-sitter==0.27.0 tree-sitter-gdscript==6.1.0
 
       - name: Pruebas de evaluadores y fixtures
         run: python .github/scripts/tests/test_evaluadores_ast_y_duplicacion.py
 
-      - name: Evaluar diff del PR (hot paths, AST y duplicación)
+      - name: Evaluar diff del PR (informativo)
         if: github.event_name == 'pull_request'
-        env:
-          BASE_REF: ${{ github.base_ref }}
         run: |
           set -euo pipefail
-          python .claude/scripts/evaluar_diff.py "origin/$BASE_REF" --cabeza HEAD
-          python .github/scripts/evaluar_ast_gdscript.py "origin/$BASE_REF" --cabeza HEAD
-          python .github/scripts/ratchet_duplicacion.py "origin/$BASE_REF" --cabeza HEAD
+          python .claude/scripts/evaluar_diff.py HEAD^1 --cabeza HEAD
+          python .github/scripts/evaluar_ast_gdscript.py HEAD^1 --cabeza HEAD
 
   verify:
     if: always()

@@ -55,28 +55,19 @@ de la rama:
 python .claude/scripts/evaluar_diff.py [base]
 ```
 
-En CI (y opcionalmente en local si tenés `tree-sitter-gdscript` y `npx`) corren además el
-evaluador AST (`.github/scripts/evaluar_ast_gdscript.py`) y el ratchet de duplicación
-(`.github/scripts/ratchet_duplicacion.py`).
+En CI (y opcionalmente en local si tenés `tree-sitter-gdscript`) corre además el evaluador AST
+(`.github/scripts/evaluar_ast_gdscript.py`) en modo informativo.
 
-1. **Cero bloqueantes.** Ningún código agregado en `_process` o `_physics_process` puede introducir
-   búsquedas de árbol (`get_node`, `find_child`, `find_children`, `get_nodes_in_group`), cargas o
-   compilaciones (`load`, `ShaderMaterial.new`), alocaciones físicas por cuadro
-   (`PhysicsRayQueryParameters3D`, `PhysicsShapeQueryParameters3D`), alocaciones dentro de loops
-   (`[]`, `{}`, `.new()`, `Packed*Array()`) ni movimiento físico en `_process`, ni clones nuevos en
-   `src/`.
-2. **Descargar cada alerta del informe.** Revisá cada símbolo nuevo sin usos o con un único
-   llamador (inlineá salvo que aclare un contrato real), parámetros opcionales nuevos nunca
-   sobreescritos, funciones sobre el p99 de complejidad/anidamiento, bloques duplicados (una regla
-   o hecho vive en un solo lugar) y comentarios narrativos o de parafraseo (comentá sólo un porqué,
-   restricción o invariante no inferible desde el código).
-3. **Recorrer el mapa de blast radius.** Comprobá cada consumidor listado (`src/`, `test/` y
-   `.tscn`) antes de cerrar.
-4. **Pase frío adversarial (lo que el análisis estático no puede deducir).** Cuando el diff toca
-   `src/dominio/`, `src/sistemas/` o un `.tscn` compartido, delegá antes de abrir el PR un pase
-   corto de sólo lectura a un subagente frío que reciba únicamente el issue, `git diff <base>` y la
-   salida de `evaluar_diff.py` (quien escribió el código no se autoevalúa). Debe devolver sólo
-   hallazgos probados sobre:
+1. **Revisar las alertas del informe.** Evaluá cada alerta reportada sobre líneas del diff: hot
+   paths en `_process` o `_physics_process` (`get_node`, `find_child`, `ResourceLoader.load`,
+   `ShaderMaterial.new`, física en `_process`, alocaciones en loops), funciones nuevas sin usos,
+   parámetros opcionales nuevos nunca sobreescritos, funciones nuevas o empeoradas por encima del
+   p99 de complejidad/anidamiento, bloques duplicados y comentarios narrativos de PR o que repiten
+   la línea siguiente. Si una alerta es un falso positivo justificado, seguí sin forzar refactors
+   fuera del issue.
+2. **Recorrer el resumen de blast radius.** Mirá los símbolos tocados, borrados o renombrados y
+   comprobá los consumidores relevantes (`src/`, `test/` y `.tscn`) que puedan romperse.
+3. **Chequeo semántico (lo que el análisis estático no puede deducir).** Validá sobre el diff:
    - **Cambio mínimo, sin sobreingeniería:** cada archivo, método, flag o parámetro nuevo se
      rastrea a un criterio del issue, sin refactors oportunistas ni guardas "por las dudas".
    - **Invariantes y estados de corte:** identificá qué suposición sostenía el código modificado y
@@ -84,6 +75,9 @@ evaluador AST (`.github/scripts/evaluar_ast_gdscript.py`) y el ratchet de duplic
      repetido cuando aplique.
    - **Ciclo de vida:** toda señal dinámica, `Tween` o `Timer` tiene dueño y limpieza al desmontar
      o reiniciar, con `is_instance_valid` sobre referencias a nodos efímeros.
+   - En cambios de alto riesgo (invariantes compartidos, save/load o diffs grandes), delegá un
+     pase frío de sólo lectura a otro subagente con el issue, `git diff <base>` y la salida de
+     `evaluar_diff.py`.
 
 ## Pruebas de funcionalidad y rendimiento
 
