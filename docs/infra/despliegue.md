@@ -21,9 +21,8 @@ no es obvia.
 ## Qué lo dispara
 
 **Un push a `main`, y nada más.** `staging` recibe cada PR de spec, así que desplegar desde ahí
-publicaría trabajo a medio integrar sobre la URL que mira la cátedra — ver
-[ramas](./ramas.md). Para rehacer una entrega sin inventar un commit está el
-`workflow_dispatch`: Actions → *desplegar* → *Run workflow*.
+publicaría trabajo a medio integrar en la URL publicada — ver [ramas](./ramas.md). Para rehacer una
+entrega sin inventar un commit está el `workflow_dispatch`: Actions → *desplegar* → *Run workflow*.
 
 ## Los secretos
 
@@ -97,9 +96,8 @@ Por eso lo ata un gate: `.claude/scripts/tests/test_despliegue.py` cruza los dos
 pone rojo el nodo `harness` en las dos direcciones.
 
 Y el `Cache-Control` va con `must-revalidate` porque **ningún archivo que Godot exporta lleva
-hash en el nombre**: siempre `index.wasm`, `index.pck`, `index.js`. Un caché largo le serviría
-la build anterior a quien ya entró una vez — que en una cátedra es el docente que vuelve a
-mirar.
+hash en el nombre**: siempre `index.wasm`, `index.pck`, `index.js`. Un caché largo serviría la
+build anterior a quien vuelve a entrar.
 
 ## Por qué exporta Actions y no Vercel
 

@@ -429,7 +429,7 @@ class ElWorkflowDeDespliegue(unittest.TestCase):
         self.assertIn("workflow_dispatch", disparadores)
         self.assertIn("branches: [main]", disparadores)
         # `staging` recibe cada PR de spec: desplegar desde ahí publicaría trabajo a medio
-        # integrar sobre la URL que mira la cátedra.
+        # integrar en la URL publicada.
         self.assertNotIn("staging", disparadores)
 
     def test_un_secreto_que_falta_lo_hace_fallar_declarandolo(self):

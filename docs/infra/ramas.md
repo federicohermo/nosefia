@@ -4,7 +4,7 @@
 
 | Rama | Qué es | Quién escribe ahí |
 |---|---|---|
-| `main` | **Lo que se entrega.** Cada entrega de la cátedra sale de acá | sólo un PR de promoción desde `staging` |
+| `main` | **Lo que se entrega.** Cada versión publicada sale de acá | sólo un PR de promoción desde `staging` |
 | `staging` | **Integra.** Es la rama default del repositorio | cualquiera, **también directo** |
 
 ## Los prefijos

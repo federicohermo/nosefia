@@ -39,7 +39,7 @@ AISLAMIENTO: dict[str, str] = {
 #:
 #: **Ningún archivo que Godot exporta lleva hash en el nombre**: son siempre `index.wasm`,
 #: `index.pck`, `index.js`. Un caché largo serviría la build anterior desde el navegador de
-#: quien ya entró una vez — que en una cátedra es exactamente el docente que vuelve a mirar.
+#: quien vuelve a entrar.
 CACHE = "cache-control"
 REVALIDACION = "must-revalidate"
 
