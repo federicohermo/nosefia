@@ -56,28 +56,34 @@ python .claude/scripts/evaluar_diff.py [base]
 ```
 
 En CI (y opcionalmente en local si tenés `tree-sitter-gdscript`) corre además el evaluador AST
-(`.github/scripts/evaluar_ast_gdscript.py`) en modo informativo.
+(`.github/scripts/evaluar_ast_gdscript.py`), que suma alocaciones en loops y ratchet de clones
+Tipo 2 sin depender de Node.
 
-1. **Revisar las alertas del informe.** Evaluá cada alerta reportada sobre líneas del diff: hot
-   paths en `_process` o `_physics_process` (`get_node`, `find_child`, `ResourceLoader.load`,
-   `ShaderMaterial.new`, física en `_process`, alocaciones en loops), funciones nuevas sin usos,
-   parámetros opcionales nuevos nunca sobreescritos, funciones nuevas o empeoradas por encima del
-   p99 de complejidad/anidamiento, bloques duplicados y comentarios narrativos de PR o que repiten
-   la línea siguiente. Si una alerta es un falso positivo justificado, seguí sin forzar refactors
-   fuera del issue.
-2. **Recorrer el resumen de blast radius.** Mirá los símbolos tocados, borrados o renombrados y
-   comprobá los consumidores relevantes (`src/`, `test/` y `.tscn`) que puedan romperse.
-3. **Chequeo semántico (lo que el análisis estático no puede deducir).** Validá sobre el diff:
+1. **Cero bloqueantes.** Quedan bloqueados en CI los usos no protegidos por guarda nula en
+   `_process`/`_physics_process` (`get_node`, `find_child`, `ResourceLoader.load`,
+   `ShaderMaterial.new`), física en `_process`, alocaciones incondicionales dentro de loops
+   (`[]`, `{}`, `.new()`, `Packed*Array()`, `.keys()`, `.values()`) y clones estructurales Tipo 2
+   nuevos (`6+` líneas, `50+` tokens) que no existían en la base.
+2. **Revisar las alertas del informe.** Evaluá cada alerta sobre líneas del diff: hot paths
+   protegidos o en ramas frías, funciones nuevas sin usos o wrappers triviales (`<= 4` líneas) con
+   un único uso local, parámetros opcionales nuevos nunca sobreescritos (contando `call()`),
+   funciones nuevas o empeoradas sobre el p99 de complejidad/anidamiento, duplicados exactos y
+   comentarios narrativos de cambio o que parafrasean la línea siguiente. Si una alerta es un
+   falso positivo justificado, seguí sin forzar refactors fuera del issue.
+3. **Recorrer el resumen de blast radius.** Mirá los símbolos tocados, borrados o renombrados
+   (incluyendo subclases y consumidores calificados en `src/`, `test/` y `.tscn`).
+4. **Pase frío adversarial disparado por impacto.** Cuando el blast radius de `evaluar_diff.py`
+   muestra consumidores en otros archivos de `src/`, o el diff modifica una escena `.tscn`
+   compartida o el esquema de guardado, delegá antes de abrir el PR un pase corto de sólo lectura
+   a otro subagente con únicamente el issue, `git diff <base>` y la salida de `evaluar_diff.py`.
+   Debe reportar sólo hallazgos concretos sobre:
    - **Cambio mínimo, sin sobreingeniería:** cada archivo, método, flag o parámetro nuevo se
      rastrea a un criterio del issue, sin refactors oportunistas ni guardas "por las dudas".
-   - **Invariantes y estados de corte:** identificá qué suposición sostenía el código modificado y
-     probá pausa, examen, cambio o reinicio de jornada, cierre, carga de guardado viejo e input
-     repetido cuando aplique.
+   - **Invariantes y estados de corte:** qué suposición sostenía el código modificado y cómo
+     responde ante pausa, examen, cambio o reinicio de jornada, cierre, guardado viejo e input
+     repetido.
    - **Ciclo de vida:** toda señal dinámica, `Tween` o `Timer` tiene dueño y limpieza al desmontar
      o reiniciar, con `is_instance_valid` sobre referencias a nodos efímeros.
-   - En cambios de alto riesgo (invariantes compartidos, save/load o diffs grandes), delegá un
-     pase frío de sólo lectura a otro subagente con el issue, `git diff <base>` y la salida de
-     `evaluar_diff.py`.
 
 ## Pruebas de funcionalidad y rendimiento
 

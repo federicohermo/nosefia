@@ -160,7 +160,7 @@ jobs:
       - name: Pruebas de evaluadores y fixtures
         run: python .github/scripts/tests/test_evaluadores_ast_y_duplicacion.py
 
-      - name: Evaluar diff del PR (informativo)
+      - name: Evaluar diff del PR (hot paths, AST y clones Tipo 2)
         if: github.event_name == 'pull_request'
         run: |
           set -euo pipefail

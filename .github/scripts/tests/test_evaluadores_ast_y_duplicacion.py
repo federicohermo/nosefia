@@ -1,6 +1,8 @@
-"""Pruebas de `evaluar_ast_gdscript.py` y los fixtures de evaluación."""
+"""Pruebas de `evaluar_ast_gdscript.py`, clones Tipo 2 y los fixtures de evaluación."""
 
 import json
+import shutil
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -12,7 +14,9 @@ sys.path.insert(0, str(RAIZ / ".github" / "scripts"))
 from evaluar_ast_gdscript import evaluar_ast  # noqa: E402
 from lib.evaluacion_diff import evaluar  # noqa: E402
 
-FIXTURES = RAIZ / ".github" / "evals" / "implementacion" / "fixtures.json"
+EVALS = RAIZ / ".github" / "evals" / "implementacion"
+FIXTURES = EVALS / "fixtures.json"
+LOADER = EVALS / "cargar_fixtures.mjs"
 
 
 def _construir_diff(caso: dict) -> str:
@@ -61,7 +65,9 @@ class EvaluadorAstGdscript(unittest.TestCase):
             "\treturn 0",
         ])
         diff5 = _construir_diff({"src": {ruta: prof5}, "diff_archivo": ruta, "diff_inicio": 1})
-        self.assertEqual([h.categoria for h in evaluar_ast(diff5, {ruta: prof5}, {}).alertas], ["complejidad"])
+        self.assertEqual(
+            [h.categoria for h in evaluar_ast(diff5, {ruta: prof5}, {}).alertas], ["complejidad"]
+        )
 
     def test_no_alerta_complejidad_si_la_funcion_ya_existia_y_no_empeoro(self):
         ruta = "src/dominio/vieja.gd"
@@ -79,18 +85,28 @@ class EvaluadorAstGdscript(unittest.TestCase):
         diff = _construir_diff({"src": {ruta: editada}, "diff_archivo": ruta, "diff_inicio": 7})
         self.assertEqual(evaluar_ast(diff, {ruta: editada}, {}, src_base={ruta: base}).alertas, ())
 
-    def test_parametro_opcional_usado_o_con_bind_no_alerta(self):
+    def test_parametro_opcional_cuenta_argumentos_de_call_y_respeta_bind(self):
         ruta = "src/dominio/usar.gd"
         llamador = "test/dominio/usar_test.gd"
-        codigo = (
-            "func abrir(modo: int, rapido: bool = false) -> int:\n\treturn 1 if rapido else modo\n"
-            "func cerrar(suave: bool = false) -> void:\n\tpass\n"
-        )
-        test_src = "func test_ok() -> void:\n\tabrir(1, true)\n\tvar c := cerrar.bind(true)\n"
+        codigo = "\n".join([
+            "func medir(a: int, limite: float = INF) -> int:",
+            "\treturn a",
+            "func abrir(modo: int, rapido: bool = false) -> int:",
+            "\treturn 1 if rapido else modo",
+            "func cerrar(suave: bool = false) -> void:",
+            "\tpass",
+        ])
+        test_src = "\n".join([
+            "func test_ok(obj: Variant) -> void:",
+            '\tobj.call("medir", 1)',
+            '\tobj.call("abrir", 1, true)',
+            "\tvar c := cerrar.bind(true)",
+        ])
         diff = _construir_diff({"src": {ruta: codigo}, "diff_archivo": ruta, "diff_inicio": 1})
-        self.assertEqual(evaluar_ast(diff, {ruta: codigo}, {llamador: test_src}).alertas, ())
+        alertas = [h.simbolo for h in evaluar_ast(diff, {ruta: codigo}, {llamador: test_src}).alertas]
+        self.assertEqual(alertas, ["medir(limite)"])
 
-    def test_ignora_arrays_en_for_in_match_y_lineas_fuera_del_diff(self):
+    def test_alocacion_en_rama_fria_alerta_y_no_bloquea_y_match_for_in_no_disparan(self):
         ruta = "src/escenas/actor.gd"
         codigo = "\n".join([
             "extends Node3D",
@@ -98,12 +114,42 @@ class EvaluadorAstGdscript(unittest.TestCase):
             "func _physics_process(_delta: float) -> void:",
             "\tfor x: int in [1, 2]:",
             "\t\tif x in [1, 2]:",
+            "\t\t\tvar frio := []",
             "\t\t\tmatch _lista:",
             "\t\t\t\t[1]:",
             "\t\t\t\t\tpass",
         ])
         diff = _construir_diff({"src": {ruta: codigo}, "diff_archivo": ruta, "diff_inicio": 3})
-        self.assertEqual(evaluar_ast(diff, {ruta: codigo}, {}).alertas, ())
+        inf = evaluar_ast(diff, {ruta: codigo}, {})
+        self.assertEqual(inf.bloqueantes, ())
+        self.assertEqual([(h.linea, h.simbolo) for h in inf.alertas], [(6, "[]")])
+
+    def test_ratchet_clon_tipo_2_no_bloquea_si_el_clon_ya_existia_en_base(self):
+        a = "src/dominio/a.gd"
+        b = "src/dominio/b.gd"
+        fn_a = "\n".join([
+            "func acotar_balde(valor: int, piso: int, techo: int, paso: int) -> int:",
+            "\tvar salida := valor + paso",
+            "\tif salida < piso:",
+            "\t\tsalida = piso",
+            "\tif salida > techo:",
+            "\t\tsalida = techo",
+            "\tvar ajuste := (salida - piso) * 2",
+            "\treturn salida + ajuste",
+        ])
+        fn_b = fn_a.replace("balde", "tacho").replace("salida", "total")
+        fn_b_editada = fn_b.replace("total = piso", "total = piso  # comentario")
+        diff = _construir_diff({"src": {b: fn_b_editada}, "diff_archivo": b, "diff_inicio": 4})
+        inf = evaluar_ast(diff, {a: fn_a, b: fn_b_editada}, {}, src_base={b: fn_b})
+        self.assertEqual(inf.bloqueantes, ())
+
+    def test_clon_tipo_2_ignora_tablas_enum_y_const_fuera_de_funciones(self):
+        a = "src/dominio/enum_a.gd"
+        b = "src/dominio/enum_b.gd"
+        cuerpo = "enum Estado {\n" + "".join(f"\tITEM_{i},\n" for i in range(30)) + "}\n"
+        cuerpo_b = "enum Accion {\n" + "".join(f"\tPASO_{i},\n" for i in range(30)) + "}\n"
+        diff = _construir_diff({"src": {b: cuerpo_b}, "diff_archivo": b, "diff_inicio": 1})
+        self.assertEqual(evaluar_ast(diff, {a: cuerpo, b: cuerpo_b}, {}).bloqueantes, ())
 
 
 class FixturesDeEvaluacion(unittest.TestCase):
@@ -118,28 +164,55 @@ class FixturesDeEvaluacion(unittest.TestCase):
                 inf_ast = evaluar_ast(diff, src, tests)
                 espera = caso["espera"]
 
-                self.assertEqual(inf_diff.bloqueantes, ())
-                self.assertEqual(inf_ast.bloqueantes, ())
+                if "diff_bloqueantes" in espera:
+                    self.assertEqual(
+                        sorted(h.simbolo for h in inf_diff.bloqueantes),
+                        sorted(espera["diff_bloqueantes"]),
+                    )
                 if "diff_alertas" in espera:
                     self.assertEqual(
                         sorted({h.categoria for h in inf_diff.alertas}),
                         sorted(espera["diff_alertas"]),
+                    )
+                if "ast_bloqueantes" in espera:
+                    self.assertEqual(
+                        sorted(h.simbolo for h in inf_ast.bloqueantes),
+                        sorted(espera["ast_bloqueantes"]),
+                    )
+                if "ast_bloqueantes_categorias" in espera:
+                    self.assertEqual(
+                        sorted({h.categoria for h in inf_ast.bloqueantes}),
+                        sorted(espera["ast_bloqueantes_categorias"]),
                     )
                 if "ast_alertas" in espera:
                     self.assertEqual(
                         sorted({h.categoria for h in inf_ast.alertas}),
                         sorted(espera["ast_alertas"]),
                     )
-                if "ast_alertas_simbolos" in espera:
-                    self.assertEqual(
-                        sorted(h.simbolo for h in inf_ast.alertas),
-                        sorted(espera["ast_alertas_simbolos"]),
-                    )
                 if "blast_radius_contiene" in espera:
                     lectores = {
                         lector for imp in inf_diff.impactos for lector in imp.lectores
                     }
                     self.assertIn(espera["blast_radius_contiene"], lectores)
+
+    def test_loader_promptfoo_genera_casos_desde_fixtures_sin_duplicacion(self):
+        node = shutil.which("node")
+        if node is None:
+            self.skipTest("node no está disponible en este entorno")
+        hecho = subprocess.run(
+            [
+                node,
+                "--input-type=module",
+                "-e",
+                f"import f from {json.dumps(LOADER.as_uri())}; console.log(JSON.stringify(f()));",
+            ],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=True,
+        )
+        casos = json.loads(hecho.stdout)
+        self.assertEqual([c["description"] for c in casos], ["invariante_mopa_en_balde_roto", "control_limpio_minimo"])
 
 
 if __name__ == "__main__":

@@ -50,30 +50,32 @@ class ParseoDeDiff(unittest.TestCase):
 
 
 class HotPathsEnBucle(unittest.TestCase):
-    def test_alerta_busquedas_cargas_y_fisica_en_process(self):
+    def test_bloquea_hot_path_no_protegido_y_baja_a_alerta_si_tiene_guarda_nula(self):
         ruta = "src/escenas/actor.gd"
         codigo = "\n".join([
             "extends Node3D",
+            "var _cache: Node = null",
             "func _process(delta: float) -> void:",
             '\tvar x := get_node("Hijo")',
-            '\tvar y := find_child("Otro")',
+            '\tif _cache == null:',
+            '\t\t_cache = get_node_or_null("Cache")',
             '\tvar s := ResourceLoader.load("res://a.tres")',
             "\tvar m := ShaderMaterial.new()",
             "\tmove_and_slide()",
         ])
-        informe = evaluar(_diff_archivo(ruta, 2, codigo.splitlines()[1:]), {ruta: codigo}, {}, {})
-        self.assertEqual(informe.bloqueantes, ())
-        encontrados = {(h.linea, h.simbolo) for h in informe.alertas if h.categoria == "hot_path"}
+        informe = evaluar(_diff_archivo(ruta, 3, codigo.splitlines()[2:]), {ruta: codigo}, {}, {})
+        bloqueados = {(h.linea, h.simbolo) for h in informe.bloqueantes}
+        alertados = {(h.linea, h.simbolo) for h in informe.alertas if h.categoria == "hot_path"}
         self.assertEqual(
-            encontrados,
+            bloqueados,
             {
-                (3, "get_node"),
-                (4, "find_child"),
-                (5, "ResourceLoader.load"),
-                (6, "ShaderMaterial.new"),
-                (7, "move_and_slide"),
+                (4, "get_node"),
+                (7, "ResourceLoader.load"),
+                (8, "ShaderMaterial.new"),
+                (9, "move_and_slide"),
             },
         )
+        self.assertEqual(alertados, {(6, "get_node_or_null")})
 
     def test_admite_move_and_slide_raycast_y_custom_load_en_physics_process(self):
         ruta = "src/escenas/actor.gd"
@@ -85,6 +87,7 @@ class HotPathsEnBucle(unittest.TestCase):
             "\tmove_and_slide()",
         ])
         informe = evaluar(_diff_archivo(ruta, 2, codigo.splitlines()[1:]), {ruta: codigo}, {}, {})
+        self.assertEqual(informe.bloqueantes, ())
         self.assertEqual([h for h in informe.alertas if h.categoria == "hot_path"], [])
 
     def test_ignora_comentarios_strings_y_lineas_fuera_del_diff(self):
@@ -98,12 +101,13 @@ class HotPathsEnBucle(unittest.TestCase):
             "\tposition.x += 1.0",
         ])
         informe = evaluar(_diff_archivo(ruta, 4, codigo.splitlines()[3:]), {ruta: codigo}, {}, {})
-        self.assertEqual([h for h in informe.alertas if h.categoria == "hot_path"], [])
+        self.assertEqual(informe.bloqueantes, ())
 
 
 class SobreingenieriaYDuplicacion(unittest.TestCase):
-    def test_alerta_solo_funciones_nuevas_sin_usos_e_ignora_virtuales_y_editadas(self):
+    def test_alerta_muertas_y_wrappers_triviales_locales_sin_tocar_callbacks_ni_helpers_reales(self):
         ruta = "src/dominio/util.gd"
+        otro = "src/dominio/consumidor.gd"
         base = "class_name Util\nextends RefCounted\nfunc existente(x):\n\treturn x\n"
         codigo = "\n".join([
             "class_name Util",
@@ -112,22 +116,33 @@ class SobreingenieriaYDuplicacion(unittest.TestCase):
             "\treturn x",
             "func _gui_input(_ev: InputEvent) -> void:",
             "\tpass",
-            "func _helper_unico() -> int:",
+            "func _wrapper_trivial() -> int:",
             "\treturn 1",
-            "func _helper_muerto() -> int:",
+            "func _helper_sustancial(n: int) -> int:",
+            "\tvar a := n + 1",
+            "\tvar b := a * 2",
+            "\tvar c := b - 3",
+            "\tvar d := c + 4",
+            "\treturn d",
+            "func _callback_senal() -> void:",
+            "\tpass",
+            "func api_externa() -> int:",
+            "\treturn 7",
+            "func _muerta() -> int:",
             "\treturn 2",
-            "func usar() -> int:",
-            "\treturn _helper_unico()",
+            "func usar(sig: Signal) -> int:",
+            "\tsig.connect(_callback_senal)",
+            "\treturn _wrapper_trivial() + _helper_sustancial(1)",
         ])
         informe = evaluar(
             _diff_archivo(ruta, 3, codigo.splitlines()[2:]),
-            {ruta: codigo},
-            {},
+            {ruta: codigo, otro: "func x(u: Util) -> int:\n\treturn u.api_externa()\n"},
+            {"test/util_test.gd": "func t(u: Util, s: Signal) -> void:\n\tu.usar(s)\n"},
             {},
             src_base={ruta: base},
         )
         alertas = {h.simbolo for h in informe.alertas if h.categoria == "sobreingenieria"}
-        self.assertEqual(alertas, {"_helper_muerto", "usar"})
+        self.assertEqual(alertas, {"_wrapper_trivial", "_muerta"})
 
     def test_detecta_bloque_duplicado_una_sola_vez_y_no_colapsa_strings_ni_exports(self):
         viejo = "src/dominio/uno.gd"
@@ -174,13 +189,14 @@ class SobreingenieriaYDuplicacion(unittest.TestCase):
 
 
 class ComentariosInferibles(unittest.TestCase):
-    def test_alerta_comentarios_de_pr_y_parafraseo_pero_acepta_adverbios_y_porques(self):
+    def test_alerta_narrativos_de_cambio_y_parafraseo_sin_tocar_adverbios_temporales(self):
         ruta = "src/dominio/balde.gd"
         codigo = "\n".join([
             "## Contrato del balde.",
             "class_name Balde",
             "func color_del_agua() -> Color:  # AC-CLN-020",
             "\t# Jolt genera contactos antes de tocar la pared",
+            "\t# Antes devolvía transparente si había mopa",
             "\t# Se cambió en PR #1081 para permitir verter",
             "\t# color del agua limpia",
             "\tvar color_del_agua_limpia := Color.WHITE",
@@ -189,12 +205,13 @@ class ComentariosInferibles(unittest.TestCase):
         ])
         informe = evaluar(_diff_archivo(ruta, 1, codigo.splitlines()), {ruta: codigo}, {}, {})
         lineas = {h.linea for h in informe.alertas if h.categoria == "comentario"}
-        self.assertEqual(lineas, {5, 6})
+        self.assertEqual(lineas, {5, 6, 7})
 
 
 class MapaDeBlastRadius(unittest.TestCase):
-    def test_califica_llamadores_y_detecta_funciones_borradas_o_renombradas(self):
+    def test_califica_llamadores_incluye_subclases_y_detecta_borrados(self):
         balde = "src/dominio/almacen/balde.gd"
+        sub = "src/dominio/almacen/balde_especial.gd"
         piso = "src/dominio/almacen/piso.gd"
         ajeno = "src/dominio/otro.gd"
         escena = "src/escenas/almacen.tscn"
@@ -204,6 +221,7 @@ class MapaDeBlastRadius(unittest.TestCase):
         }
         src = {
             balde: "class_name Balde\nfunc nueva(agua: int) -> int:\n\treturn agua\n",
+            sub: "extends Balde\nfunc probar() -> int:\n\treturn vieja(2)\n",
             piso: 'func aplicar(b: Balde) -> void:\n\tb.call("vieja", 1)\n',
             ajeno: "func ruido() -> void:\n\tvar vieja := 1\n\tprint(vieja)\n",
         }
@@ -222,6 +240,7 @@ class MapaDeBlastRadius(unittest.TestCase):
         )
         por_simbolo = {imp.simbolo: imp.lectores for imp in informe.impactos}
         self.assertIn("vieja", por_simbolo)
+        self.assertIn(sub, por_simbolo["vieja"])
         self.assertIn(piso, por_simbolo["vieja"])
         self.assertIn(prueba, por_simbolo["vieja"])
         self.assertNotIn(ajeno, por_simbolo["vieja"])
@@ -232,7 +251,7 @@ class MapaDeBlastRadius(unittest.TestCase):
         ruta = "src/escenas/nuevo.gd"
         codigo = 'extends Node3D\nfunc _process(_d: float) -> void:\n\tget_node("X")\n'
         informe = evaluar("", {ruta: codigo}, {}, {}, extra_agregadas={ruta: {1, 2, 3}})
-        self.assertEqual([h.simbolo for h in informe.alertas if h.categoria == "hot_path"], ["get_node"])
+        self.assertEqual([h.simbolo for h in informe.bloqueantes], ["get_node"])
 
     def test_firma_multilinea_de_gdformat_detecta_simbolo_tocado(self):
         piso = "src/dominio/almacen/piso.gd"

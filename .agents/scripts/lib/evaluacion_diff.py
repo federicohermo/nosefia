@@ -1,9 +1,10 @@
 """Evaluación determinista sobre el diff de implementación.
 
-Reporta alertas de alta señal sobre líneas tocadas en el diff (hot paths en `_process` y
-`_physics_process`, funciones nuevas sin usos, bloques duplicados y comentarios narrativos o que
-parafrasean el código) y arma el mapa calificado de blast radius incluyendo símbolos borrados o
-renombrados respecto de la base.
+Separa bloqueantes de alta precisión (hot paths no protegidos en `_process`/`_physics_process` y
+física dentro de `_process`) de alertas revisables (funciones nuevas muertas o wrappers triviales
+de un solo llamador en el mismo archivo, bloques duplicados y comentarios narrativos o que
+parafrasean el código), además del mapa calificado de blast radius incluyendo subclases y símbolos
+borrados o renombrados respecto de la base.
 
 No lee disco ni ejecuta git: recibe el diff y los archivos como cadenas para que toda regla se
 ejerza en memoria desde `unittest`.
@@ -15,12 +16,16 @@ import re
 from lib.capas import _COMENTARIOS, _sin_comentarios_ni_strings
 
 VENTANA_DUPLICADO = 5
+MAX_LINEAS_WRAPPER = 4
 MAX_LECTORES_MOSTRADOS = 8
 
 _HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
 _FUNC_TOP = re.compile(r"^(?:static\s+)?func\s+([A-Za-z_]\w*)\b", re.MULTILINE)
 _DECL_SIMBOLO = re.compile(r"^(?:signal|const|enum)\s+([A-Za-z_]\w*)\b")
 _CLASS_NAME = re.compile(r"^\s*class_name\s+([A-Za-z_]\w*)", re.MULTILINE)
+_EXTENDS_NOMBRE = re.compile(r"^[ \t]*extends\s+([A-Za-z_]\w*)", re.MULTILINE)
+_EXTENDS_RUTA = re.compile(r"""^[ \t]*extends\s+["'](res://[^"']+)["']""", re.MULTILINE)
+_GUARDA_NULA = re.compile(r"\bif\b[^:\n]*==\s*null\b")
 
 _HOT_PATH_COMUN = (
     re.compile(r"\b(?P<uso>get_node|get_node_or_null|find_child|find_children)\s*\("),
@@ -62,7 +67,10 @@ _CALLBACKS_MOTOR = frozenset({
 _TRIVIALES = frozenset({"pass", "return", "else:", "continue", "break", "}", "]", ")"})
 
 _COMENTARIO_NARRATIVO = re.compile(
-    r"\b(?:pr\s*#\d+|se\s+(?:agreg[oó]|cambi[oó]|quit[oó]|elimin[oó]|arregl[oó]|movi[oó]))\b",
+    r"\b(?:pr\s*#\d+|"
+    r"se\s+(?:agreg[oó]|cambi[oó]|quit[oó]|elimin[oó]|arregl[oó]|movi[oó])|"
+    r"antes\s+(?:era|estaba|hac[ií]a|devolv[ií]a|usaba|ten[ií]a|se\s+\w+)|"
+    r"ahora\s+(?:devuelve|usa|hace|retorna|se\s+\w+))\b",
     re.IGNORECASE,
 )
 _CITA_SPEC = re.compile(r"\b(?:AC|BR|OQ)-[A-Z]{2,5}-\d{3}\b")
@@ -189,10 +197,27 @@ def _rangos_de_funciones(lineas_limpias: list[str]) -> list[tuple[str, int, int]
     return rangos
 
 
+def _tiene_guarda_nula(lineas_limpias: list[str], inicio: int, numero: int) -> bool:
+    """Detecta un caché perezoso `if _x == null:` en la misma línea o en la rama envolvente."""
+    actual = lineas_limpias[numero - 1]
+    if _GUARDA_NULA.search(actual):
+        return True
+    sangria_actual = len(actual) - len(actual.lstrip(" \t"))
+    for k in range(numero - 1, inicio, -1):
+        previa = lineas_limpias[k - 1]
+        if not previa.strip():
+            continue
+        sangria = len(previa) - len(previa.lstrip(" \t"))
+        if sangria < sangria_actual:
+            return bool(_GUARDA_NULA.search(previa))
+    return False
+
+
 def _evaluar_hot_paths(
     ruta: str, lineas_limpias: list[str], tocadas: set[int]
-) -> list[Hallazgo]:
-    hallazgos: list[Hallazgo] = []
+) -> tuple[list[Hallazgo], list[Hallazgo]]:
+    bloqueantes: list[Hallazgo] = []
+    alertas: list[Hallazgo] = []
     for nombre, inicio, fin in _rangos_de_funciones(lineas_limpias):
         if nombre not in ("_process", "_physics_process"):
             continue
@@ -200,33 +225,55 @@ def _evaluar_hot_paths(
             if numero not in tocadas:
                 continue
             linea = lineas_limpias[numero - 1]
+            protegida = _tiene_guarda_nula(lineas_limpias, inicio, numero)
             for patron in _HOT_PATH_COMUN:
                 for m in patron.finditer(linea):
                     simbolo = re.sub(r"\s+", "", m.group("uso"))
-                    hallazgos.append(
+                    destino = alertas if protegida else bloqueantes
+                    destino.append(
                         Hallazgo(
                             "hot_path",
                             ruta,
                             numero,
                             simbolo,
                             f"`{simbolo}` dentro de `{nombre}`",
-                            False,
+                            not protegida,
                         )
                     )
             if nombre == "_process":
                 for m in _SOLO_EN_PHYSICS.finditer(linea):
                     simbolo = m.group("uso")
-                    hallazgos.append(
+                    bloqueantes.append(
                         Hallazgo(
                             "hot_path",
                             ruta,
                             numero,
                             simbolo,
                             f"`{simbolo}` en `_process` en vez de `_physics_process`",
-                            False,
+                            True,
                         )
                     )
-    return hallazgos
+    return bloqueantes, alertas
+
+
+def _subclases_de(
+    archivo_origen: str,
+    clase_origen: str | None,
+    limpios_gd: dict[str, str],
+    crudos_gd: dict[str, str],
+) -> set[str]:
+    recurso = f"res://{archivo_origen}"
+    hijas: set[str] = set()
+    for ruta, crudo in crudos_gd.items():
+        if ruta == archivo_origen:
+            continue
+        if any(m.group(1) == recurso for m in _EXTENDS_RUTA.finditer(crudo)):
+            hijas.add(ruta)
+            continue
+        if clase_origen:
+            if any(m.group(1) == clase_origen for m in _EXTENDS_NOMBRE.finditer(limpios_gd[ruta])):
+                hijas.add(ruta)
+    return hijas
 
 
 def _referencias_a_clase(
@@ -253,42 +300,55 @@ def _referencias_a_clase(
 def _referencias_a_miembro(
     simbolo: str,
     archivo_origen: str,
+    subclases: set[str],
     limpios_gd: dict[str, str],
     crudos_gd: dict[str, str],
     escenas: dict[str, str],
-) -> tuple[int, list[str]]:
+) -> tuple[int, int, bool, list[str]]:
+    """Devuelve `(total_usos, usos_externos, en_connect, archivos_lectores)`."""
     esc = re.escape(simbolo)
     patron_local = re.compile(rf"\b{esc}\b")
-    patron_calificado = re.compile(rf"\.\s*{esc}\b|\bconnect\s*\([^)\n]*\b{esc}\b")
+    patron_subclase = re.compile(rf"\b{esc}\s*\(")
+    patron_calificado = re.compile(rf"\.\s*{esc}\b")
+    patron_connect = re.compile(rf"\bconnect\s*\([^)\n]*\b{esc}\b")
     patron_dinamico = re.compile(
         rf"""(?:call|call_deferred|Callable)\s*\([^)\n]*["']{esc}["']"""
     )
     patron_tscn = re.compile(rf"""(?:method|signal)\s*=\s*["']{esc}["']""")
 
     total = 0
+    externos = 0
+    en_connect = False
     lectores: list[str] = []
     for ruta, limpio in sorted(limpios_gd.items()):
+        crudo = crudos_gd[ruta]
+        if patron_connect.search(limpio):
+            en_connect = True
         if ruta == archivo_origen:
             conteo = max(
                 0,
-                len(patron_local.findall(limpio))
-                + len(patron_dinamico.findall(crudos_gd[ruta]))
-                - 1,
+                len(patron_local.findall(limpio)) + len(patron_dinamico.findall(crudo)) - 1,
             )
             total += conteo
             continue
-        conteo = len(patron_calificado.findall(limpio)) + len(
-            patron_dinamico.findall(crudos_gd[ruta])
+        conteo = (
+            len(patron_calificado.findall(limpio))
+            + len(patron_connect.findall(limpio))
+            + len(patron_dinamico.findall(crudo))
         )
+        if conteo == 0 and ruta in subclases:
+            conteo = len(patron_subclase.findall(limpio))
         if conteo > 0:
             total += conteo
+            externos += conteo
             lectores.append(ruta)
     for ruta, texto in sorted(escenas.items()):
         conteo = len(patron_tscn.findall(texto))
         if conteo > 0:
             total += conteo
+            externos += conteo
             lectores.append(ruta)
-    return total, lectores
+    return total, externos, en_connect, lectores
 
 
 def _funciones_declaradas(texto: str) -> set[str]:
@@ -296,36 +356,66 @@ def _funciones_declaradas(texto: str) -> set[str]:
     return {m.group(1) for m in _FUNC_TOP.finditer(limpio)}
 
 
+def _lineas_de_cuerpo(lineas_limpias: list[str], inicio: int, fin: int) -> int:
+    cuenta = 0
+    en_firma = not lineas_limpias[inicio - 1].rstrip().endswith(":")
+    for numero in range(inicio + 1, fin + 1):
+        texto = lineas_limpias[numero - 1].strip()
+        if en_firma:
+            if texto.endswith(":"):
+                en_firma = False
+            continue
+        if texto:
+            cuenta += 1
+    return cuenta
+
+
 def _evaluar_sobreingenieria(
     ruta: str,
     lineas_limpias: list[str],
     tocadas: set[int],
     funciones_base: set[str] | None,
+    subclases: set[str],
     limpios_gd: dict[str, str],
     crudos_gd: dict[str, str],
     escenas: dict[str, str],
 ) -> list[Hallazgo]:
     hallazgos: list[Hallazgo] = []
-    for numero in sorted(tocadas):
-        if numero > len(lineas_limpias):
+    for nombre, inicio, fin in _rangos_de_funciones(lineas_limpias):
+        if inicio not in tocadas:
             continue
-        m = _FUNC_TOP.match(lineas_limpias[numero - 1])
-        if not m:
-            continue
-        nombre = m.group(1)
         if nombre in _CALLBACKS_MOTOR:
             continue
         if funciones_base is not None and nombre in funciones_base:
             continue
-        total, _ = _referencias_a_miembro(nombre, ruta, limpios_gd, crudos_gd, escenas)
+        total, externos, en_connect, _ = _referencias_a_miembro(
+            nombre, ruta, subclases, limpios_gd, crudos_gd, escenas
+        )
         if total == 0:
             hallazgos.append(
                 Hallazgo(
                     "sobreingenieria",
                     ruta,
-                    numero,
+                    inicio,
                     nombre,
                     f"`{nombre}` nueva sin usos en src/, test/ ni .tscn",
+                    False,
+                )
+            )
+        elif (
+            total == 1
+            and externos == 0
+            and not en_connect
+            and _lineas_de_cuerpo(lineas_limpias, inicio, fin) <= MAX_LINEAS_WRAPPER
+        ):
+            hallazgos.append(
+                Hallazgo(
+                    "sobreingenieria",
+                    ruta,
+                    inicio,
+                    nombre,
+                    f"`{nombre}` wrapper trivial ({_lineas_de_cuerpo(lineas_limpias, inicio, fin)} "
+                    "líneas) con un único uso local: evaluar inline",
                     False,
                 )
             )
@@ -491,6 +581,12 @@ def _mapear_blast_radius(
         if ruta not in src and ruta not in src_base:
             continue
 
+        clase_match = _CLASS_NAME.search(src[ruta]) if ruta in src else None
+        if clase_match is None and ruta in src_base:
+            clase_match = _CLASS_NAME.search(src_base[ruta])
+        clase_origen = clase_match.group(1) if clase_match else None
+        subclases = _subclases_de(ruta, clase_origen, limpios_gd, crudos_gd)
+
         simbolos: list[str] = []
         if ruta in src:
             lineas_limpias = limpios_gd[ruta].splitlines()
@@ -502,10 +598,11 @@ def _mapear_blast_radius(
                     m = _DECL_SIMBOLO.match(lineas_limpias[numero - 1])
                     if m and m.group(1) not in simbolos:
                         simbolos.append(m.group(1))
-            for m in _CLASS_NAME.finditer(src[ruta]):
-                clase = m.group(1)
-                lectores_clase = _referencias_a_clase(clase, ruta, limpios_gd, crudos_gd, escenas)
-                impactos.append(Impacto(ruta, clase, tuple(lectores_clase)))
+            if clase_origen:
+                lectores_clase = _referencias_a_clase(
+                    clase_origen, ruta, limpios_gd, crudos_gd, escenas
+                )
+                impactos.append(Impacto(ruta, clase_origen, tuple(lectores_clase)))
 
         if ruta in src_base:
             actuales = _funciones_declaradas(src[ruta]) if ruta in src else set()
@@ -517,7 +614,9 @@ def _mapear_blast_radius(
         for simbolo in simbolos:
             if simbolo in _CALLBACKS_MOTOR:
                 continue
-            _, lectores = _referencias_a_miembro(simbolo, ruta, limpios_gd, crudos_gd, escenas)
+            _, _, _, lectores = _referencias_a_miembro(
+                simbolo, ruta, subclases, limpios_gd, crudos_gd, escenas
+            )
             impactos.append(Impacto(ruta, simbolo, tuple(sorted(set(lectores)))))
     return impactos
 
@@ -544,17 +643,31 @@ def evaluar(
     limpios_src = {r: _sin_comentarios_ni_strings(t) for r, t in src.items()}
     limpios_gd = {**limpios_src, **{r: _sin_comentarios_ni_strings(t) for r, t in tests.items()}}
 
+    bloqueantes: list[Hallazgo] = []
     alertas: list[Hallazgo] = []
 
     for ruta in sorted(agregadas):
         tocadas = agregadas[ruta]
         if ruta in src:
             lineas_limpias = limpios_src[ruta].splitlines()
-            alertas.extend(_evaluar_hot_paths(ruta, lineas_limpias, tocadas))
+            bloq, aler = _evaluar_hot_paths(ruta, lineas_limpias, tocadas)
+            bloqueantes.extend(bloq)
+            alertas.extend(aler)
+            clase_m = _CLASS_NAME.search(src[ruta])
+            subclases = _subclases_de(
+                ruta, clase_m.group(1) if clase_m else None, limpios_gd, crudos_gd
+            )
             funcs_base = _funciones_declaradas(base_map[ruta]) if ruta in base_map else None
             alertas.extend(
                 _evaluar_sobreingenieria(
-                    ruta, lineas_limpias, tocadas, funcs_base, limpios_gd, crudos_gd, escenas
+                    ruta,
+                    lineas_limpias,
+                    tocadas,
+                    funcs_base,
+                    subclases,
+                    limpios_gd,
+                    crudos_gd,
+                    escenas,
                 )
             )
         if ruta in crudos_gd:
@@ -564,7 +677,7 @@ def evaluar(
     impactos = _mapear_blast_radius(tocadas_mapa, src, base_map, limpios_gd, crudos_gd, escenas)
 
     return Informe(
-        (),
+        tuple(sorted(bloqueantes, key=lambda h: (h.archivo, h.linea, h.simbolo))),
         tuple(sorted(alertas, key=lambda h: (h.categoria, h.archivo, h.linea, h.simbolo))),
         tuple(impactos),
     )

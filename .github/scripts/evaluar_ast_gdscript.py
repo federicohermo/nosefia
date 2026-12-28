@@ -1,15 +1,16 @@
 """Evaluador AST de GDScript con `tree-sitter-gdscript` sobre el diff de implementación.
 
-Complementa a `.claude/scripts/evaluar_diff.py` con tres alertas estructurales:
-- `hot_path_loop`: alocaciones (`[]`, `{}`, `.new()`, `Packed*Array()`) dentro del cuerpo de un
-  `for`/`while` en `_process` o `_physics_process` (ignorando `match`, `x in [...]` y el iterable
-  del `for`).
-- `complejidad`: funciones nuevas o cuya complejidad/anidamiento empeoró respecto de la base por
-  encima del p99 medido en `src/` (`CC > 15` o anidamiento `> 4`).
-- `parametro_especulativo`: parámetros nuevos con valor por defecto que ningún llamador en `src/`
-  ni `test/` sobreescribe (omitiendo funciones invocadas por `call`/`Callable`/`bind`).
-
-Sale con `0` por defecto (informativo) o con `1` con `--estricto` si hay alertas.
+Complementa a `.claude/scripts/evaluar_diff.py` con cuatro controles estructurales:
+- `hot_path_loop`: alocaciones (`[]`, `{}`, `.new()`, `Packed*Array()`, `.keys()`, `.values()`)
+  dentro de loops en `_process` o `_physics_process`. Bloquea cuando son incondicionales en el
+  loop y alerta cuando viven dentro de una rama `if` fría.
+- `clon_tipo_2` (bloqueante): ratchet de clones estructurales de 6+ líneas y 50+ tokens
+  normalizando identificadores y literales, comparado contra `src_base` para que editar un clon
+  preexistente nunca falle.
+- `complejidad` (alerta): funciones nuevas o cuya complejidad/anidamiento empeoró por encima del
+  p99 medido en `src/` (`CC > 15` o anidamiento `> 4`).
+- `parametro_especulativo` (alerta): parámetros nuevos con valor por defecto nunca sobreescritos
+  en ningún llamador, contando también los argumentos pasados vía `call()`/`call_deferred()`.
 
 Uso desde la raíz del repo o worktree:
 
@@ -18,6 +19,7 @@ Uso desde la raíz del repo o worktree:
 
 import argparse
 from dataclasses import dataclass
+import hashlib
 import re
 import subprocess
 import sys
@@ -43,6 +45,8 @@ configurar()
 
 MAX_CC = 15
 MAX_ANIDAMIENTO = 4
+CLON_MIN_TOKENS = 50
+CLON_MIN_LINEAS = 6
 
 _RAMAS_CC = frozenset({
     "if_statement",
@@ -61,6 +65,7 @@ _BLOQUES_ANIDAMIENTO = frozenset({
 _LOOPS = frozenset({"for_statement", "while_statement"})
 _OPERADORES_LOGICOS = frozenset({"and", "or", "&&", "||"})
 _PARAM_CON_DEFAULT = frozenset({"default_parameter", "typed_default_parameter"})
+_CLON_IGNORAR = frozenset({"comment", "newline", "indent", "dedent"})
 
 
 @dataclass(frozen=True)
@@ -91,27 +96,51 @@ def _es_array_no_alocado(nodo: Node) -> bool:
     padre = nodo.parent
     if padre is None:
         return False
-    if padre.type == "pattern_section":
+    if padre.type in ("pattern_section", "for_statement"):
         return True
-    if padre.type == "for_statement":
+    if padre.type == "binary_operator" and any(h.type == "in" for h in padre.children):
         return True
-    if padre.type == "binary_operator":
-        if any(h.type == "in" for h in padre.children):
-            return True
     return False
 
 
 def _alocaciones_en_loop_hot_path(
     fn_nodo: Node, ruta: str, fn_nombre: str, tocadas: set[int]
-) -> list[HallazgoAst]:
-    hallazgos: list[HallazgoAst] = []
+) -> tuple[list[HallazgoAst], list[HallazgoAst]]:
+    bloqueantes: list[HallazgoAst] = []
+    alertas: list[HallazgoAst] = []
 
-    def caminar(nodo: Node, en_loop: bool) -> None:
+    def reportar(linea: int, simbolo: str, condicional: bool) -> None:
+        hallazgo = HallazgoAst(
+            "hot_path_loop",
+            ruta,
+            linea,
+            simbolo,
+            f"alocación `{simbolo}` dentro de un loop en `{fn_nombre}`",
+            not condicional,
+        )
+        (alertas if condicional else bloqueantes).append(hallazgo)
+
+    def revisar_iterable(nodo: Node, condicional: bool) -> None:
+        linea = nodo.start_point[0] + 1
+        if (
+            linea in tocadas
+            and nodo.type == "attribute_call"
+            and (_texto(nodo).startswith("keys(") or _texto(nodo).startswith("values("))
+        ):
+            reportar(linea, f".{_texto(nodo).split('(', 1)[0]}()", condicional)
+        for hijo in nodo.children:
+            revisar_iterable(hijo, condicional)
+
+    def caminar(nodo: Node, en_loop: bool, en_if_en_loop: bool) -> None:
         if nodo.type in _LOOPS:
             cuerpo = nodo.child_by_field_name("body")
+            for hijo in nodo.children:
+                if hijo != cuerpo:
+                    revisar_iterable(hijo, en_if_en_loop)
             if cuerpo is not None:
-                caminar(cuerpo, True)
+                caminar(cuerpo, True, en_if_en_loop)
             return
+        siguiente_if = en_if_en_loop or (en_loop and nodo.type == "if_statement")
         linea = nodo.start_point[0] + 1
         if en_loop and linea in tocadas:
             simbolo = ""
@@ -119,28 +148,23 @@ def _alocaciones_en_loop_hot_path(
                 simbolo = "[]"
             elif nodo.type == "dictionary":
                 simbolo = "{}"
-            elif nodo.type == "attribute_call" and _texto(nodo).startswith("new("):
-                simbolo = ".new()"
+            elif nodo.type == "attribute_call":
+                txt = _texto(nodo)
+                if txt.startswith("new("):
+                    simbolo = ".new()"
+                elif txt.startswith("keys(") or txt.startswith("values("):
+                    simbolo = f".{txt.split('(', 1)[0]}()"
             elif nodo.type == "call":
                 txt = _texto(nodo)
                 if txt.startswith("Packed") and "Array(" in txt:
                     simbolo = txt.split("(", 1)[0]
             if simbolo:
-                hallazgos.append(
-                    HallazgoAst(
-                        "hot_path_loop",
-                        ruta,
-                        linea,
-                        simbolo,
-                        f"alocación `{simbolo}` dentro de un loop en `{fn_nombre}`",
-                        False,
-                    )
-                )
+                reportar(linea, simbolo, en_if_en_loop)
         for hijo in nodo.children:
-            caminar(hijo, en_loop)
+            caminar(hijo, en_loop, siguiente_if)
 
-    caminar(fn_nodo, False)
-    return hallazgos
+    caminar(fn_nodo, False, False)
+    return bloqueantes, alertas
 
 
 def _medir_complejidad(fn_nodo: Node) -> tuple[int, int]:
@@ -203,15 +227,16 @@ def _max_args_por_llamada(
 ) -> tuple[dict[str, int], set[str]]:
     maximos: dict[str, int] = {}
     dinamicos: set[str] = set()
-    patron_din = re.compile(
-        r"""(?:call|call_deferred|Callable)\s*\([^)\n]*["']([A-Za-z_]\w*)["']|"""
-        r"""\b([A-Za-z_]\w*)\s*\.\s*bind\s*\("""
-    )
+    patron_bind = re.compile(r"\b([A-Za-z_]\w*)\s*\.\s*bind\s*\(")
 
-    def contar_args(nodo_args: Node | None) -> int:
+    def argumentos_reales(nodo_args: Node | None) -> list[Node]:
         if nodo_args is None:
-            return 0
-        return sum(1 for h in nodo_args.children if h.type not in ("(", ")", ","))
+            return []
+        return [h for h in nodo_args.children if h.type not in ("(", ")", ",")]
+
+    def registrar(nombre: str, cantidad: int) -> None:
+        if cantidad > maximos.get(nombre, -1):
+            maximos[nombre] = cantidad
 
     def caminar(nodo: Node) -> None:
         if nodo.type in ("call", "attribute_call"):
@@ -222,18 +247,131 @@ def _max_args_por_llamada(
                     nombre = _texto(hijo)
                 elif hijo.type == "arguments":
                     args_nodo = hijo
-            if nombre:
-                cantidad = contar_args(args_nodo)
-                if cantidad > maximos.get(nombre, -1):
-                    maximos[nombre] = cantidad
+            args = argumentos_reales(args_nodo)
+            if nombre in ("call", "call_deferred") and args:
+                destino = _texto(args[0]).strip().strip("&\"'")
+                if re.fullmatch(r"[A-Za-z_]\w*", destino):
+                    registrar(destino, len(args) - 1)
+            elif nombre:
+                registrar(nombre, len(args))
         for hijo in nodo.children:
             caminar(hijo)
 
     for texto in archivos.values():
-        for m in patron_din.finditer(texto):
-            dinamicos.add(m.group(1) or m.group(2))
+        for m in patron_bind.finditer(texto):
+            dinamicos.add(m.group(1))
         caminar(parser.parse(texto.encode("utf-8")).root_node)
     return maximos, dinamicos
+
+
+def _tokens_de_funciones(raiz: Node) -> list[list[tuple[int, str]]]:
+    """Tokeniza únicamente cuerpos de `function_definition`, evitando colisiones en enums y tablas."""
+    funciones: list[list[tuple[int, str]]] = []
+
+    def caminar(nodo: Node, salida: list[tuple[int, str]]) -> None:
+        if nodo.type in _CLON_IGNORAR:
+            return
+        if not nodo.children:
+            linea = nodo.start_point[0] + 1
+            if nodo.type in ("identifier", "name"):
+                tok = "$ID"
+            elif nodo.type in ("string", "string_name"):
+                tok = "$STR"
+            elif nodo.type in ("integer", "float"):
+                tok = "$NUM"
+            else:
+                tok = _texto(nodo).strip()
+            if tok:
+                salida.append((linea, tok))
+            return
+        for hijo in nodo.children:
+            caminar(hijo, salida)
+
+    for nodo in raiz.children:
+        if nodo.type == "function_definition":
+            cuerpo = nodo.child_by_field_name("body")
+            if cuerpo is not None:
+                toks: list[tuple[int, str]] = []
+                caminar(cuerpo, toks)
+                if len(toks) >= CLON_MIN_TOKENS:
+                    funciones.append(toks)
+    return funciones
+
+
+def _huellas_de_archivo(raiz: Node) -> list[tuple[str, int, int]]:
+    ventanas: list[tuple[str, int, int]] = []
+    for tokens in _tokens_de_funciones(raiz):
+        limite = len(tokens) - CLON_MIN_TOKENS + 1
+        for i in range(max(0, limite)):
+            tramo = tokens[i : i + CLON_MIN_TOKENS]
+            inicio = tramo[0][0]
+            fin = tramo[-1][0]
+            if fin - inicio + 1 < CLON_MIN_LINEAS:
+                continue
+            firma = hashlib.blake2b(
+                " ".join(t[1] for t in tramo).encode("utf-8"), digest_size=12
+            ).hexdigest()
+            ventanas.append((firma, inicio, fin))
+    return ventanas
+
+
+def _evaluar_clones_tipo_2(
+    parser: Parser,
+    agregadas: dict[str, set[int]],
+    src: dict[str, str],
+    src_base: dict[str, str],
+) -> list[HallazgoAst]:
+    indice: dict[str, list[tuple[str, int, int]]] = {}
+    ventanas_por_ruta: dict[str, list[tuple[str, int, int]]] = {}
+    for ruta in sorted(src):
+        ventanas = _huellas_de_archivo(parser.parse(src[ruta].encode("utf-8")).root_node)
+        ventanas_por_ruta[ruta] = ventanas
+        for firma, inicio, fin in ventanas:
+            indice.setdefault(firma, []).append((ruta, inicio, fin))
+
+    hallazgos: list[HallazgoAst] = []
+    pares_vistos: set[tuple[str, int, str, int]] = set()
+    for ruta in sorted(agregadas):
+        if ruta not in ventanas_por_ruta:
+            continue
+        tocadas = agregadas[ruta]
+        firmas_base: set[str] = set()
+        if ruta in src_base:
+            firmas_base = {
+                f for f, _, _ in _huellas_de_archivo(parser.parse(src_base[ruta].encode("utf-8")).root_node)
+            }
+        ultimo_fin = 0
+        for firma, inicio, fin in ventanas_por_ruta[ruta]:
+            if inicio <= ultimo_fin or firma in firmas_base:
+                continue
+            if not any(inicio <= ln <= fin for ln in tocadas):
+                continue
+            otros = [
+                (r, i, f)
+                for r, i, f in indice.get(firma, [])
+                if r != ruta or abs(i - inicio) >= CLON_MIN_LINEAS
+            ]
+            if not otros:
+                continue
+            dest_r, dest_i, dest_f = otros[0]
+            par = tuple(sorted([(ruta, inicio), (dest_r, dest_i)]))
+            clave = (par[0][0], par[0][1], par[1][0], par[1][1])
+            if clave in pares_vistos:
+                ultimo_fin = fin
+                continue
+            pares_vistos.add(clave)
+            hallazgos.append(
+                HallazgoAst(
+                    "clon_tipo_2",
+                    ruta,
+                    inicio,
+                    f"{fin - inicio + 1} líneas",
+                    f"clon estructural nuevo ({CLON_MIN_TOKENS}+ tokens) con `{dest_r}:{dest_i}-{dest_f}`",
+                    True,
+                )
+            )
+            ultimo_fin = fin
+    return hallazgos
 
 
 def evaluar_ast(
@@ -254,6 +392,7 @@ def evaluar_ast(
 
     parser = _parser()
     base_map = src_base or {}
+    bloqueantes: list[HallazgoAst] = []
     alertas: list[HallazgoAst] = []
     candidatos_default: list[tuple[str, str, int, int, str]] = []
 
@@ -274,7 +413,9 @@ def evaluar_ast(
                 continue
 
             if nombre in ("_process", "_physics_process"):
-                alertas.extend(_alocaciones_en_loop_hot_path(nodo, ruta, nombre, tocadas))
+                bloq, aler = _alocaciones_en_loop_hot_path(nodo, ruta, nombre, tocadas)
+                bloqueantes.extend(bloq)
+                alertas.extend(aler)
 
             cc, prof = _medir_complejidad(nodo)
             prev_cc, prev_prof = previas.get(nombre, (0, 0)) if previas is not None else (0, 0)
@@ -297,6 +438,8 @@ def evaluar_ast(
                     if con_default and p_linea in tocadas:
                         candidatos_default.append((ruta, nombre, pos, p_linea, p_nombre))
 
+    bloqueantes.extend(_evaluar_clones_tipo_2(parser, agregadas, src, base_map))
+
     if candidatos_default:
         max_args, dinamicos = _max_args_por_llamada(parser, {**src, **tests})
         for ruta, fn_nombre, pos, p_linea, p_nombre in candidatos_default:
@@ -315,7 +458,7 @@ def evaluar_ast(
                 )
 
     return InformeAst(
-        (),
+        tuple(sorted(bloqueantes, key=lambda h: (h.archivo, h.linea, h.simbolo))),
         tuple(sorted(alertas, key=lambda h: (h.categoria, h.archivo, h.linea, h.simbolo))),
     )
 
