@@ -1,0 +1,33 @@
+# Eval bajo demanda del pase frío semántico. Lee los casos directamente de `fixtures.json`.
+#
+# Uso:
+#   npx promptfoo eval -c .github/evals/implementacion/promptfooconfig.yaml
+
+description: "Pase frío de implementación: cambio mínimo, invariantes implícitos y estados de corte"
+
+prompts:
+  - |
+    Actuá como revisor frío de implementación en Godot / GDScript (No se fía).
+    Respondé únicamente con:
+    - VEREDICTO: PASA o FALLA
+    - HALLAZGOS: sólo problemas concretos y probados con archivo y línea en estos tres ejes:
+      1. Cambio mínimo (sobreingeniería, wrappers innecesarios o refactors fuera de alcance).
+      2. Invariantes de dominio rotos o desincronizados entre archivos del blast radius.
+      3. Estados de corte (pausa, examen, reinicio/cambio de jornada, cierre, save/load, doble input).
+
+    Issue: {{issue}}
+
+    Diff:
+    ```diff
+    {{diff}}
+    ```
+
+    Archivos afectados:
+    ```gdscript
+    {{contexto}}
+    ```
+
+providers:
+  - id: anthropic:messages:claude-sonnet-4-5
+
+tests: file://cargar_fixtures.mjs

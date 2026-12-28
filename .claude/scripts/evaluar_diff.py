@@ -1,12 +1,12 @@
-"""Evalúa el diff de implementación contra hot paths, sobreingeniería, duplicación y blast radius.
+"""Evalúa el diff de implementación contra hot paths, duplicación, comentarios y blast radius.
 
 Uso desde la raíz del repo o worktree:
 
     python .claude/scripts/evaluar_diff.py [base] [--cabeza REF] [--estricto]
 
 Por defecto compara el ancestro común contra `origin/staging` (o `staging`) frente al árbol de
-trabajo actual, para poder correrlo antes de commitear. Sale con 1 si detecta bloqueantes (o
-alertas con `--estricto`).
+trabajo actual, incluyendo archivos sin seguimiento en `src/` y `test/`. Con `--cabeza REF`, lee
+todos los archivos desde esa misma revisión de git sin mezclar cambios locales.
 """
 
 import argparse
@@ -44,7 +44,7 @@ def _resolver_base(base: str | None) -> str:
     sys.exit(2)
 
 
-def _leer_escenas(raiz: Path) -> dict[str, str]:
+def _leer_escenas_disco(raiz: Path) -> dict[str, str]:
     base = raiz / "src"
     if not base.is_dir():
         return {}
@@ -54,6 +54,78 @@ def _leer_escenas(raiz: Path) -> dict[str, str]:
             continue
         escenas[ruta.relative_to(raiz).as_posix()] = ruta.read_text(encoding="utf-8", errors="replace")
     return escenas
+
+
+def _leer_arbol_git(ref: str) -> tuple[dict[str, str], dict[str, str], dict[str, str]]:
+    """Lee `src/*.gd`, `test/*.gd` y `src/*.tscn` directamente desde una revisión de git."""
+    listado = _git("ls-tree", "-r", "--name-only", ref, "--", "src", TESTS)
+    if listado.returncode != 0:
+        print(listado.stderr.strip(), file=sys.stderr)
+        sys.exit(2)
+    rutas = [
+        r.replace("\\", "/")
+        for r in listado.stdout.splitlines()
+        if r.endswith((".gd", ".tscn")) and not any(p in IGNORADOS for p in Path(r).parts)
+    ]
+    if not rutas:
+        return {}, {}, {}
+    consulta = "\n".join(f"{ref}:{r}" for r in rutas) + "\n"
+    lote = subprocess.run(
+        ["git", "cat-file", "--batch"],
+        cwd=RAIZ,
+        input=consulta.encode("utf-8"),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=True,
+    )
+    buf = lote.stdout
+    pos = 0
+    src: dict[str, str] = {}
+    tests: dict[str, str] = {}
+    escenas: dict[str, str] = {}
+    for ruta in rutas:
+        fin_cab = buf.index(b"\n", pos)
+        cabecera = buf[pos:fin_cab].decode("utf-8", errors="replace")
+        pos = fin_cab + 1
+        partes = cabecera.split()
+        if len(partes) < 3 or partes[-1] == "missing":
+            continue
+        tam = int(partes[2])
+        contenido = buf[pos : pos + tam].decode("utf-8", errors="replace")
+        pos += tam + 1
+        if ruta.endswith(".tscn") and ruta.startswith("src/"):
+            escenas[ruta] = contenido
+        elif ruta.startswith("src/"):
+            src[ruta] = contenido
+        elif ruta.startswith(f"{TESTS}/"):
+            tests[ruta] = contenido
+    return src, tests, escenas
+
+
+def _leer_src_base(ancestro: str, rutas_tocadas: set[str]) -> dict[str, str]:
+    base_src: dict[str, str] = {}
+    for ruta in sorted(rutas_tocadas):
+        if not (ruta.startswith("src/") and ruta.endswith(".gd")):
+            continue
+        hecho = _git("show", f"{ancestro}:{ruta}")
+        if hecho.returncode == 0:
+            base_src[ruta] = hecho.stdout
+    return base_src
+
+
+def _untracked_como_agregadas(src: dict[str, str], tests: dict[str, str]) -> dict[str, set[int]]:
+    hecho = _git("ls-files", "--others", "--exclude-standard", "--", "src", TESTS)
+    if hecho.returncode != 0:
+        return {}
+    extra: dict[str, set[int]] = {}
+    todos = {**src, **tests}
+    for cruda in hecho.stdout.splitlines():
+        ruta = cruda.replace("\\", "/")
+        if ruta in todos:
+            extra[ruta] = set(range(1, len(todos[ruta].splitlines()) + 1))
+        elif ruta.endswith(".tscn") and ruta.startswith("src/"):
+            extra[ruta] = {1}
+    return extra
 
 
 def main() -> None:
@@ -73,16 +145,23 @@ def main() -> None:
 
     rango = f"{ancestro}..{args.cabeza}" if args.cabeza else ancestro
     diff = _git("diff", "-U0", rango, "--", "src", TESTS)
-    if diff.returncode != 0:
-        print(diff.stderr.strip(), file=sys.stderr)
+    nombres = _git("diff", "--name-only", rango, "--", "src", TESTS)
+    if diff.returncode != 0 or nombres.returncode != 0:
+        print((diff.stderr + nombres.stderr).strip(), file=sys.stderr)
         sys.exit(2)
 
-    informe = evaluar(
-        diff.stdout,
-        scripts_gd(RAIZ, "src"),
-        scripts_gd(RAIZ, TESTS),
-        _leer_escenas(RAIZ),
-    )
+    rutas_tocadas = {r.replace("\\", "/") for r in nombres.stdout.splitlines() if r}
+    if args.cabeza:
+        src, tests, escenas = _leer_arbol_git(args.cabeza)
+        extra: dict[str, set[int]] = {}
+    else:
+        src = scripts_gd(RAIZ, "src")
+        tests = scripts_gd(RAIZ, TESTS)
+        escenas = _leer_escenas_disco(RAIZ)
+        extra = _untracked_como_agregadas(src, tests)
+
+    src_base = _leer_src_base(ancestro, rutas_tocadas)
+    informe = evaluar(diff.stdout, src, tests, escenas, src_base=src_base, extra_agregadas=extra)
     print(formatear_informe(informe))
     if informe.bloqueantes or (args.estricto and informe.alertas):
         sys.exit(1)
