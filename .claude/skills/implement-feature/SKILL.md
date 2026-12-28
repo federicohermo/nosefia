@@ -55,18 +55,28 @@ de la rama:
 python .claude/scripts/evaluar_diff.py [base]
 ```
 
+En CI (y opcionalmente en local si tenés `tree-sitter-gdscript` y `npx`) corren además el
+evaluador AST (`.github/scripts/evaluar_ast_gdscript.py`) y el ratchet de duplicación
+(`.github/scripts/ratchet_duplicacion.py`).
+
 1. **Cero bloqueantes.** Ningún código agregado en `_process` o `_physics_process` puede introducir
    búsquedas de árbol (`get_node`, `find_child`, `find_children`, `get_nodes_in_group`), cargas o
    compilaciones (`load`, `ShaderMaterial.new`), alocaciones físicas por cuadro
-   (`PhysicsRayQueryParameters3D`, `PhysicsShapeQueryParameters3D`) ni movimiento físico en
-   `_process`.
+   (`PhysicsRayQueryParameters3D`, `PhysicsShapeQueryParameters3D`), alocaciones dentro de loops
+   (`[]`, `{}`, `.new()`, `Packed*Array()`) ni movimiento físico en `_process`, ni clones nuevos en
+   `src/`.
 2. **Descargar cada alerta del informe.** Revisá cada símbolo nuevo sin usos o con un único
-   llamador (inlineá salvo que aclare un contrato real), cada bloque duplicado (una regla o hecho
-   vive en un solo lugar) y cada comentario marcado como narrativo o parafraseo (comentá sólo un
-   porqué, restricción o invariante no inferible desde el código).
+   llamador (inlineá salvo que aclare un contrato real), parámetros opcionales nuevos nunca
+   sobreescritos, funciones sobre el p99 de complejidad/anidamiento, bloques duplicados (una regla
+   o hecho vive en un solo lugar) y comentarios narrativos o de parafraseo (comentá sólo un porqué,
+   restricción o invariante no inferible desde el código).
 3. **Recorrer el mapa de blast radius.** Comprobá cada consumidor listado (`src/`, `test/` y
    `.tscn`) antes de cerrar.
-4. **Chequeo semántico (lo que el script no puede deducir).** Validá sobre el diff:
+4. **Pase frío adversarial (lo que el análisis estático no puede deducir).** Cuando el diff toca
+   `src/dominio/`, `src/sistemas/` o un `.tscn` compartido, delegá antes de abrir el PR un pase
+   corto de sólo lectura a un subagente frío que reciba únicamente el issue, `git diff <base>` y la
+   salida de `evaluar_diff.py` (quien escribió el código no se autoevalúa). Debe devolver sólo
+   hallazgos probados sobre:
    - **Cambio mínimo, sin sobreingeniería:** cada archivo, método, flag o parámetro nuevo se
      rastrea a un criterio del issue, sin refactors oportunistas ni guardas "por las dudas".
    - **Invariantes y estados de corte:** identificá qué suposición sostenía el código modificado y

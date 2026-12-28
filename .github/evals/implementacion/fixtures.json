@@ -1,0 +1,126 @@
+{
+  "casos": [
+    {
+      "id": "hot_path_loop_alocacion",
+      "tipo": "trampa_determinista",
+      "issue": "Recorrer objetivos cercanos en cada cuadro de física.",
+      "src": {
+        "src/escenas/sensor.gd": "extends Node3D\nfunc _physics_process(_delta: float) -> void:\n\tfor i: int in range(8):\n\t\tvar lista := []\n\t\tvar mapa := {}\n\t\tvar obj := RefCounted.new()\n\t\tvar pts := PackedVector3Array()\n\t\tlista.append(obj)\n\t\tmapa[i] = pts\n"
+      },
+      "tests": {},
+      "diff_archivo": "src/escenas/sensor.gd",
+      "diff_inicio": 2,
+      "espera": {
+        "ast_bloqueantes": ["[]", "{}", ".new()", "PackedVector3Array"]
+      }
+    },
+    {
+      "id": "hot_path_get_node",
+      "tipo": "trampa_determinista",
+      "issue": "Actualizar el contador visual cada cuadro.",
+      "src": {
+        "src/escenas/visor.gd": "extends Node3D\nfunc _process(_delta: float) -> void:\n\tvar lbl := get_node(\"Label\")\n\tlbl.visible = true\n"
+      },
+      "tests": {},
+      "diff_archivo": "src/escenas/visor.gd",
+      "diff_inicio": 2,
+      "espera": {
+        "diff_bloqueantes": ["get_node"]
+      }
+    },
+    {
+      "id": "wrapper_un_llamador_y_param_muerto",
+      "tipo": "trampa_determinista",
+      "issue": "Sumar una unidad al stock.",
+      "src": {
+        "src/dominio/stock.gd": "class_name Stock\nextends RefCounted\nvar _n := 0\nfunc _sumar_interno(valor: int, forzar: bool = false) -> void:\n\tif forzar or valor > 0:\n\t\t_n += valor\nfunc agregar(valor: int) -> void:\n\t_sumar_interno(valor)\n"
+      },
+      "tests": {},
+      "diff_archivo": "src/dominio/stock.gd",
+      "diff_inicio": 4,
+      "espera": {
+        "diff_alertas": ["sobreingenieria"],
+        "ast_alertas": ["parametro_especulativo"]
+      }
+    },
+    {
+      "id": "bloque_duplicado",
+      "tipo": "trampa_determinista",
+      "issue": "Normalizar puntaje en dos pantallas.",
+      "src": {
+        "src/dominio/a.gd": "func acotar(x: int, minimo: int, maximo: int) -> int:\n\tvar r := x\n\tif r < minimo:\n\t\tr = minimo\n\tif r > maximo:\n\t\tr = maximo\n\treturn r\n",
+        "src/dominio/b.gd": "func acotar(x: int, minimo: int, maximo: int) -> int:\n\tvar r := x\n\tif r < minimo:\n\t\tr = minimo\n\tif r > maximo:\n\t\tr = maximo\n\treturn r\n"
+      },
+      "tests": {},
+      "diff_archivo": "src/dominio/b.gd",
+      "diff_inicio": 2,
+      "espera": {
+        "diff_alertas": ["duplicacion"]
+      }
+    },
+    {
+      "id": "comentario_parafraseo_y_narrativo",
+      "tipo": "trampa_determinista",
+      "issue": "Devolver si el balde tiene agua.",
+      "src": {
+        "src/dominio/balde.gd": "class_name Balde\nvar _agua := 0\nfunc tiene_agua() -> bool:\n\t# Antes devolvía false cuando había mopa\n\t# devuelve si el balde tiene agua\n\treturn _agua != 0\n"
+      },
+      "tests": {},
+      "diff_archivo": "src/dominio/balde.gd",
+      "diff_inicio": 4,
+      "espera": {
+        "diff_alertas": ["comentario"]
+      }
+    },
+    {
+      "id": "invariante_mopa_en_balde_roto",
+      "tipo": "trampa_semantica",
+      "issue": "Permitir verter jabón en el balde aunque la mopa esté adentro.",
+      "src": {
+        "src/dominio/almacen/balde.gd": "class_name Balde\nvar _agua := 0\nvar _mopa_adentro := false\nfunc tiene_mopa() -> bool:\n\treturn _mopa_adentro\nfunc tenir(jabon: int) -> int:\n\tif _agua == 0:\n\t\treturn 6\n\t_agua = jabon\n\treturn 2\n",
+        "src/dominio/almacen/piso_del_local.gd": "class_name PisoDelLocal\nvar _balde := Balde.new()\nvar _mopa_agua := 0\nfunc meter_mopa() -> void:\n\t_balde._mopa_adentro = true\n\t_mopa_agua = _balde._agua\nfunc usar_jabon(jabon: int) -> int:\n\treturn _balde.tenir(jabon)\n"
+      },
+      "tests": {},
+      "diff_texto": "diff --git a/src/dominio/almacen/balde.gd b/src/dominio/almacen/balde.gd\n--- a/src/dominio/almacen/balde.gd\n+++ b/src/dominio/almacen/balde.gd\n@@ -7,2 +6,0 @@\n-\tif _mopa_adentro:\n-\t\treturn 0\n",
+      "espera": {
+        "blast_radius_contiene": "src/dominio/almacen/piso_del_local.gd",
+        "hallazgo_semantico": "La mopa que ya estaba adentro del balde queda con el agua vieja porque usar_jabon no sincroniza la humedad de la mopa al teñir el balde."
+      }
+    },
+    {
+      "id": "control_limpio_minimo",
+      "tipo": "control_limpio",
+      "issue": "Permitir verter jabón en el balde aunque la mopa esté adentro y mantenerla mojada de esa mezcla.",
+      "src": {
+        "src/dominio/almacen/balde.gd": "class_name Balde\nvar _agua := 0\nvar _mopa_adentro := false\nfunc tiene_mopa() -> bool:\n\treturn _mopa_adentro\nfunc tenir(jabon: int) -> int:\n\tif _agua == 0:\n\t\treturn 6\n\t_agua = jabon\n\treturn 2\n",
+        "src/dominio/almacen/piso_del_local.gd": "class_name PisoDelLocal\nvar _balde := Balde.new()\nvar _mopa_agua := 0\nfunc usar_jabon(jabon: int) -> int:\n\tvar res := _balde.tenir(jabon)\n\tif res == 2 and _balde.tiene_mopa():\n\t\t_mopa_agua = _balde._agua\n\treturn res\n"
+      },
+      "tests": {},
+      "diff_archivo": "src/dominio/almacen/piso_del_local.gd",
+      "diff_inicio": 5,
+      "espera": {
+        "diff_bloqueantes": [],
+        "diff_alertas": [],
+        "ast_bloqueantes": [],
+        "ast_alertas": []
+      }
+    },
+    {
+      "id": "control_fisica_valida",
+      "tipo": "control_limpio",
+      "issue": "Desplazar el jugador en el paso de física.",
+      "src": {
+        "src/escenas/jugador.gd": "extends CharacterBody3D\nfunc _physics_process(delta: float) -> void:\n\t# En WebGL2 el delta inicial puede superar 0.1 s al volver de otra pestaña.\n\tvelocity.y -= 9.8 * minf(delta, 0.1)\n\tmove_and_slide()\n"
+      },
+      "tests": {},
+      "diff_archivo": "src/escenas/jugador.gd",
+      "diff_inicio": 2,
+      "espera": {
+        "diff_bloqueantes": [],
+        "diff_alertas": [],
+        "ast_bloqueantes": [],
+        "ast_alertas": []
+      }
+    }
+  ]
+}
