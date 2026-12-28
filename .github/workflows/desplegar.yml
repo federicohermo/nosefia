@@ -1,6 +1,6 @@
 # Cada push a `main` deja una web jugable — y lo verifica, que es la mitad que no es obvia.
 #
-# Lo que se entrega se mira desde el navegador de otra persona. Sin esto, publicar es una tarea
+# Lo que se publica se juega directo desde el navegador. Sin esto, publicar es una tarea
 # manual que nadie escribió.
 #
 # ## Las cuatro decisiones que no se ven en el YAML
