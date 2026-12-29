@@ -4,7 +4,7 @@
 
 | Rama | Qué es | Quién escribe ahí |
 |---|---|---|
-| `main` | **Lo que se entrega.** Cada entrega de la cátedra sale de acá | sólo un PR de promoción desde `staging` |
+| `main` | **Lo que se entrega.** Cada versión publicada sale de acá | sólo un PR de promoción desde `staging` |
 | `staging` | **Integra.** Es la rama default del repositorio | cualquiera, **también directo** |
 
 ## Los prefijos
@@ -30,9 +30,9 @@ hook no pide el número, y el número va sin rellenar. Que una `feature/` parta 
 
 ## Por qué dos ramas y no una
 
-Las entregas tienen fecha y el trabajo no se detiene. Con una sola rama, la build de la entrega
-sale de lo que haya en ese momento. Con `main` separada, lo que se entrega es una decisión: se
-promueve `staging` a `main` con un PR que se mira.
+Publicar una versión y seguir desarrollando no van al mismo ritmo. Con una sola rama, la build
+publicada sale de lo que haya en ese momento. Con `main` separada, cada publicación es una
+decisión: se promueve `staging` a `main` con un PR que se mira.
 
 ## Todo se mergea con merge commit
 

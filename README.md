@@ -1,10 +1,10 @@
 # No se fía
 
-Un empleado nuevo hace su primer turno nocturno en un almacén. Atiende por la ventanilla,
-cumple las tareas que le dejó el jefe y, con el correr de los días, empieza a notar que algo no
-cierra. Cada minuto que dedica a averiguar qué pasa es un minuto que no dedica a su trabajo.
+Un empleado nuevo hace su primer turno nocturno en un almacén. Atiende por la ventanilla y
+cumple las tareas del jefe. Con el correr de los días, empieza a notar que algo no cierra.
+Cada minuto que dedica a averiguar qué pasa es un minuto que no dedica a su trabajo.
 
-Proyecto de la cátedra de Videojuegos (FADU) — **equipo Manada**. Godot 4.7, GDScript.
+Desarrollado por **equipo Manada**. Godot 4.7, GDScript.
 
 ## Empezar
 

@@ -16,8 +16,8 @@ REPO = "federicohermo/nosefia"
 
 #: La rama que integra el trabajo y donde vive el registro de specs.
 #:
-#: `main` es release: lo que se publica en cada entrega de la cátedra. `staging` es adonde
-#: aterriza el trabajo, y es la default del repositorio.
+#: `main` es release: lo que se publica en cada entrega. `staging` es adonde aterriza el
+#: trabajo, y es la default del repositorio.
 RAMA_DE_INTEGRACION = "staging"
 
 #: Las ramas donde NO se edita una ruta protegida. Hoy es `main` sola.
