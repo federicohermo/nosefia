@@ -168,12 +168,14 @@ class CompatibilidadMovil(unittest.TestCase):
     def test_apagar_compresion_movil_es_rojo(self):
         cfg, proyecto, imports_hdr = self._valido()
         cfg = cfg.replace("true", "false")
-        self.assertTrue(any(COMPRESION_MOVIL in p for p in problemas_moviles(cfg, proyecto, imports_hdr)))
+        problemas = problemas_moviles(cfg, proyecto, imports_hdr)
+        self.assertTrue(any(COMPRESION_MOVIL in p for p in problemas))
 
     def test_apagar_import_etc2_astc_es_rojo(self):
         cfg, proyecto, imports_hdr = self._valido()
         proyecto = proyecto.replace("true", "false")
-        self.assertTrue(any(IMPORTAR_ETC2_ASTC in p for p in problemas_moviles(cfg, proyecto, imports_hdr)))
+        problemas = problemas_moviles(cfg, proyecto, imports_hdr)
+        self.assertTrue(any(IMPORTAR_ETC2_ASTC in p for p in problemas))
 
     def test_astc_hdr_en_lightmap_es_rojo(self):
         cfg, proyecto, _ = self._valido()
@@ -240,7 +242,8 @@ class ElParDesatado(unittest.TestCase):
 
     def test_sin_preset_web_no_hay_nada_que_exportar(self):
         _, vercel = sano()
-        self.assertNotEqual(desajustes_del_par('[preset.0]\nplatform="Windows Desktop"\n', vercel), [])
+        cfg_win = '[preset.0]\nplatform="Windows Desktop"\n'
+        self.assertNotEqual(desajustes_del_par(cfg_win, vercel), [])
 
 
 class ElVeredictoDelExport(unittest.TestCase):
@@ -490,8 +493,8 @@ class ElWorkflowDeDespliegue(unittest.TestCase):
         self.assertIn("verificar_despliegue.py", self.texto)
 
     def test_abre_la_url_en_un_navegador_de_verdad(self):
-        # El humo en navegador entero es lo que NO se puede correr sin desplegar: pide un Chromium y una URL
-        # viva. Se corre con
+        # El humo en navegador entero es lo que NO se puede correr sin desplegar: pide un
+        # Chromium y una URL viva. Se corre con
         #   npx playwright install --with-deps chromium
         #   node .github/scripts/humo_en_navegador.mjs https://<proyecto>.vercel.app
         # y hacen falta los tres secretos de Vercel para que exista esa URL. Lo verificable en
