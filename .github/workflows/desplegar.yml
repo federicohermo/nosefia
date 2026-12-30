@@ -1,7 +1,7 @@
 # Cada push a `main` deja una web jugable — y lo verifica, que es la mitad que no es obvia.
 #
-# Para una cátedra, lo que se entrega se mira desde el navegador de otra persona. Sin esto,
-# entregar es una tarea manual que nadie escribió.
+# Lo que se publica se juega directo desde el navegador. Sin esto, publicar es una tarea
+# manual que nadie escribió.
 #
 # ## Las cuatro decisiones que no se ven en el YAML
 #
@@ -9,8 +9,8 @@
 #     entran en el build cache de Vercel: se bajarían enteras en CADA deploy, para siempre. El
 #     de Actions sí las aguanta. Vercel recibe un directorio ya construido.
 #   - **Sólo `main`.** Es lo que ya dice `docs/infra/ramas.md`: `staging` recibe cada PR de
-#     spec, y desplegar desde ahí publicaría trabajo a medio integrar sobre la URL que mira la
-#     cátedra. El `workflow_dispatch` está para rehacer una entrega sin inventar un commit.
+#     spec, y desplegar desde ahí publicaría trabajo a medio integrar en la URL publicada. El
+#     `workflow_dispatch` está para rehacer una entrega sin inventar un commit.
 #   - **El código de salida del export NO es el veredicto.** Medido: `--export-release "Web"`
 #     termina con `Program crashed with signal 11` y devuelve **0**. Por eso el paso corre con
 #     `|| true` y quien decide es `verificar_export.py`, que mira los archivos que quedaron.

@@ -272,7 +272,9 @@ Y estas diferencias respecto de `pr-review`, que son las que lo vuelven un carri
    `PERTENECE-A-PR-<N>` en vez de arreglarse, y un fix sobre una escena de la lista caliente **no se
    aplica**. Un agente que no las tenga va a arreglar dos veces lo mismo, o a corromper una escena.
 4. **El reporte es para el padre, no para el usuario**, así que cambia de forma: 30–50 líneas con
-   veredicto en la primera, los bloqueantes con `archivo:línea`, lo `BLOQUEADO` con quién lo
+   veredicto en la primera, los hallazgos de alto impacto agrupados por las categorías del lente
+   Gameplay / Engine de [`hallazgos.md`](hallazgos.md) (omitiendo categorías vacías, con archivo y
+   línea/método, riesgo real, descarga y pregunta copiable para el PR), lo `BLOQUEADO` con quién lo
    bloqueó, los `PERTENECE-A-PR-<N>`, los fixes sobre escena compartida sin aplicar, **si algún
    nodo se salteó y cuál**, y dos cosas que `pr-review` no necesita porque no hay nadie arriba
    suyo:
@@ -507,20 +509,23 @@ En este orden y en ~40 líneas más la tabla:
 1. **Una tabla, una fila por PR:** número, rama, hallazgos por severidad, el SHA del review, el
    SHA del merge si el Paso 6 lo tocó, y **si `verificar.py` pasó a la primera, a la segunda, o
    con algún nodo salteado**. La tercera columna no se omite: un salteado no es un verde.
-2. **Lo que apareció en más de un PR** — el patrón transversal es el entregable propio del batch.
-3. **Los PR nuevos que abrió esta corrida** para lo que caía fuera del alcance de cada PR, con
+2. **Hallazgos de alto impacto** agrupados por las categorías del lente Gameplay / Engine de
+   [`hallazgos.md`](hallazgos.md) (omitiendo categorías vacías): archivo y línea/método exacto,
+   riesgo real, cómo se descargó y la pregunta copiable para el PR.
+3. **Lo que apareció en más de un PR** — el patrón transversal es el entregable propio del batch.
+4. **Los PR nuevos que abrió esta corrida** para lo que caía fuera del alcance de cada PR, con
    su número y en qué orden entran. Quien mergea tiene que saber que la corrida dejó más PRs de
    los que revisó.
-4. **Lo que obligó a corregir un contrato**, y que viajó en el PR que lo corrigió. Y **si esta
+5. **Lo que obligó a corregir un contrato**, y que viajó en el PR que lo corrigió. Y **si esta
    corrida corrigió un `SKILL.md`**, cuál y qué regla se le agregó — es el
    entregable más caro del lazo, y el único que impide que el hallazgo vuelva.
-5. **Cómo quedó la pila después del Paso 6**: qué cadena está al día contra qué, con qué SHA, y
+6. **Cómo quedó la pila después del Paso 6**: qué cadena está al día contra qué, con qué SHA, y
    cada conflicto resuelto **con el criterio que lo resolvió**. La verificación va escrita al lado:
    que cada cadena contenga entera a la de abajo —`git log <arriba>..<abajo>` vacío— y que no haya
    aparecido ninguna ref remota nueva.
-6. **Las escenas compartidas que quedaron sin mergear**, con qué hay que rehacer a mano. Es lo que
+7. **Las escenas compartidas que quedaron sin mergear**, con qué hay que rehacer a mano. Es lo que
    este repo agrega y lo que ningún merge va a resolver después.
-7. **Lo que queda entre cadenas independientes, con la resolución textual.** Y el orden de merge,
+8. **Lo que queda entre cadenas independientes, con la resolución textual.** Y el orden de merge,
    de abajo hacia arriba, más el aviso de que un squash obliga a rebasear el PR de arriba.
 
 La pregunta que el reporte tiene que dejar contestada es **«¿puedo mergear esto ya?»**. Si la

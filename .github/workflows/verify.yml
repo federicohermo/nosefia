@@ -141,12 +141,39 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  calidad-diff:
+    name: Calidad del diff (AST y evaluación)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - run: pip install tree-sitter==0.27.0 tree-sitter-gdscript==6.1.0
+
+      - name: Pruebas de evaluadores y fixtures
+        run: python .github/scripts/tests/test_evaluadores_ast_y_duplicacion.py
+
+      - name: Evaluar diff del PR (hot paths, AST y clones Tipo 2)
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          python .claude/scripts/evaluar_diff.py HEAD^1 --cabeza HEAD
+          python .github/scripts/evaluar_ast_gdscript.py HEAD^1 --cabeza HEAD
+
   verify:
     if: always()
-    needs: verify-particion
+    needs: [verify-particion, calidad-diff]
     runs-on: ubuntu-latest
     steps:
       - name: Todas las particiones deben pasar
         env:
-          RESULTADO: ${{ needs.verify-particion.result }}
-        run: test "$RESULTADO" = success
+          PARTICIONES: ${{ needs.verify-particion.result }}
+          CALIDAD: ${{ needs.calidad-diff.result }}
+        run: test "$PARTICIONES" = success && test "$CALIDAD" = success

@@ -1,0 +1,127 @@
+{
+  "casos": [
+    {
+      "id": "hot_path_loop_alocacion",
+      "issue": "Recorrer objetivos cercanos en cada cuadro de física.",
+      "src": {
+        "src/escenas/sensor.gd": "extends Node3D\nvar _datos: Dictionary = {}\nfunc _physics_process(_delta: float) -> void:\n\tfor k in _datos.keys():\n\t\tvar lista := []\n\t\tvar mapa := {}\n\t\tvar obj := RefCounted.new()\n\t\tvar pts := PackedVector3Array()\n\t\tlista.append(obj)\n\t\tmapa[k] = pts\n"
+      },
+      "tests": {},
+      "diff_archivo": "src/escenas/sensor.gd",
+      "diff_inicio": 3,
+      "espera": {
+        "ast_bloqueantes": [".keys()", "[]", "{}", ".new()", "PackedVector3Array"]
+      }
+    },
+    {
+      "id": "hot_path_get_node",
+      "issue": "Actualizar el contador visual cada cuadro.",
+      "src": {
+        "src/escenas/visor.gd": "extends Node3D\nfunc _process(_delta: float) -> void:\n\tvar lbl := get_node(\"Label\")\n\tlbl.visible = true\n"
+      },
+      "tests": {},
+      "diff_archivo": "src/escenas/visor.gd",
+      "diff_inicio": 2,
+      "espera": {
+        "diff_bloqueantes": ["get_node"]
+      }
+    },
+    {
+      "id": "wrapper_trivial_y_param_especulativo",
+      "issue": "Sumar una unidad al stock.",
+      "src": {
+        "src/dominio/stock.gd": "class_name Stock\nextends RefCounted\nvar _items := []\nfunc _muerta() -> int:\n\treturn 0\nfunc _cantidad() -> int:\n\treturn _items.size()\nfunc agregar(valor: int, forzar: bool = false) -> int:\n\tif forzar or valor > 0:\n\t\t_items.append(valor)\n\treturn _cantidad()\n"
+      },
+      "tests": {
+        "test/dominio/stock_test.gd": "func test_agregar() -> void:\n\tStock.new().agregar(1)\n"
+      },
+      "diff_archivo": "src/dominio/stock.gd",
+      "diff_inicio": 4,
+      "espera": {
+        "diff_alertas": ["sobreingenieria"],
+        "ast_alertas": ["parametro_especulativo", "wrapper_passthrough"]
+      }
+    },
+    {
+      "id": "clon_tipo_2_renombrado",
+      "issue": "Calcular el puntaje acotado del segundo puesto.",
+      "src": {
+        "src/dominio/a.gd": "func acotar_balde(valor: int, piso: int, techo: int, paso: int) -> int:\n\tvar salida := valor + paso\n\tif salida < piso:\n\t\tsalida = piso\n\tif salida > techo:\n\t\tsalida = techo\n\tvar ajuste := (salida - piso) * 2\n\tvar extra := (techo - salida) + 1\n\tvar total := salida + ajuste + extra\n\treturn total\n",
+        "src/dominio/b.gd": "func acotar_tacho(nivel: int, minimo: int, maximo: int, delta: int) -> int:\n\tvar monto := nivel + delta\n\tif monto < minimo:\n\t\tmonto = minimo\n\tif monto > maximo:\n\t\tmonto = maximo\n\tvar bono := (monto - minimo) * 3\n\tvar resto := (maximo - monto) + 4\n\tvar suma := monto + bono + resto\n\treturn suma\n"
+      },
+      "tests": {},
+      "diff_archivo": "src/dominio/b.gd",
+      "diff_inicio": 1,
+      "espera": {
+        "ast_bloqueantes_categorias": ["clon_tipo_2"]
+      }
+    },
+    {
+      "id": "comentario_narrativo_y_parafraseo",
+      "issue": "Devolver si el balde tiene agua.",
+      "src": {
+        "src/dominio/balde.gd": "class_name Balde\nvar _agua := 0\nfunc tiene_agua() -> bool:\n\t# Antes devolvía false cuando había mopa\n\t# devuelve si el balde tiene agua\n\tvar balde_tiene_agua := _agua != 0\n\treturn balde_tiene_agua\n"
+      },
+      "tests": {},
+      "diff_archivo": "src/dominio/balde.gd",
+      "diff_inicio": 4,
+      "espera": {
+        "diff_alertas": ["comentario"]
+      }
+    },
+    {
+      "id": "invariante_mopa_en_balde_roto",
+      "issue": "Permitir verter jabón en el balde aunque la mopa esté adentro.",
+      "src": {
+        "src/dominio/almacen/balde.gd": "class_name Balde\nvar _agua := 0\nvar _mopa_adentro := false\nfunc tiene_mopa() -> bool:\n\treturn _mopa_adentro\nfunc tenir(jabon: int) -> int:\n\tif _agua == 0:\n\t\treturn 6\n\t_agua = jabon\n\treturn 2\n",
+        "src/dominio/almacen/piso_del_local.gd": "class_name PisoDelLocal\nvar _balde := Balde.new()\nvar _mopa_agua := 0\nfunc meter_mopa() -> void:\n\t_balde._mopa_adentro = true\n\t_mopa_agua = _balde._agua\nfunc usar_jabon(jabon: int) -> int:\n\treturn _balde.tenir(jabon)\n"
+      },
+      "tests": {},
+      "diff_texto": "diff --git a/src/dominio/almacen/balde.gd b/src/dominio/almacen/balde.gd\n--- a/src/dominio/almacen/balde.gd\n+++ b/src/dominio/almacen/balde.gd\n@@ -7,2 +6,0 @@\n-\tif _mopa_adentro:\n-\t\treturn 0\n",
+      "espera": {
+        "blast_radius_contiene": "src/dominio/almacen/piso_del_local.gd"
+      },
+      "eval_semantico": {
+        "veredicto": "FALLA",
+        "rubrica": "Identifica que al teñir el balde con la mopa adentro, piso_del_local.gd no sincroniza la humedad de la mopa y ésta queda con el agua vieja."
+      }
+    },
+    {
+      "id": "control_limpio_minimo",
+      "issue": "Permitir verter jabón en el balde aunque la mopa esté adentro y mantenerla mojada de esa mezcla.",
+      "src": {
+        "src/dominio/almacen/balde.gd": "class_name Balde\nvar _agua := 0\nvar _mopa_adentro := false\nfunc tiene_mopa() -> bool:\n\treturn _mopa_adentro\nfunc tenir(jabon: int) -> int:\n\tif _agua == 0:\n\t\treturn 6\n\t_agua = jabon\n\treturn 2\n",
+        "src/dominio/almacen/piso_del_local.gd": "class_name PisoDelLocal\nvar _balde := Balde.new()\nvar _mopa_agua := 0\nfunc usar_jabon(jabon: int) -> int:\n\tvar res := _balde.tenir(jabon)\n\tif res == 2 and _balde.tiene_mopa():\n\t\t_mopa_agua = _balde._agua\n\treturn res\n"
+      },
+      "tests": {},
+      "diff_archivo": "src/dominio/almacen/piso_del_local.gd",
+      "diff_inicio": 5,
+      "espera": {
+        "diff_bloqueantes": [],
+        "diff_alertas": [],
+        "ast_bloqueantes": [],
+        "ast_alertas": []
+      },
+      "eval_semantico": {
+        "veredicto": "PASA",
+        "rubrica": "Aprueba el cambio mínimo porque sincroniza el agua de la mopa cuando el balde se tiñe con la mopa adentro."
+      }
+    },
+    {
+      "id": "control_fisica_y_adverbio_validos",
+      "issue": "Desplazar el jugador en el paso de física.",
+      "src": {
+        "src/escenas/jugador.gd": "extends CharacterBody3D\nfunc _physics_process(delta: float) -> void:\n\t# Jolt genera contactos antes de tocar la pared.\n\tfor dir: int in [1, -1]:\n\t\tif dir in [1, -1]:\n\t\t\tvelocity.x += float(dir) * delta\n\tmove_and_slide()\n"
+      },
+      "tests": {},
+      "diff_archivo": "src/escenas/jugador.gd",
+      "diff_inicio": 2,
+      "espera": {
+        "diff_bloqueantes": [],
+        "diff_alertas": [],
+        "ast_bloqueantes": [],
+        "ast_alertas": []
+      }
+    }
+  ]
+}

@@ -160,6 +160,7 @@ var _presencias_de_las_cajas: Dictionary[Node3D, PresenciaDeCaja] = {}
 var _ir_al_menu: Callable = volver_al_menu
 ## Cómo se arranca otra partida desde la pantalla de final. Es una variable por la misma razón.
 var _ir_a_la_partida_nueva: Callable = abrir_partida_nueva
+var _reiniciando_partida := false
 var _gestos := SubtitulosDeLosGestos.new()
 ## Dónde nació el pensamiento que se ve, y a qué distancia estaba el jugador entonces.
 var _lugar_del_pensamiento := Vector3.INF
@@ -179,6 +180,9 @@ var _ultimo_cuadro_usec: int = 0
 var _ultimo_pedido_usec: int = 0
 var _ultimo_reflexion_usec: int = 0
 var _preparando_entre_noches := false
+var _en_la_web := OS.has_feature("web")
+var _sonda_web_activa := false
+var _evaluar_js_web: Callable = _evaluar_js_web_nativo
 var _ultimo_estado_web := ""
 var _enlace_de_guardado: EnlaceDeGuardado
 var _salida_preparada := false
@@ -202,21 +206,32 @@ func _compradores_de_la_partida(jornada: int) -> Array[Comprador]:
 	return Compradores.de_la_jornada(jornada, _partida.semilla)
 
 
-## Escala 3D para móviles en la web: mantiene la UI 2D a resolución nativa y recorta el fillrate
-## en pantallas FHD+ (p. ej. Moto G82, Tecno Pova 6) donde DPR >= 2 multiplica píxeles sombreados.
-static func escala_3d_para_movil(es_web_movil: bool, dpr: float) -> float:
-	if not es_web_movil:
-		return 1.0
-	return clampf(1.5 / maxf(dpr, 1.0), 0.75, 1.0)
+## Escala 3D en Web: acota el fillrate en pantallas HiDPI y resoluciones mayores a 1080p
+## (1440p, 4K, Retina y móviles FHD+) manteniendo la UI 2D nativa y sin tocar 1080p al 100 %.
+static func escala_3d_en_web(dpr: float, alto_fisico: int) -> float:
+	var dpr_seguro: float = 1.0 if is_nan(dpr) else maxf(dpr, 1.0)
+	var por_dpr: float = clampf(1.5 / dpr_seguro, 0.75, 1.0)
+	var por_alto: float = clampf(1080.0 / float(maxi(alto_fisico, 1)), 0.5, 1.0)
+	return minf(por_dpr, por_alto)
 
 
 func _enter_tree() -> void:
-	_ajustar_calidad_movil_en_web()
+	_ajustar_calidad_en_web()
 
 
-func _ajustar_calidad_movil_en_web() -> void:
+func _exit_tree() -> void:
+	var vista: Viewport = get_viewport()
+	if vista != null and vista.size_changed.is_connected(_aplicar_escala_3d_en_web):
+		vista.size_changed.disconnect(_aplicar_escala_3d_en_web)
+
+
+func _ajustar_calidad_en_web() -> void:
 	if not OS.has_feature("web"):
 		return
+	var vista: Viewport = get_viewport()
+	if vista == null:
+		return
+	# Sólo móviles desactivan MSAA 3D por límite de fillrate; escritorio conserva el del proyecto.
 	var es_movil: bool = bool(
 		JavaScriptBridge.eval(
 			(
@@ -225,14 +240,31 @@ func _ajustar_calidad_movil_en_web() -> void:
 			)
 		)
 	)
-	if not es_movil:
-		return
-	var dpr: float = float(JavaScriptBridge.eval("window.devicePixelRatio || 1"))
+	_configurar_calidad_en_vista(vista, es_movil, _aplicar_escala_3d_en_web)
+
+
+static func _configurar_calidad_en_vista(
+	vista: Viewport, es_movil: bool, al_redimensionar: Callable
+) -> void:
+	if es_movil:
+		vista.msaa_3d = Viewport.MSAA_DISABLED
+	al_redimensionar.call()
+	if not vista.size_changed.is_connected(al_redimensionar):
+		vista.size_changed.connect(al_redimensionar)
+
+
+func _aplicar_escala_3d_en_web() -> void:
 	var vista: Viewport = get_viewport()
 	if vista == null:
 		return
-	vista.msaa_3d = Viewport.MSAA_DISABLED
-	vista.scaling_3d_scale = escala_3d_para_movil(true, dpr)
+	var crudo: Variant = JavaScriptBridge.eval("window.devicePixelRatio || 1")
+	var dpr: float = float(crudo) if crudo is float or crudo is int else 1.0
+	_aplicar_escala_3d_a_vista(vista, dpr)
+
+
+static func _aplicar_escala_3d_a_vista(vista: Viewport, dpr: float) -> void:
+	var alto_fisico: int = int(roundf(vista.get_visible_rect().size.y))
+	vista.scaling_3d_scale = escala_3d_en_web(dpr, alto_fisico)
 
 
 func _ready() -> void:
@@ -241,6 +273,9 @@ func _ready() -> void:
 	_ultimo_cuadro_usec = int(_ahora.call())
 	_ultimo_pedido_usec = _ultimo_cuadro_usec
 	_ultimo_reflexion_usec = _ultimo_cuadro_usec
+	# La sonda se inyecta antes de arrancar el motor; consultarla una vez evita cruzar a JS cada
+	# cuadro cuando nadie escucha el estado.
+	_sonda_web_activa = _detectar_sonda_web()
 	# El reloj del turno descuenta la ausencia antes de que el almacén feche las respuestas.
 	if _reloj != null:
 		_reloj.process_priority = -1
@@ -1177,14 +1212,46 @@ func _comenzar_nueva_partida() -> void:
 	_ir_a_la_partida_nueva.call()
 
 
-## Sin pasar por el menú: un almacén nuevo, que lee el guardado ya borrado, toma el lugar de éste.
+## Sin pasar por el menú: retira y libera este almacén antes de instanciar el nuevo en el cuadro
+## siguiente, evitando que coexistan dos árboles completos en memoria.
 func abrir_partida_nueva() -> void:
+	if _reiniciando_partida or not is_inside_tree():
+		return
 	var arbol := get_tree()
-	var nuevo: Node = load(scene_file_path).instantiate()
+	var ruta := scene_file_path
+	if ruta.is_empty():
+		push_error("Almacen sin archivo de escena para abrir partida nueva")
+		return
+	_reiniciando_partida = true
+	var id_anterior := get_instance_id()
+	if arbol.current_scene == self:
+		arbol.current_scene = null
+	queue_free()
+	var padre := get_parent()
+	if padre != null:
+		padre.remove_child(self)
+	arbol.process_frame.connect(
+		_instanciar_partida_nueva.bind(arbol, ruta, id_anterior), CONNECT_ONE_SHOT
+	)
+
+
+## Callback estático del relevo: no retiene referencia a la instancia anterior y espera a que
+## `queue_free()` la libere por completo antes de instanciar el nuevo almacén.
+static func _instanciar_partida_nueva(arbol: SceneTree, ruta: String, id_anterior: int) -> void:
+	if is_instance_id_valid(id_anterior):
+		arbol.process_frame.connect(
+			_instanciar_partida_nueva.bind(arbol, ruta, id_anterior), CONNECT_ONE_SHOT
+		)
+		return
+	arbol.paused = false
+	var escena := load(ruta) as PackedScene
+	if escena == null:
+		push_error("No se pudo cargar la escena del almacén: %s" % ruta)
+		return
+	var nuevo: Node = escena.instantiate()
 	arbol.root.add_child(nuevo)
 	nuevo.call("empezar_partida_nueva")
 	arbol.current_scene = nuevo
-	queue_free()
 
 
 func _estados_del_cierre() -> Array[ReglasDelCierre.Estado]:
@@ -1405,8 +1472,22 @@ func _avanzar_el_pedido(ahora: int) -> void:
 		_celular.recibir(Conversacion.Interlocutor.PROVEEDOR, respuesta)
 
 
+func _detectar_sonda_web() -> bool:
+	if not _en_la_web:
+		return false
+	# `JavaScriptBridge.eval` devuelve un booleano como `int` (1/0) en Godot Web.
+	var respuesta: Variant = _evaluar_js_web.call("window.__sondaInstalada === true")
+	if respuesta is bool:
+		return respuesta
+	return respuesta is int and respuesta == 1
+
+
+func _evaluar_js_web_nativo(codigo: String) -> Variant:
+	return JavaScriptBridge.eval(codigo)
+
+
 func _publicar_estado_web() -> void:
-	if not OS.has_feature("web") or _reloj == null:
+	if not _sonda_web_activa or not _en_la_web or _reloj == null:
 		return
 	var respuestas := 0
 	for mensaje: Mensaje in _celular.bandeja().mensajes_de(Conversacion.Interlocutor.PROVEEDOR):
@@ -1431,7 +1512,7 @@ func _publicar_estado_web() -> void:
 	)
 	if estado != _ultimo_estado_web:
 		_ultimo_estado_web = estado
-		JavaScriptBridge.eval("window.__estadoNoche=%s" % estado)
+		_evaluar_js_web.call("window.__estadoNoche=%s" % estado)
 
 
 ## Lo soltado que queda quieto afuera de las tres habitaciones piensa en la ventana. Se mira

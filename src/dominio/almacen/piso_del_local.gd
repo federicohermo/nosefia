@@ -285,6 +285,8 @@ func usar(
 			resultado = _balde.llenar()
 		Uso.Efecto.TENIR:
 			resultado = _balde.tenir(ReglasDeLaLimpieza.agua_del_jabon(en_la_mano, _jornada))
+			if resultado == ReglasDeLaLimpieza.Resultado.BALDE_TENIDO and _balde.tiene_mopa():
+				_mopa.mojar_en(_balde)
 		Uso.Efecto.VACIAR:
 			resultado = _balde.vaciar()
 		Uso.Efecto.MOJAR:

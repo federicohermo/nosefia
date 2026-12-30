@@ -8,8 +8,8 @@ modo de falla que importa no se puede fabricar así.
 
 1. **El par preset↔headers.** El `index.js` que genera Godot se apoya en `SharedArrayBuffer`,
    y aborta si el servidor no manda los dos headers de aislamiento: el deploy contesta 200, el
-   HTML carga, y el juego no arranca. Apagar los hilos sin sacar los headers —o al revés— es un cambio de una línea, y
-   las dos mitades del par viven en archivos distintos.
+   HTML carga, y el juego no arranca. Apagar los hilos sin sacar los headers —o al revés— es un
+   cambio de una línea, y las dos mitades del par viven en archivos distintos.
 2. **El código de salida del export miente.** Medido: `--export-release "Web"` termina con
    `Program crashed with signal 11` y devuelve **0**. Un `$?` no distingue «exportó» de «murió
    a mitad», así que el veredicto es la lista de archivos y su tamaño.
@@ -39,7 +39,7 @@ AISLAMIENTO: dict[str, str] = {
 #:
 #: **Ningún archivo que Godot exporta lleva hash en el nombre**: son siempre `index.wasm`,
 #: `index.pck`, `index.js`. Un caché largo serviría la build anterior desde el navegador de
-#: quien ya entró una vez — que en una cátedra es exactamente el docente que vuelve a mirar.
+#: quien vuelve a entrar.
 CACHE = "cache-control"
 REVALIDACION = "must-revalidate"
 
@@ -182,7 +182,8 @@ def problemas_moviles(cfg: str, proyecto: str, imports_hdr: dict[str, str]) -> l
         )
     if not re.search(rf"^\s*{re.escape(IMPORTAR_ETC2_ASTC)}\s*=\s*true\b", proyecto, re.M):
         problemas.append(
-            f"`project.godot` debe declarar `{IMPORTAR_ETC2_ASTC}=true` para importar variantes ETC2."
+            f"`project.godot` debe declarar `{IMPORTAR_ETC2_ASTC}=true` "
+            "para importar variantes ETC2."
         )
     for ruta, texto in sorted(imports_hdr.items()):
         if re.search(r"^\s*compress/hdr_compression\s*=\s*[12]\b", texto, re.M):

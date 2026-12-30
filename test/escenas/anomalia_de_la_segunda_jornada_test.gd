@@ -314,10 +314,9 @@ func test_los_rechazos_no_sueltan_ni_publican_y_la_consulta_no_actua() -> void: 
 		func(id: StringName, _agua: ReglasDeLaLimpieza.Agua) -> void: aceptados.append(id)
 	)
 	var cantidades := _cantidades()
-	# Con la mopa adentro del balde, Poético responde SIN_EFECTO sin soltar ni teñir.
 	assert_bool(limpiador.piso().balde().tiene_mopa()).is_true()
 	_clic(balde, MOUSE_BUTTON_RIGHT)
-	assert_int(rechazados.back()).is_equal(ReglasDeLaLimpieza.Resultado.SIN_EFECTO)
+	assert_int(rechazados.back()).is_equal(ReglasDeLaLimpieza.Resultado.BALDE_VACIO)
 	assert_int(limpiador.piso().balde().agua()).is_equal(ReglasDeLaLimpieza.Agua.NINGUNA)
 	assert_bool(limpiador.piso().balde().tiene_mopa()).is_true()
 	assert_object(_almacen.get("_agarre").cuerpo_sostenido()).is_same(unidad)

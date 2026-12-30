@@ -54,14 +54,13 @@ rompe nada — el `if` simplemente no entra nunca, para siempre, en silencio.
 
 | Ya lo verifica una herramienta — **no lo reportes** | Nadie lo verifica — **es tuyo** |
 |---|---|
-| la dirección de dependencia entre capas, incluido el `class_name` | que el comentario explique el **porqué**: lo que el código ya dice no se comenta |
-| que ningún test esté en `test/ui/` | español en comentarios, nombres, commits y specs |
-| el test sin aserción, apagado, o con un nombre que no corre | que un valor fijo no viva en dos lugares |
-| formato, largo de línea, nombres y orden de declaraciones (`gdformat`, `gdlint`) | que no quede ningún `print` |
-| que no se edite `src/` sin un spec detrás de la rama | `get_node("../../…")` en vez de `@export` y señales |
-| una declaración sin tipo, `-> void` incluido: el motor no carga el script | que los borrados vayan en su propio commit |
-| | que no haya sobreingeniería: gana el diff mínimo que cumple los criterios |
-| | que un hecho no esté escrito en dos lugares: un doc no copia el spec ni otro doc |
+| la dirección de dependencia entre capas, incluido el `class_name` | evitar sobreingeniería: gana el diff mínimo que cumple los criterios |
+| que ningún test esté en `test/ui/` | evitar duplicar código, documentación o comentarios: cada regla, hecho o valor fijo vive en un solo lugar |
+| el test sin aserción, apagado, o con un nombre que no corre | evitar comentar o duplicar lo que es inferible desde el código: sólo se comenta un porqué o invariante no obvio |
+| formato, largo de línea, nombres y orden de declaraciones (`gdformat`, `gdlint`) | español en comentarios, nombres, commits y specs |
+| que no se edite `src/` sin un spec detrás de la rama | que no quede ningún `print` |
+| una declaración sin tipo, `-> void` incluido: el motor no carga el script | `get_node("../../…")` en vez de `@export` y señales |
+| | que los borrados vayan en su propio commit |
 | | que la prosa sea breve y clara, con frases cortas al estilo ASD-STE100 |
 | | que el AC del spec sea falsable y esté cubierto |
 
@@ -111,6 +110,44 @@ nada leídos de a una línea. **No busques bugs adentro del diff de una escena.*
 - **¿Otro PR del lote toca la misma escena?** Eso no lo podés saber vos —tu rango sólo ve hacia
   abajo— pero si el padre te lo dijo en el preámbulo, **el hunk se queda quieto**: un `.tscn` no se
   mergea, y el Paso 6 va a tener que resolverlo a mano.
+
+## Lente de Gameplay / Engine (hallazgos de alto impacto)
+
+Actuá como un **Principal Gameplay / Engine Programmer** haciendo un code review estricto sobre
+código de videojuego que probablemente fue generado con IA. Ignorá detalles de estilo, formato o
+nitpicks.
+
+Analizá el diff y devolvé únicamente hallazgos de alto impacto agrupados en estas seis categorías
+(si una categoría no tiene problemas reales, omitila):
+
+1. **Performance en el Game Loop (Hot Paths):** operaciones costosas dentro de
+   `_process`/`_physics_process` (o cualquier tick/update) como búsquedas en escena (`find_child`,
+   `find_children`, `get_node`, casts), recorridos innecesarios, creación de objetos, arrays,
+   diccionarios o strings que disparen alocaciones por frame, o loops anidados sobre muchas
+   entidades.
+2. **Ciclo de vida y Memory Leaks:** suscripciones a señales/eventos sin desconectar al destruir o
+   desactivar el nodo, timers/tweens/callables que siguen corriendo si el objeto muere, referencias
+   a nodos liberados sin chequear validez (`is_instance_valid`), o instanciación frecuente sin
+   reutilización / Object Pooling.
+3. **Física y Frame-rate Independence:** movimiento o lógica acoplada a los FPS (falta de `delta`),
+   manipulación física fuera del paso fijo (`_physics_process`), o chequeos de colisiones y
+   consultas físicas sin filtrar por `collision_mask` / `exclude` / grupos.
+4. **Blast Radius y Acoplamiento:** cambios en clases base, managers/autoloads globales, escenas
+   compartidas o estructuras de datos que puedan romper otros niveles, mecánicas o partidas
+   guardadas existentes (save/load).
+5. **Casos borde de Gameplay y Estados:** qué pasa si el jugador pausa el juego, muere, cambia de
+   escena, reinicia partida o spamea un input en medio de una animación o acción; o race conditions
+   por depender del orden de inicialización (`_enter_tree` vs `_ready` vs diferidos).
+6. **Red y Seguridad (sólo si aplica a multiplayer):** confiar en datos o cálculos del cliente sin
+   validación del servidor, o sincronizar demasiados datos en cada tick.
+
+Para cada hallazgo de alto impacto indicá —tanto en el reporte tras arreglarlo como en `--dry` o
+ruteo—:
+
+- **Archivo y línea/método exacto.**
+- **Por qué es un riesgo real** (ej. caída de FPS, crash, softlock, leak, regresión).
+- **Una pregunta corta, constructiva y directa** lista para copiar y pegar como comentario en el PR
+  para que el autor lo valide.
 
 ## Filtro de confianza
 

@@ -59,8 +59,6 @@ func llenar() -> ReglasDeLaLimpieza.Resultado:
 ## que no es el agua de un jabón no tiñe: teñir de «ninguna» vaciaría el balde por la puerta de
 ## atrás.
 func tenir(agua_del_jabon: ReglasDeLaLimpieza.Agua) -> ReglasDeLaLimpieza.Resultado:
-	if _mopa_adentro:
-		return ReglasDeLaLimpieza.Resultado.SIN_EFECTO
 	if not ReglasDeLaLimpieza.JABONES.values().has(agua_del_jabon):
 		return ReglasDeLaLimpieza.Resultado.SIN_EFECTO
 	if not tiene_agua():
